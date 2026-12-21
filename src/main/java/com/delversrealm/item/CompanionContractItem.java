@@ -1,20 +1,28 @@
 package com.delversrealm.item;
 
+import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionEntity;
-import com.delversrealm.companion.ModEntities;
+import com.delversrealm.companion.CompanionJob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.Vec3;
 
-/** Use on a block to recruit a new companion there. */
+/**
+ * Recruit contract: use on a block to recruit a companion there, leaving the player an empty contract.
+ * {@code job == null} gives a random job; job-specific contracts are crafted with an extra ingredient.
+ */
 public class CompanionContractItem extends Item {
-	public CompanionContractItem(Properties properties) {
+	private final CompanionJob job;
+
+	public CompanionContractItem(Properties properties, CompanionJob job) {
 		super(properties);
+		this.job = job;
 	}
 
 	@Override
@@ -23,15 +31,14 @@ public class CompanionContractItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
-		CompanionEntity companion = ModEntities.COMPANION.create(level, EntitySpawnReason.MOB_SUMMONED);
+		CompanionEntity companion = CompanionContracts.recruit(level, player, Vec3.atBottomCenterOf(pos), job);
 		if (companion == null) {
 			return InteractionResult.FAIL;
 		}
-		companion.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot() + 180.0f, 0.0f);
-		companion.recruit(player);
-		level.addFreshEntity(companion);
+		ItemStack stack = context.getItemInHand();
 		if (!player.getAbilities().instabuild) {
-			context.getItemInHand().shrink(1);
+			stack.shrink(1);
+			CompanionContracts.give(player, new ItemStack(ModItems.EMPTY_CONTRACT));
 		}
 		player.sendSystemMessage(Component.translatable("companion.delversrealm.recruited", companion.getDisplayName()));
 		return InteractionResult.SUCCESS;

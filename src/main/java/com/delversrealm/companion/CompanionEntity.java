@@ -76,6 +76,7 @@ public class CompanionEntity extends TamableAnimal {
 	};
 
 	private int xp;
+	private CompanionMineGoal mineGoal;
 
 	public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
 		super(type, level);
@@ -107,7 +108,8 @@ public class CompanionEntity extends TamableAnimal {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
 		this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
-		this.goalSelector.addGoal(3, new CompanionMineGoal(this));
+		this.mineGoal = new CompanionMineGoal(this);
+		this.goalSelector.addGoal(3, this.mineGoal);
 		this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.1, 8.0f, 3.0f));
 		this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f));
 		this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -237,6 +239,14 @@ public class CompanionEntity extends TamableAnimal {
 	}
 
 	@Override
+	public void remove(RemovalReason reason) {
+		if (mineGoal != null) {
+			mineGoal.release();
+		}
+		super.remove(reason);
+	}
+
+	@Override
 	public boolean removeWhenFarAway(double distanceToClosestPlayer) {
 		return false;
 	}
@@ -256,6 +266,14 @@ public class CompanionEntity extends TamableAnimal {
 		}
 		ItemStack held = player.getItemInHand(hand);
 		ServerPlayer owner = (ServerPlayer) player;
+
+		if (held.is(com.delversrealm.item.ModItems.EMPTY_CONTRACT)) {
+			CompanionContracts.seal(owner, this, held);
+			return InteractionResult.SUCCESS;
+		}
+		if (CompanionContracts.isContract(held)) {
+			return InteractionResult.PASS; // contracts are never handed over as equipment
+		}
 
 		FoodProperties food = held.get(DataComponents.FOOD);
 		if (food != null && this.getHealth() < this.getMaxHealth()) {

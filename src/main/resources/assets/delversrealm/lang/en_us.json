@@ -37,5 +37,18 @@
 	"companion.delversrealm.command_none": "No companions in range",
 	"companion.delversrealm.job.warrior": "Warrior",
 	"companion.delversrealm.job.miner": "Miner",
-	"companion.delversrealm.job.priest": "Priest"
+	"companion.delversrealm.job.priest": "Priest",
+	"item.delversrealm.contract_warrior": "Warrior Contract",
+	"item.delversrealm.contract_miner": "Miner Contract",
+	"item.delversrealm.contract_priest": "Priest Contract",
+	"item.delversrealm.empty_contract": "Empty Contract",
+	"item.delversrealm.sealed_contract": "Sealed Contract",
+	"item.delversrealm.sealed_contract.named": "Contract: %s",
+	"companion.delversrealm.sealed": "%s was sealed into a contract",
+	"companion.delversrealm.released": "%s was called back",
+	"companion.delversrealm.contract_broken": "This contract is empty or damaged",
+	"companion.delversrealm.lore.job": "Job: %s",
+	"companion.delversrealm.lore.level": "Level: %s",
+	"companion.delversrealm.lore.health": "Health: %s/%s",
+	"companion.delversrealm.lore.holding": "Holding: %s"
 }

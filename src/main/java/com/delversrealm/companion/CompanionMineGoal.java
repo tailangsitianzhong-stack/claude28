@@ -94,6 +94,14 @@ public class CompanionMineGoal extends Goal {
 		companion.getNavigation().stop();
 	}
 
+	/** Frees the claimed ore; called when the companion leaves the world. */
+	public void release() {
+		if (target != null) {
+			CLAIMED.remove(target);
+			target = null;
+		}
+	}
+
 	@Override
 	public boolean requiresUpdateEveryTick() {
 		return true;

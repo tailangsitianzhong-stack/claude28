@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"delversrealm:companion_contract",
+		"minecraft:iron_pickaxe"
+	],
+	"result": {
+		"id": "delversrealm:contract_miner"
+	}
+}

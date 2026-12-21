@@ -2,6 +2,7 @@ package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import com.delversrealm.companion.CompanionJob;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,7 +38,15 @@ public final class ModItems {
 	public static final Item PORTABLE_STORAGE = register("portable_storage", props -> new PortableStorageItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
 
 	/** Use on a block to recruit a companion. */
-	public static final Item COMPANION_CONTRACT = register("companion_contract", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON)));
+	public static final Item COMPANION_CONTRACT = register("companion_contract", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), null));
+	/** Recruit contracts with a fixed job (crafted from the plain contract plus one ingredient). */
+	public static final Item CONTRACT_WARRIOR = register("contract_warrior", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), CompanionJob.WARRIOR));
+	public static final Item CONTRACT_MINER = register("contract_miner", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), CompanionJob.MINER));
+	public static final Item CONTRACT_PRIEST = register("contract_priest", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), CompanionJob.PRIEST));
+	/** Use on one of your companions to seal it into a contract. Returned after recruiting. */
+	public static final Item EMPTY_CONTRACT = register("empty_contract", props -> new Item(props.stacksTo(16)));
+	/** Holds a whole companion. Use on a block to release it. */
+	public static final Item SEALED_CONTRACT = register("sealed_contract", props -> new SealedContractItem(props.stacksTo(1).rarity(Rarity.RARE)));
 
 	private ModItems() {}
 
@@ -50,6 +59,10 @@ public final class ModItems {
 			output.accept(ORE_RADAR_ADVANCED);
 			output.accept(PORTABLE_STORAGE);
 			output.accept(COMPANION_CONTRACT);
+			output.accept(CONTRACT_WARRIOR);
+			output.accept(CONTRACT_MINER);
+			output.accept(CONTRACT_PRIEST);
+			output.accept(EMPTY_CONTRACT);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> output.accept(DRILL_CORE));
 	}

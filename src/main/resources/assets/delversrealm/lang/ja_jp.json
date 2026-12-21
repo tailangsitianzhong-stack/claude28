@@ -37,5 +37,18 @@
 	"companion.delversrealm.command_none": "近くに仲間がいません",
 	"companion.delversrealm.job.warrior": "戦士",
 	"companion.delversrealm.job.miner": "鉱夫",
-	"companion.delversrealm.job.priest": "僧侶"
+	"companion.delversrealm.job.priest": "僧侶",
+	"item.delversrealm.contract_warrior": "戦士の契約書",
+	"item.delversrealm.contract_miner": "鉱夫の契約書",
+	"item.delversrealm.contract_priest": "僧侶の契約書",
+	"item.delversrealm.empty_contract": "空の契約書",
+	"item.delversrealm.sealed_contract": "封印された契約書",
+	"item.delversrealm.sealed_contract.named": "契約書: %s",
+	"companion.delversrealm.sealed": "%s を契約書に封印した",
+	"companion.delversrealm.released": "%s を呼び戻した",
+	"companion.delversrealm.contract_broken": "この契約書は空か、壊れています",
+	"companion.delversrealm.lore.job": "職業: %s",
+	"companion.delversrealm.lore.level": "レベル: %s",
+	"companion.delversrealm.lore.health": "体力: %s/%s",
+	"companion.delversrealm.lore.holding": "持ち物: %s"
 }

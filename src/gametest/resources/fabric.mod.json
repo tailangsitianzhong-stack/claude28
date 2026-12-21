@@ -8,7 +8,8 @@
 		"fabric-gametest": [
 			"com.delversrealm.test.MiningTests",
 			"com.delversrealm.test.StorageAndRadarTests",
-			"com.delversrealm.test.CompanionTests"
+			"com.delversrealm.test.CompanionTests",
+			"com.delversrealm.test.ContractTests"
 		]
 	},
 	"depends": {
