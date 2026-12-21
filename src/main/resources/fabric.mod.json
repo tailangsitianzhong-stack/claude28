@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "delversrealm",
+	"version": "${version}",
+	"name": "Delvers' Realm",
+	"description": "Effortless mining, recruitable companions, and hardcore dungeons in new dimensions.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.delversrealm.DelversRealm"
+		],
+		"client": [
+			"com.delversrealm.client.DelversRealmClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
