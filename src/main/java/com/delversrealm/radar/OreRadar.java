@@ -120,7 +120,7 @@ public final class OreRadar {
 			String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
 			server.getCommands().performPrefixedCommand(source, "summon minecraft:block_display "
 					+ ore.getX() + " " + ore.getY() + " " + ore.getZ()
-					+ " {block_state:{Name:\"" + blockId + "\"},Glowing:1b,glow_color_override:" + glowColor(blockId)
+					+ " {block_state:{Name:\"" + blockId + "\"},Glowing:1b,brightness:{sky:15,block:15},glow_color_override:" + glowColor(blockId)
 					+ ",Tags:[\"" + TAG + "\",\"" + SCAN_TAG_PREFIX + id + "\"],transformation:{left_rotation:[0f,0f,0f,1f],"
 					+ "right_rotation:[0f,0f,0f,1f],scale:[1.002f,1.002f,1.002f],translation:[-0.001f,-0.001f,-0.001f]}}");
 		}
