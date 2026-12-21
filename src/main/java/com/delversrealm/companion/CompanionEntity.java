@@ -54,7 +54,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * </ul>
  */
 public class CompanionEntity extends TamableAnimal {
-	public static final int SKIN_COUNT = 9;
+	/** Looks per job (textures companion/<job>_<n>.png). */
+	public static final int SKIN_COUNT = 8;
 	public static final double BASE_HEALTH = 30.0;
 	public static final double BASE_DAMAGE = 2.0;
 
@@ -71,9 +72,13 @@ public class CompanionEntity extends TamableAnimal {
 	public static final int HEAL_INTERVAL = 80;
 	public static final double HEAL_RANGE = 10.0;
 
-	private static final String[] NAMES = {
-			"アレン", "リナ", "ガルド", "ミラ", "ソル", "ユナ", "ブラン", "セナ", "カイ", "ノア", "ルカ", "エマ"
+	/** Every companion is a girl. */
+	public static final String[] NAMES = {
+			"リリア", "ミラ", "ユナ", "セナ", "エマ", "リナ", "ルナ", "ノエル", "シエラ", "フィオナ",
+			"アイリス", "ティア", "クレア", "ソフィア", "ネル", "サラ", "エルナ", "ミア", "ローザ", "カリン"
 	};
+	/** Names given by earlier versions that do not suit a girl; companions carrying them are renamed on load. */
+	private static final String[] OLD_NAMES = {"アレン", "ガルド", "ソル", "ブラン", "カイ", "ノア", "ルカ"};
 
 	private int xp;
 	private CompanionMineGoal mineGoal;
@@ -236,6 +241,20 @@ public class CompanionEntity extends TamableAnimal {
 		CompanionMode mode = CompanionMode.byId(input.getIntOr("CompanionMode", 0));
 		this.entityData.set(DATA_MODE, mode.ordinal());
 		this.setOrderedToSit(mode == CompanionMode.STAY);
+		renameOldName();
+	}
+
+	private void renameOldName() {
+		if (this.getCustomName() == null) {
+			return;
+		}
+		String current = this.getCustomName().getString();
+		for (String old : OLD_NAMES) {
+			if (current.equals(old) || current.startsWith(old + " ")) {
+				this.setCustomName(nameWithJob(NAMES[this.getRandom().nextInt(NAMES.length)], getJob()));
+				return;
+			}
+		}
 	}
 
 	@Override

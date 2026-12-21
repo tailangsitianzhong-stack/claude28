@@ -9,7 +9,11 @@
 			"com.delversrealm.test.MiningTests",
 			"com.delversrealm.test.StorageAndRadarTests",
 			"com.delversrealm.test.CompanionTests",
-			"com.delversrealm.test.ContractTests"
+			"com.delversrealm.test.ContractTests",
+			"com.delversrealm.test.AppearanceTests"
+		],
+		"fabric-client-gametest": [
+			"com.delversrealm.test.client.CompanionLookClientTest"
 		]
 	},
 	"depends": {

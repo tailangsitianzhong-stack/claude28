@@ -15,8 +15,9 @@ public final class ModEntities {
 
 	public static final EntityType<CompanionEntity> COMPANION = Registry.register(BuiltInRegistries.ENTITY_TYPE, COMPANION_KEY,
 			EntityType.Builder.of(CompanionEntity::new, MobCategory.CREATURE)
-					.sized(0.6f, 1.95f)
-					.eyeHeight(1.74f)
+					// A little smaller than a player: 1.5 blocks tall (the model is scaled to match in CompanionRenderer).
+					.sized(0.5f, 1.5f)
+					.eyeHeight(1.35f)
 					.clientTrackingRange(10)
 					.build(COMPANION_KEY));
 
