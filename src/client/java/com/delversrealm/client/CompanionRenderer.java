@@ -7,22 +7,29 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Locale;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 
 /**
- * Renders companions as girls: the slim-armed player model (so standard skins and armour fit),
- * scaled down to 1.5 blocks, with a skin that shows her job.
+ * Renders companions as chibi girls. Jobs that already have a chibi model (companion_models/<job>.json)
+ * use it; the others still use the older slim player model, scaled down to the same height.
  */
 public class CompanionRenderer extends HumanoidMobRenderer<CompanionEntity, CompanionRenderState, HumanoidModel<CompanionRenderState>> {
-	/** Player models are drawn at 0.9375; companions are 1.5 instead of 1.8 blocks tall. */
-	public static final float MODEL_SCALE = 0.9375f * 1.5f / 1.8f;
+	/** Jobs that have a chibi model so far. */
+	private static final boolean[] CHIBI = new boolean[CompanionJob.values().length];
+	/** Older player-shaped look, scaled to the 1.3-block companion height. */
+	private static final float LEGACY_SCALE = 0.9375f * 1.3f / 1.8f;
 	private static final Identifier[][] TEXTURES = new Identifier[CompanionJob.values().length][CompanionEntity.SKIN_COUNT];
 
 	static {
+		CHIBI[CompanionJob.WARRIOR.ordinal()] = true;
 		for (CompanionJob job : CompanionJob.values()) {
 			for (int i = 0; i < CompanionEntity.SKIN_COUNT; i++) {
 				TEXTURES[job.ordinal()][i] = DelversRealm.id(
@@ -31,11 +38,27 @@ public class CompanionRenderer extends HumanoidMobRenderer<CompanionEntity, Comp
 		}
 	}
 
+	private final HumanoidModel<CompanionRenderState>[] models;
+
+	@SuppressWarnings("unchecked")
 	public CompanionRenderer(EntityRendererProvider.Context context) {
 		super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM)), 0.4f);
-		this.addLayer(new HumanoidArmorLayer<>(this,
-				ArmorModelSet.<HumanoidModel<CompanionRenderState>>bake(ModelLayers.PLAYER_SLIM_ARMOR, context.getModelSet(), HumanoidModel::new),
-				context.getEquipmentRenderer()));
+		HumanoidModel<CompanionRenderState> legacy = this.model;
+		this.models = new HumanoidModel[CompanionJob.values().length];
+		for (CompanionJob job : CompanionJob.values()) {
+			models[job.ordinal()] = CHIBI[job.ordinal()]
+					? new ChibiCompanionModel(CompanionGeometry.load(job.name().toLowerCase(Locale.ROOT)))
+					: legacy;
+		}
+		ArmorModelSet<HumanoidModel<CompanionRenderState>> legacyArmor =
+				ArmorModelSet.bake(ModelLayers.PLAYER_SLIM_ARMOR, context.getModelSet(), HumanoidModel::new);
+		this.addLayer(new ArmorLayer(this,
+				new HumanoidArmorLayer<>(this, CompanionArmor.create(), context.getEquipmentRenderer()),
+				new HumanoidArmorLayer<>(this, legacyArmor, context.getEquipmentRenderer())));
+	}
+
+	private static boolean isChibi(CompanionRenderState state) {
+		return CHIBI[Math.floorMod(state.job, CHIBI.length)];
 	}
 
 	@Override
@@ -48,16 +71,44 @@ public class CompanionRenderer extends HumanoidMobRenderer<CompanionEntity, Comp
 		super.extractRenderState(entity, state, partialTick);
 		state.skin = entity.getSkin();
 		state.job = entity.getJob().ordinal();
+		state.showShield = entity.getOffhandItem().isEmpty();
+	}
+
+	@Override
+	public void submit(CompanionRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		this.model = models[Math.floorMod(state.job, models.length)];
+		super.submit(state, poseStack, collector, camera);
 	}
 
 	@Override
 	protected void scale(CompanionRenderState state, PoseStack poseStack) {
-		poseStack.scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
+		if (!isChibi(state)) {
+			poseStack.scale(LEGACY_SCALE, LEGACY_SCALE, LEGACY_SCALE);
+		}
 	}
 
 	@Override
 	public Identifier getTextureLocation(CompanionRenderState state) {
 		Identifier[] looks = TEXTURES[Math.floorMod(state.job, TEXTURES.length)];
 		return looks[Math.floorMod(state.skin, looks.length)];
+	}
+
+	/** Draws armour with the chibi or the legacy armour shapes, matching the body being drawn. */
+	private static final class ArmorLayer extends RenderLayer<CompanionRenderState, HumanoidModel<CompanionRenderState>> {
+		private final HumanoidArmorLayer<CompanionRenderState, HumanoidModel<CompanionRenderState>, ?> chibi;
+		private final HumanoidArmorLayer<CompanionRenderState, HumanoidModel<CompanionRenderState>, ?> legacy;
+
+		ArmorLayer(RenderLayerParent<CompanionRenderState, HumanoidModel<CompanionRenderState>> parent,
+				HumanoidArmorLayer<CompanionRenderState, HumanoidModel<CompanionRenderState>, ?> chibi,
+				HumanoidArmorLayer<CompanionRenderState, HumanoidModel<CompanionRenderState>, ?> legacy) {
+			super(parent);
+			this.chibi = chibi;
+			this.legacy = legacy;
+		}
+
+		@Override
+		public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, CompanionRenderState state, float yRot, float xRot) {
+			(isChibi(state) ? chibi : legacy).submit(poseStack, collector, light, state, yRot, xRot);
+		}
 	}
 }

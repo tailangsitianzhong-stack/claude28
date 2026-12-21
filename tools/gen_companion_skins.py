@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the companion skins (standard 64x64 slim player-skin layout).
+"""(Legacy, being replaced by tools/companion_chibi.py job by job.)
+Generates the companion skins (standard 64x64 slim player-skin layout).
 
 Every companion is a girl. Her outfit shows her job, and each job has SKIN_COUNT
 looks that vary hair style, hair colour, eye colour and skin tone.
@@ -80,11 +81,6 @@ class Look:
 
 # Eight looks per job, chosen so that each job gets a varied set.
 LOOKS = {
-    "warrior": [
-        Look("red", "pony", "amber", 1, 0), Look("black", "long", "red", 0, 1), Look("blonde", "bob", "blue", 0, 0),
-        Look("silver", "long", "purple", 0, 2), Look("brown", "pony", "green", 2, 3), Look("chestnut", "bob", "amber", 1, 4),
-        Look("pink", "pony", "teal", 0, 1), Look("blue", "long", "amber", 1, 3),
-    ],
     "miner": [
         Look("chestnut", "pony", "green", 1, 3), Look("blonde", "long", "teal", 2, 0), Look("brown", "bob", "amber", 0, 2),
         Look("red", "bob", "green", 0, 1), Look("black", "pony", "blue", 1, 0), Look("mint", "bob", "purple", 0, 3),

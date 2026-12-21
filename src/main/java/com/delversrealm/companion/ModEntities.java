@@ -15,9 +15,9 @@ public final class ModEntities {
 
 	public static final EntityType<CompanionEntity> COMPANION = Registry.register(BuiltInRegistries.ENTITY_TYPE, COMPANION_KEY,
 			EntityType.Builder.of(CompanionEntity::new, MobCategory.CREATURE)
-					// A little smaller than a player: 1.5 blocks tall (the model is scaled to match in CompanionRenderer).
-					.sized(0.5f, 1.5f)
-					.eyeHeight(1.35f)
+					// Chibi girls: about 1.3 blocks tall (see CompanionRenderer / tools/companion_chibi.py).
+					.sized(0.5f, 1.3f)
+					.eyeHeight(0.95f)
 					.clientTrackingRange(10)
 					.build(COMPANION_KEY));
 
