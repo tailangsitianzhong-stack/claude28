@@ -23,7 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * mine it at a speed based on the tool, and deliver the drops to the owner.
  */
 public class CompanionMineGoal extends Goal {
-	public static final int SEARCH_RADIUS = 8;
 	public static final int SEARCH_HEIGHT = 4;
 	private static final double REACH_SQ = 3.2 * 3.2;
 	private static final int MAX_STUCK_TICKS = 100;
@@ -119,7 +118,8 @@ public class CompanionMineGoal extends Goal {
 		BlockState state = level.getBlockState(target);
 		ItemStack tool = companion.getMainHandItem();
 		float hardness = state.getDestroySpeed(level, target);
-		progress += hardness <= 0 ? 1.0f : tool.getDestroySpeed(state) / hardness / 30.0f;
+		float jobSpeed = companion.getJob().miningSpeed(companion.getCompanionLevel());
+		progress += (hardness <= 0 ? 1.0f : tool.getDestroySpeed(state) / hardness / 30.0f) * jobSpeed;
 		if (companion.tickCount % 5 == 0) {
 			companion.swing(InteractionHand.MAIN_HAND);
 		}
@@ -140,7 +140,9 @@ public class CompanionMineGoal extends Goal {
 		for (ItemStack drop : drops) {
 			companion.deliver(level, drop);
 		}
-		tool.hurtAndBreak(1, companion, EquipmentSlot.MAINHAND);
+		if (companion.getRandom().nextFloat() >= companion.getJob().durabilitySave) {
+			tool.hurtAndBreak(1, companion, EquipmentSlot.MAINHAND);
+		}
 		companion.gainXp(1);
 		CLAIMED.remove(pos);
 		target = null; // the goal ends; canUse searches for the next ore
@@ -164,10 +166,11 @@ public class CompanionMineGoal extends Goal {
 		long now = level.getGameTime();
 		ignoredUntil.values().removeIf(t -> t <= now);
 		BlockPos origin = companion.blockPosition();
+		int radius = companion.getJob().mineRadius;
 		BlockPos best = null;
 		double bestDist = Double.MAX_VALUE;
-		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-SEARCH_RADIUS, -SEARCH_HEIGHT, -SEARCH_RADIUS),
-				origin.offset(SEARCH_RADIUS, SEARCH_HEIGHT, SEARCH_RADIUS))) {
+		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -SEARCH_HEIGHT, -radius),
+				origin.offset(radius, SEARCH_HEIGHT, radius))) {
 			if (!level.isLoaded(pos) || CLAIMED.contains(pos) || ignoredUntil.containsKey(pos)) {
 				continue;
 			}

@@ -3,6 +3,7 @@ package com.delversrealm.test;
 import com.delversrealm.companion.CompanionCommand;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.companion.ModEntities;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -49,6 +50,15 @@ public class CompanionTests {
 		BlockPos abs = ctx.absolutePos(rel);
 		c.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
 		c.recruit(owner);
+		ctx.getLevel().addFreshEntity(c);
+		return c;
+	}
+
+	private static CompanionEntity companion(GameTestHelper ctx, ServerPlayer owner, BlockPos rel, CompanionJob job) {
+		CompanionEntity c = ModEntities.COMPANION.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+		BlockPos abs = ctx.absolutePos(rel);
+		c.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
+		c.recruit(owner, job);
 		ctx.getLevel().addFreshEntity(c);
 		return c;
 	}
@@ -183,12 +193,13 @@ public class CompanionTests {
 
 	// ---- mining ----
 
-	@GameTest(maxTicks = 300)
+	@GameTest(maxTicks = 400)
 	public void companionMinesExposedOreForOwner(GameTestHelper ctx) {
 		floor(ctx);
 		ctx.setBlock(5, 1, 5, Blocks.IRON_ORE);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
+		// A warrior: miners have a chance to save durability, which would make the damage check random.
+		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.WARRIOR);
 		hold(player, Items.IRON_PICKAXE);
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
 		c.setMode(CompanionMode.MINE);
@@ -237,7 +248,7 @@ public class CompanionTests {
 		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
 		c.gainXp(CompanionEntity.xpToNextLevel(1));
 		ctx.assertTrue(c.getCompanionLevel() == 2, "should reach Lv.2, is " + c.getCompanionLevel());
-		ctx.assertTrue(c.getMaxHealth() == (float) (CompanionEntity.BASE_HEALTH + 2.0), "max health should grow, is " + c.getMaxHealth());
+		ctx.assertTrue(c.getMaxHealth() == (float) CompanionEntity.maxHealthFor(c.getJob(), 2), "max health should grow, is " + c.getMaxHealth());
 		ctx.succeed();
 	}
 
@@ -260,6 +271,7 @@ public class CompanionTests {
 		ctx.assertTrue(copy.getMode() == CompanionMode.MINE, "mode should persist");
 		ctx.assertTrue(copy.getCompanionLevel() == 2 && copy.getXp() == 3, "level/xp should persist: Lv." + copy.getCompanionLevel() + " xp " + copy.getXp());
 		ctx.assertTrue(copy.getSkin() == c.getSkin(), "skin should persist");
+		ctx.assertTrue(copy.getJob() == c.getJob(), "job should persist");
 		ctx.assertTrue(copy.getMainHandItem().is(Items.DIAMOND_PICKAXE), "held item should persist");
 		ctx.assertTrue(copy.isOwnedBy(player), "owner should persist");
 		ctx.assertTrue(copy.getCustomName() != null && copy.getCustomName().getString().equals(c.getCustomName().getString()), "name should persist");
@@ -340,6 +352,101 @@ public class CompanionTests {
 		c.snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
 		int n = CompanionCommands.execute(player, CompanionCommand.STAY, CompanionCommands.ALL);
 		ctx.assertTrue(n == 0 && c.getMode() == CompanionMode.FOLLOW, "companions beyond range do not hear the order");
+		ctx.succeed();
+	}
+
+	// ---- jobs ----
+
+	@GameTest
+	public void warriorIsTougherThanPriest(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity warrior = companion(ctx, player, new BlockPos(3, 1, 3), CompanionJob.WARRIOR);
+		CompanionEntity priest = companion(ctx, player, new BlockPos(4, 1, 3), CompanionJob.PRIEST);
+		CompanionEntity miner = companion(ctx, player, new BlockPos(5, 1, 3), CompanionJob.MINER);
+		ctx.assertTrue(warrior.getMaxHealth() > miner.getMaxHealth() && miner.getMaxHealth() == priest.getMaxHealth(),
+				"warrior has the most health: " + warrior.getMaxHealth() + "/" + miner.getMaxHealth() + "/" + priest.getMaxHealth());
+		ctx.assertTrue(warrior.getHealth() == warrior.getMaxHealth(), "a recruited warrior starts at full health");
+		ctx.assertTrue(warrior.getAttributeValue(Attributes.ARMOR) >= 4.0 && priest.getAttributeValue(Attributes.ARMOR) == 0.0, "only warriors have armour");
+		ctx.assertTrue(warrior.getAttributeValue(Attributes.ATTACK_DAMAGE) > miner.getAttributeValue(Attributes.ATTACK_DAMAGE)
+				&& miner.getAttributeValue(Attributes.ATTACK_DAMAGE) > priest.getAttributeValue(Attributes.ATTACK_DAMAGE), "attack: warrior > miner > priest");
+		ctx.assertTrue(warrior.getCustomName().getString().contains("["), "the name shows the job: " + warrior.getCustomName().getString());
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void recruitAssignsSomeJob(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		boolean[] seen = new boolean[CompanionJob.values().length];
+		for (int i = 0; i < 60; i++) {
+			CompanionEntity c = ModEntities.COMPANION.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+			c.recruit(player);
+			seen[c.getJob().ordinal()] = true;
+		}
+		for (CompanionJob job : CompanionJob.values()) {
+			ctx.assertTrue(seen[job.ordinal()], "random recruiting should eventually produce " + job);
+		}
+		ctx.succeed();
+	}
+
+	@GameTest(maxTicks = 300)
+	public void priestHealsHurtOwner(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		player.getFoodData().setFoodLevel(10); // below the natural-regeneration threshold
+		companion(ctx, player, new BlockPos(2, 1, 1), CompanionJob.PRIEST);
+		player.setHealth(10.0f);
+		ctx.succeedWhen(() -> ctx.assertTrue(player.getHealth() > 10.0f, "owner should be healed, health " + player.getHealth()));
+	}
+
+	@GameTest(maxTicks = 300)
+	public void priestHealsHurtPartyMember(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		player.getFoodData().setFoodLevel(10);
+		companion(ctx, player, new BlockPos(2, 1, 1), CompanionJob.PRIEST);
+		CompanionEntity warrior = companion(ctx, player, new BlockPos(3, 1, 1), CompanionJob.WARRIOR);
+		warrior.setHealth(5.0f);
+		ctx.succeedWhen(() -> ctx.assertTrue(warrior.getHealth() > 5.0f, "party member should be healed, health " + warrior.getHealth()));
+	}
+
+	@GameTest(maxTicks = 200)
+	public void nonPriestDoesNotHeal(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		player.getFoodData().setFoodLevel(10);
+		companion(ctx, player, new BlockPos(2, 1, 1), CompanionJob.WARRIOR);
+		player.setHealth(10.0f);
+		ctx.runAfterDelay(160, () -> {
+			ctx.assertTrue(player.getHealth() == 10.0f, "a warrior must not heal, health " + player.getHealth());
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 400)
+	public void minerMinesFasterThanWarrior(GameTestHelper ctx) {
+		floor(ctx);
+		ctx.setBlock(2, 1, 1, Blocks.IRON_ORE); // next to the miner
+		ctx.setBlock(6, 1, 6, Blocks.IRON_ORE); // next to the warrior
+		ServerPlayer player = owner(ctx);
+		CompanionEntity miner = companion(ctx, player, new BlockPos(1, 1, 2), CompanionJob.MINER);
+		CompanionEntity warrior = companion(ctx, player, new BlockPos(6, 1, 5), CompanionJob.WARRIOR);
+		for (CompanionEntity c : new CompanionEntity[] {miner, warrior}) {
+			c.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
+			c.setMode(CompanionMode.MINE);
+		}
+		ctx.succeedWhen(() -> {
+			ctx.assertBlockNotPresent(Blocks.IRON_ORE, new BlockPos(2, 1, 1)); // waits until the miner is done...
+			ctx.assertBlockPresent(Blocks.IRON_ORE, new BlockPos(6, 1, 6));    // ...and the warrior is still at it
+		});
+	}
+
+	@GameTest
+	public void jobSpeedsAreOrdered(GameTestHelper ctx) {
+		ctx.assertTrue(CompanionJob.MINER.miningSpeed(1) > CompanionJob.WARRIOR.miningSpeed(1), "miners dig faster");
+		ctx.assertTrue(CompanionJob.MINER.miningSpeed(10) > CompanionJob.MINER.miningSpeed(1), "miners improve with level");
+		ctx.assertTrue(CompanionJob.healAmount(5) > CompanionJob.healAmount(1), "priests heal more with level");
 		ctx.succeed();
 	}
 }

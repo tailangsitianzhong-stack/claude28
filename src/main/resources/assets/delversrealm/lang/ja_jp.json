@@ -34,5 +34,8 @@
 	"companion.delversrealm.command.recall": "集合",
 	"companion.delversrealm.command.return_item": "装備を返す",
 	"companion.delversrealm.command_done": "%s: %s人が従った",
-	"companion.delversrealm.command_none": "近くに仲間がいません"
+	"companion.delversrealm.command_none": "近くに仲間がいません",
+	"companion.delversrealm.job.warrior": "戦士",
+	"companion.delversrealm.job.miner": "鉱夫",
+	"companion.delversrealm.job.priest": "僧侶"
 }

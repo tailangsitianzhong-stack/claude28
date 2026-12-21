@@ -34,5 +34,8 @@
 	"companion.delversrealm.command.recall": "Recall",
 	"companion.delversrealm.command.return_item": "Return item",
 	"companion.delversrealm.command_done": "%s: %s companion(s) obeyed",
-	"companion.delversrealm.command_none": "No companions in range"
+	"companion.delversrealm.command_none": "No companions in range",
+	"companion.delversrealm.job.warrior": "Warrior",
+	"companion.delversrealm.job.miner": "Miner",
+	"companion.delversrealm.job.priest": "Priest"
 }

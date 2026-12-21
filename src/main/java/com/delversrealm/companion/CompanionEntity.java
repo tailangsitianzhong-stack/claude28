@@ -1,7 +1,9 @@
 package com.delversrealm.companion;
 
 import com.delversrealm.storage.PortableStorage;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -34,6 +36,7 @@ import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import java.util.List;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -61,6 +64,12 @@ public class CompanionEntity extends TamableAnimal {
 			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_LEVEL =
 			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_JOB =
+			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+
+	/** Ticks between a priest's heal pulses. */
+	public static final int HEAL_INTERVAL = 80;
+	public static final double HEAL_RANGE = 10.0;
 
 	private static final String[] NAMES = {
 			"アレン", "リナ", "ガルド", "ミラ", "ソル", "ユナ", "ブラン", "セナ", "カイ", "ノア", "ルカ", "エマ"
@@ -90,6 +99,7 @@ public class CompanionEntity extends TamableAnimal {
 		builder.define(DATA_MODE, CompanionMode.FOLLOW.ordinal());
 		builder.define(DATA_SKIN, 0);
 		builder.define(DATA_LEVEL, 1);
+		builder.define(DATA_JOB, CompanionJob.WARRIOR.ordinal());
 	}
 
 	@Override
@@ -112,12 +122,28 @@ public class CompanionEntity extends TamableAnimal {
 
 	/** Gives a freshly recruited companion a random name and look, owned by {@code owner}. */
 	public void recruit(Player owner) {
+		recruit(owner, CompanionJob.byId(this.getRandom().nextInt(CompanionJob.values().length)));
+	}
+
+	public void recruit(Player owner, CompanionJob job) {
 		RandomSource random = this.getRandom();
 		this.tame(owner);
 		this.entityData.set(DATA_SKIN, random.nextInt(SKIN_COUNT));
-		this.setCustomName(Component.literal(NAMES[random.nextInt(NAMES.length)]));
+		this.entityData.set(DATA_JOB, job.ordinal());
+		this.setCustomName(nameWithJob(NAMES[random.nextInt(NAMES.length)], job));
 		this.setCustomNameVisible(true);
+		applyLevelStats();
+		this.setHealth(this.getMaxHealth());
 		this.setMode(CompanionMode.FOLLOW);
+	}
+
+	private static Component nameWithJob(String name, CompanionJob job) {
+		return Component.literal(name + " ").append(
+				Component.literal("[").append(Component.translatable(job.translationKey())).append("]").withStyle(ChatFormatting.GRAY));
+	}
+
+	public CompanionJob getJob() {
+		return CompanionJob.byId(this.entityData.get(DATA_JOB));
 	}
 
 	// ---------------------------------------------------------------- state
@@ -171,10 +197,18 @@ public class CompanionEntity extends TamableAnimal {
 		}
 	}
 
+	/** Max health for a given job and level (also used by tests). */
+	public static double maxHealthFor(CompanionJob job, int level) {
+		return BASE_HEALTH + job.bonusHealth + 2.0 * (level - 1);
+	}
+
 	private void applyLevelStats() {
+		CompanionJob job = getJob();
 		int bonusLevels = getCompanionLevel() - 1;
-		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BASE_HEALTH + 2.0 * bonusLevels);
-		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(BASE_DAMAGE + 0.5 * bonusLevels);
+		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealthFor(job, getCompanionLevel()));
+		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.max(1.0, BASE_DAMAGE + job.bonusAttack + 0.5 * bonusLevels));
+		this.getAttribute(Attributes.ARMOR).setBaseValue(job.armor == 0 ? 0 : job.armor + 0.2 * bonusLevels);
+		this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(job.knockbackResistance);
 	}
 
 	// ---------------------------------------------------------------- persistence
@@ -185,6 +219,7 @@ public class CompanionEntity extends TamableAnimal {
 		output.putInt("CompanionMode", getMode().ordinal());
 		output.putInt("CompanionSkin", getSkin());
 		output.putInt("CompanionLevel", getCompanionLevel());
+		output.putInt("CompanionJob", getJob().ordinal());
 		output.putInt("CompanionXp", xp);
 	}
 
@@ -193,6 +228,7 @@ public class CompanionEntity extends TamableAnimal {
 		super.readAdditionalSaveData(input);
 		this.entityData.set(DATA_SKIN, input.getIntOr("CompanionSkin", 0));
 		this.entityData.set(DATA_LEVEL, Math.max(1, input.getIntOr("CompanionLevel", 1)));
+		this.entityData.set(DATA_JOB, CompanionJob.byId(input.getIntOr("CompanionJob", 0)).ordinal());
 		this.xp = input.getIntOr("CompanionXp", 0);
 		applyLevelStats();
 		CompanionMode mode = CompanionMode.byId(input.getIntOr("CompanionMode", 0));
@@ -258,6 +294,46 @@ public class CompanionEntity extends TamableAnimal {
 		owner.sendSystemMessage(Component.translatable("companion.delversrealm.mode_changed", this.getDisplayName(),
 				Component.translatable(next.translationKey())), true);
 		return InteractionResult.SUCCESS;
+	}
+
+	// ---------------------------------------------------------------- priest
+
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		if (!this.level().isClientSide() && this.isAlive() && getJob() == CompanionJob.PRIEST
+				&& this.tickCount % HEAL_INTERVAL == 0 && getMode() != CompanionMode.MINE) {
+			healAllies();
+		}
+	}
+
+	/** Heals whichever of the owner, the other companions of the party, or itself is hurt the most. */
+	private void healAllies() {
+		ServerLevel level = (ServerLevel) this.level();
+		LivingEntity worst = null;
+		float worstRatio = 1.0f;
+		List<LivingEntity> candidates = new java.util.ArrayList<>();
+		candidates.add(this);
+		if (this.getOwner() != null) {
+			candidates.add(this.getOwner());
+		}
+		candidates.addAll(level.getEntitiesOfClass(CompanionEntity.class, this.getBoundingBox().inflate(HEAL_RANGE),
+				c -> c != this && c.isAlive() && isPartyMember(c)));
+		for (LivingEntity candidate : candidates) {
+			if (!candidate.isAlive() || candidate.distanceToSqr(this) > HEAL_RANGE * HEAL_RANGE) {
+				continue;
+			}
+			float ratio = candidate.getHealth() / candidate.getMaxHealth();
+			if (ratio < worstRatio) {
+				worstRatio = ratio;
+				worst = candidate;
+			}
+		}
+		if (worst != null) {
+			worst.heal(CompanionJob.healAmount(getCompanionLevel()));
+			level.sendParticles(ParticleTypes.HEART, worst.getX(), worst.getY() + worst.getBbHeight() + 0.2, worst.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+			this.swing(InteractionHand.MAIN_HAND);
+		}
 	}
 
 	// ---------------------------------------------------------------- combat
