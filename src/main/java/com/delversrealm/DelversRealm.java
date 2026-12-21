@@ -1,5 +1,7 @@
 package com.delversrealm;
 
+import com.delversrealm.item.ModItems;
+import com.delversrealm.mining.DrillMiner;
 import com.delversrealm.mining.VeinMiner;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -12,7 +14,9 @@ public class DelversRealm implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModItems.init();
 		VeinMiner.init();
+		DrillMiner.init();
 		LOGGER.info("Delvers' Realm initialized");
 	}
 

@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"DDD",
+		"IPI",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond",
+		"I": "minecraft:iron_ingot",
+		"P": "minecraft:diamond_pickaxe",
+		"S": "minecraft:stick"
+	},
+	"result": {
+		"id": "delversrealm:drill_pick_mk1"
+	}
+}

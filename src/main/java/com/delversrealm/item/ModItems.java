@@ -1,0 +1,71 @@
+package com.delversrealm.item;
+
+import com.delversrealm.DelversRealm;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.level.block.Block;
+
+import java.util.List;
+import java.util.function.Function;
+
+public final class ModItems {
+	/** Craftable. 3x3, diamond-level. */
+	public static final Item DRILL_PICK_MK1 = registerDrill("drill_pick_mk1", 1, 1800, 9.0f, BlockTags.INCORRECT_FOR_DIAMOND_TOOL, Rarity.UNCOMMON);
+	/** Needs Drill Cores. 5x5, netherite-level. */
+	public static final Item DRILL_PICK_MK2 = registerDrill("drill_pick_mk2", 2, 3000, 12.0f, BlockTags.INCORRECT_FOR_NETHERITE_TOOL, Rarity.RARE);
+	/** Needs many Drill Cores. 7x7, netherite-level. */
+	public static final Item DRILL_PICK_MK3 = registerDrill("drill_pick_mk3", 3, 5000, 16.0f, BlockTags.INCORRECT_FOR_NETHERITE_TOOL, Rarity.EPIC);
+	/** Upgrade material. Meant to drop from dungeons (Phase 3); creative-only for now. */
+	public static final Item DRILL_CORE = register("drill_core", props -> new Item(props.rarity(Rarity.RARE)));
+
+	private ModItems() {}
+
+	public static void init() {
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+			output.accept(DRILL_PICK_MK1);
+			output.accept(DRILL_PICK_MK2);
+			output.accept(DRILL_PICK_MK3);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> output.accept(DRILL_CORE));
+	}
+
+	private static Item registerDrill(String name, int radius, int durability, float speed,
+			TagKey<Block> incorrectForDrops, Rarity rarity) {
+		return register(name, props -> new DrillItem(
+				props.durability(durability)
+						.enchantable(15)
+						.repairable(Items.DIAMOND)
+						.rarity(rarity)
+						.component(DataComponents.TOOL, drillTool(speed, incorrectForDrops)),
+				radius));
+	}
+
+	/** One tool component covering pickaxe, axe, shovel and hoe blocks. */
+	private static Tool drillTool(float speed, TagKey<Block> incorrectForDrops) {
+		// Tags are not bound yet during item registration, so use the bootstrap lookup (as vanilla tools do).
+		var blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
+		return new Tool(List.of(
+				Tool.Rule.deniesDrops(blocks.getOrThrow(incorrectForDrops)),
+				Tool.Rule.minesAndDrops(blocks.getOrThrow(BlockTags.MINEABLE_WITH_PICKAXE), speed),
+				Tool.Rule.minesAndDrops(blocks.getOrThrow(BlockTags.MINEABLE_WITH_AXE), speed),
+				Tool.Rule.minesAndDrops(blocks.getOrThrow(BlockTags.MINEABLE_WITH_SHOVEL), speed),
+				Tool.Rule.minesAndDrops(blocks.getOrThrow(BlockTags.MINEABLE_WITH_HOE), speed)
+		), 1.0f, 1, true);
+	}
+
+	private static Item register(String name, Function<Item.Properties, Item> factory) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, DelversRealm.id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key)));
+	}
+}

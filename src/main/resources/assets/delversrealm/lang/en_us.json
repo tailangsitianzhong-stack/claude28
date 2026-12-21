@@ -2,5 +2,9 @@
 	"key.category.delversrealm.main": "Delvers' Realm",
 	"key.delversrealm.toggle_vein_mine": "Toggle Vein Miner",
 	"message.delversrealm.vein_mine.on": "Vein Miner: ON",
-	"message.delversrealm.vein_mine.off": "Vein Miner: OFF"
+	"message.delversrealm.vein_mine.off": "Vein Miner: OFF",
+	"item.delversrealm.drill_pick_mk1": "Drill Pick Mk.I",
+	"item.delversrealm.drill_pick_mk2": "Drill Pick Mk.II",
+	"item.delversrealm.drill_pick_mk3": "Drill Pick Mk.III",
+	"item.delversrealm.drill_core": "Drill Core"
 }

@@ -1,0 +1,15 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"delversrealm:drill_pick_mk2",
+		"delversrealm:drill_core",
+		"delversrealm:drill_core",
+		"delversrealm:drill_core",
+		"delversrealm:drill_core",
+		"minecraft:netherite_ingot"
+	],
+	"result": {
+		"id": "delversrealm:drill_pick_mk3"
+	}
+}

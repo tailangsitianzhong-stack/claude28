@@ -35,8 +35,6 @@ public final class VeinMiner {
 	public static final int MAX_BLOCKS = 64;
 
 	private static final Set<UUID> ENABLED = ConcurrentHashMap.newKeySet();
-	/** Players currently inside a vein-mine operation (guards against re-entrant events). */
-	private static final Set<UUID> ACTIVE = ConcurrentHashMap.newKeySet();
 
 	private VeinMiner() {}
 
@@ -51,7 +49,7 @@ public final class VeinMiner {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			UUID id = handler.getPlayer().getUUID();
 			ENABLED.remove(id);
-			ACTIVE.remove(id);
+			BulkBreak.clear(id);
 		});
 
 		PlayerBlockBreakEvents.AFTER.register(VeinMiner::onBlockBroken);
@@ -61,7 +59,7 @@ public final class VeinMiner {
 		return ENABLED.contains(player.getUUID());
 	}
 
-	private static void setEnabled(ServerPlayer player, boolean enabled) {
+	public static void setEnabled(ServerPlayer player, boolean enabled) {
 		if (enabled) {
 			ENABLED.add(player.getUUID());
 		} else {
@@ -79,10 +77,10 @@ public final class VeinMiner {
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
 			return;
 		}
-		if (!ENABLED.contains(player.getUUID()) || ACTIVE.contains(player.getUUID())) {
+		if (!ENABLED.contains(player.getUUID()) || BulkBreak.isActive(player)) {
 			return;
 		}
-		if (player.isCreative() || !isVeinTarget(state)) {
+		if (BulkBreak.isCreativeMode(serverPlayer) || !isVeinTarget(state)) {
 			return;
 		}
 		// Only chain when the tool would actually yield drops (e.g. a pickaxe for ores).
@@ -95,12 +93,12 @@ public final class VeinMiner {
 			return;
 		}
 
-		ACTIVE.add(player.getUUID());
+		BulkBreak.begin(player);
 		try {
 			for (BlockPos pos : vein) {
 				ItemStack tool = player.getMainHandItem();
 				// Stop before the tool breaks so a long vein never destroys the player's tool.
-				if (tool.isEmpty() || (tool.isDamageableItem() && tool.getDamageValue() >= tool.getMaxDamage() - 1)) {
+				if (tool.isEmpty() || BulkBreak.isToolNearlyBroken(tool)) {
 					break;
 				}
 				if (!serverLevel.getBlockState(pos).is(state.getBlock())) {
@@ -109,7 +107,7 @@ public final class VeinMiner {
 				serverPlayer.gameMode.destroyBlock(pos);
 			}
 		} finally {
-			ACTIVE.remove(player.getUUID());
+			BulkBreak.end(player);
 		}
 	}
 

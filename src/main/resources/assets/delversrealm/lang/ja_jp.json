@@ -2,5 +2,9 @@
 	"key.category.delversrealm.main": "Delvers' Realm",
 	"key.delversrealm.toggle_vein_mine": "ベインマイナー切替",
 	"message.delversrealm.vein_mine.on": "ベインマイナー: ON",
-	"message.delversrealm.vein_mine.off": "ベインマイナー: OFF"
+	"message.delversrealm.vein_mine.off": "ベインマイナー: OFF",
+	"item.delversrealm.drill_pick_mk1": "ドリルピック Mk.I",
+	"item.delversrealm.drill_pick_mk2": "ドリルピック Mk.II",
+	"item.delversrealm.drill_pick_mk3": "ドリルピック Mk.III",
+	"item.delversrealm.drill_core": "ドリルコア"
 }
