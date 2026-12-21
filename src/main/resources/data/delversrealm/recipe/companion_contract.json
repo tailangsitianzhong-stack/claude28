@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		" E ",
+		"GBG",
+		" E "
+	],
+	"key": {
+		"E": "minecraft:emerald",
+		"G": "minecraft:gold_ingot",
+		"B": "minecraft:writable_book"
+	},
+	"result": {
+		"id": "delversrealm:companion_contract"
+	}
+}

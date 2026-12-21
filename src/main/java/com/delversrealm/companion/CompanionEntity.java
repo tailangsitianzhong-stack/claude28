@@ -1,0 +1,339 @@
+package com.delversrealm.companion;
+
+import com.delversrealm.storage.PortableStorage;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * A recruitable companion. Hand it an item to equip it: weapons raise its attack damage, tools let it mine.
+ * Owner interactions (main hand):
+ * <ul>
+ *   <li>right-click with food (when hurt): feed / heal</li>
+ *   <li>right-click with any other item: give it (the previously held item is returned)</li>
+ *   <li>right-click with empty hand: cycle mode (follow / stay / mine)</li>
+ *   <li>sneak + right-click with empty hand: take the held item back</li>
+ * </ul>
+ */
+public class CompanionEntity extends TamableAnimal {
+	public static final int SKIN_COUNT = 9;
+	public static final double BASE_HEALTH = 30.0;
+	public static final double BASE_DAMAGE = 2.0;
+
+	private static final EntityDataAccessor<Integer> DATA_MODE =
+			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_SKIN =
+			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_LEVEL =
+			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+
+	private static final String[] NAMES = {
+			"アレン", "リナ", "ガルド", "ミラ", "ソル", "ユナ", "ブラン", "セナ", "カイ", "ノア", "ルカ", "エマ"
+	};
+
+	private int xp;
+
+	public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
+		super(type, level);
+		this.setPersistenceRequired();
+		this.setGuaranteedDrop(EquipmentSlot.MAINHAND); // a companion's gear is never lost on death
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return TamableAnimal.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, BASE_HEALTH)
+				.add(Attributes.MOVEMENT_SPEED, 0.3)
+				.add(Attributes.ATTACK_DAMAGE, BASE_DAMAGE)
+				.add(Attributes.FOLLOW_RANGE, 24.0);
+	}
+
+	// ---------------------------------------------------------------- setup
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_MODE, CompanionMode.FOLLOW.ordinal());
+		builder.define(DATA_SKIN, 0);
+		builder.define(DATA_LEVEL, 1);
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+		this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
+		this.goalSelector.addGoal(3, new CompanionMineGoal(this));
+		this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.1, 8.0f, 3.0f));
+		this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f));
+		this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+
+		this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+		this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+		this.targetSelector.addGoal(3, new HurtByTargetGoal(this, CompanionEntity.class).setAlertOthers());
+		// Proactively fight monsters (but never creepers: their explosion would hurt the party).
+		this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
+				(target, level) -> !(target instanceof Creeper) && getMode() != CompanionMode.STAY));
+	}
+
+	/** Gives a freshly recruited companion a random name and look, owned by {@code owner}. */
+	public void recruit(Player owner) {
+		RandomSource random = this.getRandom();
+		this.tame(owner);
+		this.entityData.set(DATA_SKIN, random.nextInt(SKIN_COUNT));
+		this.setCustomName(Component.literal(NAMES[random.nextInt(NAMES.length)]));
+		this.setCustomNameVisible(true);
+		this.setMode(CompanionMode.FOLLOW);
+	}
+
+	// ---------------------------------------------------------------- state
+
+	public CompanionMode getMode() {
+		return CompanionMode.byId(this.entityData.get(DATA_MODE));
+	}
+
+	public void setMode(CompanionMode mode) {
+		this.entityData.set(DATA_MODE, mode.ordinal());
+		this.setOrderedToSit(mode == CompanionMode.STAY);
+		this.setInSittingPose(mode == CompanionMode.STAY);
+		this.getNavigation().stop();
+		if (mode == CompanionMode.STAY) {
+			this.setTarget(null);
+		}
+	}
+
+	public int getSkin() {
+		return this.entityData.get(DATA_SKIN);
+	}
+
+	public int getCompanionLevel() {
+		return this.entityData.get(DATA_LEVEL);
+	}
+
+	public int getXp() {
+		return xp;
+	}
+
+	public static int xpToNextLevel(int level) {
+		return 10 + 10 * level;
+	}
+
+	/** Adds experience; levels up (more health and damage) when enough is gathered. */
+	public void gainXp(int amount) {
+		xp += amount;
+		boolean leveled = false;
+		while (xp >= xpToNextLevel(getCompanionLevel())) {
+			xp -= xpToNextLevel(getCompanionLevel());
+			this.entityData.set(DATA_LEVEL, getCompanionLevel() + 1);
+			leveled = true;
+		}
+		if (leveled) {
+			applyLevelStats();
+			this.setHealth(this.getMaxHealth());
+			if (this.getOwner() instanceof ServerPlayer owner) {
+				owner.sendSystemMessage(Component.translatable("companion.delversrealm.level_up", this.getDisplayName(), getCompanionLevel()));
+			}
+			this.playSound(SoundEvents.PLAYER_LEVELUP, 0.6f, 1.2f);
+		}
+	}
+
+	private void applyLevelStats() {
+		int bonusLevels = getCompanionLevel() - 1;
+		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BASE_HEALTH + 2.0 * bonusLevels);
+		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(BASE_DAMAGE + 0.5 * bonusLevels);
+	}
+
+	// ---------------------------------------------------------------- persistence
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("CompanionMode", getMode().ordinal());
+		output.putInt("CompanionSkin", getSkin());
+		output.putInt("CompanionLevel", getCompanionLevel());
+		output.putInt("CompanionXp", xp);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.entityData.set(DATA_SKIN, input.getIntOr("CompanionSkin", 0));
+		this.entityData.set(DATA_LEVEL, Math.max(1, input.getIntOr("CompanionLevel", 1)));
+		this.xp = input.getIntOr("CompanionXp", 0);
+		applyLevelStats();
+		CompanionMode mode = CompanionMode.byId(input.getIntOr("CompanionMode", 0));
+		this.entityData.set(DATA_MODE, mode.ordinal());
+		this.setOrderedToSit(mode == CompanionMode.STAY);
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+		return false;
+	}
+
+	// ---------------------------------------------------------------- interaction
+
+	@Override
+	public InteractionResult mobInteract(Player player, InteractionHand hand) {
+		if (!this.isOwnedBy(player)) {
+			return InteractionResult.PASS;
+		}
+		if (hand != InteractionHand.MAIN_HAND) {
+			return InteractionResult.PASS; // handle each click once
+		}
+		if (this.level().isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		ItemStack held = player.getItemInHand(hand);
+		ServerPlayer owner = (ServerPlayer) player;
+
+		FoodProperties food = held.get(DataComponents.FOOD);
+		if (food != null && this.getHealth() < this.getMaxHealth()) {
+			this.heal(Math.max(2.0f, food.nutrition() * 2.0f));
+			if (!player.getAbilities().instabuild) {
+				held.shrink(1);
+			}
+			this.playSound(SoundEvents.GENERIC_EAT.value(), 0.8f, 1.0f);
+			return InteractionResult.SUCCESS;
+		}
+
+		if (!held.isEmpty()) {
+			ItemStack previous = this.getMainHandItem();
+			ItemStack given = held.split(held.getCount()); // hand over the whole stack
+			this.setItemSlot(EquipmentSlot.MAINHAND, given);
+			this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+			if (!previous.isEmpty()) {
+				player.getInventory().placeItemBackInInventory(previous);
+			}
+			owner.sendSystemMessage(Component.translatable("companion.delversrealm.equipped", this.getDisplayName(), given.getHoverName()), true);
+			return InteractionResult.SUCCESS;
+		}
+
+		if (player.isSecondaryUseActive()) {
+			ItemStack previous = this.getMainHandItem();
+			if (!previous.isEmpty()) {
+				this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+				player.getInventory().placeItemBackInInventory(previous);
+				owner.sendSystemMessage(Component.translatable("companion.delversrealm.unequipped", this.getDisplayName(), previous.getHoverName()), true);
+			}
+			return InteractionResult.SUCCESS;
+		}
+
+		CompanionMode next = getMode().next();
+		setMode(next);
+		owner.sendSystemMessage(Component.translatable("companion.delversrealm.mode_changed", this.getDisplayName(),
+				Component.translatable(next.translationKey())), true);
+		return InteractionResult.SUCCESS;
+	}
+
+	// ---------------------------------------------------------------- combat
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		Entity attacker = source.getEntity();
+		if (attacker != null && (attacker == this.getOwner() || isPartyMember(attacker))) {
+			return false; // no friendly fire from the owner or other companions of the same party
+		}
+		return super.hurtServer(level, source, amount);
+	}
+
+	@Override
+	public boolean doHurtTarget(ServerLevel level, Entity target) {
+		boolean hit = super.doHurtTarget(level, target);
+		if (hit) {
+			this.getMainHandItem().hurtAndBreak(1, this, EquipmentSlot.MAINHAND);
+			if (target instanceof LivingEntity living && !living.isAlive()) {
+				gainXp(living instanceof Monster ? 5 : 1);
+			}
+		}
+		return hit;
+	}
+
+	@Override
+	public boolean wantsToAttack(LivingEntity target, LivingEntity owner) {
+		if (target == owner || isPartyMember(target)) {
+			return false;
+		}
+		if (target instanceof TamableAnimal tamable && tamable.isOwnedBy(owner)) {
+			return false;
+		}
+		if (target instanceof Player targetPlayer && owner instanceof Player ownerPlayer && !ownerPlayer.canHarmPlayer(targetPlayer)) {
+			return false;
+		}
+		return !(target instanceof Creeper);
+	}
+
+	private boolean isPartyMember(Entity entity) {
+		return entity instanceof CompanionEntity other && other != this
+				&& this.getOwnerReference() != null && this.getOwnerReference().equals(other.getOwnerReference());
+	}
+
+	// ---------------------------------------------------------------- loot delivery
+
+	/**
+	 * Hands mined loot to the owner when they are nearby (Portable Storage first, then inventory);
+	 * otherwise, or if it does not fit, drops it at the companion's feet.
+	 */
+	public void deliver(ServerLevel level, ItemStack stack) {
+		if (this.getOwner() instanceof ServerPlayer owner && owner.level() == level && owner.distanceToSqr(this) < 48 * 48) {
+			PortableStorage.depositIntoAny(owner, stack);
+			if (!stack.isEmpty()) {
+				owner.getInventory().add(stack);
+			}
+		}
+		if (!stack.isEmpty()) {
+			this.spawnAtLocation(level, stack);
+		}
+	}
+
+	// ---------------------------------------------------------------- Animal plumbing (companions do not breed)
+
+	@Override
+	public boolean isFood(ItemStack stack) {
+		return false;
+	}
+
+	@Override
+	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
+		return null;
+	}
+
+	@Override
+	public boolean canMate(net.minecraft.world.entity.animal.Animal other) {
+		return false;
+	}
+}

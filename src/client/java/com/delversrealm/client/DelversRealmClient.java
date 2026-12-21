@@ -1,12 +1,14 @@
 package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.companion.ModEntities;
 import com.delversrealm.network.ToggleVeinMinePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 
@@ -20,6 +22,7 @@ public class DelversRealmClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		KeyMappingHelper.registerKeyMapping(TOGGLE_VEIN_MINE);
+		EntityRendererRegistry.register(ModEntities.COMPANION, CompanionRenderer::new);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (TOGGLE_VEIN_MINE.consumeClick()) {

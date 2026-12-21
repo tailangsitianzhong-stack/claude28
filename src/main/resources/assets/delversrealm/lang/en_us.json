@@ -14,5 +14,15 @@
 	"message.delversrealm.radar.none": "Ore Radar: no ores nearby",
 	"message.delversrealm.storage.deposited": "Stored %s items",
 	"gui.delversrealm.storage.title": "Portable Storage",
-	"gui.delversrealm.storage.total": "Stored: %s"
+	"gui.delversrealm.storage.total": "Stored: %s",
+	"item.delversrealm.companion_contract": "Companion Contract",
+	"entity.delversrealm.companion": "Companion",
+	"companion.delversrealm.mode.follow": "Follow",
+	"companion.delversrealm.mode.stay": "Stay",
+	"companion.delversrealm.mode.mine": "Mine",
+	"companion.delversrealm.mode_changed": "%s: %s",
+	"companion.delversrealm.equipped": "%s is now holding %s",
+	"companion.delversrealm.unequipped": "%s handed back %s",
+	"companion.delversrealm.recruited": "%s joined your party!",
+	"companion.delversrealm.level_up": "%s reached Lv.%s!"
 }

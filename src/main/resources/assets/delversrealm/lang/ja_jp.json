@@ -14,5 +14,15 @@
 	"message.delversrealm.radar.none": "鉱石レーダー: 周囲に鉱石はありません",
 	"message.delversrealm.storage.deposited": "%s個のアイテムを収納しました",
 	"gui.delversrealm.storage.title": "ポータブル倉庫",
-	"gui.delversrealm.storage.total": "在庫: %s"
+	"gui.delversrealm.storage.total": "在庫: %s",
+	"item.delversrealm.companion_contract": "仲間の契約書",
+	"entity.delversrealm.companion": "仲間",
+	"companion.delversrealm.mode.follow": "追従",
+	"companion.delversrealm.mode.stay": "待機",
+	"companion.delversrealm.mode.mine": "採掘",
+	"companion.delversrealm.mode_changed": "%s: %s",
+	"companion.delversrealm.equipped": "%s に %s を持たせた",
+	"companion.delversrealm.unequipped": "%s から %s を受け取った",
+	"companion.delversrealm.recruited": "%s が仲間になった！",
+	"companion.delversrealm.level_up": "%s が Lv.%s に上がった！"
 }

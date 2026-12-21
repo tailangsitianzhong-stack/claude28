@@ -36,6 +36,9 @@ public final class ModItems {
 	/** Stores mined resources by type; auto-stores drill / vein-miner drops while carried. */
 	public static final Item PORTABLE_STORAGE = register("portable_storage", props -> new PortableStorageItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+	/** Use on a block to recruit a companion. */
+	public static final Item COMPANION_CONTRACT = register("companion_contract", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON)));
+
 	private ModItems() {}
 
 	public static void init() {
@@ -46,6 +49,7 @@ public final class ModItems {
 			output.accept(ORE_RADAR);
 			output.accept(ORE_RADAR_ADVANCED);
 			output.accept(PORTABLE_STORAGE);
+			output.accept(COMPANION_CONTRACT);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> output.accept(DRILL_CORE));
 	}

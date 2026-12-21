@@ -1,0 +1,266 @@
+package com.delversrealm.test;
+
+import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.companion.CompanionMode;
+import com.delversrealm.companion.ModEntities;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+
+public class CompanionTests {
+	// ---- helpers ----
+
+	private static void floor(GameTestHelper ctx) {
+		for (int x = 0; x < 8; x++) {
+			for (int z = 0; z < 8; z++) {
+				ctx.setBlock(x, 0, z, Blocks.STONE);
+			}
+		}
+	}
+
+	private static ServerPlayer owner(GameTestHelper ctx) {
+		ServerPlayer player = ctx.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos abs = ctx.absolutePos(new BlockPos(1, 1, 1));
+		player.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
+		return player;
+	}
+
+	private static CompanionEntity companion(GameTestHelper ctx, ServerPlayer owner, BlockPos rel) {
+		CompanionEntity c = ModEntities.COMPANION.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+		BlockPos abs = ctx.absolutePos(rel);
+		c.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
+		c.recruit(owner);
+		ctx.getLevel().addFreshEntity(c);
+		return c;
+	}
+
+	private static void hold(ServerPlayer player, Item item) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+	}
+
+	private static int count(ServerPlayer player, Item item) {
+		int n = 0;
+		for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
+			if (s.is(item)) {
+				n += s.getCount();
+			}
+		}
+		return n;
+	}
+
+	// ---- interaction ----
+
+	@GameTest
+	public void giveAndTakeBackItem(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		hold(player, Items.DIAMOND_SWORD);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_SWORD), "companion should hold the sword");
+		ctx.assertTrue(player.getMainHandItem().isEmpty(), "player hand should be empty after giving");
+
+		player.setShiftKeyDown(true);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(c.getMainHandItem().isEmpty(), "companion hand should be empty after taking back");
+		ctx.assertTrue(count(player, Items.DIAMOND_SWORD) == 1, "player should get the sword back");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void givingSwapsAndReturnsPreviousItem(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		hold(player, Items.IRON_PICKAXE);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		hold(player, Items.DIAMOND_SWORD);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_SWORD), "companion should now hold the sword");
+		ctx.assertTrue(count(player, Items.IRON_PICKAXE) == 1, "the pickaxe should come back to the player");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void emptyHandCyclesModes(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		ctx.assertTrue(c.getMode() == CompanionMode.FOLLOW, "starts in FOLLOW");
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(c.getMode() == CompanionMode.STAY && c.isOrderedToSit(), "second mode is STAY (sitting)");
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(c.getMode() == CompanionMode.MINE && !c.isOrderedToSit(), "third mode is MINE");
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(c.getMode() == CompanionMode.FOLLOW, "wraps back to FOLLOW");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void foodHealsCompanion(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		c.setHealth(10.0f);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD, 3));
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(c.getHealth() > 10.0f, "bread should heal, health " + c.getHealth());
+		ctx.assertTrue(player.getMainHandItem().getCount() == 2, "one bread should be eaten");
+		ctx.assertTrue(c.getMainHandItem().isEmpty(), "food is eaten, not equipped");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void strangersCannotCommand(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		ServerPlayer stranger = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		hold(stranger, Items.DIAMOND_SWORD);
+		InteractionResult result = c.mobInteract(stranger, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(result == InteractionResult.PASS, "non-owner interaction must pass");
+		ctx.assertTrue(c.getMainHandItem().isEmpty(), "non-owner cannot equip the companion");
+		ctx.succeed();
+	}
+
+	// ---- combat ----
+
+	@GameTest
+	public void weaponRaisesAttackDamage(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		double bare = c.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		hold(player, Items.NETHERITE_SWORD);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.runAfterDelay(3, () -> {
+			double armed = c.getAttributeValue(Attributes.ATTACK_DAMAGE);
+			ctx.assertTrue(armed >= bare + 7.0, "netherite sword should add its damage: bare " + bare + ", armed " + armed);
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 400)
+	public void armedCompanionKillsMonster(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
+		hold(player, Items.DIAMOND_SWORD);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		Husk husk = ctx.spawn(EntityType.HUSK, new BlockPos(6, 1, 6)); // husks do not burn in daylight
+		ctx.succeedWhen(() -> ctx.assertTrue(!husk.isAlive(), "husk still alive, health " + husk.getHealth()));
+	}
+
+	@GameTest
+	public void ownerCannotHurtCompanion(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		float before = c.getHealth();
+		boolean hurt = c.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(player), 10.0f);
+		ctx.assertTrue(!hurt && c.getHealth() == before, "owner attacks must not hurt the companion");
+		ctx.succeed();
+	}
+
+	// ---- mining ----
+
+	@GameTest(maxTicks = 300)
+	public void companionMinesExposedOreForOwner(GameTestHelper ctx) {
+		floor(ctx);
+		ctx.setBlock(5, 1, 5, Blocks.IRON_ORE);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
+		hold(player, Items.IRON_PICKAXE);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		c.setMode(CompanionMode.MINE);
+		ctx.succeedWhen(() -> {
+			ctx.assertBlockNotPresent(Blocks.IRON_ORE, new BlockPos(5, 1, 5));
+			ctx.assertTrue(count(player, Items.RAW_IRON) >= 1, "owner should receive raw iron, has " + count(player, Items.RAW_IRON));
+			ctx.assertTrue(c.getMainHandItem().getDamageValue() >= 1, "the pickaxe should take durability damage");
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void companionWillNotMineWithWrongTool(GameTestHelper ctx) {
+		floor(ctx);
+		ctx.setBlock(5, 1, 5, Blocks.DIAMOND_ORE);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
+		hold(player, Items.WOODEN_PICKAXE);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		c.setMode(CompanionMode.MINE);
+		ctx.runAfterDelay(100, () -> {
+			ctx.assertBlockPresent(Blocks.DIAMOND_ORE, new BlockPos(5, 1, 5));
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void followModeDoesNotMine(GameTestHelper ctx) {
+		floor(ctx);
+		ctx.setBlock(5, 1, 5, Blocks.IRON_ORE);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
+		hold(player, Items.IRON_PICKAXE);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.runAfterDelay(100, () -> {
+			ctx.assertBlockPresent(Blocks.IRON_ORE, new BlockPos(5, 1, 5));
+			ctx.succeed();
+		});
+	}
+
+	// ---- growth & persistence ----
+
+	@GameTest
+	public void levelUpRaisesStats(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		c.gainXp(CompanionEntity.xpToNextLevel(1));
+		ctx.assertTrue(c.getCompanionLevel() == 2, "should reach Lv.2, is " + c.getCompanionLevel());
+		ctx.assertTrue(c.getMaxHealth() == (float) (CompanionEntity.BASE_HEALTH + 2.0), "max health should grow, is " + c.getMaxHealth());
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void companionSurvivesSaveAndLoad(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		hold(player, Items.DIAMOND_PICKAXE);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		c.setMode(CompanionMode.MINE);
+		c.gainXp(CompanionEntity.xpToNextLevel(1) + 3);
+
+		TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, ctx.getLevel().registryAccess());
+		c.saveWithoutId(out);
+		CompoundTag tag = out.buildResult();
+
+		CompanionEntity copy = ModEntities.COMPANION.create(ctx.getLevel(), EntitySpawnReason.LOAD);
+		copy.load(TagValueInput.create(ProblemReporter.DISCARDING, ctx.getLevel().registryAccess(), tag));
+		ctx.assertTrue(copy.getMode() == CompanionMode.MINE, "mode should persist");
+		ctx.assertTrue(copy.getCompanionLevel() == 2 && copy.getXp() == 3, "level/xp should persist: Lv." + copy.getCompanionLevel() + " xp " + copy.getXp());
+		ctx.assertTrue(copy.getSkin() == c.getSkin(), "skin should persist");
+		ctx.assertTrue(copy.getMainHandItem().is(Items.DIAMOND_PICKAXE), "held item should persist");
+		ctx.assertTrue(copy.isOwnedBy(player), "owner should persist");
+		ctx.assertTrue(copy.getCustomName() != null && copy.getCustomName().getString().equals(c.getCustomName().getString()), "name should persist");
+		ctx.succeed();
+	}
+}
