@@ -1,5 +1,6 @@
 package com.delversrealm;
 
+import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.ModEntities;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.mining.AutoPickup;
@@ -21,6 +22,7 @@ public class DelversRealm implements ModInitializer {
 		ModComponents.init();
 		ModItems.init();
 		ModEntities.init();
+		CompanionCommands.init();
 		VeinMiner.init();
 		DrillMiner.init();
 		AutoPickup.init();

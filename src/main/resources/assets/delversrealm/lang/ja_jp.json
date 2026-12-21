@@ -24,5 +24,15 @@
 	"companion.delversrealm.equipped": "%s に %s を持たせた",
 	"companion.delversrealm.unequipped": "%s から %s を受け取った",
 	"companion.delversrealm.recruited": "%s が仲間になった！",
-	"companion.delversrealm.level_up": "%s が Lv.%s に上がった！"
+	"companion.delversrealm.level_up": "%s が Lv.%s に上がった！",
+	"key.delversrealm.companion_wheel": "仲間の指示ホイール",
+	"companion.delversrealm.wheel.title": "仲間への指示",
+	"companion.delversrealm.wheel.all": "全員",
+	"companion.delversrealm.command.follow": "追従",
+	"companion.delversrealm.command.stay": "待機",
+	"companion.delversrealm.command.mine": "採掘",
+	"companion.delversrealm.command.recall": "集合",
+	"companion.delversrealm.command.return_item": "装備を返す",
+	"companion.delversrealm.command_done": "%s: %s人が従った",
+	"companion.delversrealm.command_none": "近くに仲間がいません"
 }

@@ -24,5 +24,15 @@
 	"companion.delversrealm.equipped": "%s is now holding %s",
 	"companion.delversrealm.unequipped": "%s handed back %s",
 	"companion.delversrealm.recruited": "%s joined your party!",
-	"companion.delversrealm.level_up": "%s reached Lv.%s!"
+	"companion.delversrealm.level_up": "%s reached Lv.%s!",
+	"key.delversrealm.companion_wheel": "Companion Command Wheel",
+	"companion.delversrealm.wheel.title": "Companion Commands",
+	"companion.delversrealm.wheel.all": "All companions",
+	"companion.delversrealm.command.follow": "Follow",
+	"companion.delversrealm.command.stay": "Stay",
+	"companion.delversrealm.command.mine": "Mine",
+	"companion.delversrealm.command.recall": "Recall",
+	"companion.delversrealm.command.return_item": "Return item",
+	"companion.delversrealm.command_done": "%s: %s companion(s) obeyed",
+	"companion.delversrealm.command_none": "No companions in range"
 }

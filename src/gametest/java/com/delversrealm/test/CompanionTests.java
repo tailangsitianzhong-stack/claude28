@@ -1,5 +1,7 @@
 package com.delversrealm.test;
 
+import com.delversrealm.companion.CompanionCommand;
+import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.companion.ModEntities;
@@ -261,6 +263,83 @@ public class CompanionTests {
 		ctx.assertTrue(copy.getMainHandItem().is(Items.DIAMOND_PICKAXE), "held item should persist");
 		ctx.assertTrue(copy.isOwnedBy(player), "owner should persist");
 		ctx.assertTrue(copy.getCustomName() != null && copy.getCustomName().getString().equals(c.getCustomName().getString()), "name should persist");
+		ctx.succeed();
+	}
+
+	// ---- command wheel (server side) ----
+
+	@GameTest
+	public void commandAppliesToAllCompanions(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity a = companion(ctx, player, new BlockPos(3, 1, 3));
+		CompanionEntity b = companion(ctx, player, new BlockPos(4, 1, 3));
+		int n = CompanionCommands.execute(player, CompanionCommand.STAY, CompanionCommands.ALL);
+		ctx.assertTrue(n == 2, "both companions should obey, " + n + " did");
+		ctx.assertTrue(a.getMode() == CompanionMode.STAY && b.getMode() == CompanionMode.STAY, "both should be staying");
+		CompanionCommands.execute(player, CompanionCommand.MINE, CompanionCommands.ALL);
+		ctx.assertTrue(a.getMode() == CompanionMode.MINE && b.getMode() == CompanionMode.MINE, "both should be mining");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void commandCanTargetOneCompanion(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity a = companion(ctx, player, new BlockPos(3, 1, 3));
+		CompanionEntity b = companion(ctx, player, new BlockPos(4, 1, 3));
+		int n = CompanionCommands.execute(player, CompanionCommand.STAY, a.getId());
+		ctx.assertTrue(n == 1, "only the targeted companion obeys");
+		ctx.assertTrue(a.getMode() == CompanionMode.STAY && b.getMode() == CompanionMode.FOLLOW, "only A should stay");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void commandIgnoresOthersCompanions(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		ServerPlayer other = owner(ctx);
+		CompanionEntity mine = companion(ctx, player, new BlockPos(3, 1, 3));
+		CompanionEntity theirs = companion(ctx, other, new BlockPos(4, 1, 3));
+		int n = CompanionCommands.execute(player, CompanionCommand.STAY, theirs.getId());
+		ctx.assertTrue(n == 0 && theirs.getMode() == CompanionMode.FOLLOW, "cannot command someone else's companion by id");
+		n = CompanionCommands.execute(player, CompanionCommand.STAY, CompanionCommands.ALL);
+		ctx.assertTrue(mine.getMode() == CompanionMode.STAY && theirs.getMode() == CompanionMode.FOLLOW, "ALL only affects own companions");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void commandRecallTeleportsNextToOwner(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(7, 1, 7));
+		CompanionCommands.execute(player, CompanionCommand.RECALL, CompanionCommands.ALL);
+		ctx.assertTrue(c.distanceToSqr(player) < 1.0, "companion should be at the owner, distance^2 " + c.distanceToSqr(player));
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void commandReturnItemGivesGearBack(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		hold(player, Items.DIAMOND_PICKAXE);
+		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		CompanionCommands.execute(player, CompanionCommand.RETURN_ITEM, CompanionCommands.ALL);
+		ctx.assertTrue(c.getMainHandItem().isEmpty(), "companion hand should be empty");
+		ctx.assertTrue(count(player, Items.DIAMOND_PICKAXE) == 1, "pickaxe should be back with the owner");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void commandIgnoresDistantCompanions(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		BlockPos far = ctx.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, (int) CompanionCommands.RANGE + 20);
+		c.snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+		int n = CompanionCommands.execute(player, CompanionCommand.STAY, CompanionCommands.ALL);
+		ctx.assertTrue(n == 0 && c.getMode() == CompanionMode.FOLLOW, "companions beyond range do not hear the order");
 		ctx.succeed();
 	}
 }
