@@ -422,6 +422,9 @@ def main():
     os.makedirs(TEX_DIR, exist_ok=True)
     os.makedirs(GEO_DIR, exist_ok=True)
     for job, (geometry, paint, palettes) in JOBS.items():
+        if os.path.exists(os.path.join(ROOT, "models", job + ".bbmodel")):
+            print(job, "has a Blockbench model, use tools/import_bbmodel.py instead")
+            continue
         parts = geometry()
         size = pack(parts)
         cubes = [c for p in parts for c in p.all_cubes()]

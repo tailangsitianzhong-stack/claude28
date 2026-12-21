@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -74,14 +73,13 @@ public class CompanionRenderer extends HumanoidMobRenderer<CompanionEntity, Comp
 		state.showShield = entity.getOffhandItem().isEmpty();
 	}
 
-	@Override
-	public void submit(CompanionRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		this.model = models[Math.floorMod(state.job, models.length)];
-		super.submit(state, poseStack, collector, camera);
-	}
-
+	/**
+	 * AgeableMobRenderer.submit resets {@code model} to the adult model just before drawing, so the
+	 * job's model is chosen here instead: scale() runs after that reset and before the model is used.
+	 */
 	@Override
 	protected void scale(CompanionRenderState state, PoseStack poseStack) {
+		this.model = models[Math.floorMod(state.job, models.length)];
 		if (!isChibi(state)) {
 			poseStack.scale(LEGACY_SCALE, LEGACY_SCALE, LEGACY_SCALE);
 		}

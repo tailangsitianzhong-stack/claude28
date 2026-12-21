@@ -29,11 +29,15 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 				server.runCommand(cmd);
 			}
 			if (System.getenv("DR_DEBUG_SHOT") != null) {
-				summon(server, 0.5, -60, 3.5, 180, 0, 0, "");
-				server.runCommand("summon minecraft:armor_stand 2 -60 3.5 {Rotation:[180f,0f]}");
-				server.runCommand("tp @p 0.5 -60.6 -0.5 0 0");
+				context.runOnClient(client -> client.options.fov().set(70));
+				summon(server, 0.5, -60, 2.5, 180, 0, 0, "");
+				server.runCommand("summon minecraft:armor_stand 2 -60 2.5 {Rotation:[180f,0f]}");
+				server.runCommand("tp @p 0.5 -59.4 -0.5 0 10");
 				context.waitTicks(20);
-				context.takeScreenshot("debug");
+				context.takeScreenshot("debug_front");
+				server.runCommand("tp @p 0.5 -57.0 -0.5 0 40");
+				context.waitTicks(10);
+				context.takeScreenshot("debug_high");
 				clear(server);
 				return;
 			}
@@ -47,7 +51,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 					summon(server, -5.25 + skin * 1.5, -60, 9 + job * 2.5, 180, job, skin, "");
 				}
 			}
-			server.runCommand("tp @p 0.5 -58.6 -3.5 0 12");
+			server.runCommand("tp @p 0.5 -60.6 -3.5 0 6");
 			context.waitTicks(20);
 			context.takeScreenshot("colourways");
 			clear(server);
@@ -58,7 +62,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 			summon(server, 1.6, -60, 4, 180, 0, 2, ",equipment:{head:{id:\"minecraft:iron_helmet\"},chest:{id:\"minecraft:iron_chestplate\"},"
 					+ "legs:{id:\"minecraft:iron_leggings\"},feet:{id:\"minecraft:iron_boots\"}}");
 			server.runCommand("summon minecraft:armor_stand 3 -60 4 {Rotation:[180f,0f]}");
-			server.runCommand("tp @p 0.5 -58.9 -2 0 8");
+			server.runCommand("tp @p 0.5 -61.0 -2 0 0");
 			context.waitTicks(20);
 			context.takeScreenshot("closeup");
 			clear(server);
@@ -70,9 +74,9 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 	private static void sheet(ClientGameTestContext context, TestServerContext server, int job) {
 		int[] yaws = {180, 90, -90, 0};
 		for (int i = 0; i < yaws.length; i++) {
-			summon(server, -1.75 + i * 1.5, -60, 5, yaws[i], job, 0, "");
+			summon(server, -1.75 + i * 1.5, -60, 6.5, yaws[i], job, 0, "");
 		}
-		server.runCommand("tp @p 0.5 -59.0 0.5 0 6");
+		server.runCommand("tp @p 0.5 -61.0 0.5 0 0");
 		context.waitTicks(20);
 		context.takeScreenshot("sheet_" + job + "_sides");
 		clear(server);
