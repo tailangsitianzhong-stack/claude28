@@ -1,8 +1,11 @@
 package com.delversrealm;
 
 import com.delversrealm.item.ModItems;
+import com.delversrealm.mining.AutoPickup;
 import com.delversrealm.mining.DrillMiner;
 import com.delversrealm.mining.VeinMiner;
+import com.delversrealm.radar.OreRadar;
+import com.delversrealm.storage.ModComponents;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -14,9 +17,12 @@ public class DelversRealm implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModComponents.init();
 		ModItems.init();
 		VeinMiner.init();
 		DrillMiner.init();
+		AutoPickup.init();
+		OreRadar.init();
 		LOGGER.info("Delvers' Realm initialized");
 	}
 

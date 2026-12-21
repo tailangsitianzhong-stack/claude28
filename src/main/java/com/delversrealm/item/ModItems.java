@@ -29,6 +29,13 @@ public final class ModItems {
 	/** Upgrade material. Meant to drop from dungeons (Phase 3); creative-only for now. */
 	public static final Item DRILL_CORE = register("drill_core", props -> new Item(props.rarity(Rarity.RARE)));
 
+	/** Craftable. Highlights ores within 16 blocks. */
+	public static final Item ORE_RADAR = register("ore_radar", props -> new OreRadarItem(props.stacksTo(1).rarity(Rarity.UNCOMMON), 16));
+	/** Highlights ores within 32 blocks. */
+	public static final Item ORE_RADAR_ADVANCED = register("ore_radar_advanced", props -> new OreRadarItem(props.stacksTo(1).rarity(Rarity.RARE), 32));
+	/** Stores mined resources by type; auto-stores drill / vein-miner drops while carried. */
+	public static final Item PORTABLE_STORAGE = register("portable_storage", props -> new PortableStorageItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
+
 	private ModItems() {}
 
 	public static void init() {
@@ -36,6 +43,9 @@ public final class ModItems {
 			output.accept(DRILL_PICK_MK1);
 			output.accept(DRILL_PICK_MK2);
 			output.accept(DRILL_PICK_MK3);
+			output.accept(ORE_RADAR);
+			output.accept(ORE_RADAR_ADVANCED);
+			output.accept(PORTABLE_STORAGE);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> output.accept(DRILL_CORE));
 	}

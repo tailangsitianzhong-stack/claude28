@@ -6,5 +6,13 @@
 	"item.delversrealm.drill_pick_mk1": "Drill Pick Mk.I",
 	"item.delversrealm.drill_pick_mk2": "Drill Pick Mk.II",
 	"item.delversrealm.drill_pick_mk3": "Drill Pick Mk.III",
-	"item.delversrealm.drill_core": "Drill Core"
+	"item.delversrealm.drill_core": "Drill Core",
+	"item.delversrealm.ore_radar": "Ore Radar",
+	"item.delversrealm.ore_radar_advanced": "Advanced Ore Radar",
+	"item.delversrealm.portable_storage": "Portable Storage",
+	"message.delversrealm.radar.found": "Ore Radar: %s ores detected",
+	"message.delversrealm.radar.none": "Ore Radar: no ores nearby",
+	"message.delversrealm.storage.deposited": "Stored %s items",
+	"gui.delversrealm.storage.title": "Portable Storage",
+	"gui.delversrealm.storage.total": "Stored: %s"
 }

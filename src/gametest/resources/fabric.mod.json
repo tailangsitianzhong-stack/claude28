@@ -6,7 +6,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"com.delversrealm.test.MiningTests"
+			"com.delversrealm.test.MiningTests",
+			"com.delversrealm.test.StorageAndRadarTests"
 		]
 	},
 	"depends": {

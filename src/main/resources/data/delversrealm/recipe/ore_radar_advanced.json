@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"LDL",
+		"DRD",
+		"LDL"
+	],
+	"key": {
+		"L": "minecraft:lapis_lazuli",
+		"D": "minecraft:diamond",
+		"R": "delversrealm:ore_radar"
+	},
+	"result": {
+		"id": "delversrealm:ore_radar_advanced"
+	}
+}

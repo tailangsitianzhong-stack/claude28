@@ -6,5 +6,13 @@
 	"item.delversrealm.drill_pick_mk1": "ドリルピック Mk.I",
 	"item.delversrealm.drill_pick_mk2": "ドリルピック Mk.II",
 	"item.delversrealm.drill_pick_mk3": "ドリルピック Mk.III",
-	"item.delversrealm.drill_core": "ドリルコア"
+	"item.delversrealm.drill_core": "ドリルコア",
+	"item.delversrealm.ore_radar": "鉱石レーダー",
+	"item.delversrealm.ore_radar_advanced": "高性能鉱石レーダー",
+	"item.delversrealm.portable_storage": "ポータブル倉庫",
+	"message.delversrealm.radar.found": "鉱石レーダー: 鉱石を%s個検知",
+	"message.delversrealm.radar.none": "鉱石レーダー: 周囲に鉱石はありません",
+	"message.delversrealm.storage.deposited": "%s個のアイテムを収納しました",
+	"gui.delversrealm.storage.title": "ポータブル倉庫",
+	"gui.delversrealm.storage.total": "在庫: %s"
 }
