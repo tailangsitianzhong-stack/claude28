@@ -14,6 +14,7 @@
 			"com.delversrealm.test.EquipmentTests",
 			"com.delversrealm.test.KnockOutTests",
 			"com.delversrealm.test.LevelTests",
+			"com.delversrealm.test.PerkTests",
 			"com.delversrealm.test.PartyAndGearTests",
 			"com.delversrealm.test.GateTests",
 			"com.delversrealm.test.DungeonTests",

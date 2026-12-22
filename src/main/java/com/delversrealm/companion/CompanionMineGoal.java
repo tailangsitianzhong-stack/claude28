@@ -10,10 +10,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.mining.VeinMiner;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,6 +30,10 @@ public class CompanionMineGoal extends Goal {
 	private static final double REACH_SQ = 3.2 * 3.2;
 	private static final int MAX_STUCK_TICKS = 100;
 	private static final double MAX_OWNER_DISTANCE_SQ = 24 * 24;
+	private static final double MAX_ORE_DISTANCE_SQ = 22 * 22;
+	/** How far she finds ore once she has learned {@link CompanionPerk#DOWSING}. */
+	public static final int DOWSING_RADIUS = 18;
+	public static final int DOWSING_HEIGHT = 8;
 
 	/** Ores currently claimed by some companion, so two companions do not mine the same block. */
 	private static final Set<BlockPos> CLAIMED = ConcurrentHashMap.newKeySet();
@@ -56,7 +63,7 @@ public class CompanionMineGoal extends Goal {
 		if (--searchCooldown > 0) {
 			return false;
 		}
-		searchCooldown = 20;
+		searchCooldown = companion.has(CompanionPerk.DOWSING) ? 40 : 20; // there is more to look through
 		target = findOre();
 		return target != null;
 	}
@@ -133,26 +140,35 @@ public class CompanionMineGoal extends Goal {
 			companion.swing(InteractionHand.MAIN_HAND);
 		}
 		if (progress >= 1.0f) {
-			breakTarget(level, state, tool);
+			breakTarget(level, state);
 		} else {
 			level.destroyBlockProgress(companion.getId(), target, (int) (progress * 10.0f) - 1);
 		}
 	}
 
-	private void breakTarget(ServerLevel level, BlockState state, ItemStack tool) {
-		BlockPos pos = target;
+	private void breakTarget(ServerLevel level, BlockState state) {
+		BlockPos first = target;
+		ItemStack tool = CompanionPerks.harvestTool(companion, level);
+		List<BlockPos> vein = companion.has(CompanionPerk.VEIN)
+				? VeinMiner.collectVein(level, first, state.getBlock(), CompanionPerks.VEIN_BLOCKS) : List.of();
+		level.destroyBlockProgress(companion.getId(), first, -1);
+		harvest(level, first, tool);
+		vein.forEach(pos -> harvest(level, pos, tool));
+		CLAIMED.remove(first);
+		target = null; // the goal ends; canUse searches for the next ore
+		searchCooldown = 0;
+	}
+
+	private void harvest(ServerLevel level, BlockPos pos, ItemStack tool) {
+		BlockState state = level.getBlockState(pos);
 		BlockEntity blockEntity = level.getBlockEntity(pos);
 		var drops = Block.getDrops(state, level, pos, blockEntity, companion, tool);
-		level.destroyBlockProgress(companion.getId(), pos, -1);
 		level.destroyBlock(pos, false, companion);
 		state.spawnAfterBreak(level, pos, tool, true); // experience orbs
 		for (ItemStack drop : drops) {
-			companion.deliver(level, drop);
+			CompanionPerks.smelt(companion, level, drop).forEach(stack -> companion.deliver(level, stack));
 		}
 		companion.gainXp(1);
-		CLAIMED.remove(pos);
-		target = null; // the goal ends; canUse searches for the next ore
-		searchCooldown = 0;
 	}
 
 	private void moveToTarget() {
@@ -167,21 +183,26 @@ public class CompanionMineGoal extends Goal {
 		return state.is(ConventionalBlockTags.ORES) && companion.tool().isCorrectToolForDrops(state);
 	}
 
-	private BlockPos findOre() {
+	/** The nearest ore she can reach for, or null (also used by tests). */
+	public BlockPos findOre() {
 		ServerLevel level = (ServerLevel) companion.level();
 		long now = level.getGameTime();
 		ignoredUntil.values().removeIf(t -> t <= now);
 		BlockPos origin = companion.blockPosition();
-		int radius = companion.getJob().mineRadius;
+		boolean dowsing = companion.has(CompanionPerk.DOWSING);
+		int radius = dowsing ? DOWSING_RADIUS : companion.getJob().mineRadius;
+		int height = dowsing ? DOWSING_HEIGHT : SEARCH_HEIGHT;
+		Vec3 owner = companion.getOwner().position();
 		BlockPos best = null;
 		double bestDist = Double.MAX_VALUE;
-		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -SEARCH_HEIGHT, -radius),
-				origin.offset(radius, SEARCH_HEIGHT, radius))) {
+		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -height, -radius),
+				origin.offset(radius, height, radius))) {
 			if (!level.isLoaded(pos) || CLAIMED.contains(pos) || ignoredUntil.containsKey(pos)) {
 				continue;
 			}
 			BlockState state = level.getBlockState(pos);
-			if (!isMineable(state) || !isExposed(level, pos)) {
+			// not so far from the owner that she would have to turn back on the way
+			if (!isMineable(state) || !isExposed(level, pos) || pos.distToCenterSqr(owner) > MAX_ORE_DISTANCE_SQ) {
 				continue;
 			}
 			double d = pos.distSqr(origin);

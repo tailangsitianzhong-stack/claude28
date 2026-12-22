@@ -88,7 +88,7 @@ public final class VeinMiner {
 			return;
 		}
 
-		List<BlockPos> vein = collectVein(serverLevel, origin, state.getBlock());
+		List<BlockPos> vein = collectVein(serverLevel, origin, state.getBlock(), MAX_BLOCKS);
 		if (vein.isEmpty()) {
 			return;
 		}
@@ -111,15 +111,15 @@ public final class VeinMiner {
 		}
 	}
 
-	/** Breadth-first search over the 26 neighbours for connected blocks of the same type. */
-	private static List<BlockPos> collectVein(ServerLevel level, BlockPos origin, Block block) {
+	/** Breadth-first search over the 26 neighbours for up to {@code max} connected blocks of the same type. */
+	public static List<BlockPos> collectVein(ServerLevel level, BlockPos origin, Block block, int max) {
 		List<BlockPos> result = new ArrayList<>();
 		Set<BlockPos> visited = new HashSet<>();
 		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
 		visited.add(origin);
 		queue.add(origin);
 
-		while (!queue.isEmpty() && result.size() < MAX_BLOCKS) {
+		while (!queue.isEmpty() && result.size() < max) {
 			BlockPos current = queue.poll();
 			for (int dx = -1; dx <= 1; dx++) {
 				for (int dy = -1; dy <= 1; dy++) {
@@ -134,7 +134,7 @@ public final class VeinMiner {
 						if (level.getBlockState(next).is(block)) {
 							result.add(next);
 							queue.add(next);
-							if (result.size() >= MAX_BLOCKS) {
+							if (result.size() >= max) {
 								return result;
 							}
 						}

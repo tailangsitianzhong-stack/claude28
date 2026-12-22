@@ -214,8 +214,6 @@ public class AbyssClientTest implements FabricClientGameTest {
 	private static void tower(ClientGameTestContext context, TestServerContext server) {
 		AbyssSites.Site site = server.computeOnServer(s -> AbyssSites.nextTower(kingdom(s), player(s)));
 		BlockPos c = site.centre();
-		// A companion would fight the guards itself, and fewer of them would be there to count.
-		server.runOnServer(s -> companions(kingdom(s)).forEach(companion -> companion.discard()));
 		server.runCommand("gamerule spawn_mobs true");
 		server.runCommand("gamemode survival @p");
 		server.runCommand("effect give @p minecraft:resistance infinite 4 true");
@@ -225,25 +223,24 @@ public class AbyssClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(60);
 		context.takeScreenshot("abyss_tower_guards");
-		int most = 0;
+		// All of them are counted, not how many are there at once: that depends on how fast they are struck down here.
+		java.util.Set<java.util.UUID> guards = new java.util.HashSet<>();
 		boolean dropped = false;
 		for (int i = 0; i < 50 && !dropped; i++) {
 			context.waitTicks(20);
-			most = Math.max(most, server.computeOnServer(s -> {
-				int n = 0;
+			server.runOnServer(s -> {
 				for (Monster m : kingdom(s).getEntitiesOfClass(Monster.class, new AABB(c).inflate(20))) {
-					n++;
+					guards.add(m.getUUID());
 					if (m.tickCount > 30) {
 						m.kill(kingdom(s));
 					}
 				}
-				return n;
-			}));
+			});
 			dropped = server.computeOnServer(s -> player(s).getInventory().contains(st -> st.is(ModItems.ABYSS_SIGIL))
 					|| !kingdom(s).getEntitiesOfClass(ItemEntity.class, new AABB(c).inflate(20), e -> e.getItem().is(ModItems.ABYSS_SIGIL)).isEmpty());
 		}
-		System.out.println("[abyss] guards at once " + most + ", sigil dropped " + dropped);
-		check(most >= 3 && dropped, "the guards come and drop a sigil");
+		System.out.println("[abyss] guards " + guards.size() + ", sigil dropped " + dropped);
+		check(guards.size() >= 10 && dropped, "the guards come and drop a sigil");
 		context.waitTicks(40);
 		server.runOnServer(s -> check(!AbyssSites.nextTower(kingdom(s), player(s)).equals(site), "the key points to another tower now"));
 		server.runCommand("gamerule spawn_mobs false");

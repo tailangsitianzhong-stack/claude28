@@ -7,10 +7,7 @@ import java.util.function.Supplier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-/**
- * The effects a companion learns every five levels. So far only the companion screen shows them; what they do is
- * still to be built.
- */
+/** The effects a companion learns every five levels; {@link CompanionPerks} holds what they do. */
 public enum CompanionPerk {
 	TAUNT(CompanionJob.WARRIOR, 5, () -> Items.BELL),
 	SWEEP(CompanionJob.WARRIOR, 10, () -> Items.GOLDEN_SWORD),
@@ -43,6 +40,11 @@ public enum CompanionPerk {
 
 	public String translationKey() {
 		return "perk.delversrealm." + name().toLowerCase();
+	}
+
+	/** Whether it needs a long rest after every use. */
+	public boolean rests() {
+		return this == SACRIFICE || this == RESURRECTION;
 	}
 
 	/** Those of one job, lowest level first. */

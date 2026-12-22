@@ -108,6 +108,9 @@ public class CompanionEntity extends TamableAnimal {
 	/** Seconds of the time left to revive her; 0 while she is on her feet. */
 	private static final EntityDataAccessor<Integer> DATA_DOWNED =
 			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+	/** Seconds until her level 20 effect works again, for those that need a rest. */
+	private static final EntityDataAccessor<Integer> DATA_PERK_REST =
+			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
 	private static final EntityDimensions DOWNED_SIZE = EntityDimensions.scalable(0.7f, 0.45f).withEyeHeight(0.3f);
 
 	/** Every companion is a girl. */
@@ -129,6 +132,8 @@ public class CompanionEntity extends TamableAnimal {
 	private ItemStack tool;
 	private int downedTicks;
 	private int graceTicks;
+	private int perkRest;
+	private int blessingRest;
 
 	public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
 		super(type, level);
@@ -230,6 +235,7 @@ public class CompanionEntity extends TamableAnimal {
 		builder.define(DATA_JOB, CompanionJob.WARRIOR.ordinal());
 		builder.define(DATA_XP, 0);
 		builder.define(DATA_DOWNED, 0);
+		builder.define(DATA_PERK_REST, 0);
 	}
 
 	@Override
@@ -316,6 +322,7 @@ public class CompanionEntity extends TamableAnimal {
 
 	/** Adds experience; levels up (better stats) when enough is gathered, up to {@link CompanionJob#MAX_LEVEL}. */
 	public void gainXp(int amount) {
+		int before = getCompanionLevel();
 		int xp = getXp() + amount;
 		boolean leveled = false;
 		while (getCompanionLevel() < CompanionJob.MAX_LEVEL && xp >= xpToNextLevel(getCompanionLevel())) {
@@ -329,6 +336,13 @@ public class CompanionEntity extends TamableAnimal {
 			this.setHealth(this.getMaxHealth());
 			if (this.getOwner() instanceof ServerPlayer owner) {
 				owner.sendSystemMessage(Component.translatable("companion.delversrealm.level_up", this.getDisplayName(), getCompanionLevel()));
+				for (CompanionPerk perk : CompanionPerk.of(getJob())) {
+					if (perk.level > before && perk.level <= getCompanionLevel()) {
+						owner.sendSystemMessage(Component.translatable("companion.delversrealm.perk_learned", this.getDisplayName(),
+								Component.translatable(perk.translationKey()), Component.translatable(perk.translationKey() + ".desc"))
+								.withStyle(ChatFormatting.GOLD));
+					}
+				}
 			}
 			this.playSound(SoundEvents.PLAYER_LEVELUP, 0.6f, 1.2f);
 		}
@@ -337,6 +351,22 @@ public class CompanionEntity extends TamableAnimal {
 	/** Max health for a given job and level (also used by tests). */
 	public static double maxHealthFor(CompanionJob job, int level) {
 		return job.health(level);
+	}
+
+	/** Whether she has learned {@code perk}. */
+	public boolean has(CompanionPerk perk) {
+		return perk.job == getJob() && getCompanionLevel() >= perk.level;
+	}
+
+	/** Seconds until her level 20 effect works again, or 0. */
+	public int perkRestSeconds() {
+		return this.entityData.get(DATA_PERK_REST);
+	}
+
+	/** Makes her level 20 effect wait (server side). */
+	public void restPerk(int ticks) {
+		perkRest = Math.max(0, ticks);
+		this.entityData.set(DATA_PERK_REST, (perkRest + 19) / 20);
 	}
 
 	private void applyLevelStats() {
@@ -362,6 +392,7 @@ public class CompanionEntity extends TamableAnimal {
 		ValueOutput.TypedOutputList<ItemStack> waiting = output.list("CompanionOwed", ItemStack.OPTIONAL_CODEC);
 		owed.forEach(waiting::add);
 		output.putInt("CompanionDowned", downedTicks);
+		output.putInt("CompanionPerkRest", perkRest);
 	}
 
 	@Override
@@ -397,6 +428,7 @@ public class CompanionEntity extends TamableAnimal {
 		this.entityData.set(DATA_MODE, mode.ordinal());
 		this.setOrderedToSit(mode == CompanionMode.STAY);
 		setDownedTicks(input.getIntOr("CompanionDowned", 0));
+		restPerk(input.getIntOr("CompanionPerkRest", 0));
 		renameOldName();
 	}
 
@@ -689,6 +721,9 @@ public class CompanionEntity extends TamableAnimal {
 		if (this.level() instanceof ServerLevel level && this.isAlive() && isDowned()) {
 			waitForHelp(level);
 		}
+		if (this.level() instanceof ServerLevel level && this.isAlive()) {
+			tickPerks(level);
+		}
 		if (!this.level().isClientSide() && this.isAlive() && !isDowned()) {
 			AbyssCrown.encourage(this);
 		}
@@ -709,12 +744,34 @@ public class CompanionEntity extends TamableAnimal {
 		}
 	}
 
-	/** Heals whichever of the owner, the other companions of the party, or itself is hurt the most. */
+	private void tickPerks(ServerLevel level) {
+		if (perkRest > 0) {
+			restPerk(perkRest - 1);
+		}
+		if (blessingRest > 0) {
+			blessingRest--;
+		}
+		if (isDowned()) {
+			return;
+		}
+		if (this.tickCount % CompanionPerks.TAUNT_INTERVAL == 0 && has(CompanionPerk.TAUNT) && getMode() != CompanionMode.STAY) {
+			CompanionPerks.taunt(this, level);
+		}
+		if (this.tickCount % 20 == 0 && has(CompanionPerk.RESURRECTION)) {
+			CompanionPerks.resurrect(this, level);
+		}
+	}
+
+	/**
+	 * Heals whichever of the owner, the other companions of the party, or itself is hurt the most; what she has learned
+	 * lets her do more for everyone in reach.
+	 */
 	private void healAllies() {
 		ServerLevel level = (ServerLevel) this.level();
 		LivingEntity worst = null;
 		float worstRatio = 1.0f;
-		List<LivingEntity> candidates = new java.util.ArrayList<>();
+		List<LivingEntity> reached = new ArrayList<>();
+		List<LivingEntity> candidates = new ArrayList<>();
 		candidates.add(this);
 		if (this.getOwner() != null) {
 			candidates.add(this.getOwner());
@@ -726,18 +783,48 @@ public class CompanionEntity extends TamableAnimal {
 					|| candidate instanceof CompanionEntity other && other.isDowned()) {
 				continue;
 			}
+			reached.add(candidate);
 			float ratio = candidate.getHealth() / candidate.getMaxHealth();
 			if (ratio < worstRatio) {
 				worstRatio = ratio;
 				worst = candidate;
 			}
 		}
-		if (worst != null) {
-			worst.heal(getJob().healAmount(getCompanionLevel()));
-			gainXp(1);
-			level.sendParticles(ParticleTypes.HEART, worst.getX(), worst.getY() + worst.getBbHeight() + 0.2, worst.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
-			level.broadcastEntityEvent(this, EVENT_HEAL);
+		boolean helped = false;
+		if (has(CompanionPerk.PURIFY)) {
+			for (LivingEntity ally : reached) {
+				helped |= CompanionPerks.purify(ally);
+			}
 		}
+		float amount = getJob().healAmount(getCompanionLevel());
+		boolean blessing = has(CompanionPerk.BLESSING) && blessingRest == 0;
+		boolean healed = false;
+		for (LivingEntity ally : reached) {
+			if (ally != worst && (worst == null || !has(CompanionPerk.CIRCLE))) {
+				continue;
+			}
+			float before = ally.getHealth();
+			ally.heal(ally == worst ? amount : amount * CompanionPerks.CIRCLE_SHARE);
+			if (ally.getHealth() <= before) {
+				continue; // unhurt, or a dungeon's limit on healing is used up
+			}
+			healed = true;
+			level.sendParticles(ParticleTypes.HEART, ally.getX(), ally.getY() + ally.getBbHeight() + 0.2, ally.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+			if (blessing) {
+				CompanionPerks.bless(ally);
+				blessingRest = CompanionPerks.BLESSING_INTERVAL;
+			}
+		}
+		if (healed) {
+			gainXp(1);
+		}
+		if (healed || helped) {
+			showHealing(level);
+		}
+	}
+
+	void showHealing(ServerLevel level) {
+		level.broadcastEntityEvent(this, EVENT_HEAL);
 	}
 
 	// ---------------------------------------------------------------- petting
@@ -849,7 +936,7 @@ public class CompanionEntity extends TamableAnimal {
 		if ((isDowned() || graceTicks > 0) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return false;
 		}
-		boolean hurt = super.hurtServer(level, source, amount);
+		boolean hurt = super.hurtServer(level, source, CompanionPerks.toughen(this, source, amount));
 		if (hurt) {
 			petTicks = 0;
 		}
@@ -859,6 +946,9 @@ public class CompanionEntity extends TamableAnimal {
 	@Override
 	public boolean doHurtTarget(ServerLevel level, Entity target) {
 		boolean hit = super.doHurtTarget(level, target);
+		if (hit && target instanceof LivingEntity living && has(CompanionPerk.SWEEP)) {
+			CompanionPerks.sweep(this, level, living);
+		}
 		// monsters are counted by CompanionExperience, whoever strikes them down
 		if (hit && target instanceof LivingEntity living && !living.isAlive() && !(living instanceof Enemy)) {
 			gainXp(1);
@@ -880,7 +970,7 @@ public class CompanionEntity extends TamableAnimal {
 		return !(target instanceof Creeper);
 	}
 
-	private boolean isPartyMember(Entity entity) {
+	boolean isPartyMember(Entity entity) {
 		return entity instanceof CompanionEntity other && other != this
 				&& this.getOwnerReference() != null && this.getOwnerReference().equals(other.getOwnerReference());
 	}

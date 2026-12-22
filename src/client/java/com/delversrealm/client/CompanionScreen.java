@@ -148,22 +148,26 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
 		int top = y + PERKS_Y;
 		for (CompanionPerk perk : CompanionPerk.of(job)) {
 			boolean reached = level >= perk.level;
+			int resting = reached && perk.rests() ? companion.perkRestSeconds() : 0;
 			graphics.fill(left, top, left + 22, top + 22, reached ? 0xFFE0A526 : 0xFF373737);
 			graphics.fill(left + 2, top + 2, left + 20, top + 20, reached ? 0xFFFFF0C0 : 0xFF8B8B8B);
 			graphics.fakeItem(new ItemStack(perk.icon()), left + 3, top + 3);
-			if (!reached) {
+			if (!reached || resting > 0) {
 				graphics.nextStratum();
 				graphics.fill(left + 2, top + 2, left + 20, top + 20, 0x90505050);
 			}
 			Component name = Component.translatable(perk.translationKey());
-			graphics.text(this.font, Component.translatable("companion.delversrealm.screen.perk_level", perk.level), left + 26, top + 2,
-					reached ? 0xFF8A5A00 : 0xFF707070, false);
+			Component state = resting > 0 ? Component.literal(CompanionEntity.clock(resting))
+					: Component.translatable("companion.delversrealm.screen.perk_level", perk.level);
+			graphics.text(this.font, state, left + 26, top + 2, resting > 0 ? 0xFFB02020 : reached ? 0xFF8A5A00 : 0xFF707070, false);
 			graphics.text(this.font, name, left + 26, top + 12, reached ? 0xFF202020 : 0xFF707070, false);
 			if (over(mouseX, mouseY, left, top, width, 22)) {
 				graphics.setComponentTooltipForNextFrame(this.font, List.of(
 						name.copy().withStyle(ChatFormatting.GOLD),
 						Component.translatable(perk.translationKey() + ".desc"),
-						Component.translatable("companion.delversrealm.screen.perk_soon", perk.level).withStyle(ChatFormatting.GRAY)),
+						(resting > 0 ? Component.translatable("companion.delversrealm.screen.perk_rest", CompanionEntity.clock(resting))
+								: reached ? Component.translatable("companion.delversrealm.screen.perk_known")
+								: Component.translatable("companion.delversrealm.screen.perk_soon", perk.level)).withStyle(ChatFormatting.GRAY)),
 						mouseX, mouseY);
 			}
 			top += PERK_STEP;
