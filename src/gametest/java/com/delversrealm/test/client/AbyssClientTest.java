@@ -214,6 +214,8 @@ public class AbyssClientTest implements FabricClientGameTest {
 	private static void tower(ClientGameTestContext context, TestServerContext server) {
 		AbyssSites.Site site = server.computeOnServer(s -> AbyssSites.nextTower(kingdom(s), player(s)));
 		BlockPos c = site.centre();
+		// A companion would fight the guards itself, and fewer of them would be there to count.
+		server.runOnServer(s -> companions(kingdom(s)).forEach(companion -> companion.discard()));
 		server.runCommand("gamerule spawn_mobs true");
 		server.runCommand("gamemode survival @p");
 		server.runCommand("effect give @p minecraft:resistance infinite 4 true");
