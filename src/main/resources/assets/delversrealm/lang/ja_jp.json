@@ -20,7 +20,7 @@
 	"companion.delversrealm.mode.follow": "追従",
 	"companion.delversrealm.mode.stay": "待機",
 	"companion.delversrealm.mode.mine": "採掘",
-	"companion.delversrealm.mode_changed": "%s: %s",
+	"companion.delversrealm.pet_busy": "%s は今それどころではない",
 	"companion.delversrealm.equipped": "%s に %s を持たせた",
 	"companion.delversrealm.unequipped": "%s から %s を受け取った",
 	"companion.delversrealm.recruited": "%s が仲間になった！",

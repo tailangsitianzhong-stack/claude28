@@ -112,18 +112,34 @@ public class CompanionTests {
 		ctx.succeed();
 	}
 
-	@GameTest
-	public void emptyHandCyclesModes(GameTestHelper ctx) {
+	@GameTest(maxTicks = 80)
+	public void emptyHandPetsHerAndLeavesTheModeAlone(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
 		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
-		ctx.assertTrue(c.getMode() == CompanionMode.FOLLOW, "starts in FOLLOW");
+		c.setMode(CompanionMode.STAY);
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		ctx.assertTrue(c.getMode() == CompanionMode.STAY && c.isOrderedToSit(), "second mode is STAY (sitting)");
+		ctx.assertTrue(c.isBeingPetted(), "petted");
+		ctx.assertTrue(c.getMode() == CompanionMode.STAY, "petting does not change the mode");
+		ctx.runAtTickTime(30, () -> {
+			ctx.assertTrue(!c.isBeingPetted(), "petting ends when the clicks stop");
+			ctx.assertTrue(c.getMode() == CompanionMode.STAY && c.isInSittingPose(), "she goes back to waiting");
+			ctx.succeed();
+		});
+	}
+
+	@GameTest
+	public void pettingIsRefusedInAFightAndForStrangers(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = owner(ctx);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
+		c.mobInteract(owner(ctx), InteractionHand.MAIN_HAND);
+		ctx.assertTrue(!c.isBeingPetted(), "a stranger cannot pet her");
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		ctx.assertTrue(c.getMode() == CompanionMode.MINE && !c.isOrderedToSit(), "third mode is MINE");
+		c.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().generic(), 1.0f);
+		ctx.assertTrue(!c.isBeingPetted(), "being hurt ends petting");
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		ctx.assertTrue(c.getMode() == CompanionMode.FOLLOW, "wraps back to FOLLOW");
+		ctx.assertTrue(!c.isBeingPetted(), "just hurt: not now");
 		ctx.succeed();
 	}
 

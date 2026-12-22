@@ -11,6 +11,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -39,6 +41,7 @@ import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
@@ -52,7 +55,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <ul>
  *   <li>right-click with food (when hurt): feed / heal</li>
  *   <li>right-click with any other item: give it (the previously held item is returned)</li>
- *   <li>right-click with empty hand: cycle mode (follow / stay / mine)</li>
+ *   <li>hold right-click with empty hand: pet her (modes are changed with the command wheel)</li>
  *   <li>right-click with armour: wear it (a shield goes to the off hand)</li>
  *   <li>sneak + right-click with empty hand: open the equipment / backpack screen</li>
  * </ul>
@@ -79,6 +82,11 @@ public class CompanionEntity extends TamableAnimal {
 	public static final double HEAL_RANGE = 10.0;
 	/** Entity event: a priest casts her healing. */
 	private static final byte EVENT_HEAL = 90;
+	/** Entity event: the owner is petting her. */
+	private static final byte EVENT_PET = 91;
+	/** A held button repeats the click every 4 ticks; petting goes on this long after the last one. */
+	private static final int PET_HOLD = 12;
+	private static final int HEART_INTERVAL = 8;
 
 	/** Every companion is a girl. */
 	public static final String[] NAMES = {
@@ -90,6 +98,8 @@ public class CompanionEntity extends TamableAnimal {
 
 	private int xp;
 	private int lastNearOwner = -1000;
+	private int petTicks;
+	private int lastHeart = -1000;
 	private CompanionMineGoal mineGoal;
 	private final SimpleContainer backpack = new SimpleContainer(BACKPACK_SIZE);
 	private final CompanionMotion motion = new CompanionMotion();
@@ -155,6 +165,7 @@ public class CompanionEntity extends TamableAnimal {
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(0, new PettedGoal()); // above sitting: she turns to her owner even when waiting
 		this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
 		this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
 		this.mineGoal = new CompanionMineGoal(this);
@@ -369,10 +380,7 @@ public class CompanionEntity extends TamableAnimal {
 			return InteractionResult.SUCCESS;
 		}
 
-		CompanionMode next = getMode().next();
-		setMode(next);
-		owner.sendSystemMessage(Component.translatable("companion.delversrealm.mode_changed", this.getDisplayName(),
-				Component.translatable(next.translationKey())), true);
+		pet(owner);
 		return InteractionResult.SUCCESS;
 	}
 
@@ -414,6 +422,9 @@ public class CompanionEntity extends TamableAnimal {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		if (petTicks > 0) {
+			petTicks--;
+		}
 		if (!this.level().isClientSide() && this.isAlive() && this.tickCount % CompanionGear.INTERVAL == 0) {
 			CompanionGear.tick(this);
 			if (this.getOwner() instanceof Player owner && owner.level() == this.level() && owner.distanceToSqr(this) < 32 * 32) {
@@ -455,6 +466,54 @@ public class CompanionEntity extends TamableAnimal {
 		}
 	}
 
+	// ---------------------------------------------------------------- petting
+
+	/** One stroke from the owner. Refused while she is fighting or has just been hurt. */
+	private void pet(ServerPlayer owner) {
+		if (this.getTarget() != null || this.hurtTime > 0) {
+			owner.sendSystemMessage(Component.translatable("companion.delversrealm.pet_busy", this.getDisplayName()), true);
+			return;
+		}
+		ServerLevel level = (ServerLevel) this.level();
+		petTicks = PET_HOLD;
+		level.broadcastEntityEvent(this, EVENT_PET);
+		if (this.tickCount - lastHeart >= HEART_INTERVAL) {
+			lastHeart = this.tickCount;
+			level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + this.getBbHeight() + 0.2, this.getZ(), 1, 0.25, 0.1, 0.25, 0.0);
+		}
+	}
+
+	public boolean isBeingPetted() {
+		return petTicks > 0;
+	}
+
+	/** Holds still and turns to the owner while being petted. */
+	private class PettedGoal extends Goal {
+		PettedGoal() {
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			return isBeingPetted() && getTarget() == null && getOwner() != null;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			LivingEntity owner = getOwner();
+			getNavigation().stop();
+			getLookControl().setLookAt(owner, 30.0f, 30.0f);
+			float wanted = (float) (Mth.atan2(owner.getZ() - getZ(), owner.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0f;
+			setYRot(Mth.approachDegrees(getYRot(), wanted, 20.0f));
+			yBodyRot = getYRot();
+		}
+	}
+
 	// ---------------------------------------------------------------- animation
 
 	/** What the companion is doing right now, for its model; only kept up to date on the client. */
@@ -486,7 +545,9 @@ public class CompanionEntity extends TamableAnimal {
 
 	@Override
 	public void handleEntityEvent(byte id) {
-		if (id == EVENT_HEAL) {
+		if (id == EVENT_PET) {
+			motion.pet();
+		} else if (id == EVENT_HEAL) {
 			motion.start(CompanionMotion.Move.HEAL);
 		} else {
 			super.handleEntityEvent(id);
@@ -509,7 +570,11 @@ public class CompanionEntity extends TamableAnimal {
 		if (attacker != null && (attacker == this.getOwner() || isPartyMember(attacker))) {
 			return false; // no friendly fire from the owner or other companions of the same party
 		}
-		return super.hurtServer(level, source, amount);
+		boolean hurt = super.hurtServer(level, source, amount);
+		if (hurt) {
+			petTicks = 0;
+		}
+		return hurt;
 	}
 
 	@Override

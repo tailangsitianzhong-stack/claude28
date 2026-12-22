@@ -20,7 +20,7 @@
 	"companion.delversrealm.mode.follow": "Follow",
 	"companion.delversrealm.mode.stay": "Stay",
 	"companion.delversrealm.mode.mine": "Mine",
-	"companion.delversrealm.mode_changed": "%s: %s",
+	"companion.delversrealm.pet_busy": "%s is too busy right now",
 	"companion.delversrealm.equipped": "%s is now holding %s",
 	"companion.delversrealm.unequipped": "%s handed back %s",
 	"companion.delversrealm.recruited": "%s joined your party!",

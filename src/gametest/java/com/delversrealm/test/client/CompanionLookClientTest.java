@@ -58,6 +58,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 			moving(context, server, 0.12, "walk");
 			moving(context, server, 0.27, "run");
 			following(context, server);
+			petting(context, server);
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
 	}
@@ -184,6 +185,33 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 		server.runCommand("summon minecraft:husk 0.5 -60 6 {NoAI:1b,Health:500f,attributes:[{id:\"minecraft:max_health\",base:500}]}");
 		seen = watch(context, 50, "fighting", 26, 40);
 		expect(seen, CompanionMotion.Move.ATTACK);
+		remove(context, server);
+		server.runCommand("gamemode spectator @p");
+	}
+
+	/** The real thing: hold the use button on her with an empty hand. */
+	private static void petting(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		server.runCommand("tp @p 0.5 -60 0.5 0 25");
+		String owner = ",Owner:\"" + context.computeOnClient(client -> client.player.getStringUUID()) + "\"}";
+		server.runCommand("summon delversrealm:companion 0.5 -60 2.5 {Rotation:[0f,0f],CompanionJob:2,CompanionMode:1" + owner);
+		context.waitTicks(20);
+		context.getInput().holdKey(options -> options.keyUse);
+		boolean[] seen = watch(context, 50, "petting", 20, 40);
+		context.getInput().releaseKey(options -> options.keyUse);
+		expect(seen, CompanionMotion.Move.PETTED);
+		context.runOnClient(client -> companions(client, c -> {
+			if (c.getMode() != com.delversrealm.companion.CompanionMode.STAY) {
+				throw new AssertionError("petting must not change the mode");
+			}
+		}));
+		context.waitTicks(30);
+		context.runOnClient(client -> companions(client, c -> {
+			if (c.motion().weight(CompanionMotion.Move.PETTED, 1) > 0) {
+				throw new AssertionError("petting should have ended");
+			}
+		}));
 		remove(context, server);
 		server.runCommand("gamemode spectator @p");
 	}

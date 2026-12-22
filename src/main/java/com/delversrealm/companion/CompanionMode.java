@@ -9,10 +9,6 @@ public enum CompanionMode {
 	/** Mine exposed ores nearby with the held tool, delivering loot to the owner; still fights. */
 	MINE;
 
-	public CompanionMode next() {
-		return values()[(ordinal() + 1) % values().length];
-	}
-
 	public static CompanionMode byId(int id) {
 		return id >= 0 && id < values().length ? values()[id] : FOLLOW;
 	}
