@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
@@ -74,10 +73,6 @@ public final class CompanionCommands {
 	}
 
 	private static void returnItem(ServerPlayer player, CompanionEntity c) {
-		ItemStack held = c.getMainHandItem();
-		if (!held.isEmpty()) {
-			c.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-			player.getInventory().placeItemBackInInventory(held);
-		}
+		c.returnEquipment(player);
 	}
 }

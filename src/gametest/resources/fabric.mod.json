@@ -10,7 +10,8 @@
 			"com.delversrealm.test.StorageAndRadarTests",
 			"com.delversrealm.test.CompanionTests",
 			"com.delversrealm.test.ContractTests",
-			"com.delversrealm.test.AppearanceTests"
+			"com.delversrealm.test.AppearanceTests",
+			"com.delversrealm.test.EquipmentTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest"

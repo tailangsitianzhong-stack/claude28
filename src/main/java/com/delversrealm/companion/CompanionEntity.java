@@ -13,6 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -50,7 +52,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  *   <li>right-click with food (when hurt): feed / heal</li>
  *   <li>right-click with any other item: give it (the previously held item is returned)</li>
  *   <li>right-click with empty hand: cycle mode (follow / stay / mine)</li>
- *   <li>sneak + right-click with empty hand: take the held item back</li>
+ *   <li>right-click with armour: wear it (a shield goes to the off hand)</li>
+ *   <li>sneak + right-click with empty hand: open the equipment / backpack screen</li>
  * </ul>
  */
 public class CompanionEntity extends TamableAnimal {
@@ -58,6 +61,8 @@ public class CompanionEntity extends TamableAnimal {
 	public static final int SKIN_COUNT = 8;
 	public static final double BASE_HEALTH = 30.0;
 	public static final double BASE_DAMAGE = 2.0;
+	/** Slots of the backpack that holds mined loot the owner could not take. */
+	public static final int BACKPACK_SIZE = 18;
 
 	private static final EntityDataAccessor<Integer> DATA_MODE =
 			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
@@ -82,11 +87,45 @@ public class CompanionEntity extends TamableAnimal {
 
 	private int xp;
 	private CompanionMineGoal mineGoal;
+	private final SimpleContainer backpack = new SimpleContainer(BACKPACK_SIZE);
 
 	public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
 		super(type, level);
 		this.setPersistenceRequired();
-		this.setGuaranteedDrop(EquipmentSlot.MAINHAND); // a companion's gear is never lost on death
+		guaranteeDrops();
+	}
+
+	/** A companion's gear is never lost on death. */
+	private void guaranteeDrops() {
+		for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+			if (slot.isArmor() || slot.getType() == EquipmentSlot.Type.HAND) {
+				this.setGuaranteedDrop(slot);
+			}
+		}
+	}
+
+	public SimpleContainer getBackpack() {
+		return backpack;
+	}
+
+	/** Whether {@code stack} may be placed in the given equipment slot of this companion. */
+	public boolean canWear(EquipmentSlot slot, ItemStack stack) {
+		if (stack.isEmpty()) {
+			return true;
+		}
+		if (CompanionContracts.isContract(stack)) {
+			return false;
+		}
+		return switch (slot) {
+			case MAINHAND -> true;
+			case OFFHAND -> true;
+			default -> slot.isArmor() && this.getEquipmentSlotForItem(stack) == slot;
+		};
+	}
+
+	/** Opens the equipment / backpack screen for {@code player}. */
+	public void openMenu(ServerPlayer player) {
+		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CompanionMenu(id, inventory, this), this.getDisplayName()));
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
@@ -228,6 +267,7 @@ public class CompanionEntity extends TamableAnimal {
 		output.putInt("CompanionLevel", getCompanionLevel());
 		output.putInt("CompanionJob", getJob().ordinal());
 		output.putInt("CompanionXp", xp);
+		backpack.storeAsItemList(output.list("CompanionBackpack", ItemStack.OPTIONAL_CODEC));
 	}
 
 	@Override
@@ -237,6 +277,8 @@ public class CompanionEntity extends TamableAnimal {
 		this.entityData.set(DATA_LEVEL, Math.max(1, input.getIntOr("CompanionLevel", 1)));
 		this.entityData.set(DATA_JOB, CompanionJob.byId(input.getIntOr("CompanionJob", 0)).ordinal());
 		this.xp = input.getIntOr("CompanionXp", 0);
+		backpack.fromItemList(input.listOrEmpty("CompanionBackpack", ItemStack.OPTIONAL_CODEC));
+		guaranteeDrops(); // the loaded drop chances only cover the slots an older version knew
 		applyLevelStats();
 		CompanionMode mode = CompanionMode.byId(input.getIntOr("CompanionMode", 0));
 		this.entityData.set(DATA_MODE, mode.ordinal());
@@ -305,10 +347,11 @@ public class CompanionEntity extends TamableAnimal {
 		}
 
 		if (!held.isEmpty()) {
-			ItemStack previous = this.getMainHandItem();
-			ItemStack given = held.split(held.getCount()); // hand over the whole stack
-			this.setItemSlot(EquipmentSlot.MAINHAND, given);
-			this.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+			EquipmentSlot slot = slotFor(held);
+			boolean oneOnly = slot != EquipmentSlot.MAINHAND;
+			ItemStack previous = this.getItemBySlot(slot).copy();
+			ItemStack given = held.split(oneOnly ? 1 : held.getCount()); // armour one piece, everything else the whole stack
+			this.setItemSlot(slot, given);
 			if (!previous.isEmpty()) {
 				player.getInventory().placeItemBackInInventory(previous);
 			}
@@ -317,12 +360,7 @@ public class CompanionEntity extends TamableAnimal {
 		}
 
 		if (player.isSecondaryUseActive()) {
-			ItemStack previous = this.getMainHandItem();
-			if (!previous.isEmpty()) {
-				this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-				player.getInventory().placeItemBackInInventory(previous);
-				owner.sendSystemMessage(Component.translatable("companion.delversrealm.unequipped", this.getDisplayName(), previous.getHoverName()), true);
-			}
+			openMenu(owner);
 			return InteractionResult.SUCCESS;
 		}
 
@@ -331,6 +369,26 @@ public class CompanionEntity extends TamableAnimal {
 		owner.sendSystemMessage(Component.translatable("companion.delversrealm.mode_changed", this.getDisplayName(),
 				Component.translatable(next.translationKey())), true);
 		return InteractionResult.SUCCESS;
+	}
+
+	/** Where a handed-over item goes: armour to its slot, a shield to the off hand, anything else to the main hand. */
+	private EquipmentSlot slotFor(ItemStack stack) {
+		EquipmentSlot natural = this.getEquipmentSlotForItem(stack);
+		if (natural.isArmor()) {
+			return natural;
+		}
+		return stack.is(net.minecraft.world.item.Items.SHIELD) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+	}
+
+	/** Hands every worn and held item back to {@code player} (the backpack stays with the companion). */
+	public void returnEquipment(Player player) {
+		for (EquipmentSlot slot : CompanionMenu.EQUIPMENT) {
+			ItemStack stack = this.getItemBySlot(slot);
+			if (!stack.isEmpty()) {
+				this.setItemSlot(slot, ItemStack.EMPTY);
+				player.getInventory().placeItemBackInInventory(stack);
+			}
+		}
 	}
 
 	// ---------------------------------------------------------------- priest
@@ -374,6 +432,14 @@ public class CompanionEntity extends TamableAnimal {
 	}
 
 	// ---------------------------------------------------------------- combat
+
+	@Override
+	protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+		super.dropCustomDeathLoot(level, source, killedByPlayer);
+		for (ItemStack stack : backpack.removeAllItems()) {
+			this.spawnAtLocation(level, stack);
+		}
+	}
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
@@ -427,6 +493,9 @@ public class CompanionEntity extends TamableAnimal {
 			if (!stack.isEmpty()) {
 				owner.getInventory().add(stack);
 			}
+		}
+		if (!stack.isEmpty()) {
+			stack = backpack.addItem(stack); // the owner's pockets are full: the companion carries it
 		}
 		if (!stack.isEmpty()) {
 			this.spawnAtLocation(level, stack);

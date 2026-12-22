@@ -58,9 +58,9 @@ public class AppearanceTests {
 	@GameTest
 	public void companionsAreSmallerThanPlayers(GameTestHelper ctx) {
 		CompanionEntity c = recruit(ctx, owner(ctx), CompanionJob.WARRIOR);
-		ctx.assertTrue(Math.abs(c.getBbWidth() - 0.5f) < 1e-4 && Math.abs(c.getBbHeight() - 1.3f) < 1e-4,
-				"hitbox should be 0.5 x 1.3, was " + c.getBbWidth() + " x " + c.getBbHeight());
-		ctx.assertTrue(c.getEyeHeight() < c.getBbHeight() && c.getEyeHeight() > 0.8f, "eyes in the big chibi head");
+		ctx.assertTrue(Math.abs(c.getBbWidth() - 0.5f) < 1e-4 && Math.abs(c.getBbHeight() - 1.5f) < 1e-4,
+				"hitbox should be 0.5 x 1.5, was " + c.getBbWidth() + " x " + c.getBbHeight());
+		ctx.assertTrue(c.getEyeHeight() < c.getBbHeight() && c.getEyeHeight() > 1.2f, "eyes near the top of the head");
 		ctx.succeed();
 	}
 

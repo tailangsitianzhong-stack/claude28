@@ -91,6 +91,8 @@ public class CompanionTests {
 
 		player.setShiftKeyDown(true);
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		ctx.assertTrue(player.containerMenu instanceof com.delversrealm.companion.CompanionMenu, "sneak + empty hand opens the companion menu");
+		player.containerMenu.quickMoveStack(player, 4); // shift-click the main-hand slot
 		ctx.assertTrue(c.getMainHandItem().isEmpty(), "companion hand should be empty after taking back");
 		ctx.assertTrue(count(player, Items.DIAMOND_SWORD) == 1, "player should get the sword back");
 		ctx.succeed();

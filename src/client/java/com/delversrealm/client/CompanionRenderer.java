@@ -23,12 +23,13 @@ import net.minecraft.resources.Identifier;
 public class CompanionRenderer extends HumanoidMobRenderer<CompanionEntity, CompanionRenderState, HumanoidModel<CompanionRenderState>> {
 	/** Jobs that have a chibi model so far. */
 	private static final boolean[] CHIBI = new boolean[CompanionJob.values().length];
-	/** Older player-shaped look, scaled to the 1.3-block companion height. */
-	private static final float LEGACY_SCALE = 0.9375f * 1.3f / 1.8f;
+	/** Player-shaped look, scaled to the 1.5-block companion height (the chibi models use their own size). */
+	private static final float LEGACY_SCALE = 0.9375f * 1.5f / 1.8f;
 	private static final Identifier[][] TEXTURES = new Identifier[CompanionJob.values().length][CompanionEntity.SKIN_COUNT];
 
 	static {
-		CHIBI[CompanionJob.WARRIOR.ordinal()] = true;
+		// The chibi redesign is on hold (PLAN.md Phase 2-5b): flip this to true once warrior_0..7.png are painted.
+		CHIBI[CompanionJob.WARRIOR.ordinal()] = false;
 		for (CompanionJob job : CompanionJob.values()) {
 			for (int i = 0; i < CompanionEntity.SKIN_COUNT; i++) {
 				TEXTURES[job.ordinal()][i] = DelversRealm.id(
