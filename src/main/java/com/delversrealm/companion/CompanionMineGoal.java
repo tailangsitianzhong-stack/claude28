@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -20,8 +19,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * In {@link CompanionMode#MINE}: find the nearest exposed ore that the held tool can harvest, walk to it,
- * mine it at a speed based on the tool, and deliver the drops to the owner.
+ * In {@link CompanionMode#MINE}: find the nearest exposed ore that the pickaxe can harvest, walk to it,
+ * mine it at a speed based on the pickaxe, and deliver the drops to the owner.
  */
 public class CompanionMineGoal extends Goal {
 	public static final int SEARCH_HEIGHT = 4;
@@ -51,7 +50,7 @@ public class CompanionMineGoal extends Goal {
 		if (companion.getMode() != CompanionMode.MINE || companion.isOrderedToSit() || companion.getTarget() != null) {
 			return false;
 		}
-		if (companion.getMainHandItem().isEmpty() || !ownerNearby() || companion.level().dimension() == Dungeons.DUNGEON) {
+		if (companion.tool().isEmpty() || !ownerNearby() || companion.level().dimension() == Dungeons.DUNGEON) {
 			return false;
 		}
 		if (--searchCooldown > 0) {
@@ -67,7 +66,7 @@ public class CompanionMineGoal extends Goal {
 		return target != null
 				&& companion.getMode() == CompanionMode.MINE
 				&& companion.getTarget() == null
-				&& !companion.getMainHandItem().isEmpty()
+				&& !companion.tool().isEmpty()
 				&& ownerNearby()
 				&& stuckTicks <= MAX_STUCK_TICKS
 				&& isMineable(companion.level().getBlockState(target));
@@ -125,7 +124,7 @@ public class CompanionMineGoal extends Goal {
 		companion.getNavigation().stop();
 
 		BlockState state = level.getBlockState(target);
-		ItemStack tool = companion.getMainHandItem();
+		ItemStack tool = companion.tool();
 		float hardness = state.getDestroySpeed(level, target);
 		float jobSpeed = companion.getJob().miningSpeed(companion.getCompanionLevel());
 		progress += (hardness <= 0 ? 1.0f : tool.getDestroySpeed(state) / hardness / 30.0f) * jobSpeed;
@@ -149,9 +148,6 @@ public class CompanionMineGoal extends Goal {
 		for (ItemStack drop : drops) {
 			companion.deliver(level, drop);
 		}
-		if (companion.getRandom().nextFloat() >= companion.getJob().durabilitySave) {
-			tool.hurtAndBreak(1, companion, EquipmentSlot.MAINHAND);
-		}
 		companion.gainXp(1);
 		CLAIMED.remove(pos);
 		target = null; // the goal ends; canUse searches for the next ore
@@ -167,7 +163,7 @@ public class CompanionMineGoal extends Goal {
 	}
 
 	private boolean isMineable(BlockState state) {
-		return state.is(ConventionalBlockTags.ORES) && companion.getMainHandItem().isCorrectToolForDrops(state);
+		return state.is(ConventionalBlockTags.ORES) && companion.tool().isCorrectToolForDrops(state);
 	}
 
 	private BlockPos findOre() {

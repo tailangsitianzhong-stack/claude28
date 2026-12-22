@@ -21,7 +21,7 @@
 	"companion.delversrealm.mode.stay": "待機",
 	"companion.delversrealm.mode.mine": "採掘",
 	"companion.delversrealm.pet_busy": "%s は今それどころではない",
-	"companion.delversrealm.equipped": "%s に %s を持たせた",
+	"companion.delversrealm.equipped": "%s に %s を装備させた",
 	"companion.delversrealm.unequipped": "%s から %s を受け取った",
 	"companion.delversrealm.recruited": "%s が仲間になった！",
 	"companion.delversrealm.level_up": "%s が Lv.%s に上がった！",
@@ -50,7 +50,6 @@
 	"companion.delversrealm.lore.job": "職業: %s",
 	"companion.delversrealm.lore.level": "レベル: %s",
 	"companion.delversrealm.lore.health": "体力: %s/%s",
-	"companion.delversrealm.lore.holding": "持ち物: %s",
 	"item.delversrealm.party_charter": "仲間の証",
 	"companion.delversrealm.party_full": "仲間は %s 人までです（仲間の証で増やせます）",
 	"companion.delversrealm.party_grew": "仲間の上限が %s 人になった",
@@ -154,5 +153,10 @@
 	"ruin.delversrealm.temple": "失われた神殿",
 	"ruin.delversrealm.arena": "王の闘技場",
 	"ruin.delversrealm.tomb": "封じられた王墓",
-	"ruin.delversrealm.found": "守り手を倒し、印で宝物庫を開けよ"
+	"ruin.delversrealm.found": "守り手を倒し、印で宝物庫を開けよ",
+	"companion.delversrealm.own_weapon": "%s は自分の武器しか持たない",
+	"companion.delversrealm.given": "%s に %s を渡した",
+	"companion.delversrealm.bag_full": "%s の持ち物はいっぱいで %s を持てない",
+	"companion.delversrealm.items_returned": "%s が持ちきれない物を返した",
+	"companion.delversrealm.screen.bag": "持ち物"
 }

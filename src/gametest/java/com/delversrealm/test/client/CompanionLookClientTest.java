@@ -59,6 +59,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 			moving(context, server, 0.27, "run");
 			following(context, server);
 			petting(context, server);
+			screen(context, server);
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
 	}
@@ -81,12 +82,12 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 		clear(server);
 	}
 
-	/** Real items replace the built-in weapon; armour is not drawn. An armour stand gives the scale. */
+	/** A shield or torch in the other hand; armour is not drawn. An armour stand gives the scale. */
 	private static void items(ClientGameTestContext context, TestServerContext server) {
 		String[] gear = {
-				",equipment:{mainhand:{id:\"minecraft:iron_sword\"},offhand:{id:\"minecraft:shield\"}}",
-				",equipment:{mainhand:{id:\"minecraft:diamond_pickaxe\"},offhand:{id:\"minecraft:torch\"}}",
-				",equipment:{mainhand:{id:\"minecraft:golden_axe\"},head:{id:\"minecraft:iron_helmet\"},chest:{id:\"minecraft:iron_chestplate\"},"
+				",equipment:{offhand:{id:\"minecraft:shield\"}}",
+				",equipment:{offhand:{id:\"minecraft:torch\"}}",
+				",equipment:{head:{id:\"minecraft:iron_helmet\"},chest:{id:\"minecraft:iron_chestplate\"},"
 						+ "legs:{id:\"minecraft:iron_leggings\"},feet:{id:\"minecraft:iron_boots\"}}"};
 		for (int yaw : new int[] {180, 125, 235}) {
 			for (int job = 0; job < JOBS; job++) {
@@ -100,11 +101,11 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Standing companions playing each motion; the second row is bare-handed, the first holds a tool. */
+	/** Standing companions playing each motion, in two rows. */
 	private static void motions(ClientGameTestContext context, TestServerContext server) {
 		for (int job = 0; job < JOBS; job++) {
 			summon(server, -1.1 + job * 1.6, -60, 5, 150, job, FOLLOW, "");
-			summon(server, -1.1 + job * 1.6, -60, 8, 150, job, MINE, ",equipment:{mainhand:{id:\"minecraft:iron_pickaxe\"}}");
+			summon(server, -1.1 + job * 1.6, -60, 8, 150, job, MINE, "");
 		}
 		server.runCommand("setblock 0 -57 -1 minecraft:glass");
 		server.runCommand("tp @p 0.5 -58.6 -0.5 0 22");
@@ -173,7 +174,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 
 		// a miner with ore next to her, and a priest with a wounded warrior
 		server.runCommand("setblock -1 -60 6 minecraft:coal_ore");
-		server.runCommand("summon delversrealm:companion -1.5 -60 7.5 {CompanionJob:1,CompanionMode:2,equipment:{mainhand:{id:\"minecraft:wooden_pickaxe\"}}" + owner);
+		server.runCommand("summon delversrealm:companion -1.5 -60 7.5 {CompanionJob:1,CompanionMode:2" + owner);
 		server.runCommand("summon delversrealm:companion 0.8 -60 6 {CompanionJob:2" + owner);
 		server.runCommand("summon delversrealm:companion 2.2 -60 6 {Health:5f,CompanionJob:0" + owner);
 		seen = watch(context, 100, "working", 14, 20, 88);
@@ -214,6 +215,38 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 		}));
 		remove(context, server);
 		server.runCommand("gamemode spectator @p");
+	}
+
+	/** The real equipment screen, for each job: sneak and use her with an empty hand. */
+	private static void screen(ClientGameTestContext context, TestServerContext server) {
+		context.runOnClient(client -> client.options.hideGui = false);
+		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		server.runCommand("give @p minecraft:iron_chestplate");
+		server.runCommand("give @p minecraft:cooked_beef 5");
+		context.waitTicks(200); // let the recipe and advancement pop-ups go
+		context.getInput().pressKey(options -> options.keyHotbarSlots[8]); // an empty hand
+		server.runCommand("tp @p 0.5 -60 0.5 0 25");
+		String owner = ",Owner:\"" + context.computeOnClient(client -> client.player.getStringUUID()) + "\"}";
+		for (int job = 0; job < JOBS; job++) {
+			server.runCommand("summon delversrealm:companion 0.5 -60 2.5 {Rotation:[180f,0f],CompanionMode:1,CompanionJob:" + job
+					+ ",CustomName:\"" + new String[] {"リナ [戦士]", "シエラ [鉱夫]", "ミア [僧侶]"}[job] + "\",equipment:{head:{id:\"minecraft:golden_helmet\"},offhand:{id:\"minecraft:shield\"}},"
+					+ "CompanionBackpack:[{id:\"minecraft:apple\",count:3},{id:\"minecraft:torch\",count:16}]" + owner);
+			context.waitTicks(15);
+			context.getInput().holdKey(options -> options.keyShift);
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(client -> client.screen instanceof com.delversrealm.client.CompanionScreen, 100);
+			context.getInput().releaseKey(options -> options.keyShift);
+			context.getInput().setCursorPos(360, 160); // near the picture, so that she faces the front
+			context.waitTicks(10);
+			context.takeScreenshot("screen_" + job);
+			context.setScreen(() -> null);
+			context.waitTicks(5);
+			remove(context, server);
+		}
+		server.runCommand("gamemode spectator @p");
+		context.runOnClient(client -> client.options.hideGui = true);
 	}
 
 	/** Which moves the companions fully went into during some ticks; takes screenshots at the given ones. */

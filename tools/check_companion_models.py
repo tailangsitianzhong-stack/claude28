@@ -93,6 +93,8 @@ def expected(model, name, t):
         rot = np.array(node.get("rotation") or (0, 0, 0), float)
         rot = rot + pose.get((node["name"], "rotation"), np.zeros(3)) * (-1, -1, 1)
         m = m @ matrix(rot, node["origin"], pose.get((node["name"], "position"), np.zeros(3)) * (-1, 1, 1))
+        if node["name"] == "pickaxe":  # the importer turns the pickaxe in her hand
+            m = m @ matrix((150, 0, 45), node["origin"])
         for child in node["children"]:
             if isinstance(child, str):
                 cube(elements[child], m)

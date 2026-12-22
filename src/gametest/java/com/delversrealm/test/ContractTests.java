@@ -169,7 +169,7 @@ public class ContractTests {
 		ServerPlayer player = player(ctx);
 		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_MINER));
 		CompanionEntity original = companions(ctx).get(0);
-		original.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_PICKAXE));
+		original.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
 		original.setMode(CompanionMode.MINE);
 		original.gainXp(CompanionEntity.xpToNextLevel(1) + 4);
 		original.setHealth(original.getMaxHealth() - 5.0f);
@@ -194,7 +194,7 @@ public class ContractTests {
 		ctx.assertTrue(c.getJob() == CompanionJob.MINER, "job kept");
 		ctx.assertTrue(c.getCompanionLevel() == level && c.getXp() == xp, "level and xp kept: Lv." + c.getCompanionLevel() + " xp " + c.getXp());
 		ctx.assertTrue(c.getMode() == CompanionMode.MINE, "mode kept");
-		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_PICKAXE), "held item kept");
+		ctx.assertTrue(c.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET), "worn item kept");
 		ctx.assertTrue(c.getCustomName().getString().equals(name), "name kept: " + c.getCustomName().getString());
 		ctx.assertTrue(c.getSkin() == skin, "skin kept");
 		ctx.assertTrue(Math.abs(c.getHealth() - health) < 0.01f, "health kept: " + c.getHealth() + " vs " + health);

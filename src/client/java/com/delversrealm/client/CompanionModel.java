@@ -22,9 +22,8 @@ import net.minecraft.world.entity.HumanoidArm;
  * <p>Animations are found by name: walk, run, jump, attack, petted, and if present heal, mine, idle, sit.
  */
 public class CompanionModel extends EntityModel<CompanionRenderState> implements ArmedModel<CompanionRenderState> {
-	/** Real items are drawn a little smaller than in a player's hand. */
-	private static final float ITEM_SCALE = 0.75f;
-	private static final float OFFHAND_SCALE = 0.6f;
+	/** Real items are drawn smaller than in a player's hand. */
+	private static final float ITEM_SCALE = 0.6f;
 	/** From the shoulder to the palm of the empty hand, in pixels. */
 	private static final float PALM = 4.6f;
 	/** A closed-eyes part further forward than this (pixels) has come out of the face. */
@@ -52,9 +51,7 @@ public class CompanionModel extends EntityModel<CompanionRenderState> implements
 	private final ModelPart weaponArm;
 	private final ModelPart otherArm;
 	private final ModelPart closedEyes;
-	private final ModelPart weapon;
 	private final ModelPart[] cloth;
-	private final float holdAngle;
 
 	public CompanionModel(CompanionGeometry geometry) {
 		super(geometry.root());
@@ -64,8 +61,6 @@ public class CompanionModel extends EntityModel<CompanionRenderState> implements
 		this.weaponArm = geometry.find("right_arm");
 		this.otherArm = geometry.find("left_arm");
 		this.closedEyes = geometry.find("closed_eyes");
-		this.weapon = geometry.weapon();
-		this.holdAngle = geometry.holdAngle();
 		this.cloth = Stream.of("cape", "veil", "ponytail").map(geometry::find)
 				.filter(Objects::nonNull).toArray(ModelPart[]::new);
 		for (Move move : Move.values()) {
@@ -152,7 +147,6 @@ public class CompanionModel extends EntityModel<CompanionRenderState> implements
 			closedEyes.z = closedEyes.getInitialPose().z() - EYES_FORWARD;
 		}
 		closedEyes.visible = closedEyes.z < closedEyes.getInitialPose().z() - EYES_OUT;
-		weapon.visible = state.getMainHandItemStack().isEmpty();
 	}
 
 	private void breathe(float age, float weight) {
@@ -171,28 +165,19 @@ public class CompanionModel extends EntityModel<CompanionRenderState> implements
 	}
 
 	/**
-	 * The arm with the weapon is called "right_arm" in the models, but it is the girl's own left one, so companions
-	 * are left-handed (see CompanionEntity.getMainArm). Main hand: the grip of the built-in weapon, moving with it.
-	 * Other hand: the palm.
+	 * The arm with the built-in weapon is called "right_arm" in the models, but it is the girl's own left one, so
+	 * companions are left-handed (see CompanionEntity.getMainArm). Items only ever go in the other, empty palm.
 	 */
 	@Override
 	public void translateToHand(CompanionRenderState state, HumanoidArm arm, PoseStack poseStack) {
 		base.translateAndRotate(poseStack);
 		body.translateAndRotate(poseStack);
-		// the vanilla layer moves the item to the end of a player's arm; the last translate undoes that
-		if (arm == HumanoidArm.LEFT) {
-			weaponArm.translateAndRotate(poseStack);
-			weapon.translateAndRotate(poseStack);
-			poseStack.mulPose(Axis.XP.rotationDegrees(holdAngle - 80.0f));
-			poseStack.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
-			poseStack.translate(-1.0f / 16.0f, -10.0f / 16.0f, 0.0f);
-		} else {
-			otherArm.translateAndRotate(poseStack);
-			poseStack.translate(-0.9f / 16.0f, PALM / 16.0f, 0.0f);
-			// a torch points up, a shield stands upright in front of the hand
-			poseStack.mulPose(Axis.XP.rotationDegrees(-65.0f));
-			poseStack.scale(OFFHAND_SCALE, OFFHAND_SCALE, OFFHAND_SCALE);
-			poseStack.translate(1.0f / 16.0f, -10.0f / 16.0f, 0.0f);
-		}
+		(arm == HumanoidArm.LEFT ? weaponArm : otherArm).translateAndRotate(poseStack);
+		poseStack.translate(-0.9f / 16.0f, PALM / 16.0f, 0.0f);
+		// a torch points up, a shield stands upright in front of the hand
+		poseStack.mulPose(Axis.XP.rotationDegrees(-65.0f));
+		poseStack.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
+		// the vanilla layer moves the item to the end of a player's arm; undo that
+		poseStack.translate(1.0f / 16.0f, -10.0f / 16.0f, 0.0f);
 	}
 }

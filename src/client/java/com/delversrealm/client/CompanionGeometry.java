@@ -63,16 +63,6 @@ public final class CompanionGeometry {
 		return parts.get(name);
 	}
 
-	/** The part holding the weapon that is built into the model. */
-	public ModelPart weapon() {
-		return parts.get(json.get("weapon").getAsString());
-	}
-
-	/** How far a real item leans forward from upright in the hand, in degrees. */
-	public float holdAngle() {
-		return json.get("hold").getAsFloat();
-	}
-
 	public boolean hasAnimation(String name) {
 		return json.getAsJsonObject("animations").has(name);
 	}

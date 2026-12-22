@@ -91,9 +91,6 @@ public final class CompanionContracts {
 		lines.add(Component.translatable("companion.delversrealm.lore.job", Component.translatable(c.getJob().translationKey())));
 		lines.add(Component.translatable("companion.delversrealm.lore.level", c.getCompanionLevel()));
 		lines.add(Component.translatable("companion.delversrealm.lore.health", Math.round(c.getHealth()), Math.round(c.getMaxHealth())));
-		if (!c.getMainHandItem().isEmpty()) {
-			lines.add(Component.translatable("companion.delversrealm.lore.holding", c.getMainHandItem().getHoverName()));
-		}
 		return lines;
 	}
 

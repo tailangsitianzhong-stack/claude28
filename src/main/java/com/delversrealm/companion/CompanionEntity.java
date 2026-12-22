@@ -15,7 +15,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -41,6 +44,7 @@ import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.world.food.FoodProperties;
@@ -50,11 +54,11 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /**
- * A recruitable companion. Hand it an item to equip it: weapons raise its attack damage, tools let it mine.
+ * A recruitable companion. Each job has its own weapon built in; the owner can dress her and give her things to carry.
  * Owner interactions (main hand):
  * <ul>
  *   <li>right-click with food (when hurt): feed / heal</li>
- *   <li>right-click with any other item: give it (the previously held item is returned)</li>
+ *   <li>right-click with any other item: it goes into her bag (weapons and tools are refused)</li>
  *   <li>hold right-click with empty hand: pet her (modes are changed with the command wheel)</li>
  *   <li>right-click with armour: wear it (a shield goes to the off hand)</li>
  *   <li>sneak + right-click with empty hand: open the equipment / backpack screen</li>
@@ -66,7 +70,7 @@ public class CompanionEntity extends TamableAnimal {
 	public static final double BASE_HEALTH = 30.0;
 	public static final double BASE_DAMAGE = 2.0;
 	/** Slots of the backpack that holds mined loot the owner could not take. */
-	public static final int BACKPACK_SIZE = 18;
+	public static final int BACKPACK_SIZE = 9;
 
 	private static final EntityDataAccessor<Integer> DATA_MODE =
 			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
@@ -103,6 +107,9 @@ public class CompanionEntity extends TamableAnimal {
 	private CompanionMineGoal mineGoal;
 	private final SimpleContainer backpack = new SimpleContainer(BACKPACK_SIZE);
 	private final CompanionMotion motion = new CompanionMotion();
+	/** Things from older versions she can no longer keep, waiting to go back to the owner. */
+	private final List<ItemStack> owed = new ArrayList<>();
+	private ItemStack tool;
 
 	public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
 		super(type, level);
@@ -132,15 +139,57 @@ public class CompanionEntity extends TamableAnimal {
 			return false;
 		}
 		return switch (slot) {
-			case MAINHAND -> true;
-			case OFFHAND -> true;
+			case MAINHAND -> false; // her job's weapon is part of her
+			case OFFHAND -> !CompanionGear.isWeaponOrTool(stack);
 			default -> slot.isArmor() && this.getEquipmentSlotForItem(stack) == slot;
 		};
 	}
 
+	/** What she mines with: the miner's pickaxe, nothing for the other jobs. */
+	public ItemStack tool() {
+		if (getJob() != CompanionJob.MINER) {
+			return ItemStack.EMPTY;
+		}
+		if (tool == null) {
+			tool = CompanionJob.MINER.weapon();
+		}
+		return tool;
+	}
+
+	/** Gives the owner whatever is in a hand that may not hold it, and what no longer fits in the bag. */
+	void handBack() {
+		for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
+			ItemStack stack = this.getItemBySlot(slot);
+			if (!canWear(slot, stack)) {
+				this.setItemSlot(slot, ItemStack.EMPTY);
+				owed.add(stack);
+			}
+		}
+		if (!owed.isEmpty() && this.getOwner() instanceof ServerPlayer owner && owner.isAlive()) {
+			owed.forEach(owner.getInventory()::placeItemBackInInventory);
+			owed.clear();
+			owner.sendSystemMessage(Component.translatable("companion.delversrealm.items_returned", this.getDisplayName()));
+		}
+	}
+
 	/** Opens the equipment / backpack screen for {@code player}. */
 	public void openMenu(ServerPlayer player) {
-		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CompanionMenu(id, inventory, this), this.getDisplayName()));
+		player.openMenu(new ExtendedMenuProvider<Integer>() {
+			@Override
+			public Integer getScreenOpeningData(ServerPlayer p) {
+				return CompanionEntity.this.getId();
+			}
+
+			@Override
+			public Component getDisplayName() {
+				return CompanionEntity.this.getDisplayName();
+			}
+
+			@Override
+			public AbstractContainerMenu createMenu(int id, Inventory inventory, Player p) {
+				return new CompanionMenu(id, inventory, CompanionEntity.this);
+			}
+		});
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
@@ -215,6 +264,9 @@ public class CompanionEntity extends TamableAnimal {
 	}
 
 	public void setMode(CompanionMode mode) {
+		if (mode == CompanionMode.MINE && getJob() != CompanionJob.MINER) {
+			mode = CompanionMode.FOLLOW; // only the miner has a pickaxe
+		}
 		this.entityData.set(DATA_MODE, mode.ordinal());
 		this.setOrderedToSit(mode == CompanionMode.STAY);
 		this.setInSittingPose(mode == CompanionMode.STAY);
@@ -268,7 +320,8 @@ public class CompanionEntity extends TamableAnimal {
 		CompanionJob job = getJob();
 		int bonusLevels = getCompanionLevel() - 1;
 		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealthFor(job, getCompanionLevel()));
-		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.max(1.0, BASE_DAMAGE + job.bonusAttack + 0.5 * bonusLevels));
+		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.max(1.0, BASE_DAMAGE + job.bonusAttack + 0.5 * bonusLevels)
+				+ CompanionGear.attackDamage(job.weapon()));
 		this.getAttribute(Attributes.ARMOR).setBaseValue(job.armor == 0 ? 0 : job.armor + 0.2 * bonusLevels);
 		this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(job.knockbackResistance);
 	}
@@ -284,6 +337,8 @@ public class CompanionEntity extends TamableAnimal {
 		output.putInt("CompanionJob", getJob().ordinal());
 		output.putInt("CompanionXp", xp);
 		backpack.storeAsItemList(output.list("CompanionBackpack", ItemStack.OPTIONAL_CODEC));
+		ValueOutput.TypedOutputList<ItemStack> waiting = output.list("CompanionOwed", ItemStack.OPTIONAL_CODEC);
+		owed.forEach(waiting::add);
 	}
 
 	@Override
@@ -293,10 +348,26 @@ public class CompanionEntity extends TamableAnimal {
 		this.entityData.set(DATA_LEVEL, Math.max(1, input.getIntOr("CompanionLevel", 1)));
 		this.entityData.set(DATA_JOB, CompanionJob.byId(input.getIntOr("CompanionJob", 0)).ordinal());
 		this.xp = input.getIntOr("CompanionXp", 0);
-		backpack.fromItemList(input.listOrEmpty("CompanionBackpack", ItemStack.OPTIONAL_CODEC));
+		backpack.clearContent();
+		owed.clear();
+		for (ItemStack stack : input.listOrEmpty("CompanionBackpack", ItemStack.OPTIONAL_CODEC)) {
+			ItemStack rest = backpack.addItem(stack); // the bag was larger before 0.17.0
+			if (!rest.isEmpty()) {
+				owed.add(rest);
+			}
+		}
+		for (ItemStack stack : input.listOrEmpty("CompanionOwed", ItemStack.OPTIONAL_CODEC)) {
+			if (!stack.isEmpty()) {
+				owed.add(stack);
+			}
+		}
+		tool = null;
 		guaranteeDrops(); // the loaded drop chances only cover the slots an older version knew
 		applyLevelStats();
 		CompanionMode mode = CompanionMode.byId(input.getIntOr("CompanionMode", 0));
+		if (mode == CompanionMode.MINE && getJob() != CompanionJob.MINER) {
+			mode = CompanionMode.FOLLOW;
+		}
 		this.entityData.set(DATA_MODE, mode.ordinal());
 		this.setOrderedToSit(mode == CompanionMode.STAY);
 		renameOldName();
@@ -363,15 +434,7 @@ public class CompanionEntity extends TamableAnimal {
 		}
 
 		if (!held.isEmpty()) {
-			EquipmentSlot slot = slotFor(held);
-			boolean oneOnly = slot != EquipmentSlot.MAINHAND;
-			ItemStack previous = this.getItemBySlot(slot).copy();
-			ItemStack given = held.split(oneOnly ? 1 : held.getCount()); // armour one piece, everything else the whole stack
-			this.setItemSlot(slot, given);
-			if (!previous.isEmpty()) {
-				player.getInventory().placeItemBackInInventory(previous);
-			}
-			owner.sendSystemMessage(Component.translatable("companion.delversrealm.equipped", this.getDisplayName(), given.getHoverName()), true);
+			give(owner, held);
 			return InteractionResult.SUCCESS;
 		}
 
@@ -384,13 +447,29 @@ public class CompanionEntity extends TamableAnimal {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** Where a handed-over item goes: armour to its slot, a shield to the off hand, anything else to the main hand. */
-	private EquipmentSlot slotFor(ItemStack stack) {
-		EquipmentSlot natural = this.getEquipmentSlotForItem(stack);
-		if (natural.isArmor()) {
-			return natural;
+	/** Armour and shields are put on; other things go into her bag. */
+	private void give(ServerPlayer owner, ItemStack held) {
+		if (CompanionGear.isWeaponOrTool(held)) {
+			owner.sendSystemMessage(Component.translatable("companion.delversrealm.own_weapon", this.getDisplayName()), true);
+			return;
 		}
-		return stack.is(net.minecraft.world.item.Items.SHIELD) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+		EquipmentSlot slot = this.getEquipmentSlotForItem(held);
+		Component name = held.getHoverName();
+		if (slot.isArmor() || held.is(Items.SHIELD)) {
+			slot = slot.isArmor() ? slot : EquipmentSlot.OFFHAND;
+			ItemStack previous = this.getItemBySlot(slot).copy();
+			this.setItemSlot(slot, held.split(1));
+			this.setGuaranteedDrop(slot);
+			if (!previous.isEmpty()) {
+				owner.getInventory().placeItemBackInInventory(previous);
+			}
+			owner.sendSystemMessage(Component.translatable("companion.delversrealm.equipped", this.getDisplayName(), name), true);
+			return;
+		}
+		int before = held.getCount();
+		held.setCount(backpack.addItem(held.copy()).getCount());
+		owner.sendSystemMessage(Component.translatable(held.getCount() < before
+				? "companion.delversrealm.given" : "companion.delversrealm.bag_full", this.getDisplayName(), name), true);
 	}
 
 	/** Hands every worn and held item back to {@code player} (the backpack stays with the companion). */
@@ -562,6 +641,8 @@ public class CompanionEntity extends TamableAnimal {
 		for (ItemStack stack : backpack.removeAllItems()) {
 			this.spawnAtLocation(level, stack);
 		}
+		owed.forEach(stack -> this.spawnAtLocation(level, stack));
+		owed.clear();
 	}
 
 	@Override
@@ -581,7 +662,6 @@ public class CompanionEntity extends TamableAnimal {
 	public boolean doHurtTarget(ServerLevel level, Entity target) {
 		boolean hit = super.doHurtTarget(level, target);
 		if (hit) {
-			this.getMainHandItem().hurtAndBreak(1, this, EquipmentSlot.MAINHAND);
 			if (target instanceof LivingEntity living && !living.isAlive()) {
 				gainXp(living instanceof Monster ? 5 : 1);
 			}

@@ -2,6 +2,7 @@ package com.delversrealm;
 
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionCommands;
+import com.delversrealm.companion.CompanionMenu;
 import com.delversrealm.companion.ModEntities;
 import com.delversrealm.companion.PartyLimit;
 import com.delversrealm.item.ModItems;
@@ -27,6 +28,7 @@ public class DelversRealm implements ModInitializer {
 		ModBlocks.init();
 		ModItems.init();
 		ModEntities.init();
+		CompanionMenu.init();
 		PartyLimit.init();
 		ModDimensions.init();
 		Dungeons.init();

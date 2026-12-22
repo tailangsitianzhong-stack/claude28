@@ -23,12 +23,11 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/delversrealm"
-# weapon: the bone with the built-in weapon, hidden while a real item is held.
-# hold: how far (degrees) a real item leans forward from upright in the hand, like the built-in weapon.
+# grip: turns a weapon in the hand (Blockbench degrees) without touching the file or its animations.
 JOBS = {
-    "warrior": {"weapon": "axe", "hold": 16},
-    "miner": {"weapon": "pickaxe", "hold": 35},
-    "priest": {"weapon": "staff", "hold": 30},
+    "warrior": {},
+    "miner": {"grip": {"pickaxe": [150, 0, 45]}},  # head up: as modelled it went into the ground
+    "priest": {},
 }
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
@@ -109,6 +108,16 @@ def cube(e, origin):
     }
 
 
+def regrip(group, grips):
+    """Puts the contents of a gripped bone into a turned child of it; the bone itself stays for the animations."""
+    for child in group["children"]:
+        if not isinstance(child, str):
+            regrip(child, grips)
+    if group["name"] in grips:
+        group["children"] = [{"name": group["name"] + "_grip", "origin": group["origin"],
+                              "rotation": grips[group["name"]], "children": group["children"]}]
+
+
 def part(group, elements, parent_origin):
     origin = group["origin"]
     out = {"name": RENAME.get(group["name"], group["name"]), "pivot": point(origin, parent_origin),
@@ -181,8 +190,11 @@ def run(job):
     grown = separate(model["elements"])
     for uuid, amount in grown.items():
         elements[uuid]["inflate"] = elements[uuid].get("inflate", 0) + amount
+    for g in model["outliner"]:
+        if not isinstance(g, str):
+            regrip(g, JOBS[job].get("grip", {}))
     parts = [part(g, elements, [0, 24, 0]) for g in model["outliner"] if not isinstance(g, str)]
-    out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], **JOBS[job], "parts": parts,
+    out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
            "animations": {a["name"]: animation(a) for a in model["animations"]}}
     target = ASSETS / f"companion_models/{job}.json"
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")

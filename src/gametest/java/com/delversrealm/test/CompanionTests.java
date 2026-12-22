@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
@@ -80,35 +81,39 @@ public class CompanionTests {
 	// ---- interaction ----
 
 	@GameTest
-	public void giveAndTakeBackItem(GameTestHelper ctx) {
+	public void thingsGivenGoIntoTheBagAndComeBack(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
 		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
-		hold(player, Items.DIAMOND_SWORD);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 20));
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_SWORD), "companion should hold the sword");
-		ctx.assertTrue(player.getMainHandItem().isEmpty(), "player hand should be empty after giving");
+		ctx.assertTrue(c.getBackpack().countItem(Items.COBBLESTONE) == 20, "carried in the bag");
+		ctx.assertTrue(c.getMainHandItem().isEmpty() && player.getMainHandItem().isEmpty(), "nothing in either hand");
 
 		player.setShiftKeyDown(true);
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(player.containerMenu instanceof com.delversrealm.companion.CompanionMenu, "sneak + empty hand opens the companion menu");
-		player.containerMenu.quickMoveStack(player, 4); // shift-click the main-hand slot
-		ctx.assertTrue(c.getMainHandItem().isEmpty(), "companion hand should be empty after taking back");
-		ctx.assertTrue(count(player, Items.DIAMOND_SWORD) == 1, "player should get the sword back");
+		player.containerMenu.quickMoveStack(player, com.delversrealm.companion.CompanionMenu.BACKPACK_START);
+		ctx.assertTrue(c.getBackpack().isEmpty() && count(player, Items.COBBLESTONE) == 20, "and taken back");
 		ctx.succeed();
 	}
 
 	@GameTest
-	public void givingSwapsAndReturnsPreviousItem(GameTestHelper ctx) {
+	public void noJobTakesAnotherWeaponOrTool(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
-		hold(player, Items.IRON_PICKAXE);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		hold(player, Items.DIAMOND_SWORD);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_SWORD), "companion should now hold the sword");
-		ctx.assertTrue(count(player, Items.IRON_PICKAXE) == 1, "the pickaxe should come back to the player");
+		for (CompanionJob job : CompanionJob.values()) {
+			CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3), job);
+			for (Item item : new Item[] {Items.DIAMOND_SWORD, Items.IRON_AXE, Items.NETHERITE_PICKAXE, Items.IRON_SHOVEL, Items.BOW,
+					Items.TRIDENT, Items.MACE, Items.IRON_SPEAR, com.delversrealm.item.ModItems.DRILL_PICK_MK2}) {
+				hold(player, item);
+				c.mobInteract(player, InteractionHand.MAIN_HAND);
+				ctx.assertTrue(player.getMainHandItem().is(item), job + " must refuse " + item);
+				ctx.assertTrue(!c.canWear(EquipmentSlot.MAINHAND, new ItemStack(item)) && !c.canWear(EquipmentSlot.OFFHAND, new ItemStack(item)), "nor in a slot: " + item);
+			}
+			ctx.assertTrue(c.getMainHandItem().isEmpty() && c.getBackpack().isEmpty(), job + " kept nothing");
+			c.discard();
+		}
 		ctx.succeed();
 	}
 
@@ -173,27 +178,28 @@ public class CompanionTests {
 	// ---- combat ----
 
 	@GameTest
-	public void weaponRaisesAttackDamage(GameTestHelper ctx) {
+	public void weaponsAreBuiltIn(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
-		double bare = c.getAttributeValue(Attributes.ATTACK_DAMAGE);
-		hold(player, Items.NETHERITE_SWORD);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		ctx.runAfterDelay(3, () -> {
-			double armed = c.getAttributeValue(Attributes.ATTACK_DAMAGE);
-			ctx.assertTrue(armed >= bare + 7.0, "netherite sword should add its damage: bare " + bare + ", armed " + armed);
-			ctx.succeed();
-		});
+		double base = CompanionEntity.BASE_DAMAGE;
+		CompanionEntity warrior = companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.WARRIOR);
+		CompanionEntity miner = companion(ctx, player, new BlockPos(3, 1, 3), CompanionJob.MINER);
+		CompanionEntity priest = companion(ctx, player, new BlockPos(4, 1, 4), CompanionJob.PRIEST);
+		double w = warrior.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		double m = miner.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		double p = priest.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		ctx.assertTrue(w == base + CompanionJob.WARRIOR.bonusAttack + 8.0, "warrior hits like with a diamond axe: " + w);
+		ctx.assertTrue(m == base + 4.0, "miner hits like with a diamond pickaxe: " + m);
+		ctx.assertTrue(p == base + CompanionJob.PRIEST.bonusAttack, "the staff adds nothing: " + p);
+		ctx.assertTrue(miner.tool().is(Items.DIAMOND_PICKAXE) && warrior.tool().isEmpty() && priest.tool().isEmpty(), "only the miner can mine");
+		ctx.succeed();
 	}
 
 	@GameTest(maxTicks = 400)
 	public void armedCompanionKillsMonster(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
-		hold(player, Items.DIAMOND_SWORD);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.WARRIOR);
 		Husk husk = ctx.spawn(EntityType.HUSK, new BlockPos(6, 1, 6)); // husks do not burn in daylight
 		ctx.succeedWhen(() -> ctx.assertTrue(!husk.isAlive(), "husk still alive, health " + husk.getHealth()));
 	}
@@ -212,35 +218,30 @@ public class CompanionTests {
 	// ---- mining ----
 
 	@GameTest(maxTicks = 400)
-	public void companionMinesExposedOreForOwner(GameTestHelper ctx) {
+	public void minerMinesExposedOreForOwner(GameTestHelper ctx) {
 		floor(ctx);
-		ctx.setBlock(5, 1, 5, Blocks.IRON_ORE);
+		ctx.setBlock(5, 1, 5, Blocks.DIAMOND_ORE); // needs a good pickaxe
 		ServerPlayer player = owner(ctx);
-		// A warrior: miners have a chance to save durability, which would make the damage check random.
-		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.WARRIOR);
-		hold(player, Items.IRON_PICKAXE);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.MINER);
 		c.setMode(CompanionMode.MINE);
 		ctx.succeedWhen(() -> {
-			ctx.assertBlockNotPresent(Blocks.IRON_ORE, new BlockPos(5, 1, 5));
-			ctx.assertTrue(count(player, Items.RAW_IRON) >= 1, "owner should receive raw iron, has " + count(player, Items.RAW_IRON));
-			ctx.assertTrue(c.getMainHandItem().getDamageValue() >= 1, "the pickaxe should take durability damage");
+			ctx.assertBlockNotPresent(Blocks.DIAMOND_ORE, new BlockPos(5, 1, 5));
+			ctx.assertTrue(count(player, Items.DIAMOND) >= 1, "owner should receive a diamond");
 		});
 	}
 
-	@GameTest(maxTicks = 120)
-	public void companionWillNotMineWithWrongTool(GameTestHelper ctx) {
+	@GameTest
+	public void onlyTheMinerCanBeSetToMine(GameTestHelper ctx) {
 		floor(ctx);
-		ctx.setBlock(5, 1, 5, Blocks.DIAMOND_ORE);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
-		hold(player, Items.WOODEN_PICKAXE);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
-		c.setMode(CompanionMode.MINE);
-		ctx.runAfterDelay(100, () -> {
-			ctx.assertBlockPresent(Blocks.DIAMOND_ORE, new BlockPos(5, 1, 5));
-			ctx.succeed();
-		});
+		CompanionEntity warrior = companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.WARRIOR);
+		CompanionEntity priest = companion(ctx, player, new BlockPos(3, 1, 3), CompanionJob.PRIEST);
+		warrior.setMode(CompanionMode.MINE);
+		ctx.assertTrue(warrior.getMode() == CompanionMode.FOLLOW, "a warrior cannot mine");
+		priest.setMode(CompanionMode.STAY);
+		int n = CompanionCommands.execute(player, CompanionCommand.MINE, CompanionCommands.ALL);
+		ctx.assertTrue(n == 0 && priest.getMode() == CompanionMode.STAY, "the order leaves the others as they were");
+		ctx.succeed();
 	}
 
 	@GameTest(maxTicks = 120)
@@ -248,9 +249,7 @@ public class CompanionTests {
 		floor(ctx);
 		ctx.setBlock(5, 1, 5, Blocks.IRON_ORE);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity c = companion(ctx, player, new BlockPos(2, 1, 2));
-		hold(player, Items.IRON_PICKAXE);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.MINER);
 		ctx.runAfterDelay(100, () -> {
 			ctx.assertBlockPresent(Blocks.IRON_ORE, new BlockPos(5, 1, 5));
 			ctx.succeed();
@@ -274,9 +273,7 @@ public class CompanionTests {
 	public void companionSurvivesSaveAndLoad(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
-		hold(player, Items.DIAMOND_PICKAXE);
-		c.mobInteract(player, InteractionHand.MAIN_HAND);
+		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3), CompanionJob.MINER);
 		c.setMode(CompanionMode.MINE);
 		c.gainXp(CompanionEntity.xpToNextLevel(1) + 3);
 
@@ -290,7 +287,6 @@ public class CompanionTests {
 		ctx.assertTrue(copy.getCompanionLevel() == 2 && copy.getXp() == 3, "level/xp should persist: Lv." + copy.getCompanionLevel() + " xp " + copy.getXp());
 		ctx.assertTrue(copy.getSkin() == c.getSkin(), "skin should persist");
 		ctx.assertTrue(copy.getJob() == c.getJob(), "job should persist");
-		ctx.assertTrue(copy.getMainHandItem().is(Items.DIAMOND_PICKAXE), "held item should persist");
 		ctx.assertTrue(copy.isOwnedBy(player), "owner should persist");
 		ctx.assertTrue(copy.getCustomName() != null && copy.getCustomName().getString().equals(c.getCustomName().getString()), "name should persist");
 		ctx.succeed();
@@ -302,8 +298,8 @@ public class CompanionTests {
 	public void commandAppliesToAllCompanions(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
-		CompanionEntity a = companion(ctx, player, new BlockPos(3, 1, 3));
-		CompanionEntity b = companion(ctx, player, new BlockPos(4, 1, 3));
+		CompanionEntity a = companion(ctx, player, new BlockPos(3, 1, 3), CompanionJob.MINER);
+		CompanionEntity b = companion(ctx, player, new BlockPos(4, 1, 3), CompanionJob.MINER);
 		int n = CompanionCommands.execute(player, CompanionCommand.STAY, CompanionCommands.ALL);
 		ctx.assertTrue(n == 2, "both companions should obey, " + n + " did");
 		ctx.assertTrue(a.getMode() == CompanionMode.STAY && b.getMode() == CompanionMode.STAY, "both should be staying");
@@ -353,11 +349,11 @@ public class CompanionTests {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
 		CompanionEntity c = companion(ctx, player, new BlockPos(3, 1, 3));
-		hold(player, Items.DIAMOND_PICKAXE);
+		hold(player, Items.DIAMOND_HELMET);
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
 		CompanionCommands.execute(player, CompanionCommand.RETURN_ITEM, CompanionCommands.ALL);
-		ctx.assertTrue(c.getMainHandItem().isEmpty(), "companion hand should be empty");
-		ctx.assertTrue(count(player, Items.DIAMOND_PICKAXE) == 1, "pickaxe should be back with the owner");
+		ctx.assertTrue(c.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "helmet taken off");
+		ctx.assertTrue(count(player, Items.DIAMOND_HELMET) == 1, "helmet should be back with the owner");
 		ctx.succeed();
 	}
 
@@ -439,24 +435,6 @@ public class CompanionTests {
 		ctx.runAfterDelay(160, () -> {
 			ctx.assertTrue(player.getHealth() == 10.0f, "a warrior must not heal, health " + player.getHealth());
 			ctx.succeed();
-		});
-	}
-
-	@GameTest(maxTicks = 400)
-	public void minerMinesFasterThanWarrior(GameTestHelper ctx) {
-		floor(ctx);
-		ctx.setBlock(2, 1, 1, Blocks.IRON_ORE); // next to the miner
-		ctx.setBlock(6, 1, 6, Blocks.IRON_ORE); // next to the warrior
-		ServerPlayer player = owner(ctx);
-		CompanionEntity miner = companion(ctx, player, new BlockPos(1, 1, 2), CompanionJob.MINER);
-		CompanionEntity warrior = companion(ctx, player, new BlockPos(6, 1, 5), CompanionJob.WARRIOR);
-		for (CompanionEntity c : new CompanionEntity[] {miner, warrior}) {
-			c.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
-			c.setMode(CompanionMode.MINE);
-		}
-		ctx.succeedWhen(() -> {
-			ctx.assertBlockNotPresent(Blocks.IRON_ORE, new BlockPos(2, 1, 1)); // waits until the miner is done...
-			ctx.assertBlockPresent(Blocks.IRON_ORE, new BlockPos(6, 1, 6));    // ...and the warrior is still at it
 		});
 	}
 

@@ -103,14 +103,14 @@ public class EquipmentTests {
 	}
 
 	@GameTest
-	public void sneakingOpensTheMenuWithThreeRows(GameTestHelper ctx) {
+	public void sneakingOpensTheEquipmentMenu(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
 		CompanionEntity c = companion(ctx, player);
 		player.setShiftKeyDown(true);
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(player.containerMenu instanceof CompanionMenu menu && menu.companion() == c, "menu opened for this companion");
-		ctx.assertTrue(player.containerMenu.slots.size() == CompanionMenu.MENU_SIZE + 36, "27 companion slots + 36 inventory slots, got " + player.containerMenu.slots.size());
+		ctx.assertTrue(player.containerMenu.slots.size() == CompanionMenu.MENU_SIZE + 36, "5 equipment + 9 bag + 36 inventory slots, got " + player.containerMenu.slots.size());
 		ctx.succeed();
 	}
 
@@ -123,9 +123,11 @@ public class EquipmentTests {
 		ctx.assertTrue(menu.getSlot(0).mayPlace(new ItemStack(Items.IRON_HELMET)), "head accepts a helmet");
 		ctx.assertTrue(!menu.getSlot(0).mayPlace(new ItemStack(Items.IRON_BOOTS)), "head rejects boots");
 		ctx.assertTrue(!menu.getSlot(3).mayPlace(new ItemStack(Items.IRON_CHESTPLATE)), "feet reject a chestplate");
-		ctx.assertTrue(menu.getSlot(4).mayPlace(new ItemStack(Items.DIAMOND_SWORD)), "main hand takes a sword");
+		ctx.assertTrue(menu.getSlot(4).mayPlace(new ItemStack(Items.SHIELD)), "the other hand takes a shield");
+		ctx.assertTrue(!menu.getSlot(4).mayPlace(new ItemStack(Items.DIAMOND_SWORD)), "but no weapon");
+		ctx.assertTrue(!menu.getSlot(CompanionMenu.BACKPACK_START).mayPlace(new ItemStack(Items.DIAMOND_SWORD)), "the bag takes no weapon either");
 		ctx.assertTrue(!menu.getSlot(4).mayPlace(new ItemStack(ModItems.EMPTY_CONTRACT)), "contracts are never equipment");
-		ctx.assertTrue(!menu.getSlot(6).mayPlace(new ItemStack(Items.STONE)) && !menu.getSlot(6).mayPickup(player), "decorative panes are locked");
+		ctx.assertTrue(CompanionMenu.MENU_SIZE == 14, "one row for the bag");
 		ctx.succeed();
 	}
 
@@ -189,19 +191,18 @@ public class EquipmentTests {
 		CompanionEntity c = companion(ctx, player);
 		c.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
 		c.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-		c.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
 		c.getBackpack().addItem(new ItemStack(Items.GOLD_INGOT, 7));
 		c.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().genericKill(), 1000.0f);
 		ctx.runAfterDelay(2, () -> {
-			int helmets = 0, shields = 0, swords = 0, gold = 0;
+			int helmets = 0, shields = 0, gold = 0;
 			for (ItemEntity item : ctx.getLevel().getEntitiesOfClass(ItemEntity.class, c.getBoundingBox().inflate(6))) {
 				ItemStack s = item.getItem();
 				helmets += s.is(Items.DIAMOND_HELMET) ? 1 : 0;
 				shields += s.is(Items.SHIELD) ? 1 : 0;
-				swords += s.is(Items.DIAMOND_SWORD) ? 1 : 0;
 				gold += s.is(Items.GOLD_INGOT) ? s.getCount() : 0;
 			}
-			ctx.assertTrue(helmets == 1 && shields == 1 && swords == 1, "all worn gear drops: helmet=" + helmets + " shield=" + shields + " sword=" + swords);
+			ctx.assertTrue(helmets == 1 && shields == 1, "all worn gear drops: helmet=" + helmets + " shield=" + shields);
+			ctx.assertTrue(ctx.getLevel().getEntitiesOfClass(ItemEntity.class, c.getBoundingBox().inflate(6), i -> i.getItem().is(Items.DIAMOND_AXE) || i.getItem().is(Items.DIAMOND_PICKAXE)).isEmpty(), "the built-in weapon is not loot");
 			ctx.assertTrue(gold == 7, "the backpack drops too, gold=" + gold);
 			ctx.succeed();
 		});
@@ -213,11 +214,11 @@ public class EquipmentTests {
 		ServerPlayer player = owner(ctx);
 		CompanionEntity c = companion(ctx, player);
 		c.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-		c.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+		c.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
 		c.getBackpack().addItem(new ItemStack(Items.APPLE, 2));
 		CompanionCommands.execute(player, CompanionCommand.RETURN_ITEM, CompanionCommands.ALL);
-		ctx.assertTrue(c.getItemBySlot(EquipmentSlot.LEGS).isEmpty() && c.getMainHandItem().isEmpty(), "worn and held items are gone");
-		ctx.assertTrue(count(player, Items.IRON_LEGGINGS) == 1 && count(player, Items.IRON_SWORD) == 1, "and back with the owner");
+		ctx.assertTrue(c.getItemBySlot(EquipmentSlot.LEGS).isEmpty() && c.getOffhandItem().isEmpty(), "worn and held items are gone");
+		ctx.assertTrue(count(player, Items.IRON_LEGGINGS) == 1 && count(player, Items.SHIELD) == 1, "and back with the owner");
 		ctx.assertTrue(c.getBackpack().countItem(Items.APPLE) == 2, "the backpack stays with the companion");
 		ctx.succeed();
 	}

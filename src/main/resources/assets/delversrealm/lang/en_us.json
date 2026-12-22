@@ -50,7 +50,6 @@
 	"companion.delversrealm.lore.job": "Job: %s",
 	"companion.delversrealm.lore.level": "Level: %s",
 	"companion.delversrealm.lore.health": "Health: %s/%s",
-	"companion.delversrealm.lore.holding": "Holding: %s",
 	"item.delversrealm.party_charter": "Party Charter",
 	"companion.delversrealm.party_full": "You can only have %s companions (use Party Charters to raise the limit)",
 	"companion.delversrealm.party_grew": "You can now have %s companions",
@@ -154,5 +153,10 @@
 	"ruin.delversrealm.temple": "Lost Temple",
 	"ruin.delversrealm.arena": "King's Arena",
 	"ruin.delversrealm.tomb": "Sealed Tomb",
-	"ruin.delversrealm.found": "Beat the guards, open the vault"
+	"ruin.delversrealm.found": "Beat the guards, open the vault",
+	"companion.delversrealm.own_weapon": "%s only uses her own weapon",
+	"companion.delversrealm.given": "Gave %s: %s",
+	"companion.delversrealm.bag_full": "%s has no room for %s",
+	"companion.delversrealm.items_returned": "%s gave back what she cannot keep",
+	"companion.delversrealm.screen.bag": "Bag"
 }

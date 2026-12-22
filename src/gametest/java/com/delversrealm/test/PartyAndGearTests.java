@@ -1,5 +1,11 @@
 package com.delversrealm.test;
 
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.CompoundTag;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionGear;
 import com.delversrealm.companion.CompanionMode;
@@ -144,56 +150,42 @@ public class PartyAndGearTests {
 	// ---------------------------------------------------------------- automatic gear
 
 	@GameTest
-	public void companionSwitchesToABackpackWeaponWhenFighting(GameTestHelper ctx) {
+	public void heldWeaponsFromOlderVersionsGoBackToTheOwner(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, GameType.SURVIVAL);
 		CompanionEntity c = companion(ctx, player);
-		c.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
-		c.getBackpack().addItem(new ItemStack(Items.WOODEN_SWORD));
-		c.getBackpack().addItem(new ItemStack(Items.DIAMOND_SWORD));
-		Zombie zombie = EntityType.ZOMBIE.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
-		BlockPos abs = ctx.absolutePos(new BlockPos(5, 1, 5));
-		zombie.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);
-		zombie.setNoAi(true);
-		ctx.getLevel().addFreshEntity(zombie);
-		c.setTarget(zombie);
-		CompanionGear.tick(c);
-		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_SWORD), "the best sword is drawn");
-		ctx.assertTrue(c.getBackpack().countItem(Items.IRON_PICKAXE) == 1 && c.getBackpack().countItem(Items.DIAMOND_SWORD) == 0, "the pickaxe takes the sword's place in the backpack");
-		CompanionGear.tick(c);
-		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_SWORD), "no pointless swapping");
-		ctx.succeed();
-	}
-
-	@GameTest
-	public void minerGoesBackToTheBestPickaxeAfterTheFight(GameTestHelper ctx) {
-		floor(ctx);
-		ServerPlayer player = player(ctx, GameType.SURVIVAL);
-		CompanionEntity c = companion(ctx, player);
-		c.setMode(CompanionMode.MINE);
 		c.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
-		c.getBackpack().addItem(new ItemStack(Items.STONE_PICKAXE));
-		c.getBackpack().addItem(new ItemStack(Items.DIAMOND_PICKAXE));
+		c.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.IRON_PICKAXE));
 		CompanionGear.tick(c);
-		ctx.assertTrue(c.getMainHandItem().is(Items.DIAMOND_PICKAXE), "mining with the best pickaxe, held " + c.getMainHandItem());
-		ctx.assertTrue(c.getBackpack().countItem(Items.DIAMOND_SWORD) == 1, "the sword is put away");
-		c.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-		c.getBackpack().clearContent();
-		c.getBackpack().addItem(new ItemStack(Items.IRON_PICKAXE));
-		CompanionGear.tick(c);
-		ctx.assertTrue(c.getMainHandItem().is(Items.IRON_PICKAXE), "an empty hand also picks up a pickaxe");
+		ctx.assertTrue(c.getMainHandItem().isEmpty() && c.getOffhandItem().isEmpty(), "hands emptied");
+		ctx.assertTrue(player.getInventory().contains(s -> s.is(Items.DIAMOND_SWORD)) && player.getInventory().contains(s -> s.is(Items.IRON_PICKAXE)), "the owner has them");
 		ctx.succeed();
 	}
 
 	@GameTest
-	public void followingCompanionKeepsItsHandsAlone(GameTestHelper ctx) {
+	public void aBagThatWasLargerLosesNothing(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, GameType.SURVIVAL);
 		CompanionEntity c = companion(ctx, player);
-		c.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
-		c.getBackpack().addItem(new ItemStack(Items.DIAMOND_PICKAXE));
+		TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, ctx.getLevel().registryAccess());
+		c.saveWithoutId(out);
+		CompoundTag tag = out.buildResult();
+		ListTag old = new ListTag();
+		for (int i = 0; i < 12; i++) { // twelve different stacks, as an 18-slot bag could hold
+			ItemStack stack = new ItemStack(Items.IRON_SWORD);
+			old.add(ItemStack.CODEC.encodeStart(ctx.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), stack).getOrThrow());
+		}
+		tag.put("CompanionBackpack", old);
+		c.load(TagValueInput.create(ProblemReporter.DISCARDING, ctx.getLevel().registryAccess(), tag));
+		ctx.assertTrue(c.getBackpack().countItem(Items.IRON_SWORD) == CompanionEntity.BACKPACK_SIZE, "nine stay");
+
+		// what is still owed survives saving, then goes to the owner
+		TagValueOutput again = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, ctx.getLevel().registryAccess());
+		c.saveWithoutId(again);
+		c.load(TagValueInput.create(ProblemReporter.DISCARDING, ctx.getLevel().registryAccess(), again.buildResult()));
 		CompanionGear.tick(c);
-		ctx.assertTrue(c.getMainHandItem().is(Items.STICK), "nothing to do while following and not fighting");
+		int returned = player.getInventory().countItem(Items.IRON_SWORD);
+		ctx.assertTrue(returned == 3, "the other three go back to the owner, got " + returned);
 		ctx.succeed();
 	}
 

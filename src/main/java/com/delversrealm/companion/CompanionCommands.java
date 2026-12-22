@@ -49,6 +49,9 @@ public final class CompanionCommands {
 	/** Applies {@code command}; returns how many companions obeyed. */
 	public static int execute(ServerPlayer player, CompanionCommand command, int target) {
 		List<CompanionEntity> companions = targets(player, target);
+		if (command == CompanionCommand.MINE) {
+			companions.removeIf(c -> c.getJob() != CompanionJob.MINER);
+		}
 		for (CompanionEntity c : companions) {
 			switch (command) {
 				case FOLLOW -> c.setMode(CompanionMode.FOLLOW);
