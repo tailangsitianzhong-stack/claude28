@@ -117,8 +117,9 @@ public class BossClientTest implements FabricClientGameTest {
 			float before = boss(s).getHealth();
 			boss(s).hurtServer(player(s).level(), player(s).damageSources().playerAttack(player(s)), 50.0f);
 			check(boss(s).getHealth() == before, "cannot be hurt right now");
-			check(monsters(s).size() >= 3, "helpers come: " + monsters(s).size());
 		});
+		// at once from the room, or after its call when the boss brings its own
+		waitUntil(context, server, 100, "helpers come", s -> monsters(s).size() >= 3);
 		waitUntil(context, server, 80, "the shield ends", s -> !boss(s).isInvulnerable());
 
 		waitUntil(context, server, 300, "the floor lights up", s -> attacking(s, 1) > 0);
@@ -170,8 +171,8 @@ public class BossClientTest implements FabricClientGameTest {
 		check(cells < half + 40, "half of the floor stays safe: " + cells);
 		context.waitTicks(4);
 		context.takeScreenshot("boss_" + theme.id + "_4_strips");
+		waitUntil(context, server, 200, "a healer comes", s -> monsters(s).stream().anyMatch(EnemyRole.SUPPORT::isRoleOf));
 		server.runOnServer(s -> {
-			check(monsters(s).stream().anyMatch(EnemyRole.SUPPORT::isRoleOf), "a healer came");
 			boss(s).setInvulnerable(false);
 			boss(s).kill(s.getLevel(Dungeons.DUNGEON));
 		});

@@ -26,8 +26,8 @@ import net.minecraft.core.Direction;
 import org.joml.Vector3f;
 
 /**
- * A companion model with its animations, read from {@code assets/delversrealm/companion_models/<job>.json},
- * which tools/import_bbmodel.py makes from the Blockbench files.
+ * A model with its animations, read from {@code assets/delversrealm/companion_models/<job>.json} or
+ * {@code monster_models/<name>.json}, which tools/import_bbmodel.py makes from the Blockbench files.
  */
 public final class CompanionGeometry {
 	private final JsonObject json;
@@ -41,16 +41,24 @@ public final class CompanionGeometry {
 	}
 
 	public static CompanionGeometry load(String job) {
-		String resource = "/assets/delversrealm/companion_models/" + job + ".json";
+		return read("/assets/delversrealm/companion_models/" + job + ".json");
+	}
+
+	/** The model of a monster: assets/delversrealm/monster_models/<name>.json. */
+	public static CompanionGeometry monster(String name) {
+		return read("/assets/delversrealm/monster_models/" + name + ".json");
+	}
+
+	private static CompanionGeometry read(String resource) {
 		try (InputStream in = CompanionGeometry.class.getResourceAsStream(resource)) {
 			if (in == null) {
-				throw new IllegalStateException("missing companion model " + resource);
+				throw new IllegalStateException("missing model " + resource);
 			}
 			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
 				return new CompanionGeometry(JsonParser.parseReader(reader).getAsJsonObject());
 			}
 		} catch (IOException e) {
-			throw new IllegalStateException("cannot read companion model " + resource, e);
+			throw new IllegalStateException("cannot read model " + resource, e);
 		}
 	}
 
@@ -61,6 +69,10 @@ public final class CompanionGeometry {
 	/** The part with this name anywhere in the model, or null. */
 	public ModelPart find(String name) {
 		return parts.get(name);
+	}
+
+	public Iterable<String> partNames() {
+		return parts.keySet();
 	}
 
 	public boolean hasAnimation(String name) {
@@ -151,7 +163,7 @@ public final class CompanionGeometry {
 		float[] uv = floats(json.getAsJsonArray("uv"));
 		float grow = json.get("inflate").getAsFloat();
 		return new ModelPart.Cube((int) uv[0], (int) uv[1], origin[0], origin[1], origin[2], size[0], size[1], size[2],
-				grow, grow, grow, false, textureWidth, textureHeight, EnumSet.allOf(Direction.class));
+				grow, grow, grow, json.has("mirror"), textureWidth, textureHeight, EnumSet.allOf(Direction.class));
 	}
 
 	private static float[] floats(JsonArray array) {

@@ -259,5 +259,17 @@
 	"item.delversrealm.sun_greatsword": "陽鉄の大剣",
 	"item.delversrealm.sun_greatsword.lore": "周りの敵をまとめて斬り、火をつける",
 	"item.delversrealm.umbral_scythe": "冥晶の大鎌",
-	"item.delversrealm.umbral_scythe.lore": "敵を倒すと体力が2ハート回復する"
+	"item.delversrealm.umbral_scythe.lore": "敵を倒すと体力が2ハート回復する",
+	"entity.delversrealm.ruin_soldier": "苔石の兵士",
+	"item.delversrealm.ruin_soldier_spawn_egg": "苔石の兵士のスポーンエッグ",
+	"entity.delversrealm.ruin_archer": "苔石の射手",
+	"item.delversrealm.ruin_archer_spawn_egg": "苔石の射手のスポーンエッグ",
+	"entity.delversrealm.ruin_golem": "苔石のゴーレム",
+	"item.delversrealm.ruin_golem_spawn_egg": "苔石のゴーレムのスポーンエッグ",
+	"entity.delversrealm.ruin_acolyte": "遺跡の侍祭",
+	"item.delversrealm.ruin_acolyte_spawn_egg": "遺跡の侍祭のスポーンエッグ",
+	"entity.delversrealm.ruin_seraph": "遺跡の守護天使",
+	"item.delversrealm.ruin_seraph_spawn_egg": "遺跡の守護天使のスポーンエッグ",
+	"entity.delversrealm.ruin_knight_lord": "城塞の王",
+	"item.delversrealm.ruin_knight_lord_spawn_egg": "城塞の王のスポーンエッグ"
 }

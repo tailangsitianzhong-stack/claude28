@@ -259,5 +259,17 @@
 	"item.delversrealm.sun_greatsword": "Sun Greatsword",
 	"item.delversrealm.sun_greatsword.lore": "Cuts all enemies around you and sets them on fire",
 	"item.delversrealm.umbral_scythe": "Umbral Scythe",
-	"item.delversrealm.umbral_scythe.lore": "Each kill restores 2 hearts"
+	"item.delversrealm.umbral_scythe.lore": "Each kill restores 2 hearts",
+	"entity.delversrealm.ruin_soldier": "Mossstone Soldier",
+	"item.delversrealm.ruin_soldier_spawn_egg": "Mossstone Soldier Spawn Egg",
+	"entity.delversrealm.ruin_archer": "Mossstone Archer",
+	"item.delversrealm.ruin_archer_spawn_egg": "Mossstone Archer Spawn Egg",
+	"entity.delversrealm.ruin_golem": "Mossstone Golem",
+	"item.delversrealm.ruin_golem_spawn_egg": "Mossstone Golem Spawn Egg",
+	"entity.delversrealm.ruin_acolyte": "Ruin Acolyte",
+	"item.delversrealm.ruin_acolyte_spawn_egg": "Ruin Acolyte Spawn Egg",
+	"entity.delversrealm.ruin_seraph": "Ruin Seraph",
+	"item.delversrealm.ruin_seraph_spawn_egg": "Ruin Seraph Spawn Egg",
+	"entity.delversrealm.ruin_knight_lord": "Lord of the Fortress",
+	"item.delversrealm.ruin_knight_lord_spawn_egg": "Lord of the Fortress Spawn Egg"
 }

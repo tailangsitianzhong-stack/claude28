@@ -1,0 +1,206 @@
+package com.delversrealm.enemy;
+
+import com.delversrealm.companion.CompanionEntity;
+import java.util.List;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A monster of the mossy ruins. Its attacks are actions with a wind-up: the animation starts, and only when the blow
+ * of the animation falls does it hurt, so that it can be stepped out of. It stands still while doing that and stops
+ * turning shortly before the blow.
+ */
+public abstract class RuinMonster extends Monster {
+	/** Everything a monster can be seen doing; the names are those of the animations. */
+	public enum Action {
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON;
+
+		public String animation() {
+			return name().toLowerCase(java.util.Locale.ROOT);
+		}
+	}
+
+	/** Which action started last: a running number times 16, plus the action. */
+	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(RuinMonster.class, EntityDataSerializers.INT);
+	/** Ticks before the blow during which the monster no longer turns after its target. */
+	private static final int COMMITTED = 4;
+
+	private Action action;
+	private int actionTicks;
+	private int actionLength;
+	private int blowAt;
+	private float lockedYaw;
+	/** Client side: the tick at which the current action was first seen. */
+	private int actionSeenAt = -1000;
+
+	protected RuinMonster(EntityType<? extends RuinMonster> type, Level level) {
+		super(type, level);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(ACTION, 0);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+		super.onSyncedDataUpdated(accessor);
+		if (ACTION.equals(accessor) && this.level().isClientSide() && this.entityData.get(ACTION) != 0) {
+			actionSeenAt = this.tickCount;
+		}
+	}
+
+	/** The action last started, or null if there was none yet. */
+	public Action shownAction() {
+		int value = this.entityData.get(ACTION);
+		return value == 0 ? null : Action.values()[value % 16];
+	}
+
+	/** Ticks since that action was seen to start. */
+	public float shownActionTicks(float partialTick) {
+		return this.tickCount - actionSeenAt + partialTick;
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
+		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
+		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, CompanionEntity.class, true));
+	}
+
+	public boolean busy() {
+		return action != null;
+	}
+
+	/** Starts an action of {@code length} ticks whose effect comes after {@code blow} ticks. */
+	public void startAction(Action what, int length, int blow) {
+		if (this.level().isClientSide()) {
+			return;
+		}
+		action = what;
+		actionTicks = 0;
+		actionLength = length;
+		blowAt = blow;
+		lockedYaw = this.getYRot();
+		this.entityData.set(ACTION, (this.entityData.get(ACTION) / 16 + 1) * 16 + what.ordinal());
+	}
+
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		if (action == null || !(this.level() instanceof ServerLevel level) || !this.isAlive()) {
+			return;
+		}
+		actionTicks++;
+		this.getNavigation().stop();
+		LivingEntity target = this.getTarget();
+		if (actionTicks < blowAt - COMMITTED && target != null) {
+			Vec3 way = target.position().subtract(this.position());
+			lockedYaw = (float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0);
+		}
+		this.setYRot(lockedYaw);
+		this.yBodyRot = lockedYaw;
+		this.yHeadRot = lockedYaw;
+		windUp(level, action, actionTicks);
+		if (actionTicks == blowAt) {
+			blow(level, action);
+		}
+		if (actionTicks >= actionLength) {
+			action = null;
+		}
+	}
+
+	/** Called every tick of an action, to warn of what is coming. */
+	protected void windUp(ServerLevel level, Action what, int ticks) {}
+
+	/** The moment an action takes effect. */
+	protected void blow(ServerLevel level, Action what) {}
+
+	/** Whether an attack of this monster should hurt it: players, companions and whoever it is after. */
+	protected boolean isFoe(LivingEntity e) {
+		if (e == this || !e.isAlive() || e instanceof RuinMonster) {
+			return false;
+		}
+		if (e instanceof Player player) {
+			return !player.isCreative() && !player.isSpectator();
+		}
+		if (e instanceof CompanionEntity companion) {
+			return !companion.isDowned();
+		}
+		return e == this.getTarget();
+	}
+
+	/** The foes within {@code range} blocks (from hitbox edge to hitbox centre) and {@code halfArc} degrees of where it faces. */
+	protected List<LivingEntity> foesInFront(ServerLevel level, double range, double halfArc) {
+		Vec3 facing = Vec3.directionFromRotation(0.0f, this.yBodyRot);
+		double reach = range + this.getBbWidth() / 2.0;
+		return level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(range, 2.0, range), e -> {
+			if (!isFoe(e)) {
+				return false;
+			}
+			Vec3 way = e.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+			double distance = way.length();
+			return distance <= reach && this.hasLineOfSight(e)
+					&& (distance < this.getBbWidth() / 2.0 + 0.5 || way.normalize().dot(facing) >= Math.cos(Math.toRadians(halfArc)));
+		});
+	}
+
+	/** One hit with {@code strength} times the attack damage that pushes by {@code push}. */
+	protected boolean strike(ServerLevel level, LivingEntity target, float strength, double push) {
+		float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * strength;
+		boolean hurt = target.hurtServer(level, this.damageSources().mobAttack(this), damage);
+		if (hurt && push > 0) {
+			target.knockback(push, this.getX() - target.getX(), this.getZ() - target.getZ());
+			target.hurtMarked = true;
+		}
+		return hurt;
+	}
+
+	/** Walks up to the target like any melee monster, but starts an action instead of hitting at once. */
+	protected static class SwingGoal extends MeleeAttackGoal {
+		private final RuinMonster monster;
+		private final Runnable swing;
+		private final int interval;
+
+		SwingGoal(RuinMonster monster, double speed, int interval, Runnable swing) {
+			super(monster, speed, true);
+			this.monster = monster;
+			this.swing = swing;
+			this.interval = interval;
+		}
+
+		@Override
+		protected void checkAndPerformAttack(LivingEntity target) {
+			if (!monster.busy() && this.canPerformAttack(target)) {
+				this.resetAttackCooldown();
+				swing.run();
+			}
+		}
+
+		@Override
+		protected int getAttackInterval() {
+			return this.adjustedTickDelay(interval);
+		}
+	}
+}

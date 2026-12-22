@@ -7,6 +7,7 @@ import com.delversrealm.companion.CompanionMenu;
 import com.delversrealm.companion.CompanionPerks;
 import com.delversrealm.companion.ModEntities;
 import com.delversrealm.companion.PartyLimit;
+import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.RealmWeapons;
 import com.delversrealm.mining.AutoPickup;
@@ -32,6 +33,7 @@ public class DelversRealm implements ModInitializer {
 		ModItems.init();
 		RealmWeapons.init();
 		ModEntities.init();
+		ModEnemies.init();
 		CompanionMenu.init();
 		PartyLimit.init();
 		ModDimensions.init();

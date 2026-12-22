@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Imports the companion models and their animations from Blockbench.
+"""Imports the models of companions and monsters and their animations from Blockbench.
 
-    python3 tools/import_bbmodel.py [warrior miner priest]
+    python3 tools/import_bbmodel.py [warrior miner priest ruin_soldier ...]
 
-Reads  models/companions/<job>.bbmodel (box UV, one embedded texture) and writes
-       assets/delversrealm/companion_models/<job>.json
-       assets/delversrealm/textures/entity/companion/<job>.png
+Reads  models/companions/<job>.bbmodel or models/monsters/<name>.bbmodel (box UV, one embedded texture) and writes
+       assets/delversrealm/{companion,monster}_models/<name>.json
+       assets/delversrealm/textures/entity/{companion,monster}/<name>.png
 
 Coordinates. Blockbench is y up with the feet at 0; the game's model space is y down with the feet at 24.
 Both have the front at -z, and one becomes the other by half a turn around z, so nothing gets mirrored:
@@ -33,6 +33,9 @@ JOBS = {
     "miner": {"order": "XYZ"},
     "priest": {"order": "XYZ"},
 }
+# Monsters are made for Blockbench as it is: rotations in its order, mirrored box UV, and texture coordinates from the
+# exact cube sizes (the companions' textures round them up to whole pixels).
+MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_seraph", "ruin_knight_lord"]
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
 # Keyframes per second when an animation has to be turned into another order, which only works point by point.
@@ -121,15 +124,18 @@ def separate(elements):
     return {k: v * LAYER for k, v in layer.items() if v}
 
 
-def cube(e, origin):
+def cube(e, origin, exact):
     size = [b - a for a, b in zip(e["from"], e["to"])]
     corner = [-(e["to"][0] - origin[0]), -(e["to"][1] - origin[1]), e["from"][2] - origin[2]]
-    return {
+    out = {
         "name": e["name"], "origin": [r(v) for v in corner], "size": [r(v) for v in size],
-        # these textures give every face its size rounded up to whole pixels
-        "uv_size": [math.ceil(v - 1e-4) for v in size],
+        # the companions' textures give every face its size rounded up to whole pixels
+        "uv_size": [r(v) if exact else math.ceil(v - 1e-4) for v in size],
         "uv": e["uv_offset"], "inflate": r(e.get("inflate", 0)),
     }
+    if e.get("mirror_uv"):
+        out["mirror"] = True
+    return out
 
 
 def regrip(group, grips):
@@ -142,28 +148,28 @@ def regrip(group, grips):
                               "rotation": grips[group["name"]], "children": group["children"]}]
 
 
-def part(group, elements, parent_origin):
+def part(group, elements, parent_origin, exact):
     origin = group["origin"]
     out = {"name": RENAME.get(group["name"], group["name"]), "pivot": point(origin, parent_origin),
            "rotation": turn(group.get("rotation") or [0, 0, 0]), "cubes": [], "children": []}
     tilted = {}
     for child in group["children"]:
         if not isinstance(child, str):
-            out["children"].append(part(child, elements, origin))
+            out["children"].append(part(child, elements, origin, exact))
             continue
         e = elements[child]
-        if not e.get("box_uv") or e.get("mirror_uv"):
-            sys.exit(f"{e['name']}: only box UV without mirroring is supported")
+        if not e.get("box_uv") or e.get("mirror_uv") and not exact:
+            sys.exit(f"{e['name']}: only box UV is supported, mirrored only for monsters")
         rot = e.get("rotation") or [0, 0, 0]
         if not any(rot):
-            out["cubes"].append(cube(e, origin))
+            out["cubes"].append(cube(e, origin, exact))
             continue
         # The game only turns whole parts: cubes sharing a pivot and an angle become one child part.
         key = (tuple(e["origin"]), tuple(rot))
         if key not in tilted:
             tilted[key] = {"name": e["name"] + "_tilt", "pivot": point(e["origin"], origin), "rotation": turn(rot),
                            "cubes": [], "children": []}
-        tilted[key]["cubes"].append(cube(e, e["origin"]))
+        tilted[key]["cubes"].append(cube(e, e["origin"], exact))
     out["children"] += tilted.values()
     return out
 
@@ -253,19 +259,34 @@ def animation(a, rests, order):
     return {"length": r(a["length"]), "loop": loop, "bones": bones}
 
 
+def effect_cubes(node, inside=False):
+    """The cubes of the "fx_" bones: effects that are hidden or blown up by scaling."""
+    inside = inside or node["name"].startswith("fx_")
+    for child in node["children"]:
+        if isinstance(child, str):
+            if inside:
+                yield child
+        else:
+            yield from effect_cubes(child, inside)
+
+
 def run(job):
-    model = json.loads((ROOT / f"models/companions/{job}.bbmodel").read_text())
+    monster = job in MONSTERS
+    kind = "monster" if monster else "companion"
+    settings = {} if monster else JOBS[job]
+    model = json.loads((ROOT / f"models/{kind}s/{job}.bbmodel").read_text())
     elements = {e["uuid"]: e for e in model["elements"]}
-    order = JOBS[job].get("order", "ZYX")
+    order = settings.get("order", "ZYX")
     for e in model["elements"]:
         if order != "ZYX" and any(e.get("rotation") or ()):
             e["rotation"] = reorder(e["rotation"], order)
-    grown = separate(model["elements"])
+    effects = {c for g in model["outliner"] if not isinstance(g, str) for c in effect_cubes(g)}
+    grown = separate([e for e in model["elements"] if e["uuid"] not in effects])
     for uuid, amount in grown.items():
         elements[uuid]["inflate"] = elements[uuid].get("inflate", 0) + amount
     for g in model["outliner"]:
         if not isinstance(g, str):
-            regrip(g, JOBS[job].get("grip", {}))
+            regrip(g, settings.get("grip", {}))
     rests = {}
     bones = list(model["outliner"])
     while bones:
@@ -275,16 +296,19 @@ def run(job):
             if order != "ZYX" and sum(map(bool, rests[g["name"]])) > 1:
                 sys.exit(f"{g['name']}: a bone resting at an angle about several axes is not converted")
             bones += g["children"]
-    parts = [part(g, elements, [0, 24, 0]) for g in model["outliner"] if not isinstance(g, str)]
+    parts = [part(g, elements, [0, 24, 0], monster) for g in model["outliner"] if not isinstance(g, str)]
     out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
            "animations": {a["name"]: animation(a, rests, order) for a in model["animations"]}}
-    target = ASSETS / f"companion_models/{job}.json"
+    target = ASSETS / f"{kind}_models/{job}.json"
+    target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
     texture = model["textures"][0]["source"].split(",", 1)[1]
-    (ASSETS / f"textures/entity/companion/{job}.png").write_bytes(base64.b64decode(texture))
+    png = ASSETS / f"textures/entity/{kind}/{job}.png"
+    png.parent.mkdir(exist_ok=True)
+    png.write_bytes(base64.b64decode(texture))
     print(job, len(elements), "cubes,", len(grown), f"grown (up to {max(grown.values(), default=0):.2f}),", ", ".join(f"{n} {a['length']}s" for n, a in out["animations"].items()))
 
 
 if __name__ == "__main__":
-    for job in sys.argv[1:] or JOBS:
+    for job in sys.argv[1:] or [*JOBS, *MONSTERS]:
         run(job)

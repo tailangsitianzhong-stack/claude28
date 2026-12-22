@@ -23,7 +23,8 @@
 			"com.delversrealm.test.RuinsTests",
 			"com.delversrealm.test.AbyssTests",
 			"com.delversrealm.test.OreTests",
-			"com.delversrealm.test.WeaponTests"
+			"com.delversrealm.test.WeaponTests",
+			"com.delversrealm.test.MonsterTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",
@@ -33,7 +34,8 @@
 			"com.delversrealm.test.client.BossClientTest",
 			"com.delversrealm.test.client.RuinsClientTest",
 			"com.delversrealm.test.client.AbyssClientTest",
-			"com.delversrealm.test.client.CastleClientTest"
+			"com.delversrealm.test.client.CastleClientTest",
+			"com.delversrealm.test.client.MonsterClientTest"
 		]
 	},
 	"depends": {

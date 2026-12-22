@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Checks that the game shows the companion models exactly as Blockbench does, in every animation.
+"""Checks that the game shows the companion and monster models exactly as Blockbench does, in every animation.
 
     DR_CLIENT_TEST=look xvfb-run -a ./gradlew runClientGameTest
     python3 tools/check_companion_models.py build/run/clientGameTest/companion_vertices.txt
+    DR_CLIENT_TEST=monsters xvfb-run -a ./gradlew runClientGameTest
+    python3 tools/check_companion_models.py build/run/clientGameTest/monster_vertices.txt
 
 Works out every face from the .bbmodel on its own, in Blockbench's coordinates and without using the importer,
 and compares corner positions and texture coordinates with the vertices written by the game.
@@ -57,7 +59,11 @@ def sample(keys, t, length, loop):
     return values[-1]
 
 
-def expected(model, name, t):
+def expected(model, name, t, monster=False, cubes=None):
+    """The vertices in the game's coordinates. Companions' files mean their rotations in ORDER and round texture sizes
+    up to whole pixels; monsters' are as Blockbench itself reads them, with mirrored box UV."""
+    order = "ZYX" if monster else ORDER
+    exact = (lambda v: v) if monster else (lambda v: math.ceil(v - 1e-4))
     elements = {e["uuid"]: e for e in model["elements"]}
     pose = {}
     if name != "none":
@@ -65,15 +71,17 @@ def expected(model, name, t):
         loop = a["loop"] == "loop"
         t = t % a["length"] if loop else t
         for animator in a["animators"].values():
-            for kind in ("position", "rotation"):
+            for kind in ("position", "rotation", "scale"):
                 keys = [k for k in animator["keyframes"] if k["channel"] == kind]
                 if keys:
                     pose[animator["name"], kind] = sample(keys, t, a["length"], loop)
     out = []
 
     def cube(e, m):
-        m = m @ matrix(e.get("rotation", (0, 0, 0)), e["origin"], order=ORDER)
-        w, h, d = (math.ceil(b - a - 1e-4) for a, b in zip(e["from"], e["to"]))
+        if cubes is not None:
+            cubes.append(e["uuid"])
+        m = m @ matrix(e.get("rotation", (0, 0, 0)), e["origin"], order=order)
+        w, h, d = (exact(b - a) for a, b in zip(e["from"], e["to"]))
         i = e.get("inflate", 0)
         x0, y0, z0 = (a - i for a in e["from"])
         x1, y1, z1 = (a + i for a in e["to"])
@@ -87,6 +95,11 @@ def expected(model, name, t):
             ((x1, y1, z1), (x0, y1, z1), (x0, y1, z0), (x1, y1, z0), u + d, v, w, d),
             ((x1, y0, z1), (x0, y0, z1), (x0, y0, z0), (x1, y0, z0), u + d + w, v, w, d),
         )
+        if monster and e.get("mirror_uv"):
+            # every face flipped left to right, and the two sides trade places
+            flip = [f[:4] + (f[4] + f[6], f[5], -f[6], f[7]) for f in faces]
+            flip[0], flip[2] = flip[0][:4] + flip[2][4:], flip[2][:4] + flip[0][4:]
+            faces = flip
         for *corners, fu, fv, fw, fh in faces:
             for p, (tu, tv) in zip(corners, ((fu, fv), (fu + fw, fv), (fu + fw, fv + fh), (fu, fv + fh))):
                 q = m @ np.array([*p, 1])
@@ -95,7 +108,12 @@ def expected(model, name, t):
     def walk(node, m):
         rot = np.array(node.get("rotation") or (0, 0, 0), float)
         rot = rot + pose.get((node["name"], "rotation"), np.zeros(3)) * (-1, -1, 1)
-        m = m @ matrix(rot, node["origin"], pose.get((node["name"], "position"), np.zeros(3)) * (-1, 1, 1), ORDER)
+        m = m @ matrix(rot, node["origin"], pose.get((node["name"], "position"), np.zeros(3)) * (-1, 1, 1), order)
+        if (node["name"], "scale") in pose:
+            o = np.array(node["origin"], float)
+            grow = np.diag([*pose[node["name"], "scale"], 1.0])
+            grow[:3, 3] = o - grow[:3, :3] @ o
+            m = m @ grow
         for child in node["children"]:
             if isinstance(child, str):
                 cube(elements[child], m)
@@ -107,6 +125,15 @@ def expected(model, name, t):
     return np.array(out)
 
 
+def nearest(got, want):
+    """For every expected vertex, how far off the closest one of the game is (the largest of x, y, z, u, v).
+    Only those within a pixel along x are looked at; further off counts as one pixel, which is too far anyway."""
+    got = got[np.argsort(got[:, 0])]
+    first = np.searchsorted(got[:, 0], want[:, 0] - 1)
+    last = np.searchsorted(got[:, 0], want[:, 0] + 1)
+    return np.array([min(np.abs(got[a:b] - w).max(1).min(), 1.0) if b > a else 1.0 for a, b, w in zip(first, last, want)])
+
+
 def main():
     poses = {}
     for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
@@ -115,17 +142,27 @@ def main():
             rows = poses.setdefault((job, name, int(millis)), [])
         else:
             rows.append([float(a) for a in line.split()])
-    models = {job: json.loads((ROOT / f"models/companions/{job}.bbmodel").read_text()) for job in {k[0] for k in poses}}
+    models, monsters = {}, set()
+    for job in {k[0] for k in poses}:
+        path = ROOT / f"models/companions/{job}.bbmodel"
+        if not path.exists():
+            path = ROOT / f"models/monsters/{job}.bbmodel"
+            monsters.add(job)
+        models[job] = json.loads(path.read_text())
     worst = {}
     for (job, name, millis), rows in poses.items():
-        got, want = np.array(rows), expected(models[job], name, millis / 1000)
+        got = np.array(rows)
+        want = expected(models[job], name, millis / 1000, job in monsters)
+        if job in monsters:
+            # the game writes texture coordinates from 0 to 1
+            got[:, 3:] *= [models[job]["resolution"]["width"], models[job]["resolution"]["height"]]
         if len(got) != len(want):
             sys.exit(f"{job}: {len(got)} vertices in the game, {len(want)} in Blockbench")
         # the order differs: find for every expected corner the nearest one in the game (position and texture)
-        gap = np.concatenate([np.abs(got[None] - want[i:i + 500, None]).max(2).min(1) for i in range(0, len(want), 500)])
+        gap = nearest(got, want)
         worst[job, name] = max(worst.get((job, name), 0), gap.max())
     for (job, name), gap in worst.items():
-        print(f"{job:8} {name:7} largest difference {gap:.4f} px", "" if gap < TOLERANCE else "  <-- DIFFERENT")
+        print(f"{job:16} {name:8} largest difference {gap:.4f} px", "" if gap < TOLERANCE else "  <-- DIFFERENT")
     sys.exit(any(gap >= TOLERANCE for gap in worst.values()))
 
 

@@ -1,0 +1,300 @@
+package com.delversrealm.test.client;
+
+import static com.delversrealm.test.client.DungeonClientTest.check;
+import static com.delversrealm.test.client.DungeonClientTest.dungeon;
+import static com.delversrealm.test.client.DungeonClientTest.enter;
+import static com.delversrealm.test.client.DungeonClientTest.enterRoom;
+import static com.delversrealm.test.client.DungeonClientTest.monsters;
+import static com.delversrealm.test.client.DungeonClientTest.player;
+import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
+
+import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.dungeon.DungeonData;
+import com.delversrealm.dungeon.DungeonLayout;
+import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.dungeon.DungeonTheme;
+import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.world.ModDimensions;
+import com.delversrealm.enemy.RuinKnightLord;
+import com.delversrealm.enemy.RuinMonster;
+import com.delversrealm.enemy.RuinMonster.Action;
+import com.delversrealm.enemy.RuinSeraph;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
+import org.joml.Vector3f;
+
+/**
+ * Renders the monsters of the mossy ruins and saves screenshots of every one of them standing, walking and in each of
+ * its attacks. Also writes the vertices of the models in every animation to monster_vertices.txt, which
+ * tools/check_companion_models.py compares with Blockbench.
+ *
+ *   DR_CLIENT_TEST=monsters xvfb-run -a ./gradlew runClientGameTest
+ */
+public class MonsterClientTest implements FabricClientGameTest {
+	private static final String[] SMALL = {"ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte"};
+	private static final String[] ALL = {"ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_seraph", "ruin_knight_lord"};
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (!CavernsClientTest.enabled("monsters")) {
+			return;
+		}
+		context.runOnClient(client -> dumpVertices(Path.of("monster_vertices.txt")));
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getClientLevel().waitForChunksRender();
+			TestServerContext server = world.getServer();
+			context.runOnClient(client -> {
+				client.options.hideGui = true;
+				client.options.fov().set(40);
+			});
+			for (String cmd : new String[] {
+					"time set noon", "weather clear", "gamerule advance_time false", "gamerule advance_weather false",
+					"gamerule spawn_mobs false", "difficulty normal", "kill @e[type=!player]", "gamemode spectator @p"}) {
+				server.runCommand(cmd);
+			}
+			lineup(context, server);
+			walking(context, server);
+			small(context, server);
+			seraph(context, server);
+			knight(context, server);
+			context.runOnClient(client -> client.options.hideGui = false);
+		}
+		ruinsDungeon(context);
+	}
+
+	/** The real thing: in a dungeon of the mossy ruins, every wave and the guardian are these monsters. */
+	private static void ruinsDungeon(ClientGameTestContext context) {
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			TestServerContext server = world.getServer();
+			for (String cmd : new String[] {"gamerule spawn_mobs false", "difficulty normal"}) {
+				server.runCommand(cmd);
+			}
+			BlockPos altar = DungeonClientTest.findAltar(context, world, server);
+			BlockPos base = server.computeOnServer(s -> DungeonData.get(s).altars().get(0).base().orElseThrow());
+			Direction facing = server.computeOnServer(s -> DungeonData.get(s).altars().get(0).facing());
+			server.runCommand("gamemode survival @p");
+			server.runCommand("effect give @p minecraft:resistance infinite 4 true");
+			// a ruins dungeon with a guarded side room
+			long seed = 500;
+			while (DungeonLayout.generate(seed).theme != DungeonTheme.RUINS || deepest(DungeonLayout.generate(seed)) == null) {
+				seed++;
+			}
+			long planned = seed;
+			server.runOnServer(s -> {
+				BlockPos front = base.relative(facing, 3);
+				player(s).teleportTo(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), front.getX() + 0.5, front.getY(), front.getZ() + 0.5, Set.of(), 0.0f, 0.0f, true);
+				check(Dungeons.open(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), altar, planned).isEmpty(), "opens");
+			});
+			waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+			enter(context, server, base, facing);
+			server.runOnServer(s -> enterRoom(s, deepest(dungeon(s).layout())));
+			Set<String> met = new HashSet<>();
+			boolean[] pictured = new boolean[2];
+			for (int i = 0; i < 400 && !met.contains("ruin_seraph"); i++) {
+				context.waitTicks(5);
+				server.runOnServer(s -> monsters(s).forEach(m -> {
+					check(m instanceof RuinMonster, "a stranger in the ruins: " + m.getType());
+					met.add(name((RuinMonster) m));
+				}));
+				if (!pictured[0] && !met.isEmpty()) {
+					pictured[0] = true;
+					world.getClientLevel().waitForChunksRender();
+					context.waitTicks(20);
+					context.takeScreenshot("ruins_dungeon_wave");
+					server.runCommand("kill @e[tag=delversrealm.dungeon]");
+				} else if (pictured[0] && !met.contains("ruin_seraph")) {
+					server.runCommand("kill @e[tag=delversrealm.dungeon]");
+				}
+			}
+			check(met.containsAll(Set.of("ruin_soldier", "ruin_archer", "ruin_seraph")), "met " + met);
+			System.out.println("[monsters] met in the ruins " + met);
+			context.waitTicks(30);
+			context.takeScreenshot("ruins_dungeon_guardian");
+		}
+	}
+
+	/** The deepest guarded room that is not the boss's, or null. */
+	private static Room deepest(DungeonLayout layout) {
+		return layout.rooms.stream().filter(r -> r != layout.last() && r.isFight() && layout.isGuarded(r))
+				.max(Comparator.comparingInt(Room::depth)).orElse(null);
+	}
+
+	/** All of them side by side, from the front and from the back. */
+	private static void lineup(ClientGameTestContext context, TestServerContext server) {
+		double[] at = {-6.5, -4.6, -2.6, -0.4, 2.2, 6.5};
+		for (int yaw : new int[] {180, 30}) {
+			for (int i = 0; i < ALL.length; i++) {
+				summon(server, ALL[i], at[i], 9, yaw);
+			}
+			server.runCommand("tp @p 0.0 -58.6 -8.0 0 0");
+			context.waitTicks(30);
+			context.takeScreenshot(yaw == 180 ? "monsters_lineup_front" : "monsters_lineup_back");
+			clear(context, server);
+		}
+	}
+
+	/** Carried along, which plays the walking animation. */
+	private static void walking(ClientGameTestContext context, TestServerContext server) {
+		for (int i = 0; i < SMALL.length; i++) {
+			summon(server, SMALL[i], -6.0 + i * 2.0, 6, -90);
+		}
+		server.runCommand("tp @p -0.5 -59.6 0.5 0 5");
+		context.waitTicks(10);
+		for (int i = 0; i < 24; i++) {
+			server.runCommand("execute as @e[type=!player] at @s run tp @s ~0.12 ~ ~");
+			context.waitTicks(1);
+		}
+		context.takeScreenshot("monsters_walk");
+		clear(context, server);
+	}
+
+	/** The four ordinary ones in the middle of their attacks, and hurt. */
+	private static void small(ClientGameTestContext context, TestServerContext server) {
+		for (int i = 0; i < SMALL.length; i++) {
+			summon(server, SMALL[i], -2.6 + i * 1.9, 5.5, 140);
+		}
+		server.runCommand("tp @p 0.0 -59.3 0.0 0 8");
+		context.waitTicks(20);
+		act(server, m -> {
+			String name = name(m);
+			if (name.equals("ruin_soldier")) {
+				m.startAction(Action.ATTACK, 14, 7);
+			} else if (name.equals("ruin_golem")) {
+				m.startAction(Action.ATTACK, 19, 11);
+			}
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("monsters_attack_wind");
+		context.waitTicks(4);
+		context.takeScreenshot("monsters_attack_blow");
+		context.waitTicks(20);
+		act(server, m -> {
+			String name = name(m);
+			if (name.equals("ruin_archer")) {
+				m.startAction(Action.SHOOT, 18, 13);
+			} else if (name.equals("ruin_acolyte")) {
+				m.startAction(Action.HEAL, 20, 8);
+			}
+		});
+		context.waitTicks(11);
+		context.takeScreenshot("monsters_shoot_heal");
+		context.waitTicks(20);
+		server.runCommand("execute as @e[type=!player] run damage @s 1 minecraft:generic");
+		context.waitTicks(3);
+		context.takeScreenshot("monsters_hurt");
+		clear(context, server);
+	}
+
+	private static void seraph(ClientGameTestContext context, TestServerContext server) {
+		summon(server, "ruin_seraph", 0.0, 8, 150);
+		server.runCommand("tp @p 0.0 -58.8 -1.5 0 0");
+		context.waitTicks(30);
+		context.takeScreenshot("seraph_idle");
+		act(server, m -> m.startAction(Action.SLASH, 18, 9));
+		context.waitTicks(10);
+		context.takeScreenshot("seraph_slash");
+		context.waitTicks(20);
+		act(server, m -> ((RuinSeraph) m).judge(m.position().add(2.0, 0.0, -3.0)));
+		context.waitTicks(11);
+		context.takeScreenshot("seraph_judgment_wind");
+		context.waitTicks(7);
+		context.takeScreenshot("seraph_judgment");
+		clear(context, server);
+	}
+
+	private static void knight(ClientGameTestContext context, TestServerContext server) {
+		summon(server, "ruin_knight_lord", 0.0, 12, 165);
+		server.runCommand("tp @p 0.0 -56.5 -5.0 0 5");
+		context.waitTicks(40);
+		context.takeScreenshot("knight_idle");
+		act(server, m -> m.startAction(Action.SLASH, 40, 16));
+		context.waitTicks(12);
+		context.takeScreenshot("knight_slash_wind");
+		context.waitTicks(6);
+		context.takeScreenshot("knight_slash");
+		context.waitTicks(30);
+		act(server, m -> ((RuinKnightLord) m).slam());
+		context.waitTicks(13);
+		context.takeScreenshot("knight_slam_wind");
+		context.waitTicks(14);
+		context.takeScreenshot("knight_slam");
+		context.waitTicks(30);
+		act(server, m -> ((RuinKnightLord) m).call());
+		context.waitTicks(28);
+		context.takeScreenshot("knight_summon");
+		context.waitTicks(30);
+		context.takeScreenshot("knight_summoned");
+		server.runOnServer(s -> {
+			int soldiers = s.overworld().getEntitiesOfClass(RuinMonster.class, new AABB(-40, -70, -40, 40, -30, 40),
+					m -> name(m).equals("ruin_soldier")).size();
+			if (soldiers != 2) {
+				throw new AssertionError("he should have called two soldiers, got " + soldiers);
+			}
+		});
+		clear(context, server);
+	}
+
+	private static String name(RuinMonster m) {
+		return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getPath();
+	}
+
+	private static void act(TestServerContext server, Consumer<RuinMonster> action) {
+		server.runOnServer(s -> s.overworld().getEntitiesOfClass(RuinMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(action));
+	}
+
+	private static void summon(TestServerContext server, String name, double x, double z, int yaw) {
+		server.runCommand("summon delversrealm:" + name + " " + x + " -60 " + z + " {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:["
+				+ yaw + "f,0f]}");
+	}
+
+	private static void clear(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("tp @e[type=!player] 0 -200 0");
+		context.waitTicks(5);
+	}
+
+	private static void dumpVertices(Path file) {
+		try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(file))) {
+			for (String name : ALL) {
+				CompanionGeometry geometry = CompanionGeometry.monster(name);
+				for (String animation : geometry.animations()) {
+					for (int i = 0; i <= 8; i++) {
+						long millis = Math.round(geometry.length(animation) * 1000 * i / 8.0);
+						geometry.root().getAllParts().forEach(ModelPart::resetPose);
+						geometry.animation(animation, (part, channel) -> true).apply(millis, 1.0f);
+						dumpPose(out, name, animation, millis, geometry.root());
+					}
+				}
+			}
+		} catch (IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static void dumpPose(PrintWriter out, String name, String animation, long millis, ModelPart root) {
+		out.println("pose " + name + " " + animation + " " + millis);
+		root.visit(new PoseStack(), (pose, path, index, cube) -> {
+			for (ModelPart.Polygon polygon : cube.polygons) {
+				for (ModelPart.Vertex v : polygon.vertices()) {
+					Vector3f p = pose.pose().transformPosition(v.worldX(), v.worldY(), v.worldZ(), new Vector3f());
+					out.printf(Locale.ROOT, "%.3f %.3f %.3f %.5f %.5f%n", p.x * 16, p.y * 16, p.z * 16, v.u(), v.v());
+				}
+			}
+		});
+	}
+}

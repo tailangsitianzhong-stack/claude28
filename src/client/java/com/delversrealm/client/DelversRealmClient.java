@@ -1,6 +1,10 @@
 package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.client.monster.MonsterRenderer;
+import com.delversrealm.enemy.ModEnemies;
+import com.delversrealm.enemy.RuinMonster;
+import net.minecraft.world.entity.EntityType;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMenu;
@@ -27,11 +31,21 @@ public class DelversRealmClient implements ClientModInitializer {
 
 	private static boolean veinMineEnabled = false;
 
+	private static <E extends RuinMonster> void monster(EntityType<E> type, String name, float shadow, double overhang) {
+		EntityRendererRegistry.register(type, context -> new MonsterRenderer<E>(context, name, shadow, overhang));
+	}
+
 	@Override
 	public void onInitializeClient() {
 		KeyMappingHelper.registerKeyMapping(TOGGLE_VEIN_MINE);
 		KeyMappingHelper.registerKeyMapping(OPEN_COMPANION_WHEEL);
 		EntityRendererRegistry.register(ModEntities.COMPANION, CompanionRenderer::new);
+		monster(ModEnemies.RUIN_SOLDIER, "ruin_soldier", 0.4f, 1.0);
+		monster(ModEnemies.RUIN_ARCHER, "ruin_archer", 0.35f, 1.0);
+		monster(ModEnemies.RUIN_GOLEM, "ruin_golem", 0.6f, 1.0);
+		monster(ModEnemies.RUIN_ACOLYTE, "ruin_acolyte", 0.4f, 1.0);
+		monster(ModEnemies.RUIN_SERAPH, "ruin_seraph", 0.8f, 2.5);
+		monster(ModEnemies.RUIN_KNIGHT_LORD, "ruin_knight_lord", 1.6f, 7.0);
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
