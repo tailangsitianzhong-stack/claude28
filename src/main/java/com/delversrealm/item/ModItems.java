@@ -3,10 +3,12 @@ package com.delversrealm.item;
 import com.delversrealm.DelversRealm;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import com.delversrealm.companion.CompanionJob;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -14,6 +16,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.level.block.Block;
 
@@ -28,7 +31,7 @@ public final class ModItems {
 	/** Needs many Drill Cores. 7x7, netherite-level. */
 	public static final Item DRILL_PICK_MK3 = registerDrill("drill_pick_mk3", 3, 5000, 16.0f, BlockTags.INCORRECT_FOR_NETHERITE_TOOL, Rarity.EPIC);
 	/** Upgrade material. Meant to drop from dungeons (Phase 3); creative-only for now. */
-	public static final Item DRILL_CORE = register("drill_core", props -> new Item(props.rarity(Rarity.RARE)));
+	public static final Item DRILL_CORE = register("drill_core", props -> new Item(fromBosses(props.rarity(Rarity.RARE))));
 
 	/** Craftable. Highlights ores within 16 blocks. */
 	public static final Item ORE_RADAR = register("ore_radar", props -> new OreRadarItem(props.stacksTo(1).rarity(Rarity.UNCOMMON), 16));
@@ -49,7 +52,7 @@ public final class ModItems {
 	public static final Item SEALED_CONTRACT = register("sealed_contract", props -> new SealedContractItem(props.stacksTo(1).rarity(Rarity.RARE)));
 
 	/** Use to raise the party size limit by one (2 at the start, 6 at most). Craftable for now; dungeon loot later. */
-	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(props.stacksTo(16).rarity(Rarity.UNCOMMON)));
+	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(fromBosses(props.stacksTo(16).rarity(Rarity.UNCOMMON))));
 
 	/** Opens crystal gates (amethyst-block frames) to the Crystal Caverns. */
 	public static final Item CRYSTAL_KEY = register("crystal_key", props -> new CrystalKeyItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
@@ -60,6 +63,11 @@ public final class ModItems {
 	public static final Item DUNGEON_KEY = register("dungeon_key", props -> new DungeonKeyItem(props.stacksTo(16).rarity(Rarity.RARE)));
 
 	private ModItems() {}
+
+	/** A line under the name that says where the item comes from. */
+	private static Item.Properties fromBosses(Item.Properties props) {
+		return props.component(DataComponents.LORE, new ItemLore(List.of(Component.translatable("item.delversrealm.from_bosses").withStyle(ChatFormatting.GRAY))));
+	}
 
 	public static void init() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {

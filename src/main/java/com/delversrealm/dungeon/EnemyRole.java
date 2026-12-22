@@ -24,12 +24,14 @@ public enum EnemyRole {
 	HEAVY(6.0, EntityType.VINDICATOR),
 	/** Heals the others; should be dealt with first. */
 	SUPPORT(9.0, EntityType.WITCH),
-	/** The one in the final chamber. */
-	GUARDIAN(8.0, EntityType.VINDICATOR);
+	/** Holds the room before the boss. */
+	GUARDIAN(8.0, EntityType.VINDICATOR),
+	/** The master of the dungeon, alone in the last chamber (see {@link BossFight}). */
+	BOSS(0.0, EntityType.RAVAGER);
 
 	/** Preferred distance from the players when appearing. */
 	public final double distance;
-	private final EntityType<?> fallback;
+	final EntityType<?> fallback;
 
 	EnemyRole(double distance, EntityType<?> fallback) {
 		this.distance = distance;
@@ -50,9 +52,8 @@ public enum EnemyRole {
 		return picked.<EntityType<?>>map(Holder::value).orElse(fallback);
 	}
 
-	/** Marks the monster and changes what the role changes. */
+	/** Changes what the role changes. */
 	void apply(Mob mob) {
-		mob.addTag(entityTag());
 		if (this == HEAVY) {
 			DungeonFight.scale(mob, Attributes.MAX_HEALTH, 1.7);
 			DungeonFight.scale(mob, Attributes.MOVEMENT_SPEED, 0.85);

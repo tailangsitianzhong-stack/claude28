@@ -175,7 +175,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 			}
 		}
 		System.out.println("[dungeon] roles met " + ROLES);
-		check(ROLES.contains(EnemyRole.FRONT) && ROLES.contains(EnemyRole.RANGED) && ROLES.contains(EnemyRole.GUARDIAN), "roles " + ROLES);
+		check(ROLES.contains(EnemyRole.FRONT) && ROLES.contains(EnemyRole.RANGED) && ROLES.contains(EnemyRole.GUARDIAN) && ROLES.contains(EnemyRole.BOSS), "roles " + ROLES);
 		server.runOnServer(s -> {
 			Dungeon d = dungeon(s);
 			check(d.completed(), "conquered");

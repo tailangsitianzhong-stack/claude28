@@ -198,8 +198,8 @@ public record DungeonRun(int dungeon, float healing, boolean rested, List<ItemSt
 		int lost = 0;
 		for (int slot = 0; slot < keep.length; slot++) {
 			ItemStack stack = inventory.getItem(slot);
-			// A sealed contract is a companion, never loot.
-			if (stack.isEmpty() || stack.is(ModItems.SEALED_CONTRACT) || keep[slot] == stack.getCount()) {
+			// A sealed contract is a companion, never loot; charters are earned only once.
+			if (stack.isEmpty() || stack.is(ModItems.SEALED_CONTRACT) || stack.is(ModItems.PARTY_CHARTER) || keep[slot] == stack.getCount()) {
 				continue;
 			}
 			lost += stack.getCount() - keep[slot];

@@ -178,7 +178,7 @@ public final class DungeonLayout {
 			case FINAL -> {
 				hx = 11;
 				hz = 11;
-				height = 11;
+				height = 14;
 			}
 			case COMBAT -> {
 				hx = 7 + random.nextInt(4);

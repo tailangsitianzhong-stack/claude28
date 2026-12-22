@@ -202,9 +202,31 @@ public final class DungeonBuilder {
 			}
 			case TREASURE -> treasure();
 			case REST -> rest();
-			case FINAL -> {
-				corners(6, room.height());
-				spikes(6);
+			case FINAL -> arena();
+		}
+	}
+
+	/** The boss's chamber: clear ground with four pillars to hide behind, crystals only along the slanting walls. */
+	private void arena() {
+		corners(6, room.height());
+		for (int x = -room.hx(); x <= room.hx(); x++) {
+			for (int z = -room.hz(); z <= room.hz(); z++) {
+				if (!room.contains(x, z)) {
+					continue;
+				}
+				long ring = Math.round(Math.hypot(x, z));
+				if (ring == 9 || ring == 3) {
+					set(centre.offset(x, -1, z), layout.theme.accent.get());
+				} else if (ring <= 1) {
+					set(centre.offset(x, -1, z), ring == 0 ? layout.theme.light.get() : layout.theme.crystal.get());
+				}
+				if (room.hx() - Math.abs(x) + room.hz() - Math.abs(z) == Math.min(room.hx(), room.hz()) / 2) {
+					int top = random.nextInt(4);
+					for (int y = 0; y < top; y++) {
+						set(centre.offset(x, y, z), layout.theme.crystal.get());
+					}
+					set(centre.offset(x, top, z), layout.theme.cluster.get());
+				}
 			}
 		}
 	}

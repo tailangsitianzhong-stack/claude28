@@ -54,6 +54,7 @@ public final class Dungeons {
 	private Dungeons() {}
 
 	public static void init() {
+		DungeonRecord.init();
 		DungeonRun.init();
 		DungeonProtection.init();
 		ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);
@@ -222,7 +223,7 @@ public final class Dungeons {
 			}
 			List<ServerPlayer> players = level.getPlayers(p -> p.isAlive() && !p.isSpectator() && inside.inflate(-1.0, 0.0, -1.0).contains(p.position()));
 			if (!players.isEmpty()) {
-				FIGHTS.put(key(dungeon, room), new DungeonFight(level, dungeon, room, players));
+				FIGHTS.put(key(dungeon, room), room.type() == Type.FINAL ? new BossFight(level, dungeon, room, players) : new DungeonFight(level, dungeon, room, players));
 				dungeon.setState(room.index(), Dungeon.FIGHTING);
 				DungeonBuilder.door(level, dungeon.origin(), room, room.fromParent().getOpposite(), true);
 				data.setDirty();
@@ -293,6 +294,8 @@ public final class Dungeons {
 		DungeonFight fight = FIGHTS.remove(key(dungeon, room));
 		if (fight != null) {
 			fight.stop();
+		} else if (room.type() == Type.FINAL) {
+			BossHazards.repair(level, dungeon, room);
 		}
 		dungeon.setState(room.index(), Dungeon.WAITING);
 		DungeonBuilder.door(level, dungeon.origin(), room, room.fromParent().getOpposite(), false);
@@ -317,9 +320,12 @@ public final class Dungeons {
 			DungeonBuilder.reward(level, layout, origin, Math.max(1, players.size()));
 		}
 		for (ServerPlayer player : players) {
-			player.giveExperiencePoints(last ? 150 : 15 + room.depth() * 5);
+			player.giveExperiencePoints(last ? 300 : 15 + room.depth() * 5);
 			level.playSound(null, player.blockPosition(), last ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.0f);
 			if (last) {
+				if (player.isAlive() && !player.isSpectator()) {
+					DungeonRecord.win(player, layout.theme);
+				}
 				ModDimensions.showTitle(player, Component.translatable("dungeon.delversrealm.completed").withStyle(ChatFormatting.GOLD),
 						Component.translatable("dungeon.delversrealm.completed.subtitle").withStyle(ChatFormatting.YELLOW));
 			} else {

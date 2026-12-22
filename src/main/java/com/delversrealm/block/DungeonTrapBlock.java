@@ -79,11 +79,11 @@ public abstract class DungeonTrapBlock extends Block {
 	}
 
 	/** Monsters suffer fully from traps, so they can be lured into them; companions only a little. */
-	protected static void hurt(ServerLevel level, Entity entity, DamageSource source, float amount) {
+	public static void hurt(ServerLevel level, Entity entity, DamageSource source, float amount) {
 		entity.hurtServer(level, source, entity instanceof CompanionEntity ? amount * 0.25f : amount);
 	}
 
-	protected static DamageSource trapDamage(ServerLevel level) {
+	public static DamageSource trapDamage(ServerLevel level) {
 		return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DAMAGE));
 	}
 

@@ -92,6 +92,9 @@ chest("dungeon_reward",
               item("golden_apple", 12, 1, 2), item("netherite_scrap", 5), item("experience_bottle", 12, 4, 10)]),
       (1, 2, [item("book", 12, enchant=(22, 34)), item("diamond_sword", 6, enchant=(18, 32)), item("diamond_pickaxe", 5, enchant=(18, 32)),
               item("diamond_chestplate", 5, enchant=(18, 32)), item("diamond_leggings", 5, enchant=(18, 32)), item("crossbow", 4, enchant=(18, 32))]),
+      # Bosses are the only source of drill cores (6 are needed for the best drill) and party charters.
+      (1, 1, [item(mod("drill_core"), 1, 1, 2)]),
+      (1, 1, [item(mod("party_charter"), 1), {"type": mc("empty"), "weight": 4}]),
       (1, 1, [item(mod("companion_contract"), 3), item(mod("contract_warrior"), 2), item(mod("contract_priest"), 2), item(mod("contract_miner"), 2)]))
 
 # ------------------------------------------------------------------ models
@@ -273,9 +276,9 @@ write(f"{DATA}/damage_type/trap.json", {"exhaustion": 0.1, "message_id": f"{MOD}
 
 # ================================================================== Phase 3-3: which monsters take which role (see docs/ENEMIES.md)
 ENEMIES = {
-    "ruins": {"front": ["zombie", "spider"], "ranged": ["skeleton", "bogged"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["vindicator"]},
-    "crystal": {"front": ["zombie", "cave_spider"], "ranged": ["stray"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["stray"]},
-    "ember": {"front": ["husk"], "ranged": ["skeleton", "blaze"], "heavy": ["wither_skeleton"], "support": ["witch"], "guardian": ["wither_skeleton"]},
+    "ruins": {"front": ["zombie", "spider"], "ranged": ["skeleton", "bogged"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["vindicator"], "boss": ["ravager"]},
+    "crystal": {"front": ["zombie", "cave_spider"], "ranged": ["stray"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["stray"], "boss": ["evoker"]},
+    "ember": {"front": ["husk"], "ranged": ["skeleton", "blaze"], "heavy": ["wither_skeleton"], "support": ["witch"], "guardian": ["wither_skeleton"], "boss": ["wither_skeleton"]},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():

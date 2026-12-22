@@ -90,7 +90,7 @@
 	"dungeon.delversrealm.ruins": "苔むした遺跡",
 	"dungeon.delversrealm.crystal": "晶石の霊廟",
 	"dungeon.delversrealm.ember": "熾火の砦",
-	"dungeon.delversrealm.subtitle": "最奥の守護者を倒せ",
+	"dungeon.delversrealm.subtitle": "最奥に待つボスを倒せ",
 	"dungeon.delversrealm.sealed": "扉が封印された！",
 	"dungeon.delversrealm.wave": "第%1$s波 / 全%2$s波　残り %3$s体",
 	"dungeon.delversrealm.wave_start": "第%1$s波 / 全%2$s波！",
@@ -115,5 +115,14 @@
 	"block.delversrealm.spike_trap": "槍の罠",
 	"block.delversrealm.rune_plate": "感圧の石板",
 	"block.delversrealm.dart_trap": "矢の罠",
-	"block.delversrealm.flame_vent": "噴炎口"
+	"block.delversrealm.flame_vent": "噴炎口",
+	"item.delversrealm.from_bosses": "迷宮のボスから手に入る",
+	"dungeon.delversrealm.boss.ruins": "遺跡の巨獣",
+	"dungeon.delversrealm.boss.crystal": "霊廟の大召喚師",
+	"dungeon.delversrealm.boss.ember": "熾火の暴君",
+	"dungeon.delversrealm.boss.subtitle": "迷宮の主",
+	"dungeon.delversrealm.boss.bar": "%1$s（第%2$s段階 / 全%3$s段階）",
+	"dungeon.delversrealm.boss.phase2": "床が襲ってくる！光った場所から離れろ！",
+	"dungeon.delversrealm.boss.phase3": "ボスが本気を出した！支援役を先に倒せ！",
+	"dungeon.delversrealm.first_win": "%s のボスを初めて倒した！仲間の証を手に入れた"
 }

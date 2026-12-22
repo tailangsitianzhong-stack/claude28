@@ -90,7 +90,7 @@
 	"dungeon.delversrealm.ruins": "Mossy Ruins",
 	"dungeon.delversrealm.crystal": "Crystal Mausoleum",
 	"dungeon.delversrealm.ember": "Ember Keep",
-	"dungeon.delversrealm.subtitle": "Defeat the guardian below",
+	"dungeon.delversrealm.subtitle": "Defeat the boss below",
 	"dungeon.delversrealm.sealed": "The doors are sealed!",
 	"dungeon.delversrealm.wave": "Wave %1$s of %2$s - %3$s left",
 	"dungeon.delversrealm.wave_start": "Wave %1$s of %2$s!",
@@ -115,5 +115,14 @@
 	"block.delversrealm.spike_trap": "Spike Trap",
 	"block.delversrealm.rune_plate": "Rune Plate",
 	"block.delversrealm.dart_trap": "Dart Trap",
-	"block.delversrealm.flame_vent": "Flame Vent"
+	"block.delversrealm.flame_vent": "Flame Vent",
+	"item.delversrealm.from_bosses": "Found by defeating dungeon bosses",
+	"dungeon.delversrealm.boss.ruins": "Ruin Behemoth",
+	"dungeon.delversrealm.boss.crystal": "Grand Summoner",
+	"dungeon.delversrealm.boss.ember": "Ember Tyrant",
+	"dungeon.delversrealm.boss.subtitle": "Master of the dungeon",
+	"dungeon.delversrealm.boss.bar": "%1$s (phase %2$s of %3$s)",
+	"dungeon.delversrealm.boss.phase2": "The floor is attacking! Get off the glowing blocks!",
+	"dungeon.delversrealm.boss.phase3": "The boss is furious! Take out the healer first!",
+	"dungeon.delversrealm.first_win": "First victory in %s! You received a Party Charter"
 }

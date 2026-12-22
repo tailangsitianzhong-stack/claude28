@@ -1,0 +1,205 @@
+package com.delversrealm.test.client;
+
+import static com.delversrealm.test.client.DungeonClientTest.check;
+import static com.delversrealm.test.client.DungeonClientTest.dungeon;
+import static com.delversrealm.test.client.DungeonClientTest.enter;
+import static com.delversrealm.test.client.DungeonClientTest.enterRoom;
+import static com.delversrealm.test.client.DungeonClientTest.monsters;
+import static com.delversrealm.test.client.DungeonClientTest.player;
+import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
+
+import com.delversrealm.block.DungeonTrapBlock;
+import com.delversrealm.dungeon.DungeonBuilder;
+import com.delversrealm.dungeon.DungeonData;
+import com.delversrealm.dungeon.DungeonData.Dungeon;
+import com.delversrealm.dungeon.DungeonLayout;
+import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.dungeon.DungeonTheme;
+import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.dungeon.EnemyRole;
+import com.delversrealm.item.ModItems;
+import com.delversrealm.world.ModDimensions;
+import java.util.Set;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Fights the boss of every theme: phases, helpers, the attacking floor, running away, and the reward. */
+public class BossClientTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (!CavernsClientTest.enabled("boss")) {
+			return;
+		}
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			TestServerContext server = world.getServer();
+			for (String cmd : new String[] {"gamerule spawn_mobs false", "difficulty normal"}) {
+				server.runCommand(cmd);
+			}
+			BlockPos altar = DungeonClientTest.findAltar(context, world, server);
+			BlockPos base = server.computeOnServer(s -> DungeonData.get(s).altars().get(0).base().orElseThrow());
+			Direction facing = server.computeOnServer(s -> DungeonData.get(s).altars().get(0).facing());
+			server.runCommand("gamemode survival @p");
+			server.runCommand("effect give @p minecraft:resistance infinite 4 true");
+			server.runCommand("effect give @p minecraft:fire_resistance infinite 0 true");
+			for (DungeonTheme theme : DungeonTheme.values()) {
+				boss(context, world, server, altar, base, facing, theme);
+			}
+			server.runOnServer(s -> check(player(s).getInventory().countItem(ModItems.PARTY_CHARTER) == 3, "a charter for each boss"));
+		}
+	}
+
+	private static long seed(DungeonTheme theme) {
+		long seed = 500;
+		while (DungeonLayout.generate(seed).theme != theme) {
+			seed++;
+		}
+		return seed;
+	}
+
+	private static Room last(MinecraftServer s) {
+		return dungeon(s).layout().last();
+	}
+
+	private static Mob boss(MinecraftServer s) {
+		return monsters(s).stream().filter(EnemyRole.BOSS::isRoleOf).findFirst().orElse(null);
+	}
+
+	/** Blocks of the floor that are attacking (or about to) with at least this phase. */
+	private static int attacking(MinecraftServer s, int phase) {
+		BlockPos c = dungeon(s).origin().offset(last(s).floor());
+		int n = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(c.offset(-11, -1, -11), c.offset(11, -1, 11))) {
+			BlockState state = s.getLevel(Dungeons.DUNGEON).getBlockState(pos);
+			n += state.getBlock() instanceof DungeonTrapBlock && state.getValue(DungeonTrapBlock.PHASE) >= phase ? 1 : 0;
+		}
+		return n;
+	}
+
+	private static void boss(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, BlockPos altar, BlockPos base,
+			Direction facing, DungeonTheme theme) {
+		server.runOnServer(s -> {
+			BlockPos front = base.relative(facing, 3);
+			player(s).teleportTo(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), front.getX() + 0.5, front.getY(), front.getZ() + 0.5, Set.of(), 0.0f, 0.0f, true);
+			check(Dungeons.open(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), altar, seed(theme)).isEmpty(), "opens");
+		});
+		waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+		enter(context, server, base, facing);
+		int index = server.computeOnServer(s -> last(s).index());
+		server.runOnServer(s -> enterRoom(s, last(s)));
+		waitUntil(context, server, 300, "the boss of " + theme, s -> boss(s) != null);
+		context.waitTicks(10);
+		world.getClientLevel().waitForChunksRender();
+		context.takeScreenshot("boss_" + theme.id + "_1");
+		server.runOnServer(s -> {
+			Mob boss = boss(s);
+			System.out.println("[boss] " + theme.id + ": " + boss.getType() + " health " + boss.getMaxHealth() + " size " + boss.getBbWidth() + " x " + boss.getBbHeight());
+			check(boss.getHealth() == boss.getMaxHealth() && boss.getMaxHealth() >= 200, "a lot of health");
+			check(attacking(s, 0) == 0, "the floor is quiet at first");
+			boss.setHealth(boss.getMaxHealth() * 0.6f);
+		});
+
+		waitUntil(context, server, 20, "a shield", s -> boss(s).isInvulnerable());
+		server.runOnServer(s -> {
+			float before = boss(s).getHealth();
+			boss(s).hurtServer(player(s).level(), player(s).damageSources().playerAttack(player(s)), 50.0f);
+			check(boss(s).getHealth() == before, "cannot be hurt right now");
+			check(monsters(s).size() >= 3, "helpers come: " + monsters(s).size());
+		});
+		waitUntil(context, server, 80, "the shield ends", s -> !boss(s).isInvulnerable());
+
+		waitUntil(context, server, 300, "the floor lights up", s -> attacking(s, 1) > 0);
+		// somebody who stays where it glows
+		BlockPos glowing = server.computeOnServer(s -> {
+			BlockPos c = dungeon(s).origin().offset(last(s).floor());
+			for (BlockPos pos : BlockPos.betweenClosed(c.offset(-11, -1, -11), c.offset(11, -1, 11))) {
+				if (DungeonTrapBlock.isArmed(s.getLevel(Dungeons.DUNGEON).getBlockState(pos))) {
+					Mob pig = EntityType.PIG.create(s.getLevel(Dungeons.DUNGEON), EntitySpawnReason.TRIGGERED);
+					pig.snapTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+					pig.setNoAi(true);
+					pig.addTag("victim");
+					s.getLevel(Dungeons.DUNGEON).addFreshEntity(pig);
+					return pos.immutable();
+				}
+			}
+			throw new AssertionError("nothing glows");
+		});
+		context.waitTicks(4);
+		context.takeScreenshot("boss_" + theme.id + "_2_warning");
+		waitUntil(context, server, 60, "the floor attacks", s -> attacking(s, 2) > 0);
+		server.runOnServer(s -> check(s.getLevel(Dungeons.DUNGEON).getEntitiesOfClass(Mob.class, last(s).inside(dungeon(s).origin()),
+				m -> m.entityTags().contains("victim") && m.getHealth() == m.getMaxHealth()).isEmpty(), "it hurts at " + glowing));
+		context.waitTicks(3);
+		context.takeScreenshot("boss_" + theme.id + "_3_strike");
+		waitUntil(context, server, 60, "the floor calms down", s -> attacking(s, 0) == 0);
+
+		if (theme == DungeonTheme.RUINS) {
+			// running away while the floor attacks: everything starts over
+			waitUntil(context, server, 300, "the floor lights up again", s -> attacking(s, 1) > 0);
+			server.runOnServer(s -> {
+				BlockPos out = DungeonBuilder.arrival(dungeon(s).origin(), dungeon(s).layout().entrance());
+				player(s).teleportTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+			});
+			waitUntil(context, server, 200, "the room resets", s -> dungeon(s).state(index) == Dungeon.WAITING);
+			server.runOnServer(s -> {
+				check(attacking(s, 0) == 0, "the floor is put back");
+				enterRoom(s, last(s));
+			});
+			waitUntil(context, server, 300, "the boss is back", s -> boss(s) != null);
+			server.runOnServer(s -> check(boss(s).getHealth() == boss(s).getMaxHealth(), "in full health"));
+		}
+
+		// the last phase, reached from wherever it is: one phase at a time
+		server.runOnServer(s -> boss(s).setHealth(boss(s).getMaxHealth() * 0.2f));
+		int half = 23 * 23 / 2;
+		waitUntil(context, server, 1000, "strips across the room", s -> attacking(s, 1) > 100);
+		int cells = server.computeOnServer(s -> attacking(s, 1));
+		check(cells < half + 40, "half of the floor stays safe: " + cells);
+		context.waitTicks(4);
+		context.takeScreenshot("boss_" + theme.id + "_4_strips");
+		server.runOnServer(s -> {
+			check(monsters(s).stream().anyMatch(EnemyRole.SUPPORT::isRoleOf), "a healer came");
+			boss(s).setInvulnerable(false);
+			boss(s).kill(s.getLevel(Dungeons.DUNGEON));
+		});
+
+		waitUntil(context, server, 40, "victory", s -> dungeon(s).cleared(index) && dungeon(s).completed());
+		server.runOnServer(s -> {
+			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
+			ServerPlayer p = player(s);
+			check(attacking(s, 0) == 0, "the floor is safe");
+			check(level.getEntitiesOfClass(Mob.class, last(s).inside(dungeon(s).origin()).inflate(3.0), m -> m instanceof Enemy && m.isAlive()).isEmpty(), "no enemies are left");
+			int cores = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(last(s).inside(dungeon(s).origin()))) {
+				if (level.getBlockState(pos).is(Blocks.CHEST) && level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
+					cores += chest.countItem(ModItems.DRILL_CORE);
+				}
+			}
+			check(cores >= 1, "drill cores in the chest");
+			check(p.getInventory().countItem(ModItems.PARTY_CHARTER) == theme.ordinal() + 1, "a charter for the first victory");
+			System.out.println("[boss] " + theme.id + " beaten, cores " + cores);
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("boss_" + theme.id + "_5_reward");
+		server.runOnServer(s -> {
+			BlockPos front = base.relative(facing, 3);
+			player(s).teleportTo(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), front.getX() + 0.5, front.getY(), front.getZ() + 0.5, Set.of(), 0.0f, 0.0f, true);
+			Dungeons.startClosing(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), DungeonData.get(s), dungeon(s));
+		});
+		waitUntil(context, server, 800, "the dungeon is taken down", s -> dungeon(s) == null);
+		context.waitFor(client -> client.level != null && client.level.dimension() == ModDimensions.CRYSTAL_CAVERNS && client.screen == null, 600);
+	}
+}

@@ -5,7 +5,6 @@ import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
-import com.delversrealm.dungeon.DungeonLayout.Type;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -28,16 +27,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** A running fight in one sealed room: waves of monsters until all are beaten or no player is left inside. */
-public final class DungeonFight {
+/** A running fight in one sealed room: waves of monsters until all are beaten or no player is left inside. The last chamber has a {@link BossFight}. */
+public class DungeonFight {
 	/** Marks every monster that belongs to a fight. */
 	public static final String TAG = "delversrealm.dungeon";
-	private static final int MAX_MOBS = 14;
+	static final int MAX_MOBS = 14;
 	/** Ticks between two heals of a support monster. */
 	private static final int HEAL_EVERY = 60;
 	private static final double HEAL_RANGE = 12.0;
@@ -46,14 +46,16 @@ public final class DungeonFight {
 
 	final Dungeon dungeon;
 	final Room room;
-	private final ServerLevel level;
-	private final AABB inside;
+	final ServerLevel level;
+	final AABB inside;
 	private final int waves;
-	private final ServerBossEvent bar;
+	/** The room before the boss, held by a guardian. */
+	private final boolean guarded;
+	final ServerBossEvent bar;
 	private int wave;
 	private int waveSize;
 	/** Ticks until the next wave appears, -1 while one is being fought. */
-	private int delay = 40;
+	int delay = 40;
 	private int absent;
 	private int rounds;
 
@@ -64,7 +66,8 @@ public final class DungeonFight {
 		this.dungeon = dungeon;
 		this.room = room;
 		this.inside = room.inside(dungeon.origin());
-		this.waves = room.type() == Type.FINAL ? 3 : room.depth() <= 2 ? 1 : 2;
+		this.waves = room.depth() <= 2 ? 1 : 2;
+		this.guarded = dungeon.layout().last().parent() == room.index();
 		this.bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("dungeon.delversrealm.sealed"),
 				BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
 		bar.setProgress(1.0f);
@@ -112,22 +115,27 @@ public final class DungeonFight {
 		if (delay >= 0) {
 			delay -= INTERVAL;
 			if (delay < 0) {
-				spawnWave(players);
+				begin(players);
 			}
 			return Result.RUNNING;
 		}
 		List<Mob> monsters = monsters();
+		if (++rounds % (HEAL_EVERY / INTERVAL) == 0) {
+			monsters.stream().filter(EnemyRole.SUPPORT::isRoleOf).forEach(m -> heal(m, monsters));
+		}
+		for (Mob mob : monsters) {
+			if (mob.getTarget() == null) {
+				mob.setTarget(players.get(level.getRandom().nextInt(players.size())));
+			}
+		}
+		return round(players, monsters);
+	}
+
+	/** Called every {@link #INTERVAL} ticks while the monsters are there. */
+	Result round(List<ServerPlayer> players, List<Mob> monsters) {
 		bar.setName(Component.translatable("dungeon.delversrealm.wave", wave, waves, monsters.size()));
 		bar.setProgress(Math.clamp((float) monsters.size() / Math.max(1, waveSize), 0.0f, 1.0f));
 		if (!monsters.isEmpty()) {
-			if (++rounds % (HEAL_EVERY / INTERVAL) == 0) {
-				monsters.stream().filter(EnemyRole.SUPPORT::isRoleOf).forEach(m -> heal(m, monsters));
-			}
-			for (Mob mob : monsters) {
-				if (mob.getTarget() == null) {
-					mob.setTarget(players.get(level.getRandom().nextInt(players.size())));
-				}
-			}
 			return Result.RUNNING;
 		}
 		if (wave >= waves) {
@@ -153,20 +161,25 @@ public final class DungeonFight {
 		});
 	}
 
-	/** Ends the fight: no bar, no monsters. */
+	/** Ends the fight: no bar, no monsters, nor anything they called themselves. */
 	void stop() {
 		bar.removeAllPlayers();
 		monsters().forEach(Entity::discard);
+		level.getEntitiesOfClass(Mob.class, inside.inflate(3.0), m -> m instanceof Enemy && m.isAlive()).forEach(Entity::discard);
 	}
 
 	// ---------------------------------------------------------------- monsters
 
-	private void spawnWave(List<ServerPlayer> players) {
+	int companions() {
+		return level.getEntitiesOfClass(CompanionEntity.class, inside, Entity::isAlive).size();
+	}
+
+	/** The next wave. */
+	void begin(List<ServerPlayer> players) {
 		wave++;
 		RandomSource random = level.getRandom();
-		int companions = level.getEntitiesOfClass(CompanionEntity.class, inside, Entity::isAlive).size();
-		int count = Math.min(MAX_MOBS, 3 + room.depth() / 2 + (players.size() - 1) * 2 + companions / 2);
-		boolean last = room.type() == Type.FINAL && wave == waves;
+		int count = Math.min(MAX_MOBS, 3 + room.depth() / 2 + (players.size() - 1) * 2 + companions() / 2);
+		boolean last = guarded && wave == waves;
 		if (last) {
 			count = Math.max(2, count / 2);
 			spawnGuardian(players);
@@ -191,7 +204,7 @@ public final class DungeonFight {
 			return;
 		}
 		// A monster made for this keeps its own name and size.
-		if (BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getNamespace().equals("minecraft")) {
+		if (isVanilla(mob)) {
 			mob.setCustomName(Component.translatable("dungeon.delversrealm.guardian." + dungeon.layout().theme.id).withStyle(ChatFormatting.RED));
 			set(mob, Attributes.SCALE, 1.4);
 		}
@@ -202,22 +215,40 @@ public final class DungeonFight {
 		mob.setHealth(mob.getMaxHealth());
 	}
 
-	private Mob spawn(EnemyRole role, List<ServerPlayer> players) {
+	static boolean isVanilla(Mob mob) {
+		return BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getNamespace().equals("minecraft");
+	}
+
+	/** One monster for the role, a little stronger the deeper the room lies. */
+	Mob spawn(EnemyRole role, List<ServerPlayer> players) {
 		EntityType<?> type = role.pick(dungeon.layout().theme, level.getRandom());
 		Vec3 spot = spot(type, players, role.distance);
-		if (spot == null) {
+		Mob mob = spot == null ? null : create(type, role, spot);
+		if (mob == null) {
 			return null;
 		}
+		scale(mob, Attributes.MAX_HEALTH, 1.0 + 0.08 * room.depth());
+		scale(mob, Attributes.ATTACK_DAMAGE, 1.0 + 0.06 * room.depth());
+		role.apply(mob);
+		add(mob, players);
+		return mob;
+	}
+
+	/** A monster of this fight that is not in the world yet; null if the type is not a mob. */
+	Mob create(EntityType<?> type, EnemyRole role, Vec3 spot) {
 		if (!(type.create(level, EntitySpawnReason.TRIGGERED) instanceof Mob mob)) {
 			DelversRealm.LOGGER.warn("{} is in {} but is not a mob", BuiltInRegistries.ENTITY_TYPE.getKey(type), role.tag(dungeon.layout().theme).location());
 			return null;
 		}
 		mob.snapTo(spot.x, spot.y, spot.z, level.getRandom().nextFloat() * 360.0f, 0.0f);
 		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.TRIGGERED, null);
-		scale(mob, Attributes.MAX_HEALTH, 1.0 + 0.08 * room.depth());
-		scale(mob, Attributes.ATTACK_DAMAGE, 1.0 + 0.06 * room.depth());
+		mob.addTag(role.entityTag());
 		set(mob, Attributes.FOLLOW_RANGE, 40.0);
-		role.apply(mob);
+		return mob;
+	}
+
+	/** Puts it into the world with full health and somebody to attack. */
+	void add(Mob mob, List<ServerPlayer> players) {
 		mob.setHealth(mob.getMaxHealth());
 		// Riders and mounts that came with it belong to the fight too.
 		mob.getRootVehicle().getSelfAndPassengers().forEach(e -> {
@@ -227,9 +258,8 @@ public final class DungeonFight {
 			}
 		});
 		level.addFreshEntityWithPassengers(mob.getRootVehicle());
-		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, spot.x, spot.y + 1.0, spot.z, 20, 0.4, 0.8, 0.4, 0.02);
+		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, mob.getX(), mob.getY() + 1.0, mob.getZ(), 20, 0.4, 0.8, 0.4, 0.02);
 		mob.setTarget(players.get(level.getRandom().nextInt(players.size())));
-		return mob;
 	}
 
 	static void set(Mob mob, Holder<Attribute> attribute, double value) {
