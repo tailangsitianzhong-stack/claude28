@@ -279,7 +279,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 		for (int job = 0; job < JOBS; job++) {
 			server.runCommand("summon delversrealm:companion 0.5 -60 2.5 {Rotation:[180f,0f],CompanionMode:1,CompanionJob:" + job
 					+ ",CustomName:\"" + new String[] {"リナ [戦士]", "シエラ [鉱夫]", "ミア [僧侶]"}[job] + "\",equipment:{head:{id:\"minecraft:golden_helmet\"},offhand:{id:\"minecraft:shield\"}},"
-					+ "CompanionBackpack:[{id:\"minecraft:apple\",count:3},{id:\"minecraft:torch\",count:16}]" + owner);
+					+ "CompanionBackpack:[{id:\"minecraft:apple\",count:3},{id:\"minecraft:torch\",count:16}],CompanionLevel:" + (job == 1 ? 12 : 7) + ",CompanionXp:45" + owner);
 			context.waitTicks(15);
 			context.getInput().holdKey(options -> options.keyShift);
 			context.waitTicks(3);
@@ -289,6 +289,13 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 			context.getInput().setCursorPos(360, 160); // near the picture, so that she faces the front
 			context.waitTicks(10);
 			context.takeScreenshot("screen_" + job);
+			// the way to the next level, and one of the effects still to come
+			context.getInput().setCursorPos(600, 90);
+			context.waitTicks(3);
+			context.takeScreenshot("screen_" + job + "_xp");
+			context.getInput().setCursorPos(540, 296);
+			context.waitTicks(3);
+			context.takeScreenshot("screen_" + job + "_perk");
 			context.setScreen(() -> null);
 			context.waitTicks(5);
 			remove(context, server);

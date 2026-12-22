@@ -181,17 +181,16 @@ public class CompanionTests {
 	public void weaponsAreBuiltIn(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = owner(ctx);
-		double base = CompanionEntity.BASE_DAMAGE;
 		CompanionEntity warrior = companion(ctx, player, new BlockPos(2, 1, 2), CompanionJob.WARRIOR);
 		CompanionEntity miner = companion(ctx, player, new BlockPos(3, 1, 3), CompanionJob.MINER);
 		CompanionEntity priest = companion(ctx, player, new BlockPos(4, 1, 4), CompanionJob.PRIEST);
 		double w = warrior.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		double m = miner.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		double p = priest.getAttributeValue(Attributes.ATTACK_DAMAGE);
-		ctx.assertTrue(w == base + CompanionJob.WARRIOR.bonusAttack + 8.0, "warrior hits like with a diamond axe: " + w);
-		ctx.assertTrue(m == base + 4.0, "miner hits like with a diamond pickaxe: " + m);
-		ctx.assertTrue(p == base + CompanionJob.PRIEST.bonusAttack, "the staff adds nothing: " + p);
-		ctx.assertTrue(miner.tool().is(Items.DIAMOND_PICKAXE) && warrior.tool().isEmpty() && priest.tool().isEmpty(), "only the miner can mine");
+		ctx.assertTrue(w == 6.0, "a level 1 warrior hits like an iron sword: " + w);
+		ctx.assertTrue(m == 2.0, "the miner is no fighter: " + m);
+		ctx.assertTrue(p == 1.0, "the staff adds nothing: " + p);
+		ctx.assertTrue(miner.tool().is(Items.IRON_PICKAXE) && warrior.tool().isEmpty() && priest.tool().isEmpty(), "only the miner can mine");
 		ctx.succeed();
 	}
 
@@ -378,10 +377,11 @@ public class CompanionTests {
 		CompanionEntity warrior = companion(ctx, player, new BlockPos(3, 1, 3), CompanionJob.WARRIOR);
 		CompanionEntity priest = companion(ctx, player, new BlockPos(4, 1, 3), CompanionJob.PRIEST);
 		CompanionEntity miner = companion(ctx, player, new BlockPos(5, 1, 3), CompanionJob.MINER);
-		ctx.assertTrue(warrior.getMaxHealth() > miner.getMaxHealth() && miner.getMaxHealth() == priest.getMaxHealth(),
+		ctx.assertTrue(warrior.getMaxHealth() > miner.getMaxHealth() && miner.getMaxHealth() > priest.getMaxHealth(),
 				"warrior has the most health: " + warrior.getMaxHealth() + "/" + miner.getMaxHealth() + "/" + priest.getMaxHealth());
 		ctx.assertTrue(warrior.getHealth() == warrior.getMaxHealth(), "a recruited warrior starts at full health");
-		ctx.assertTrue(warrior.getAttributeValue(Attributes.ARMOR) >= 4.0 && priest.getAttributeValue(Attributes.ARMOR) == 0.0, "only warriors have armour");
+		ctx.assertTrue(warrior.getAttributeValue(Attributes.ARMOR) == 0.0 && CompanionJob.WARRIOR.armor(10) > 0.0
+				&& CompanionJob.PRIEST.armor(20) == 0.0, "only warriors grow armour of their own");
 		ctx.assertTrue(warrior.getAttributeValue(Attributes.ATTACK_DAMAGE) > miner.getAttributeValue(Attributes.ATTACK_DAMAGE)
 				&& miner.getAttributeValue(Attributes.ATTACK_DAMAGE) > priest.getAttributeValue(Attributes.ATTACK_DAMAGE), "attack: warrior > miner > priest");
 		ctx.assertTrue(warrior.getCustomName().getString().contains("["), "the name shows the job: " + warrior.getCustomName().getString());
@@ -442,7 +442,7 @@ public class CompanionTests {
 	public void jobSpeedsAreOrdered(GameTestHelper ctx) {
 		ctx.assertTrue(CompanionJob.MINER.miningSpeed(1) > CompanionJob.WARRIOR.miningSpeed(1), "miners dig faster");
 		ctx.assertTrue(CompanionJob.MINER.miningSpeed(10) > CompanionJob.MINER.miningSpeed(1), "miners improve with level");
-		ctx.assertTrue(CompanionJob.healAmount(5) > CompanionJob.healAmount(1), "priests heal more with level");
+		ctx.assertTrue(CompanionJob.PRIEST.healAmount(5) > CompanionJob.PRIEST.healAmount(1), "priests heal more with level");
 		ctx.succeed();
 	}
 }

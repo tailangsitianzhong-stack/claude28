@@ -2,6 +2,7 @@ package com.delversrealm.dungeon;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.companion.CompanionExperience;
 import com.delversrealm.dungeon.DungeonData.Altar;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonData.Phase;
@@ -327,6 +328,7 @@ public final class Dungeons {
 		List<ServerPlayer> players = level.getPlayers(p -> inside.contains(p.position()));
 		if (last) {
 			dungeon.completed = true;
+			CompanionExperience.dungeonCleared(level, players);
 			DungeonBuilder.reward(level, layout, origin, Math.max(1, players.size()));
 			if (dungeon.castle && !players.isEmpty()) {
 				Component names = ComponentUtils.formatList(players, Component.literal(", "), ServerPlayer::getDisplayName);

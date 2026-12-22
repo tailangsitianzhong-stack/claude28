@@ -132,7 +132,8 @@ public class PartyAndGearTests {
 		ServerPlayer player = player(ctx, GameType.SURVIVAL);
 		useOnGround(ctx, player, new ItemStack(ModItems.COMPANION_CONTRACT));
 		useOnGround(ctx, player, new ItemStack(ModItems.COMPANION_CONTRACT));
-		CompanionEntity first = companions(ctx).get(0);
+		// a neighbouring test's companion may have wandered into this one's area
+		CompanionEntity first = companions(ctx).stream().filter(c -> c.isOwnedBy(player)).findFirst().orElseThrow();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMPTY_CONTRACT));
 		first.mobInteract(player, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(PartyLimit.count(player) == 1, "a sealed companion no longer counts");

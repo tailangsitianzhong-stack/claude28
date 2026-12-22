@@ -2,6 +2,7 @@ package com.delversrealm;
 
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionCommands;
+import com.delversrealm.companion.CompanionExperience;
 import com.delversrealm.companion.CompanionMenu;
 import com.delversrealm.companion.ModEntities;
 import com.delversrealm.companion.PartyLimit;
@@ -33,6 +34,7 @@ public class DelversRealm implements ModInitializer {
 		ModDimensions.init();
 		Dungeons.init();
 		CompanionCommands.init();
+		CompanionExperience.init();
 		VeinMiner.init();
 		DrillMiner.init();
 		AutoPickup.init();

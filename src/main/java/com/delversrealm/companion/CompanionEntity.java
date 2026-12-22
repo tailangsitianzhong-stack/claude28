@@ -48,6 +48,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import java.util.ArrayList;
@@ -87,9 +88,9 @@ public class CompanionEntity extends TamableAnimal {
 			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_JOB =
 			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_XP =
+			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
 
-	/** Ticks between a priest's heal pulses. */
-	public static final int HEAL_INTERVAL = 80;
 	public static final double HEAL_RANGE = 10.0;
 	/** Entity event: a priest casts her healing. */
 	private static final byte EVENT_HEAL = 90;
@@ -117,7 +118,6 @@ public class CompanionEntity extends TamableAnimal {
 	/** Names given by earlier versions that do not suit a girl; companions carrying them are renamed on load. */
 	private static final String[] OLD_NAMES = {"アレン", "ガルド", "ソル", "ブラン", "カイ", "ノア", "ルカ"};
 
-	private int xp;
 	private int lastNearOwner = -1000;
 	private int petTicks;
 	private int lastHeart = -1000;
@@ -228,6 +228,7 @@ public class CompanionEntity extends TamableAnimal {
 		builder.define(DATA_SKIN, 0);
 		builder.define(DATA_LEVEL, 1);
 		builder.define(DATA_JOB, CompanionJob.WARRIOR.ordinal());
+		builder.define(DATA_XP, 0);
 		builder.define(DATA_DOWNED, 0);
 	}
 
@@ -304,23 +305,25 @@ public class CompanionEntity extends TamableAnimal {
 		return this.entityData.get(DATA_LEVEL);
 	}
 
+	/** Experience gathered towards the next level. */
 	public int getXp() {
-		return xp;
+		return this.entityData.get(DATA_XP);
 	}
 
 	public static int xpToNextLevel(int level) {
 		return 10 + 10 * level;
 	}
 
-	/** Adds experience; levels up (more health and damage) when enough is gathered. */
+	/** Adds experience; levels up (better stats) when enough is gathered, up to {@link CompanionJob#MAX_LEVEL}. */
 	public void gainXp(int amount) {
-		xp += amount;
+		int xp = getXp() + amount;
 		boolean leveled = false;
-		while (xp >= xpToNextLevel(getCompanionLevel())) {
+		while (getCompanionLevel() < CompanionJob.MAX_LEVEL && xp >= xpToNextLevel(getCompanionLevel())) {
 			xp -= xpToNextLevel(getCompanionLevel());
 			this.entityData.set(DATA_LEVEL, getCompanionLevel() + 1);
 			leveled = true;
 		}
+		this.entityData.set(DATA_XP, getCompanionLevel() >= CompanionJob.MAX_LEVEL ? 0 : xp);
 		if (leveled) {
 			applyLevelStats();
 			this.setHealth(this.getMaxHealth());
@@ -333,16 +336,15 @@ public class CompanionEntity extends TamableAnimal {
 
 	/** Max health for a given job and level (also used by tests). */
 	public static double maxHealthFor(CompanionJob job, int level) {
-		return BASE_HEALTH + job.bonusHealth + 2.0 * (level - 1);
+		return job.health(level);
 	}
 
 	private void applyLevelStats() {
 		CompanionJob job = getJob();
-		int bonusLevels = getCompanionLevel() - 1;
-		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealthFor(job, getCompanionLevel()));
-		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.max(1.0, BASE_DAMAGE + job.bonusAttack + 0.5 * bonusLevels)
-				+ CompanionGear.attackDamage(job.weapon()));
-		this.getAttribute(Attributes.ARMOR).setBaseValue(job.armor == 0 ? 0 : job.armor + 0.2 * bonusLevels);
+		int level = getCompanionLevel();
+		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealthFor(job, level));
+		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(job.attack(level));
+		this.getAttribute(Attributes.ARMOR).setBaseValue(job.armor(level));
 		this.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(job.knockbackResistance);
 	}
 
@@ -355,7 +357,7 @@ public class CompanionEntity extends TamableAnimal {
 		output.putInt("CompanionSkin", getSkin());
 		output.putInt("CompanionLevel", getCompanionLevel());
 		output.putInt("CompanionJob", getJob().ordinal());
-		output.putInt("CompanionXp", xp);
+		output.putInt("CompanionXp", getXp());
 		backpack.storeAsItemList(output.list("CompanionBackpack", ItemStack.OPTIONAL_CODEC));
 		ValueOutput.TypedOutputList<ItemStack> waiting = output.list("CompanionOwed", ItemStack.OPTIONAL_CODEC);
 		owed.forEach(waiting::add);
@@ -366,9 +368,11 @@ public class CompanionEntity extends TamableAnimal {
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		this.entityData.set(DATA_SKIN, input.getIntOr("CompanionSkin", 0));
-		this.entityData.set(DATA_LEVEL, Math.max(1, input.getIntOr("CompanionLevel", 1)));
+		// there was no highest level before 0.20.0
+		int level = Math.clamp(input.getIntOr("CompanionLevel", 1), 1, CompanionJob.MAX_LEVEL);
+		this.entityData.set(DATA_LEVEL, level);
 		this.entityData.set(DATA_JOB, CompanionJob.byId(input.getIntOr("CompanionJob", 0)).ordinal());
-		this.xp = input.getIntOr("CompanionXp", 0);
+		this.entityData.set(DATA_XP, level >= CompanionJob.MAX_LEVEL ? 0 : input.getIntOr("CompanionXp", 0));
 		backpack.clearContent();
 		owed.clear();
 		for (ItemStack stack : input.listOrEmpty("CompanionBackpack", ItemStack.OPTIONAL_CODEC)) {
@@ -385,6 +389,7 @@ public class CompanionEntity extends TamableAnimal {
 		tool = null;
 		guaranteeDrops(); // the loaded drop chances only cover the slots an older version knew
 		applyLevelStats();
+		this.setHealth(Math.min(this.getHealth(), this.getMaxHealth()));
 		CompanionMode mode = CompanionMode.byId(input.getIntOr("CompanionMode", 0));
 		if (mode == CompanionMode.MINE && getJob() != CompanionJob.MINER) {
 			mode = CompanionMode.FOLLOW;
@@ -699,7 +704,7 @@ public class CompanionEntity extends TamableAnimal {
 			}
 		}
 		if (!this.level().isClientSide() && this.isAlive() && !isDowned() && getJob() == CompanionJob.PRIEST
-				&& this.tickCount % HEAL_INTERVAL == 0 && getMode() != CompanionMode.MINE) {
+				&& this.tickCount % getJob().healInterval(getCompanionLevel()) == 0 && getMode() != CompanionMode.MINE) {
 			healAllies();
 		}
 	}
@@ -728,7 +733,8 @@ public class CompanionEntity extends TamableAnimal {
 			}
 		}
 		if (worst != null) {
-			worst.heal(CompanionJob.healAmount(getCompanionLevel()));
+			worst.heal(getJob().healAmount(getCompanionLevel()));
+			gainXp(1);
 			level.sendParticles(ParticleTypes.HEART, worst.getX(), worst.getY() + worst.getBbHeight() + 0.2, worst.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
 			level.broadcastEntityEvent(this, EVENT_HEAL);
 		}
@@ -853,10 +859,9 @@ public class CompanionEntity extends TamableAnimal {
 	@Override
 	public boolean doHurtTarget(ServerLevel level, Entity target) {
 		boolean hit = super.doHurtTarget(level, target);
-		if (hit) {
-			if (target instanceof LivingEntity living && !living.isAlive()) {
-				gainXp(living instanceof Monster ? 5 : 1);
-			}
+		// monsters are counted by CompanionExperience, whoever strikes them down
+		if (hit && target instanceof LivingEntity living && !living.isAlive() && !(living instanceof Enemy)) {
+			gainXp(1);
 		}
 		return hit;
 	}
