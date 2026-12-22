@@ -74,6 +74,8 @@ public class RuinsClientTest implements FabricClientGameTest {
 			journey(context, world, server);
 			Map<RuinType, GreatRuins.Site> sites = server.computeOnServer(RuinsClientTest::sites);
 			server.runOnServer(RuinsClientTest::walkable);
+			// whether she survives the arena is luck; the test is about coming home together
+			server.runCommand("effect give @e[type=delversrealm:companion] minecraft:resistance infinite 4 true");
 			vault(context, server, sites.get(RuinType.ARENA));
 			goHome(context, server);
 			pictures(context, world, server, sites);

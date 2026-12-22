@@ -21,6 +21,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -57,7 +58,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * </ul>
  */
 public class CompanionEntity extends TamableAnimal {
-	/** Looks per job (textures companion/<job>_<n>.png). */
+	/** Reserved for colour variants: every companion remembers one of these, but each job has a single look for now. */
 	public static final int SKIN_COUNT = 8;
 	public static final double BASE_HEALTH = 30.0;
 	public static final double BASE_DAMAGE = 2.0;
@@ -76,6 +77,8 @@ public class CompanionEntity extends TamableAnimal {
 	/** Ticks between a priest's heal pulses. */
 	public static final int HEAL_INTERVAL = 80;
 	public static final double HEAL_RANGE = 10.0;
+	/** Entity event: a priest casts her healing. */
+	private static final byte EVENT_HEAL = 90;
 
 	/** Every companion is a girl. */
 	public static final String[] NAMES = {
@@ -89,6 +92,7 @@ public class CompanionEntity extends TamableAnimal {
 	private int lastNearOwner = -1000;
 	private CompanionMineGoal mineGoal;
 	private final SimpleContainer backpack = new SimpleContainer(BACKPACK_SIZE);
+	private final CompanionMotion motion = new CompanionMotion();
 
 	public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
 		super(type, level);
@@ -447,7 +451,45 @@ public class CompanionEntity extends TamableAnimal {
 		if (worst != null) {
 			worst.heal(CompanionJob.healAmount(getCompanionLevel()));
 			level.sendParticles(ParticleTypes.HEART, worst.getX(), worst.getY() + worst.getBbHeight() + 0.2, worst.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
-			this.swing(InteractionHand.MAIN_HAND);
+			level.broadcastEntityEvent(this, EVENT_HEAL);
+		}
+	}
+
+	// ---------------------------------------------------------------- animation
+
+	/** What the companion is doing right now, for its model; only kept up to date on the client. */
+	public CompanionMotion motion() {
+		return motion;
+	}
+
+	/** The models carry their weapon in the left hand. */
+	@Override
+	public HumanoidArm getMainArm() {
+		return HumanoidArm.LEFT;
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.level().isClientSide()) {
+			motion.tick(this);
+		}
+	}
+
+	@Override
+	public void swing(InteractionHand hand, boolean sendToSwingingEntity) {
+		super.swing(hand, sendToSwingingEntity);
+		if (this.level().isClientSide()) {
+			motion.swing(getMode() == CompanionMode.MINE && !this.isAggressive());
+		}
+	}
+
+	@Override
+	public void handleEntityEvent(byte id) {
+		if (id == EVENT_HEAL) {
+			motion.start(CompanionMotion.Move.HEAL);
+		} else {
+			super.handleEntityEvent(id);
 		}
 	}
 

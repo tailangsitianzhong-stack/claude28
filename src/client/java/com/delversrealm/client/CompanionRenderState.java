@@ -1,10 +1,12 @@
 package com.delversrealm.client;
 
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import com.delversrealm.companion.CompanionMotion;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 
-public class CompanionRenderState extends HumanoidRenderState {
-	public int skin;
+public class CompanionRenderState extends ArmedEntityRenderState {
 	public int job;
-	/** The warrior's shield is shown while her off hand is free. */
-	public boolean showShield;
+	public boolean eyesClosed;
+	/** Weight (0 to 1) and running time in ticks of every {@link CompanionMotion.Move}. */
+	public final float[] weight = new float[CompanionMotion.Move.values().length];
+	public final float[] time = new float[CompanionMotion.Move.values().length];
 }

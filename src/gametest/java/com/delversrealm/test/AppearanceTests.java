@@ -39,28 +39,22 @@ public class AppearanceTests {
 	}
 
 	@GameTest
-	public void everyJobHasAllItsSkinTextures(GameTestHelper ctx) {
+	public void everyJobHasItsModelAndTexture(GameTestHelper ctx) {
 		for (CompanionJob job : CompanionJob.values()) {
-			for (int i = 0; i < CompanionEntity.SKIN_COUNT; i++) {
-				String path = "/assets/delversrealm/textures/entity/companion/" + job.name().toLowerCase(Locale.ROOT) + "_" + i + ".png";
-				ctx.assertTrue(AppearanceTests.class.getResource(path) != null, "missing skin " + path);
+			String name = job.name().toLowerCase(Locale.ROOT);
+			for (String path : new String[] {"companion_models/" + name + ".json", "textures/entity/companion/" + name + ".png"}) {
+				ctx.assertTrue(AppearanceTests.class.getResource("/assets/delversrealm/" + path) != null, "missing " + path);
 			}
 		}
 		ctx.succeed();
 	}
 
 	@GameTest
-	public void chibiModelsShipWithTheMod(GameTestHelper ctx) {
-		ctx.assertTrue(AppearanceTests.class.getResource("/assets/delversrealm/companion_models/warrior.json") != null, "warrior model");
-		ctx.succeed();
-	}
-
-	@GameTest
 	public void companionsAreSmallerThanPlayers(GameTestHelper ctx) {
 		CompanionEntity c = recruit(ctx, owner(ctx), CompanionJob.WARRIOR);
-		ctx.assertTrue(Math.abs(c.getBbWidth() - 0.5f) < 1e-4 && Math.abs(c.getBbHeight() - 1.5f) < 1e-4,
-				"hitbox should be 0.5 x 1.5, was " + c.getBbWidth() + " x " + c.getBbHeight());
-		ctx.assertTrue(c.getEyeHeight() < c.getBbHeight() && c.getEyeHeight() > 1.2f, "eyes near the top of the head");
+		ctx.assertTrue(Math.abs(c.getBbWidth() - 0.5f) < 1e-4 && Math.abs(c.getBbHeight() - 1.3f) < 1e-4,
+				"hitbox should be 0.5 x 1.3, was " + c.getBbWidth() + " x " + c.getBbHeight());
+		ctx.assertTrue(c.getEyeHeight() < c.getBbHeight() && c.getEyeHeight() > 0.7f, "eyes in the face");
 		ctx.succeed();
 	}
 

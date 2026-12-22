@@ -10,45 +10,34 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
+import net.minecraft.client.animation.AnimationChannel;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.Keyframe;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.core.Direction;
+import org.joml.Vector3f;
 
 /**
- * A companion model read from {@code assets/delversrealm/companion_models/<job>.json}, which
- * tools/companion_chibi.py writes together with the matching textures.
+ * A companion model with its animations, read from {@code assets/delversrealm/companion_models/<job>.json},
+ * which tools/import_bbmodel.py makes from the Blockbench files.
  */
 public final class CompanionGeometry {
+	private final JsonObject json;
 	private final ModelPart root;
-	private final Map<String, List<String>> paths;
+	private final Map<String, ModelPart> parts = new HashMap<>();
 
-	private CompanionGeometry(ModelPart root, Map<String, List<String>> paths) {
-		this.root = root;
-		this.paths = paths;
-	}
-
-	public ModelPart root() {
-		return root;
-	}
-
-	/** The part with this name anywhere in the model, or null. */
-	public ModelPart find(String name) {
-		List<String> path = paths.get(name);
-		if (path == null) {
-			return null;
-		}
-		ModelPart part = root;
-		for (String step : path) {
-			part = part.getChild(step);
-		}
-		return part;
+	private CompanionGeometry(JsonObject json) {
+		this.json = json;
+		JsonArray texture = json.getAsJsonArray("texture");
+		this.root = new ModelPart(List.of(), readParts(json.getAsJsonArray("parts"), texture.get(0).getAsInt(), texture.get(1).getAsInt()));
 	}
 
 	public static CompanionGeometry load(String job) {
@@ -58,42 +47,121 @@ public final class CompanionGeometry {
 				throw new IllegalStateException("missing companion model " + resource);
 			}
 			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-				JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-				JsonArray texture = json.getAsJsonArray("texture");
-				MeshDefinition mesh = new MeshDefinition();
-				Map<String, List<String>> paths = new HashMap<>();
-				for (JsonElement part : json.getAsJsonArray("parts")) {
-					addPart(mesh.getRoot(), part.getAsJsonObject(), new ArrayList<>(), paths);
-				}
-				ModelPart root = LayerDefinition.create(mesh, texture.get(0).getAsInt(), texture.get(1).getAsInt()).bakeRoot();
-				return new CompanionGeometry(root, paths);
+				return new CompanionGeometry(JsonParser.parseReader(reader).getAsJsonObject());
 			}
 		} catch (IOException e) {
 			throw new IllegalStateException("cannot read companion model " + resource, e);
 		}
 	}
 
-	private static void addPart(PartDefinition parent, JsonObject json, List<String> parentPath, Map<String, List<String>> paths) {
-		String name = json.get("name").getAsString();
-		CubeListBuilder cubes = CubeListBuilder.create();
-		for (JsonElement element : json.getAsJsonArray("cubes")) {
-			JsonObject cube = element.getAsJsonObject();
-			float[] origin = floats(cube.getAsJsonArray("origin"));
-			float[] size = floats(cube.getAsJsonArray("size"));
-			float[] uv = floats(cube.getAsJsonArray("uv"));
-			cubes.texOffs((int) uv[0], (int) uv[1]).addBox(origin[0], origin[1], origin[2], size[0], size[1], size[2],
-					new CubeDeformation(cube.get("inflate").getAsFloat()));
+	public ModelPart root() {
+		return root;
+	}
+
+	/** The part with this name anywhere in the model, or null. */
+	public ModelPart find(String name) {
+		return parts.get(name);
+	}
+
+	/** The part holding the weapon that is built into the model. */
+	public ModelPart weapon() {
+		return parts.get(json.get("weapon").getAsString());
+	}
+
+	/** How far a real item leans forward from upright in the hand, in degrees. */
+	public float holdAngle() {
+		return json.get("hold").getAsFloat();
+	}
+
+	public boolean hasAnimation(String name) {
+		return json.getAsJsonObject("animations").has(name);
+	}
+
+	public Iterable<String> animations() {
+		return json.getAsJsonObject("animations").keySet();
+	}
+
+	/** Length of an animation in seconds. */
+	public float length(String name) {
+		return json.getAsJsonObject("animations").getAsJsonObject(name).get("length").getAsFloat();
+	}
+
+	/** The channels ("position", "rotation", "scale") of an animation accepted by {@code filter(part, channel)}. */
+	public KeyframeAnimation animation(String name, BiPredicate<String, String> filter) {
+		JsonObject animation = json.getAsJsonObject("animations").getAsJsonObject(name);
+		AnimationDefinition.Builder builder = AnimationDefinition.Builder.withLength(animation.get("length").getAsFloat());
+		if (animation.get("loop").getAsBoolean()) {
+			builder.looping();
 		}
-		float[] pivot = floats(json.getAsJsonArray("pivot"));
-		float[] rot = floats(json.getAsJsonArray("rotation"));
-		PartDefinition part = parent.addOrReplaceChild(name, cubes, PartPose.offsetAndRotation(pivot[0], pivot[1], pivot[2],
-				(float) Math.toRadians(rot[0]), (float) Math.toRadians(rot[1]), (float) Math.toRadians(rot[2])));
-		List<String> path = new ArrayList<>(parentPath);
-		path.add(name);
-		paths.put(name, List.copyOf(path));
-		for (JsonElement child : json.getAsJsonArray("children")) {
-			addPart(part, child.getAsJsonObject(), path, paths);
+		for (Map.Entry<String, JsonElement> bone : animation.getAsJsonObject("bones").entrySet()) {
+			for (Map.Entry<String, JsonElement> channel : bone.getValue().getAsJsonObject().entrySet()) {
+				if (filter.test(bone.getKey(), channel.getKey())) {
+					builder.addAnimation(bone.getKey(), channel(channel.getKey(), channel.getValue().getAsJsonArray()));
+				}
+			}
 		}
+		return builder.build().bake(root);
+	}
+
+	private static AnimationChannel channel(String name, JsonArray rows) {
+		boolean rotation = name.equals("rotation");
+		AnimationChannel.Target target = rotation ? AnimationChannel.Targets.ROTATION
+				: name.equals("position") ? AnimationChannel.Targets.POSITION : AnimationChannel.Targets.SCALE;
+		Keyframe[] frames = new Keyframe[rows.size()];
+		for (int i = 0; i < frames.length; i++) {
+			JsonArray row = rows.get(i).getAsJsonArray();
+			Vector3f value = new Vector3f(row.get(1).getAsFloat(), row.get(2).getAsFloat(), row.get(3).getAsFloat());
+			if (rotation) {
+				value.mul((float) (Math.PI / 180.0));
+			}
+			frames[i] = new Keyframe(row.get(0).getAsFloat(), value, row.get(4).getAsString().equals("smooth")
+					? AnimationChannel.Interpolations.CATMULLROM : AnimationChannel.Interpolations.LINEAR);
+		}
+		return new AnimationChannel(target, frames);
+	}
+
+	private Map<String, ModelPart> readParts(JsonArray array, int textureWidth, int textureHeight) {
+		Map<String, ModelPart> out = new LinkedHashMap<>();
+		for (JsonElement element : array) {
+			JsonObject part = element.getAsJsonObject();
+			List<ModelPart.Cube> cubes = new ArrayList<>();
+			for (JsonElement cube : part.getAsJsonArray("cubes")) {
+				cubes.add(cube(cube.getAsJsonObject(), textureWidth, textureHeight));
+			}
+			ModelPart result = new ModelPart(cubes, readParts(part.getAsJsonArray("children"), textureWidth, textureHeight));
+			float[] pivot = floats(part.getAsJsonArray("pivot"));
+			float[] rot = floats(part.getAsJsonArray("rotation"));
+			result.setInitialPose(PartPose.offsetAndRotation(pivot[0], pivot[1], pivot[2],
+					(float) Math.toRadians(rot[0]), (float) Math.toRadians(rot[1]), (float) Math.toRadians(rot[2])));
+			result.resetPose();
+			out.put(part.get("name").getAsString(), result);
+			parts.put(part.get("name").getAsString(), result);
+		}
+		return out;
+	}
+
+	private static ModelPart.Cube cube(JsonObject json, int textureWidth, int textureHeight) {
+		float[] size = floats(json.getAsJsonArray("size"));
+		ModelPart.Cube cube = box(json, size, textureWidth, textureHeight);
+		// The texture uses whole pixels per face where the cube itself has a fractional size, which a vanilla
+		// cube cannot express: take the texture coordinates from a second cube of the rounded size.
+		ModelPart.Cube rounded = box(json, floats(json.getAsJsonArray("uv_size")), textureWidth, textureHeight);
+		for (int side = 0; side < cube.polygons.length; side++) {
+			ModelPart.Vertex[] vertices = cube.polygons[side].vertices();
+			for (int i = 0; i < vertices.length; i++) {
+				ModelPart.Vertex uv = rounded.polygons[side].vertices()[i];
+				vertices[i] = vertices[i].remap(uv.u(), uv.v());
+			}
+		}
+		return cube;
+	}
+
+	private static ModelPart.Cube box(JsonObject json, float[] size, int textureWidth, int textureHeight) {
+		float[] origin = floats(json.getAsJsonArray("origin"));
+		float[] uv = floats(json.getAsJsonArray("uv"));
+		float grow = json.get("inflate").getAsFloat();
+		return new ModelPart.Cube((int) uv[0], (int) uv[1], origin[0], origin[1], origin[2], size[0], size[1], size[2],
+				grow, grow, grow, false, textureWidth, textureHeight, EnumSet.allOf(Direction.class));
 	}
 
 	private static float[] floats(JsonArray array) {
