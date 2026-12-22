@@ -1,0 +1,58 @@
+{
+	"variants": {
+		"armed=true,phase=0,theme=0": {
+			"model": "delversrealm:block/rune_plate_0"
+		},
+		"armed=true,phase=1,theme=0": {
+			"model": "delversrealm:block/rune_plate_0_down"
+		},
+		"armed=true,phase=2,theme=0": {
+			"model": "delversrealm:block/rune_plate_0_down"
+		},
+		"armed=false,phase=0,theme=0": {
+			"model": "delversrealm:block/rune_plate_0_off"
+		},
+		"armed=false,phase=1,theme=0": {
+			"model": "delversrealm:block/rune_plate_0_off"
+		},
+		"armed=false,phase=2,theme=0": {
+			"model": "delversrealm:block/rune_plate_0_off"
+		},
+		"armed=true,phase=0,theme=1": {
+			"model": "delversrealm:block/rune_plate_1"
+		},
+		"armed=true,phase=1,theme=1": {
+			"model": "delversrealm:block/rune_plate_1_down"
+		},
+		"armed=true,phase=2,theme=1": {
+			"model": "delversrealm:block/rune_plate_1_down"
+		},
+		"armed=false,phase=0,theme=1": {
+			"model": "delversrealm:block/rune_plate_1_off"
+		},
+		"armed=false,phase=1,theme=1": {
+			"model": "delversrealm:block/rune_plate_1_off"
+		},
+		"armed=false,phase=2,theme=1": {
+			"model": "delversrealm:block/rune_plate_1_off"
+		},
+		"armed=true,phase=0,theme=2": {
+			"model": "delversrealm:block/rune_plate_2"
+		},
+		"armed=true,phase=1,theme=2": {
+			"model": "delversrealm:block/rune_plate_2_down"
+		},
+		"armed=true,phase=2,theme=2": {
+			"model": "delversrealm:block/rune_plate_2_down"
+		},
+		"armed=false,phase=0,theme=2": {
+			"model": "delversrealm:block/rune_plate_2_off"
+		},
+		"armed=false,phase=1,theme=2": {
+			"model": "delversrealm:block/rune_plate_2_off"
+		},
+		"armed=false,phase=2,theme=2": {
+			"model": "delversrealm:block/rune_plate_2_off"
+		}
+	}
+}

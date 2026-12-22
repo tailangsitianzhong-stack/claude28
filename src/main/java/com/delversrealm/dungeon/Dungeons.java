@@ -54,6 +54,7 @@ public final class Dungeons {
 	private Dungeons() {}
 
 	public static void init() {
+		DungeonRun.init();
 		DungeonProtection.init();
 		ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -196,6 +197,14 @@ public final class Dungeons {
 			return;
 		}
 		boolean sweep = server.getTickCount() % 20 == 0;
+		for (ServerPlayer player : level.players()) {
+			if (dungeon.players.contains(player.getUUID())) {
+				DungeonRun.updateBar(player);
+				if (sweep && !player.isSpectator()) {
+					DungeonTraps.notice(level, player);
+				}
+			}
+		}
 		for (Room room : dungeon.layout().rooms) {
 			if (!room.isFight() || dungeon.cleared(room.index())) {
 				continue;
@@ -231,13 +240,18 @@ public final class Dungeons {
 		boolean changed = false;
 		for (ServerPlayer player : level.players()) {
 			if (data.at(player.blockPosition()).orElse(null) == dungeon) {
-				changed |= dungeon.players.add(player.getUUID());
+				if (dungeon.players.add(player.getUUID())) {
+					DungeonRun.enter(player, dungeon);
+					DungeonTraps.forget(player.getUUID());
+					changed = true;
+				}
 			}
 		}
 		for (UUID id : List.copyOf(dungeon.players)) {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
 			if (player != null && (player.level() != level || data.at(player.blockPosition()).orElse(null) != dungeon)) {
 				dungeon.players.remove(id);
+				DungeonRun.hideBar(id);
 				changed = true;
 			}
 		}

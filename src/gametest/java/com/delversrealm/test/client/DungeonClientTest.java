@@ -1,5 +1,6 @@
 package com.delversrealm.test.client;
 
+import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionEntity;
@@ -13,7 +14,9 @@ import com.delversrealm.dungeon.DungeonFight;
 import com.delversrealm.dungeon.DungeonLayout;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.dungeon.EnemyRole;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.world.ModDimensions;
 import java.util.ArrayDeque;
@@ -43,6 +46,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Finds an altar, plays a whole dungeon from the key to the reward, and checks that many dungeons can be walked through. */
 public class DungeonClientTest implements FabricClientGameTest {
+	private static final Set<EnemyRole> ROLES = java.util.Collections.synchronizedSet(java.util.EnumSet.noneOf(EnemyRole.class));
+
 	static void check(boolean ok, String message) {
 		if (!ok) {
 			throw new AssertionError(message);
@@ -154,6 +159,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 			ServerPlayer p = player(s);
 			check(companions(p.level()).size() == 2, "both companions came along, found " + companions(p.level()).size());
 			protection(p, dungeon(s));
+			healing(p, dungeon(s));
 		});
 		context.runOnClient(client -> client.options.hideGui = false);
 		context.waitTicks(3);
@@ -168,6 +174,8 @@ public class DungeonClientTest implements FabricClientGameTest {
 				first = false;
 			}
 		}
+		System.out.println("[dungeon] roles met " + ROLES);
+		check(ROLES.contains(EnemyRole.FRONT) && ROLES.contains(EnemyRole.RANGED) && ROLES.contains(EnemyRole.GUARDIAN), "roles " + ROLES);
 		server.runOnServer(s -> {
 			Dungeon d = dungeon(s);
 			check(d.completed(), "conquered");
@@ -245,6 +253,45 @@ public class DungeonClientTest implements FabricClientGameTest {
 		context.waitFor(client -> client.level != null && client.level.dimension() == Dungeons.DUNGEON && client.screen == null, 600);
 	}
 
+	/** Food does not heal, other healing runs out, and the campfire restores it once. */
+	private static void healing(ServerPlayer p, Dungeon d) {
+		float full = p.getMaxHealth();
+		p.setHealth(4.0f);
+		p.getFoodData().eat(20, 1.0f);
+		for (int i = 0; i < 200; i++) {
+			p.getFoodData().tick(p);
+		}
+		check(p.getHealth() == 4.0f, "a full stomach does not heal, health " + p.getHealth());
+		p.heal(10.0f);
+		check(p.getHealth() == 14.0f && left(p) == DungeonRun.HEALING - 10.0f, "healing uses up the supply: " + left(p));
+		p.heal(100.0f);
+		check(p.getHealth() == full && left(p) == DungeonRun.HEALING - 16.0f, "only what was missing counts: " + left(p));
+		for (int i = 0; i < 5; i++) {
+			p.setHealth(1.0f);
+			p.heal(18.0f);
+		}
+		check(left(p) == 0.0f, "used up");
+		p.setHealth(5.0f);
+		p.heal(3.0f);
+		check(p.getHealth() == 5.0f, "no more healing");
+
+		Room rest = d.layout().rooms.stream().filter(r -> r.type() == Type.REST).findFirst().orElseThrow();
+		BlockPos fire = d.origin().offset(rest.floor());
+		check(p.level().getBlockState(fire).is(Blocks.CAMPFIRE), "the campfire");
+		var use = net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker();
+		var hit = new BlockHitResult(Vec3.atCenterOf(fire), Direction.UP, fire, false);
+		use.interact(p, p.level(), InteractionHand.MAIN_HAND, hit);
+		check(p.getHealth() == full && left(p) == DungeonRun.HEALING, "rested");
+		p.setHealth(5.0f);
+		use.interact(p, p.level(), InteractionHand.MAIN_HAND, hit);
+		check(p.getHealth() == 5.0f, "only once");
+		p.setHealth(full);
+	}
+
+	static float left(ServerPlayer p) {
+		return DungeonRun.of(p).orElseThrow().healing();
+	}
+
 	/** Walls hold, pots break, and nothing can be placed. */
 	private static void protection(ServerPlayer p, Dungeon d) {
 		BlockPos floor = p.blockPosition().below();
@@ -307,6 +354,13 @@ public class DungeonClientTest implements FabricClientGameTest {
 		for (int round = 0; round < 200 && server.computeOnServer(s -> !dungeon(s).cleared(index)); round++) {
 			most = Math.max(most, server.computeOnServer(s -> {
 				List<Mob> all = monsters(s);
+				for (Mob m : all) {
+					for (EnemyRole role : EnemyRole.values()) {
+						if (role.isRoleOf(m)) {
+							ROLES.add(role);
+						}
+					}
+				}
 				all.forEach(m -> m.kill((ServerLevel) m.level()));
 				return all.size();
 			}));
@@ -339,6 +393,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		long worst = 0;
 		int total = 0;
 		int n = 14;
+		java.util.Map<String, Integer> traps = new java.util.TreeMap<>();
 		for (int i = 0; i < n; i++) {
 			DungeonLayout plan = DungeonLayout.generate(1000 + i);
 			BlockPos origin = new BlockPos(1_000_000 + i * 2048, 0, 0);
@@ -350,7 +405,24 @@ public class DungeonClientTest implements FabricClientGameTest {
 			}
 			walk(level, plan, origin);
 			flood(level, plan, origin);
+			for (Room room : plan.rooms) {
+				BlockPos c = origin.offset(room.floor());
+				for (BlockPos pos : BlockPos.betweenClosed(c.offset(-15, -6, -15), c.offset(14, 8, 14))) {
+					BlockState state = level.getBlockState(pos);
+					if (state.getBlock() instanceof DungeonTrapBlock) {
+						traps.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(), 1, Integer::sum);
+						check(!plan.entrance().inside(origin).inflate(1.0).contains(Vec3.atCenterOf(pos)), "no traps in the entrance");
+						if (state.is(ModBlocks.DART_TRAP)) {
+							check(level.getBlockState(pos.relative(state.getValue(DungeonTrapBlock.Darts.FACING))).isAir(), "darts can fly at " + pos);
+						} else {
+							check(level.getBlockState(pos.above()).isAir(), "nothing stands on the trap at " + pos);
+						}
+					}
+				}
+			}
 		}
+		System.out.println("[dungeon] traps " + traps);
+		check(traps.size() == 4, "every kind of trap is used");
 		System.out.println("[dungeon] " + n + " dungeons with " + total + " rooms can be walked; slowest room " + worst + " ms");
 	}
 
@@ -402,14 +474,63 @@ public class DungeonClientTest implements FabricClientGameTest {
 
 	// ---------------------------------------------------------------- pictures
 
+	/** One picture of each kind of trap at work, wherever the first ones are found. */
+	private static void trapPictures(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
+		for (var block : List.of(ModBlocks.SPIKE_TRAP, ModBlocks.RUNE_PLATE, ModBlocks.FLAME_VENT)) {
+			BlockPos[] found = server.computeOnServer(s -> {
+				ServerLevel level = s.getLevel(Dungeons.DUNGEON);
+				for (int i = 0; i < 14; i++) {
+					DungeonLayout plan = DungeonLayout.generate(1000 + i);
+					for (Room room : plan.rooms) {
+						if (room.parent() <= 0) {
+							continue;
+						}
+						// the corridor just before this room
+						Direction d = room.fromParent();
+						BlockPos door = new BlockPos(1_000_000 + i * 2048, 0, 0).offset(room.floor()).relative(d, -room.reach(d) - 1);
+						for (int t = 1; t < 5; t++) {
+							BlockPos pos = door.relative(d, -t).below();
+							if (level.getBlockState(pos).is(block)) {
+								return new BlockPos[] {pos, pos.relative(d, 4).above(), new BlockPos((int) d.getOpposite().toYRot(), 0, 0)};
+							}
+						}
+					}
+				}
+				return null;
+			});
+			check(found != null, "a corridor with " + block);
+			server.runCommand("execute in delversrealm:dungeon run tp @p " + found[1].getX() + " " + (found[1].getY() + 0.6) + " " + found[1].getZ() + " " + found[2].getX() + " 30");
+			context.waitTicks(20);
+			world.getClientLevel().waitForChunksRender();
+			server.runOnServer(s -> {
+				ServerLevel level = s.getLevel(Dungeons.DUNGEON);
+				if (block == ModBlocks.SPIKE_TRAP) {
+					for (BlockPos p : BlockPos.betweenClosed(found[0].offset(-1, 0, -1), found[0].offset(1, 0, 1))) {
+						if (level.getBlockState(p).is(block)) {
+							level.setBlock(p, level.getBlockState(p).setValue(DungeonTrapBlock.PHASE, 2), 2);
+						}
+					}
+				}
+			});
+			if (block == ModBlocks.FLAME_VENT) {
+				waitUntil(context, server, 200, "flames", s -> s.getLevel(Dungeons.DUNGEON).getBlockState(found[0]).getValue(DungeonTrapBlock.PHASE) == 2);
+				context.waitTicks(12);
+			} else {
+				context.waitTicks(5);
+			}
+			context.takeScreenshot("dungeon_trap_" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath());
+		}
+	}
+
 	private static void pictures(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
 		server.runCommand("gamemode spectator @p");
 		context.runOnClient(client -> {
 			client.options.hideGui = true;
 			client.options.fov().set(90);
 		});
+		trapPictures(context, world, server);
 		Set<String> taken = new HashSet<>();
-		for (int i = 0; i < 14 && taken.size() < 9; i++) {
+		for (int i = 0; i < 14 && taken.size() < 3; i++) {
 			DungeonLayout plan = DungeonLayout.generate(1000 + i);
 			if (plan.theme == com.delversrealm.dungeon.DungeonTheme.EMBER) {
 				continue; // already seen while playing

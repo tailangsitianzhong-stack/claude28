@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.block.DungeonTrapBlock;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -25,6 +26,11 @@ public final class DungeonProtection {
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
 			if (!applies(level, player) || state.is(Blocks.DECORATED_POT)) {
 				return true;
+			}
+			if (DungeonTrapBlock.disarm(level, pos)) {
+				player.giveExperiencePoints(2);
+				tell(player, "disarmed");
+				return false;
 			}
 			tell(player, "no_digging");
 			return false;

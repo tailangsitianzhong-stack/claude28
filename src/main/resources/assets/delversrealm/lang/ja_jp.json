@@ -101,5 +101,19 @@
 	"dungeon.delversrealm.guardian.crystal": "霊廟の番人",
 	"dungeon.delversrealm.guardian.ember": "砦の黒騎士",
 	"dungeon.delversrealm.no_digging": "迷宮の壁は壊せない",
-	"dungeon.delversrealm.no_building": "迷宮の中では使えない"
+	"dungeon.delversrealm.no_building": "迷宮の中では使えない",
+	"dungeon.delversrealm.trap": "罠だ！（しゃがめば作動しない・壊せば解除）",
+	"dungeon.delversrealm.trap_noticed": "鉱夫が罠に気付いた！",
+	"dungeon.delversrealm.disarmed": "罠を解除した",
+	"dungeon.delversrealm.healing": "癒しの残り %1$s / %2$s",
+	"dungeon.delversrealm.healing_spent": "もう癒しの力は届かない…休憩部屋の焚き火を探そう",
+	"dungeon.delversrealm.rested": "焚き火で休み、癒しの力が満ちた",
+	"dungeon.delversrealm.rested_already": "この迷宮ではもう休んだ",
+	"dungeon.delversrealm.loot_lost": "迷宮で得た戦利品 %s個を失った（持ち込んだ物は手元に残る）",
+	"death.attack.delversrealm.trap": "%1$sは迷宮の罠にかかった",
+	"death.attack.delversrealm.trap.player": "%1$sは%2$sと戦いながら迷宮の罠にかかった",
+	"block.delversrealm.spike_trap": "槍の罠",
+	"block.delversrealm.rune_plate": "感圧の石板",
+	"block.delversrealm.dart_trap": "矢の罠",
+	"block.delversrealm.flame_vent": "噴炎口"
 }

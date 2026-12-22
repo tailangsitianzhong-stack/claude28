@@ -18,6 +18,7 @@ import com.delversrealm.dungeon.DungeonData;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout;
+import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.world.ModDimensions;
 import java.util.Set;
@@ -29,7 +30,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 /** Falling in a dungeon, coming back, and closing the game in the middle of a fight. */
 public class DungeonReturnClientTest implements FabricClientGameTest {
@@ -55,14 +61,38 @@ public class DungeonReturnClientTest implements FabricClientGameTest {
 				check(Dungeons.open(player(s).level(), altar, 77L).isEmpty(), "opens");
 			});
 			waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+			server.runOnServer(s -> {
+				player(s).getInventory().add(new ItemStack(Items.BREAD, 5));
+				player(s).setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+			});
 			enter(context, server, base, facing);
+			context.waitTicks(10);
 			startFight(context, server);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(p.getInventory().countItem(Items.BREAD) == 5, "bread was brought");
+				p.getInventory().add(new ItemStack(Items.DIAMOND, 9));
+				p.getInventory().add(new ItemStack(Items.BREAD, 3));
+				p.setHealth(5.0f);
+				p.heal(7.0f);
+				check(DungeonClientTest.left(p) == 53.0f, "healing left " + DungeonClientTest.left(p));
+			});
 
 			// falling: the companion waits at the altar, the gate stays open, the room resets
 			server.runOnServer(s -> player(s).kill(player(s).level()));
 			waitUntil(context, server, 400, "respawning", s -> player(s).isAlive() && player(s).level() == s.overworld());
 			waitUntil(context, server, 200, "the room resets", s -> dungeon(s).state(1) == Dungeon.WAITING);
 			context.waitTicks(20);
+			server.runOnServer(s -> {
+				ServerPlayer p = player(s);
+				check(p.getInventory().countItem(Items.BREAD) == 5 && p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE), "what was brought is kept");
+				check(p.getInventory().countItem(Items.DIAMOND) == 0, "loot is lost");
+				check(s.getLevel(Dungeons.DUNGEON).getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Items.BREAD) || e.getItem().is(Items.DIAMOND)).isEmpty(), "nothing was dropped twice");
+				check(p.getHealth() == p.getMaxHealth(), "full health after respawning");
+				p.setHealth(10.0f);
+				p.heal(4.0f);
+				check(p.getHealth() == 14.0f && DungeonClientTest.left(p) == 53.0f, "outside healing is free");
+			});
 			toAltar(server, base);
 			waitUntil(context, server, 400, "the companion is at the altar", s -> companions(s.getLevel(ModDimensions.CRYSTAL_CAVERNS)).size() == 1);
 			server.runOnServer(s -> {
@@ -70,6 +100,8 @@ public class DungeonReturnClientTest implements FabricClientGameTest {
 				check(dungeon(s).phase() == DungeonData.Phase.OPEN, "the dungeon is still open");
 			});
 			enter(context, server, base, facing);
+			context.waitTicks(10);
+			server.runOnServer(s -> check(DungeonClientTest.left(player(s)) == 53.0f, "coming back does not restore the healing"));
 			server.runCommand("effect give @p minecraft:resistance infinite 4 true");
 			startFight(context, server);
 		}
@@ -80,6 +112,7 @@ public class DungeonReturnClientTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
+				check(DungeonClientTest.left(p) == 53.0f && DungeonRun.of(p).orElseThrow().brought().size() == 2, "the run was saved");
 				check(p.level().dimension() == Dungeons.DUNGEON, "still in the dungeon, in " + p.level().dimension());
 				check(DungeonData.get(s).altars().size() >= 1 && dungeon(s) != null && dungeon(s).phase() == DungeonData.Phase.OPEN, "the dungeon was saved");
 			});

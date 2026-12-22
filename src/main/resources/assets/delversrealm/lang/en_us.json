@@ -101,5 +101,19 @@
 	"dungeon.delversrealm.guardian.crystal": "Warden of the Mausoleum",
 	"dungeon.delversrealm.guardian.ember": "Black Knight of the Keep",
 	"dungeon.delversrealm.no_digging": "The dungeon's walls cannot be broken",
-	"dungeon.delversrealm.no_building": "That cannot be used inside a dungeon"
+	"dungeon.delversrealm.no_building": "That cannot be used inside a dungeon",
+	"dungeon.delversrealm.trap": "A trap! (Sneak past it, or break it to disarm)",
+	"dungeon.delversrealm.trap_noticed": "Your miner noticed a trap!",
+	"dungeon.delversrealm.disarmed": "Trap disarmed",
+	"dungeon.delversrealm.healing": "Healing left: %1$s of %2$s",
+	"dungeon.delversrealm.healing_spent": "No healing is left. Look for the campfire",
+	"dungeon.delversrealm.rested": "You rested by the fire. Your healing is restored",
+	"dungeon.delversrealm.rested_already": "You have already rested in this dungeon",
+	"dungeon.delversrealm.loot_lost": "You lost %s items found in the dungeon (what you brought is safe)",
+	"death.attack.delversrealm.trap": "%1$s was caught in a dungeon trap",
+	"death.attack.delversrealm.trap.player": "%1$s was caught in a dungeon trap while fighting %2$s",
+	"block.delversrealm.spike_trap": "Spike Trap",
+	"block.delversrealm.rune_plate": "Rune Plate",
+	"block.delversrealm.dart_trap": "Dart Trap",
+	"block.delversrealm.flame_vent": "Flame Vent"
 }

@@ -170,4 +170,117 @@ for lit in (False, True):
         for i, ch in enumerate(line):
             if ch == "#": side.putpixel((i + 1, j + 4), glow(2) + (255,))
     side.save(os.path.join(TEX, f"block/dungeon_altar_side{suffix}.png")); top.save(os.path.join(TEX, f"block/dungeon_altar_top{suffix}.png"))
+
+# ================================================================== Phase 3-3: traps
+# Every trap looks like the theme's floor (or wall) with a small tell on top. "theme" is the DungeonTheme's ordinal.
+FLOORS = ["polished_andesite", "polished_deepslate", "polished_blackstone"]
+WALLS = ["stone_bricks", "deepslate_bricks", "polished_blackstone_bricks"]
+
+
+def trap_model(name, base, overlay, face="up", extra=None):
+    """A full cube of the vanilla texture with a see-through overlay on one face; {extra} is drawn as crossed planes above."""
+    faces = {f: {"texture": "#base", "cullface": f} for f in ("down", "up", "north", "south", "west", "east")}
+    elements = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces},
+                {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {face: {"texture": "#overlay", "cullface": face}}}]
+    textures = {"particle": mc(f"block/{base}"), "base": mc(f"block/{base}"), "overlay": mod(f"block/{overlay}")}
+    if extra:
+        textures["extra"] = mod(f"block/{extra}")
+        for a, b in (((0, 16, 4), (16, 30, 4)), ((0, 16, 12), (16, 30, 12)), ((4, 16, 0), (4, 30, 16)), ((12, 16, 0), (12, 30, 16))):
+            sides = ("north", "south") if a[2] == b[2] else ("east", "west")
+            elements.append({"from": list(a), "to": list(b), "shade": False, "faces": {f: {"uv": [0, 2, 16, 16], "texture": "#extra"} for f in sides}})
+    write(f"{ASSETS}/models/block/{name}.json", {"parent": mc("block/block"), "textures": textures, "elements": elements})
+    return {"model": mod(f"block/{name}")}
+
+
+spikes, plates, vents, darts = {}, {}, {}, {}
+for t, floor in enumerate(FLOORS):
+    for armed in ("true", "false"):
+        off = "" if armed == "true" else "_off"
+        for phase in range(3):
+            on = armed == "true"
+            name = f"spike_trap_{t}" + (off if not on else "_out" if phase == 2 else "")
+            spikes[f"armed={armed},phase={phase},theme={t}"] = trap_model(name, floor, f"spike_trap{off}", extra="spikes" if on and phase == 2 else None)
+            glow = "_hot" if on and phase > 0 else off
+            vents[f"armed={armed},phase={phase},theme={t}"] = trap_model(f"flame_vent_{t}{glow}", floor, f"flame_vent{glow}")
+            down = "_down" if on and phase > 0 else off
+            plates[f"armed={armed},phase={phase},theme={t}"] = trap_model(f"rune_plate_{t}{down}", floor, f"rune_plate{down}")
+        for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+            v = dict(trap_model(f"dart_trap_{t}{off}", WALLS[t], f"dart_trap{off}", face="north"))
+            if y: v["y"] = y
+            for phase in range(3):
+                darts[f"armed={armed},facing={facing},phase={phase},theme={t}"] = v
+for name, variants in (("spike_trap", spikes), ("flame_vent", vents), ("rune_plate", plates), ("dart_trap", darts)):
+    write(f"{ASSETS}/blockstates/{name}.json", {"variants": variants})
+
+
+def overlay(name, paint):
+    img = Image.new("RGBA", (16, 16))
+    paint(lambda x, y, c, a=255: img.putpixel((x, y), rgb(c) + (a,)))
+    img.save(os.path.join(TEX, f"block/{name}.png"))
+
+
+def holes(colour, edge):
+    def paint(px):
+        for cx in (3, 8, 13):
+            for cy in (3, 8, 13):
+                for dx, dy in ((0, 0), (-1, 0), (0, -1), (-1, -1)): px(cx + dx, cy + dy, colour)
+                px(cx, cy + 1, edge, 130); px(cx - 1, cy + 1, edge, 130)
+    return paint
+
+
+def rune(colour, alpha):
+    def paint(px):
+        for i in range(2, 14):
+            for x, y in ((i, 2), (i, 13), (2, i), (13, i)): px(x, y, colour, alpha)
+        for x, y in ((7, 5), (8, 5), (6, 6), (9, 6), (5, 7), (10, 7), (5, 8), (10, 8), (6, 9), (9, 9), (7, 10), (8, 10)): px(x, y, colour, alpha)
+    return paint
+
+
+def grate(bar, gap):
+    def paint(px):
+        for y in range(3, 13):
+            for x in range(3, 13):
+                px(x, y, bar if x in (3, 12) or y in (3, 12) or x % 3 == 0 else gap)
+    return paint
+
+
+def hole(core, ring):
+    def paint(px):
+        for y in range(5, 11):
+            for x in range(5, 11):
+                q = math.hypot(x - 7.5, y - 7.5)
+                if q < 3.2: px(x, y, core if q < 2 else ring)
+    return paint
+
+
+overlay("spike_trap", holes("#121216", "#d8d8e0")); overlay("spike_trap_off", holes("#6a6a70", "#6a6a70"))
+overlay("rune_plate", rune("#1a1a22", 170)); overlay("rune_plate_down", rune("#ff7a3d", 230)); overlay("rune_plate_off", rune("#8a8a90", 90))
+overlay("flame_vent", grate("#3a3a40", "#0c0c0e")); overlay("flame_vent_hot", grate("#5a3a30", "#ff8a2a")); overlay("flame_vent_off", grate("#5a5a60", "#77777c"))
+overlay("dart_trap", hole("#060608", "#2a2a30")); overlay("dart_trap_off", hole("#77777c", "#5a5a60"))
+
+
+def spike_rows(px):
+    for cx in (3, 8, 13):
+        for y in range(3, 16):
+            half = (y - 1) // 5
+            for x in range(cx - half, cx + half + (y > 8)):
+                if 0 <= x < 16: px(x, y, "#f2f4fa" if x < cx else "#9298a8" if x == cx else "#666c7c")
+            if y < 6: px(cx, y, "#f2f4fa")
+
+
+overlay("spikes", spike_rows)
+write(f"{DATA}/damage_type/trap.json", {"exhaustion": 0.1, "message_id": f"{MOD}.trap", "scaling": "never"})
+
+# ================================================================== Phase 3-3: which monsters take which role (see docs/ENEMIES.md)
+ENEMIES = {
+    "ruins": {"front": ["zombie", "spider"], "ranged": ["skeleton", "bogged"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["vindicator"]},
+    "crystal": {"front": ["zombie", "cave_spider"], "ranged": ["stray"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["stray"]},
+    "ember": {"front": ["husk"], "ranged": ["skeleton", "blaze"], "heavy": ["wither_skeleton"], "support": ["witch"], "guardian": ["wither_skeleton"]},
+}
+for theme, roles in ENEMIES.items():
+    for role, types in roles.items():
+        path = f"{DATA}/tags/entity_type/dungeon/{theme}/{role}.json"
+        # Written only once: the lists are meant to be edited by hand when new enemies are added.
+        if not os.path.exists(os.path.join(ROOT, path)):
+            write(path, {"values": [mc(t) for t in types]})
 print("dungeon data written")

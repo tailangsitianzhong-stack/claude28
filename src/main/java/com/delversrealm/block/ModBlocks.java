@@ -52,6 +52,12 @@ public final class ModBlocks {
 			.strength(-1.0f, 3600000.0f).sound(SoundType.DEEPSLATE).lightLevel(s -> s.getValue(DungeonAltarBlock.LIT) ? 14 : 9)
 			.pushReaction(PushReaction.BLOCK).noLootTable(), false);
 
+	/** Traps; breaking one in a dungeon only disarms it. */
+	public static final Block SPIKE_TRAP = trap("spike_trap", DungeonTrapBlock.Spikes::new);
+	public static final Block RUNE_PLATE = trap("rune_plate", DungeonTrapBlock.Plate::new);
+	public static final Block DART_TRAP = trap("dart_trap", DungeonTrapBlock.Darts::new);
+	public static final Block FLAME_VENT = trap("flame_vent", DungeonTrapBlock.Vent::new);
+
 	private ModBlocks() {}
 
 	public static void init() {
@@ -71,6 +77,11 @@ public final class ModBlocks {
 	private static Block crystal(String name, MapColor color) {
 		return register(name, Block::new, BlockBehaviour.Properties.of().mapColor(color).strength(1.2f).requiresCorrectToolForDrops()
 				.sound(SoundType.AMETHYST).lightLevel(s -> 10), true);
+	}
+
+	private static Block trap(String name, Function<BlockBehaviour.Properties, Block> factory) {
+		return register(name, factory, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(1.5f, 3600000.0f).sound(SoundType.STONE)
+				.pushReaction(PushReaction.BLOCK).noLootTable(), false);
 	}
 
 	private static Block cluster(String name, MapColor color) {

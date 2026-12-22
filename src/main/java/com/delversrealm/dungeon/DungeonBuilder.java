@@ -53,6 +53,7 @@ public final class DungeonBuilder {
 				door(level, origin, parent, room.fromParent(), true);
 			}
 		}
+		DungeonTraps.place(level, layout, origin, room);
 	}
 
 	private static ResourceKey<LootTable> loot(String name) {

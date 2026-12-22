@@ -1,10 +1,12 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -12,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +23,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -34,6 +38,9 @@ public final class DungeonFight {
 	/** Marks every monster that belongs to a fight. */
 	public static final String TAG = "delversrealm.dungeon";
 	private static final int MAX_MOBS = 14;
+	/** Ticks between two heals of a support monster. */
+	private static final int HEAL_EVERY = 60;
+	private static final double HEAL_RANGE = 12.0;
 	/** How often {@link #tick} is called. */
 	static final int INTERVAL = 5;
 
@@ -48,6 +55,7 @@ public final class DungeonFight {
 	/** Ticks until the next wave appears, -1 while one is being fought. */
 	private int delay = 40;
 	private int absent;
+	private int rounds;
 
 	enum Result { RUNNING, WON, ABANDONED }
 
@@ -112,6 +120,9 @@ public final class DungeonFight {
 		bar.setName(Component.translatable("dungeon.delversrealm.wave", wave, waves, monsters.size()));
 		bar.setProgress(Math.clamp((float) monsters.size() / Math.max(1, waveSize), 0.0f, 1.0f));
 		if (!monsters.isEmpty()) {
+			if (++rounds % (HEAL_EVERY / INTERVAL) == 0) {
+				monsters.stream().filter(EnemyRole.SUPPORT::isRoleOf).forEach(m -> heal(m, monsters));
+			}
 			for (Mob mob : monsters) {
 				if (mob.getTarget() == null) {
 					mob.setTarget(players.get(level.getRandom().nextInt(players.size())));
@@ -126,6 +137,22 @@ public final class DungeonFight {
 		return Result.RUNNING;
 	}
 
+	/** A support monster heals the most wounded of the others that it can see. */
+	private void heal(Mob healer, List<Mob> monsters) {
+		monsters.stream().filter(m -> m != healer && m.getHealth() < m.getMaxHealth() && m.distanceTo(healer) <= HEAL_RANGE && healer.hasLineOfSight(m))
+				.min(Comparator.comparingDouble(m -> m.getHealth() / m.getMaxHealth())).ifPresent(hurt -> {
+			hurt.heal(4.0f + room.depth());
+			healer.swing(InteractionHand.MAIN_HAND);
+			Vec3 from = healer.getEyePosition();
+			Vec3 way = hurt.getBoundingBox().getCenter().subtract(from);
+			for (int i = 0; i <= 8; i++) {
+				Vec3 p = from.add(way.scale(i / 8.0));
+				level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+			}
+			level.playSound(null, healer.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 0.8f, 1.4f);
+		});
+	}
+
 	/** Ends the fight: no bar, no monsters. */
 	void stop() {
 		bar.removeAllPlayers();
@@ -134,48 +161,22 @@ public final class DungeonFight {
 
 	// ---------------------------------------------------------------- monsters
 
-	private record Kind(EntityType<? extends Mob> type, int weight, int minDepth) {}
-
-	private static List<Kind> kinds(DungeonTheme theme) {
-		return switch (theme) {
-			case RUINS -> List.of(new Kind(EntityType.ZOMBIE, 5, 0), new Kind(EntityType.SKELETON, 4, 0), new Kind(EntityType.SPIDER, 3, 0),
-					new Kind(EntityType.BOGGED, 2, 2), new Kind(EntityType.VINDICATOR, 1, 4));
-			case CRYSTAL -> List.of(new Kind(EntityType.ZOMBIE, 4, 0), new Kind(EntityType.STRAY, 4, 0), new Kind(EntityType.CAVE_SPIDER, 3, 0),
-					new Kind(EntityType.WITCH, 1, 3));
-			case EMBER -> List.of(new Kind(EntityType.HUSK, 5, 0), new Kind(EntityType.SKELETON, 3, 0), new Kind(EntityType.BLAZE, 2, 2),
-					new Kind(EntityType.WITHER_SKELETON, 2, 3));
-		};
-	}
-
-	private static EntityType<? extends Mob> guardian(DungeonTheme theme) {
-		return switch (theme) {
-			case RUINS -> EntityType.VINDICATOR;
-			case CRYSTAL -> EntityType.STRAY;
-			case EMBER -> EntityType.WITHER_SKELETON;
-		};
-	}
-
 	private void spawnWave(List<ServerPlayer> players) {
 		wave++;
 		RandomSource random = level.getRandom();
 		int companions = level.getEntitiesOfClass(CompanionEntity.class, inside, Entity::isAlive).size();
 		int count = Math.min(MAX_MOBS, 3 + room.depth() / 2 + (players.size() - 1) * 2 + companions / 2);
-		List<Kind> kinds = kinds(dungeon.layout().theme).stream().filter(k -> k.minDepth() <= room.depth()).toList();
-		int total = kinds.stream().mapToInt(Kind::weight).sum();
 		boolean last = room.type() == Type.FINAL && wave == waves;
 		if (last) {
 			count = Math.max(2, count / 2);
 			spawnGuardian(players);
 		}
+		// One healer from the second room on, a heavy one from the third, a third of the rest shoots.
+		int support = room.depth() >= 2 && random.nextInt(3) > 0 ? 1 : 0;
+		int heavy = room.depth() >= 3 && !last ? 1 : 0;
+		int ranged = Math.round((count - support - heavy) * 0.35f);
 		for (int i = 0; i < count; i++) {
-			int pick = random.nextInt(total);
-			for (Kind kind : kinds) {
-				pick -= kind.weight();
-				if (pick < 0) {
-					spawn(kind.type(), players);
-					break;
-				}
-			}
+			spawn(i < support ? EnemyRole.SUPPORT : i < support + heavy ? EnemyRole.HEAVY : i < support + heavy + ranged ? EnemyRole.RANGED : EnemyRole.FRONT, players);
 		}
 		waveSize = monsters().size();
 		for (ServerPlayer player : players) {
@@ -185,23 +186,30 @@ public final class DungeonFight {
 	}
 
 	private void spawnGuardian(List<ServerPlayer> players) {
-		Mob mob = spawn(guardian(dungeon.layout().theme), players);
+		Mob mob = spawn(EnemyRole.GUARDIAN, players);
 		if (mob == null) {
 			return;
 		}
-		mob.setCustomName(Component.translatable("dungeon.delversrealm.guardian." + dungeon.layout().theme.id).withStyle(ChatFormatting.RED));
+		// A monster made for this keeps its own name and size.
+		if (BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getNamespace().equals("minecraft")) {
+			mob.setCustomName(Component.translatable("dungeon.delversrealm.guardian." + dungeon.layout().theme.id).withStyle(ChatFormatting.RED));
+			set(mob, Attributes.SCALE, 1.4);
+		}
 		mob.setCustomNameVisible(true);
-		set(mob, Attributes.SCALE, 1.4);
 		set(mob, Attributes.MAX_HEALTH, 80.0 + 30.0 * (players.size() - 1));
 		set(mob, Attributes.KNOCKBACK_RESISTANCE, 0.7);
 		scale(mob, Attributes.ATTACK_DAMAGE, 1.4);
 		mob.setHealth(mob.getMaxHealth());
 	}
 
-	private Mob spawn(EntityType<? extends Mob> type, List<ServerPlayer> players) {
-		Vec3 spot = spot(type, players);
-		Mob mob = type.create(level, EntitySpawnReason.TRIGGERED);
-		if (spot == null || mob == null) {
+	private Mob spawn(EnemyRole role, List<ServerPlayer> players) {
+		EntityType<?> type = role.pick(dungeon.layout().theme, level.getRandom());
+		Vec3 spot = spot(type, players, role.distance);
+		if (spot == null) {
+			return null;
+		}
+		if (!(type.create(level, EntitySpawnReason.TRIGGERED) instanceof Mob mob)) {
+			DelversRealm.LOGGER.warn("{} is in {} but is not a mob", BuiltInRegistries.ENTITY_TYPE.getKey(type), role.tag(dungeon.layout().theme).location());
 			return null;
 		}
 		mob.snapTo(spot.x, spot.y, spot.z, level.getRandom().nextFloat() * 360.0f, 0.0f);
@@ -209,6 +217,7 @@ public final class DungeonFight {
 		scale(mob, Attributes.MAX_HEALTH, 1.0 + 0.08 * room.depth());
 		scale(mob, Attributes.ATTACK_DAMAGE, 1.0 + 0.06 * room.depth());
 		set(mob, Attributes.FOLLOW_RANGE, 40.0);
+		role.apply(mob);
 		mob.setHealth(mob.getMaxHealth());
 		// Riders and mounts that came with it belong to the fight too.
 		mob.getRootVehicle().getSelfAndPassengers().forEach(e -> {
@@ -223,14 +232,14 @@ public final class DungeonFight {
 		return mob;
 	}
 
-	private static void set(Mob mob, Holder<Attribute> attribute, double value) {
+	static void set(Mob mob, Holder<Attribute> attribute, double value) {
 		var instance = mob.getAttribute(attribute);
 		if (instance != null) {
 			instance.setBaseValue(value);
 		}
 	}
 
-	private static void scale(Mob mob, Holder<Attribute> attribute, double factor) {
+	static void scale(Mob mob, Holder<Attribute> attribute, double factor) {
 		var instance = mob.getAttribute(attribute);
 		if (instance != null) {
 			instance.setBaseValue(instance.getBaseValue() * factor);
@@ -238,7 +247,7 @@ public final class DungeonFight {
 	}
 
 	/** A free place on the floor, away from the players if possible. */
-	private Vec3 spot(EntityType<?> type, List<ServerPlayer> players) {
+	private Vec3 spot(EntityType<?> type, List<ServerPlayer> players, double distance) {
 		BlockPos centre = dungeon.origin().offset(room.floor());
 		RandomSource random = level.getRandom();
 		Vec3 fallback = null;
@@ -251,7 +260,7 @@ public final class DungeonFight {
 					|| !level.noCollision(type.getSpawnAABB(at.x, at.y, at.z).inflate(0.2, 0.0, 0.2))) {
 				continue;
 			}
-			if (players.stream().allMatch(p -> p.position().distanceTo(at) >= 6.0)) {
+			if (players.stream().allMatch(p -> p.position().distanceTo(at) >= distance)) {
 				return at;
 			}
 			fallback = at;

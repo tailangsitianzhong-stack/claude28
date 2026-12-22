@@ -14,7 +14,8 @@
 			"com.delversrealm.test.EquipmentTests",
 			"com.delversrealm.test.PartyAndGearTests",
 			"com.delversrealm.test.GateTests",
-			"com.delversrealm.test.DungeonTests"
+			"com.delversrealm.test.DungeonTests",
+			"com.delversrealm.test.HazardTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",
