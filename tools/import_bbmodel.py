@@ -23,14 +23,20 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/delversrealm"
-# grip: turns a weapon in the hand (Blockbench degrees) without touching the file or its animations.
+# order: the order the axes of a rotation are applied in, outermost first. Blockbench and the game use "ZYX", but
+# the current files were written for "XYZ": read Blockbench's way, the heads of the axe and the pickaxe come off their
+# handles and the warrior's axe arm goes behind her hair. Cubes and animations are both turned into "ZYX". Drop it
+# once a file opens correctly in Blockbench.
+# grip: turns a weapon in the hand (Blockbench degrees) without touching the file or its animations; unused now.
 JOBS = {
-    "warrior": {},
-    "miner": {"grip": {"pickaxe": [150, 0, 45]}},  # head up: as modelled it went into the ground
-    "priest": {},
+    "warrior": {"order": "XYZ"},
+    "miner": {"order": "XYZ"},
+    "priest": {"order": "XYZ"},
 }
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
+# Keyframes per second when an animation has to be turned into another order, which only works point by point.
+BAKE_RATE = 60
 # The game's animation code reserves the name "root" for the whole model.
 RENAME = {"root": "base"}
 
@@ -47,6 +53,24 @@ def point(p, parent):
 
 def turn(rot):
     return [r(-rot[0]), r(-rot[1]), r(rot[2])]
+
+
+def axis_turn(axis, degrees):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return np.array({"X": [[1, 0, 0], [0, c, -s], [0, s, c]], "Y": [[c, 0, s], [0, 1, 0], [-s, 0, c]],
+                     "Z": [[c, -s, 0], [s, c, 0], [0, 0, 1]]}[axis])
+
+
+def reorder(rot, order):
+    """The "ZYX" angles that turn the same way as ``rot`` does in ``order``."""
+    turns = dict(zip("XYZ", (axis_turn(a, v) for a, v in zip("XYZ", rot))))
+    m = turns[order[0]] @ turns[order[1]] @ turns[order[2]]
+    y = math.asin(max(-1.0, min(1.0, -m[2, 0])))
+    if abs(m[2, 0]) < 0.999999:
+        x, z = math.atan2(m[2, 1], m[2, 2]), math.atan2(m[1, 0], m[0, 0])
+    else:  # straight up or down: x and z turn about the same line
+        x, z = math.atan2(-m[1, 2], m[1, 1]), 0.0
+    return [r(math.degrees(a)) for a in (x, y, z)]
 
 
 def faces(e):
@@ -170,7 +194,50 @@ def channel(name, keyframes, loop, length):
     return rows
 
 
-def animation(a):
+def sample(rows, t):
+    """The value of a channel at time ``t``, between the rows the way the game goes between keyframes."""
+    if t <= rows[0][0]:
+        return np.array(rows[0][1:4], float)
+    for i in range(len(rows) - 1):
+        a, b = rows[i], rows[i + 1]
+        if t <= b[0]:
+            f = (t - a[0]) / (b[0] - a[0])
+            p1, p2 = np.array(a[1:4], float), np.array(b[1:4], float)
+            if b[4] != "smooth":
+                return p1 * (1 - f) + p2 * f
+            p0, p3 = np.array(rows[max(i - 1, 0)][1:4], float), np.array(rows[min(i + 2, len(rows) - 1)][1:4], float)
+            return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f**2 + (3 * p1 - p0 - 3 * p2 + p3) * f**3)
+    return np.array(rows[-1][1:4], float)
+
+
+def closest(angles, to):
+    """Of all the angles that turn the same way as ``angles``, those nearest to ``to``, so that nothing spins round."""
+    x, y, z = angles
+    options = []
+    for option in (np.array([x, y, z], float), np.array([x + 180, 180 - y, z + 180], float)):
+        options.append(option - 360 * np.round((option - to) / 360))
+    return min(options, key=lambda o: np.abs(o - to).sum())
+
+
+def reorder_channel(rows, length, rest, order):
+    """Rotation rows of a bone that rests at ``rest``, turned from ``order`` into "ZYX"."""
+    # in the file x and y are negated against what Blockbench turns the bone by
+    sign = np.array([-1, -1, 1])
+    used = {i for row in rows for i in range(3) if row[1 + i] or rest[i]}
+    if len(used) < 2:
+        return rows  # about one axis every order is the same
+    steps = max(1, math.ceil(length * BAKE_RATE))
+    out, previous = [], None
+    for i in range(steps + 1):
+        t = length * i / steps
+        total = np.array(rest, float) + sample(rows, t) * sign
+        turned = closest(reorder(total, order), total if previous is None else previous)
+        previous = turned
+        out.append([r(t), *(r(v) for v in (turned - reorder(rest, order)) * sign), "linear"])
+    return out
+
+
+def animation(a, rests, order):
     loop = a["loop"] == "loop"
     bones = {}
     for animator in a["animators"].values():
@@ -179,6 +246,8 @@ def animation(a):
             keys = [k for k in animator["keyframes"] if k["channel"] == name]
             if keys:
                 channels[name] = channel(name, keys, loop, a["length"])
+                if name == "rotation" and order != "ZYX":
+                    channels[name] = reorder_channel(channels[name], a["length"], rests.get(animator["name"], [0, 0, 0]), order)
         if channels:
             bones[RENAME.get(animator["name"], animator["name"])] = channels
     return {"length": r(a["length"]), "loop": loop, "bones": bones}
@@ -187,15 +256,28 @@ def animation(a):
 def run(job):
     model = json.loads((ROOT / f"models/companions/{job}.bbmodel").read_text())
     elements = {e["uuid"]: e for e in model["elements"]}
+    order = JOBS[job].get("order", "ZYX")
+    for e in model["elements"]:
+        if order != "ZYX" and any(e.get("rotation") or ()):
+            e["rotation"] = reorder(e["rotation"], order)
     grown = separate(model["elements"])
     for uuid, amount in grown.items():
         elements[uuid]["inflate"] = elements[uuid].get("inflate", 0) + amount
     for g in model["outliner"]:
         if not isinstance(g, str):
             regrip(g, JOBS[job].get("grip", {}))
+    rests = {}
+    bones = list(model["outliner"])
+    while bones:
+        g = bones.pop()
+        if not isinstance(g, str):
+            rests[g["name"]] = g.get("rotation") or [0, 0, 0]
+            if order != "ZYX" and sum(map(bool, rests[g["name"]])) > 1:
+                sys.exit(f"{g['name']}: a bone resting at an angle about several axes is not converted")
+            bones += g["children"]
     parts = [part(g, elements, [0, 24, 0]) for g in model["outliner"] if not isinstance(g, str)]
     out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
-           "animations": {a["name"]: animation(a) for a in model["animations"]}}
+           "animations": {a["name"]: animation(a, rests, order) for a in model["animations"]}}
     target = ASSETS / f"companion_models/{job}.json"
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
     texture = model["textures"][0]["source"].split(",", 1)[1]

@@ -17,16 +17,19 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Pixels. The importer grows some cubes by a few hundredths to stop overlapping faces from flickering.
 TOLERANCE = 0.2
+# The order the current files mean their rotations in (see "order" in import_bbmodel.py); Blockbench itself would be
+# "ZYX".
+ORDER = "XYZ"
 
 
-def matrix(rot, origin, move=(0, 0, 0)):
+def matrix(rot, origin, move=(0, 0, 0), order="ZYX"):
     x, y, z = (math.radians(a) for a in rot)
     c, s = math.cos, math.sin
-    rx = np.array([[1, 0, 0], [0, c(x), -s(x)], [0, s(x), c(x)]])
-    ry = np.array([[c(y), 0, s(y)], [0, 1, 0], [-s(y), 0, c(y)]])
-    rz = np.array([[c(z), -s(z), 0], [s(z), c(z), 0], [0, 0, 1]])
+    turns = {"X": np.array([[1, 0, 0], [0, c(x), -s(x)], [0, s(x), c(x)]]),
+             "Y": np.array([[c(y), 0, s(y)], [0, 1, 0], [-s(y), 0, c(y)]]),
+             "Z": np.array([[c(z), -s(z), 0], [s(z), c(z), 0], [0, 0, 1]])}
     m = np.eye(4)
-    m[:3, :3] = rz @ ry @ rx
+    m[:3, :3] = turns[order[0]] @ turns[order[1]] @ turns[order[2]]
     m[:3, 3] = np.array(origin) + move - m[:3, :3] @ np.array(origin)
     return m
 
@@ -69,7 +72,7 @@ def expected(model, name, t):
     out = []
 
     def cube(e, m):
-        m = m @ matrix(e.get("rotation", (0, 0, 0)), e["origin"])
+        m = m @ matrix(e.get("rotation", (0, 0, 0)), e["origin"], order=ORDER)
         w, h, d = (math.ceil(b - a - 1e-4) for a, b in zip(e["from"], e["to"]))
         i = e.get("inflate", 0)
         x0, y0, z0 = (a - i for a in e["from"])
@@ -92,9 +95,7 @@ def expected(model, name, t):
     def walk(node, m):
         rot = np.array(node.get("rotation") or (0, 0, 0), float)
         rot = rot + pose.get((node["name"], "rotation"), np.zeros(3)) * (-1, -1, 1)
-        m = m @ matrix(rot, node["origin"], pose.get((node["name"], "position"), np.zeros(3)) * (-1, 1, 1))
-        if node["name"] == "pickaxe":  # the importer turns the pickaxe in her hand
-            m = m @ matrix((150, 0, 45), node["origin"])
+        m = m @ matrix(rot, node["origin"], pose.get((node["name"], "position"), np.zeros(3)) * (-1, 1, 1), ORDER)
         for child in node["children"]:
             if isinstance(child, str):
                 cube(elements[child], m)
