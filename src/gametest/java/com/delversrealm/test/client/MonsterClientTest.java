@@ -101,6 +101,12 @@ public class MonsterClientTest implements FabricClientGameTest {
 			server.runCommand("tp @p 0.0 -58.2 -1.0 0 12");
 			context.waitTicks(100);
 			context.takeScreenshot("glow_at_night");
+			clear(context, server);
+			summon(server, THEMES[0][4], 2.5, 8, 165);
+			summon(server, THEMES[0][5], -3.0, 11, 165);
+			server.runCommand("tp @p 0.0 -57.0 -3.0 0 5");
+			context.waitTicks(30);
+			context.takeScreenshot("glow_at_night_ruins_large");
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
 		ruinsDungeon(context);

@@ -256,7 +256,7 @@ export JAVA_HOME=/path/to/jdk-25
 - 当たる範囲は、モデルの結晶・溶岩・武器の位置を測って合わせている
 - スポーンエッグあり（クリエイティブの「スポーンエッグ」欄）
 - モデルは `models/monsters/`（`<名前>_glow.png` は暗所で光る部分）、取り込みは `tools/import_bbmodel.py`、名前とエッグの絵は `tools/gen_monsters.py`、数値と音は `enemy/ModEnemies`
-- 苔むした遺跡の6体には光る画像がない（届いていない）
+- 苔むした遺跡の6体の光る画像は 0.26.1 で追加
 - 形の検証: `DR_CLIENT_TEST=monsters` の後に `tools/check_companion_models.py build/run/clientGameTest/monster_vertices.txt`
 
 ## テスト
