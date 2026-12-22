@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"MMM",
+		"MAM",
+		" I "
+	],
+	"key": {
+		"M": "delversrealm:mana_crystal",
+		"A": "minecraft:amethyst_shard",
+		"I": "minecraft:iron_ingot"
+	},
+	"result": {
+		"id": "delversrealm:dungeon_key"
+	}
+}

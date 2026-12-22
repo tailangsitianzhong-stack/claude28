@@ -3,6 +3,8 @@ package com.delversrealm.world;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
+import com.delversrealm.dungeon.DungeonData;
+import com.delversrealm.dungeon.Dungeons;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,7 +42,11 @@ public final class ModDimensions {
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
 			bringCompanions(player, origin, destination);
 			if (destination.dimension() == CRYSTAL_CAVERNS) {
-				showTitle(player);
+				showTitle(player, Component.translatable("dimension.delversrealm.crystal_caverns").withStyle(ChatFormatting.AQUA),
+						Component.translatable("dimension.delversrealm.crystal_caverns.subtitle").withStyle(ChatFormatting.GRAY));
+			} else if (destination.dimension() == Dungeons.DUNGEON) {
+				DungeonData.get(destination.getServer()).at(player.blockPosition()).ifPresent(dungeon -> showTitle(player, dungeon.layout().theme.title(),
+						Component.translatable("dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
 			}
 		});
 	}
@@ -75,11 +81,9 @@ public final class ModDimensions {
 		return player.position();
 	}
 
-	private static void showTitle(ServerPlayer player) {
+	public static void showTitle(ServerPlayer player, Component title, Component subtitle) {
 		player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
-		player.connection.send(new ClientboundSetSubtitleTextPacket(
-				Component.translatable("dimension.delversrealm.crystal_caverns.subtitle").withStyle(ChatFormatting.GRAY)));
-		player.connection.send(new ClientboundSetTitleTextPacket(
-				Component.translatable("dimension.delversrealm.crystal_caverns").withStyle(ChatFormatting.AQUA)));
+		player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
+		player.connection.send(new ClientboundSetTitleTextPacket(title));
 	}
 }

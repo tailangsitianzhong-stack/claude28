@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"lit=false": {
+			"model": "delversrealm:block/dungeon_altar"
+		},
+		"lit=true": {
+			"model": "delversrealm:block/dungeon_altar_lit"
+		}
+	}
+}

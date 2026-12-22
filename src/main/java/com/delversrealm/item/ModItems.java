@@ -53,8 +53,11 @@ public final class ModItems {
 
 	/** Opens crystal gates (amethyst-block frames) to the Crystal Caverns. */
 	public static final Item CRYSTAL_KEY = register("crystal_key", props -> new CrystalKeyItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
-	/** Dropped by mana crystal ore. The material for dungeon keys (Phase 3-2). */
+	/** Dropped by mana crystal ore. The material for dungeon keys. */
 	public static final Item MANA_CRYSTAL = register("mana_crystal", Item::new);
+
+	/** Opens a dungeon at a sealed altar in the Crystal Caverns; used in the air it points to the nearest one. */
+	public static final Item DUNGEON_KEY = register("dungeon_key", props -> new DungeonKeyItem(props.stacksTo(16).rarity(Rarity.RARE)));
 
 	private ModItems() {}
 
@@ -73,6 +76,7 @@ public final class ModItems {
 			output.accept(EMPTY_CONTRACT);
 			output.accept(PARTY_CHARTER);
 			output.accept(CRYSTAL_KEY);
+			output.accept(DUNGEON_KEY);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(DRILL_CORE);

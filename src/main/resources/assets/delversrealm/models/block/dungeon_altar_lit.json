@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"bottom": "minecraft:block/polished_deepslate",
+		"top": "delversrealm:block/dungeon_altar_top_lit",
+		"side": "delversrealm:block/dungeon_altar_side_lit"
+	}
+}

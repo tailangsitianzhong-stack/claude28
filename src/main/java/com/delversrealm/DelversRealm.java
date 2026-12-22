@@ -10,6 +10,7 @@ import com.delversrealm.mining.DrillMiner;
 import com.delversrealm.mining.VeinMiner;
 import com.delversrealm.radar.OreRadar;
 import com.delversrealm.storage.ModComponents;
+import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.world.ModDimensions;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -28,6 +29,7 @@ public class DelversRealm implements ModInitializer {
 		ModEntities.init();
 		PartyLimit.init();
 		ModDimensions.init();
+		Dungeons.init();
 		CompanionCommands.init();
 		VeinMiner.init();
 		DrillMiner.init();

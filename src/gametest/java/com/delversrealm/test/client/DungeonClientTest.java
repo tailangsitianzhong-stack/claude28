@@ -1,0 +1,430 @@
+package com.delversrealm.test.client;
+
+import com.delversrealm.block.ModBlocks;
+import com.delversrealm.companion.CompanionContracts;
+import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.companion.CompanionJob;
+import com.delversrealm.companion.CompanionMode;
+import com.delversrealm.dungeon.DungeonAltars;
+import com.delversrealm.dungeon.DungeonBuilder;
+import com.delversrealm.dungeon.DungeonData;
+import com.delversrealm.dungeon.DungeonData.Dungeon;
+import com.delversrealm.dungeon.DungeonFight;
+import com.delversrealm.dungeon.DungeonLayout;
+import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.item.ModItems;
+import com.delversrealm.world.ModDimensions;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Finds an altar, plays a whole dungeon from the key to the reward, and checks that many dungeons can be walked through. */
+public class DungeonClientTest implements FabricClientGameTest {
+	static void check(boolean ok, String message) {
+		if (!ok) {
+			throw new AssertionError(message);
+		}
+	}
+
+	static ServerPlayer player(MinecraftServer server) {
+		return server.getPlayerList().getPlayers().get(0);
+	}
+
+	static Dungeon dungeon(MinecraftServer server) {
+		List<Dungeon> all = DungeonData.get(server).dungeons();
+		return all.isEmpty() ? null : all.get(all.size() - 1);
+	}
+
+	static List<? extends CompanionEntity> companions(ServerLevel level) {
+		return level.getEntities(EntityTypeTest.forClass(CompanionEntity.class), c -> true);
+	}
+
+	static void waitUntil(ClientGameTestContext context, TestServerContext server, int ticks, String what,
+			java.util.function.Predicate<MinecraftServer> done) {
+		for (int t = 0; t < ticks; t += 5) {
+			boolean ok = server.computeOnServer(done::test);
+			if (ok) {
+				return;
+			}
+			context.waitTicks(5);
+		}
+		throw new AssertionError("timed out: " + what);
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (!CavernsClientTest.enabled("dungeon")) {
+			return;
+		}
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			TestServerContext server = world.getServer();
+			for (String cmd : new String[] {"gamerule spawn_mobs false", "gamemode creative @p", "difficulty normal"}) {
+				server.runCommand(cmd);
+			}
+			server.runOnServer(DungeonClientTest::walkability);
+			BlockPos altar = findAltar(context, world, server);
+			play(context, world, server, altar);
+			pictures(context, world, server);
+		}
+	}
+
+	// ---------------------------------------------------------------- altar
+
+	static BlockPos findAltar(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
+		BlockPos expected = server.computeOnServer(s -> DungeonAltars.nearest(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), BlockPos.ZERO).orElseThrow());
+		server.runCommand("gamemode spectator @p");
+		server.runCommand("execute in delversrealm:crystal_caverns run tp @p " + expected.getX() + " 80 " + expected.getZ());
+		waitUntil(context, server, 400, "an altar is placed", s -> !DungeonData.get(s).altars().isEmpty());
+		return server.computeOnServer(s -> {
+			DungeonData.Altar a = DungeonData.get(s).altars().get(0);
+			check(a.base().isPresent(), "there was room for the altar");
+			BlockPos base = a.base().get();
+			System.out.println("[dungeon] altar at " + base + ", expected near " + expected);
+			ServerLevel caverns = s.getLevel(ModDimensions.CRYSTAL_CAVERNS);
+			check(caverns.getBlockState(DungeonAltars.altarBlock(base, a.facing())).is(ModBlocks.DUNGEON_ALTAR), "the altar block");
+			check(Math.hypot(base.getX() - expected.getX(), base.getZ() - expected.getZ()) < 24, "where the key points");
+			return DungeonAltars.altarBlock(base, a.facing());
+		});
+	}
+
+	// ---------------------------------------------------------------- playing
+
+	private static void play(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, BlockPos altar) {
+		server.runCommand("gamemode survival @p");
+		server.runCommand("effect give @p minecraft:resistance infinite 4 true");
+		BlockPos base = server.computeOnServer(s -> DungeonData.get(s).altars().get(0).base().orElseThrow());
+		Direction facing = server.computeOnServer(s -> DungeonData.get(s).altars().get(0).facing());
+		server.runOnServer(s -> {
+			player(s).teleportTo(player(s).level(), base.relative(facing, 3).getX() + 0.5, base.getY(), base.relative(facing, 3).getZ() + 0.5, Set.of(),
+					facing.getOpposite().toYRot(), 5.0f, true);
+			player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DUNGEON_KEY, 2));
+		});
+		context.runOnClient(client -> client.options.hideGui = true);
+		context.waitTicks(20);
+		world.getClientLevel().waitForChunksRender();
+		context.takeScreenshot("dungeon_altar_sealed");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(altar), Direction.UP, altar, false);
+			p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+			check(p.getMainHandItem().getCount() == 1, "one key is used up");
+			check(dungeon(s) != null, "a dungeon is planned");
+			p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+			check(p.getMainHandItem().getCount() == 1 && DungeonData.get(s).dungeons().size() == 1, "no second one while it is open");
+		});
+		long start = System.nanoTime();
+		waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+		System.out.println("[dungeon] built in " + (System.nanoTime() - start) / 1_000_000 + " ms, " + server.computeOnServer(s -> dungeon(s).layout().rooms.size()) + " rooms");
+		context.waitTicks(20);
+		context.takeScreenshot("dungeon_altar_open");
+
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			CompanionContracts.recruit(p.level(), p, base.getBottomCenter(), CompanionJob.WARRIOR);
+			CompanionContracts.recruit(p.level(), p, base.getBottomCenter(), CompanionJob.PRIEST);
+		});
+		context.waitTicks(20);
+		enter(context, server, base, facing);
+		world.getClientLevel().waitForChunksRender();
+		context.waitTicks(10);
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(companions(p.level()).size() == 2, "both companions came along, found " + companions(p.level()).size());
+			protection(p, dungeon(s));
+		});
+		context.runOnClient(client -> client.options.hideGui = false);
+		context.waitTicks(3);
+		context.takeScreenshot("dungeon_entrance");
+
+		int rooms = server.computeOnServer(s -> dungeon(s).layout().rooms.size());
+		boolean first = true;
+		for (int i = 1; i < rooms; i++) {
+			int index = i;
+			if (server.computeOnServer(s -> dungeon(s).layout().rooms.get(index).isFight())) {
+				fight(context, server, index, first);
+				first = false;
+			}
+		}
+		server.runOnServer(s -> {
+			Dungeon d = dungeon(s);
+			check(d.completed(), "conquered");
+			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
+			int chests = 0;
+			int gates = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(d.layout().last().inside(d.origin()))) {
+				BlockState state = level.getBlockState(pos);
+				gates += state.is(ModBlocks.DUNGEON_GATE) ? 1 : 0;
+				if (state.is(Blocks.CHEST) && level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
+					chests++;
+					check(!chest.isEmpty(), "the reward chest has loot");
+					for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+						if (!chest.getItem(slot).isEmpty()) {
+							System.out.println("[dungeon] reward " + chest.getItem(slot));
+						}
+					}
+				}
+			}
+			check(chests == 1 && gates == 6, "a chest and a gate home: " + chests + ", " + gates);
+			// one companion is told to stay behind, and something is dropped on the floor
+			companions(level).get(0).setMode(CompanionMode.STAY);
+			BlockPos c = d.origin().offset(d.layout().last().floor()).east(3);
+			level.addFreshEntity(new ItemEntity(level, c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 0.5, new ItemStack(Items.NETHER_STAR)));
+		});
+		context.waitTicks(20);
+		context.takeScreenshot("dungeon_conquered");
+
+		// home through the gate in the final chamber
+		server.runOnServer(s -> {
+			Dungeon d = dungeon(s);
+			for (BlockPos pos : BlockPos.betweenClosed(d.layout().last().inside(d.origin()))) {
+				if (player(s).level().getBlockState(pos).is(ModBlocks.DUNGEON_GATE)) {
+					player(s).teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+					break;
+				}
+			}
+		});
+		waitUntil(context, server, 300, "going home", s -> player(s).level().dimension() == ModDimensions.CRYSTAL_CAVERNS);
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			check(player(s).blockPosition().closerThan(base, 6), "back at the altar, at " + player(s).blockPosition());
+			// one who waits far away, in chunks no longer loaded, only returns when the dungeon is taken down
+			System.out.println("[dungeon] companions home at once: " + companions(player(s).level()).size());
+			Dungeons.startClosing(player(s).level(), DungeonData.get(s), dungeon(s));
+		});
+		BlockPos origin = server.computeOnServer(s -> dungeon(s).origin());
+		DungeonLayout layout = server.computeOnServer(s -> dungeon(s).layout());
+		waitUntil(context, server, 600, "the dungeon is taken down", s -> dungeon(s) == null);
+		context.waitTicks(5);
+		server.runOnServer(s -> {
+			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
+			for (Room room : layout.rooms) {
+				for (BlockPos pos : BlockPos.betweenClosed(room.inside(origin).inflate(3.0))) {
+					check(level.getBlockState(pos).isAir(), "nothing is left at " + pos + ": " + level.getBlockState(pos));
+				}
+			}
+			check(level.getForceLoadedChunks().isEmpty(), "no chunks stay loaded");
+			ServerPlayer p = player(s);
+			check(companions(p.level()).size() == 2, "nobody is lost, found " + companions(p.level()).size());
+			check(!p.level().getBlockState(base).is(ModBlocks.DUNGEON_GATE), "gate closed");
+			boolean star = !p.level().getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Items.NETHER_STAR)).isEmpty()
+					|| p.getInventory().hasAnyMatching(i -> i.is(Items.NETHER_STAR));
+			check(star, "lost items turn up at the altar");
+		});
+	}
+
+	static void enter(ClientGameTestContext context, TestServerContext server, BlockPos base, Direction facing) {
+		server.runOnServer(s -> {
+			BlockPos gate = base.relative(facing, -2);
+			check(player(s).level().getBlockState(gate).is(ModBlocks.DUNGEON_GATE), "the altar's gate is open");
+			player(s).teleportTo(gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5);
+		});
+		waitUntil(context, server, 300, "entering", s -> player(s).level().dimension() == Dungeons.DUNGEON);
+		context.waitFor(client -> client.level != null && client.level.dimension() == Dungeons.DUNGEON && client.screen == null, 600);
+	}
+
+	/** Walls hold, pots break, and nothing can be placed. */
+	private static void protection(ServerPlayer p, Dungeon d) {
+		BlockPos floor = p.blockPosition().below();
+		check(!p.gameMode.destroyBlock(floor) && !p.level().getBlockState(floor).isAir(), "the floor cannot be dug");
+		ItemStack held = p.getMainHandItem();
+		p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 5));
+		var result = net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker()
+				.interact(p, p.level(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false));
+		check(result == net.minecraft.world.InteractionResult.FAIL, "no building, got " + result);
+		p.setItemInHand(InteractionHand.MAIN_HAND, held);
+		for (BlockPos pos : BlockPos.betweenClosed(d.layout().entrance().inside(d.origin()))) {
+			if (p.level().getBlockState(pos).is(Blocks.DECORATED_POT)) {
+				check(p.gameMode.destroyBlock(pos.immutable()), "pots can be smashed");
+				return;
+			}
+		}
+	}
+
+	static boolean sealed(MinecraftServer server, Room room, Direction side) {
+		BlockPos door = dungeon(server).origin().offset(room.floor()).relative(side, room.reach(side) + 1);
+		return server.getLevel(Dungeons.DUNGEON).getBlockState(door).is(ModBlocks.DUNGEON_SEAL);
+	}
+
+	static List<Mob> monsters(MinecraftServer server) {
+		return server.getLevel(Dungeons.DUNGEON).getEntitiesOfClass(Mob.class, player(server).getBoundingBox().inflate(40), m -> m.isAlive() && m.entityTags().contains(DungeonFight.TAG));
+	}
+
+	private static void fight(ClientGameTestContext context, TestServerContext server, int index, boolean leaveOnce) {
+		server.runOnServer(s -> {
+			Room room = dungeon(s).layout().rooms.get(index);
+			for (Room child : dungeon(s).layout().childrenOf(room)) {
+				check(sealed(s, room, child.fromParent()), "the way on is sealed from the start in room " + index);
+			}
+			check(!sealed(s, room, room.fromParent().getOpposite()), "the way in is open");
+			enterRoom(s, room);
+		});
+		waitUntil(context, server, 60, "room " + index + " is sealed", s -> dungeon(s).state(index) == Dungeon.FIGHTING);
+		waitUntil(context, server, 200, "monsters appear in room " + index, s -> !monsters(s).isEmpty());
+		if (leaveOnce) {
+			// running away (or falling) resets the room
+			server.runOnServer(s -> {
+				BlockPos out = DungeonBuilder.arrival(dungeon(s).origin(), dungeon(s).layout().entrance());
+				player(s).teleportTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+			});
+			waitUntil(context, server, 200, "the room resets", s -> dungeon(s).state(index) == Dungeon.WAITING);
+			server.runOnServer(s -> {
+				check(monsters(s).isEmpty(), "its monsters are gone");
+				Room room = dungeon(s).layout().rooms.get(index);
+				check(!sealed(s, room, room.fromParent().getOpposite()), "its way in is open again");
+				enterRoom(s, room);
+			});
+			waitUntil(context, server, 300, "monsters appear again", s -> !monsters(s).isEmpty());
+		}
+		boolean last = server.computeOnServer(s -> dungeon(s).layout().rooms.get(index).type() == Type.FINAL);
+		if (leaveOnce || last) {
+			context.waitTicks(15);
+			context.takeScreenshot("dungeon_fight_" + (last ? "final" : "first"));
+		}
+		int most = 0;
+		for (int round = 0; round < 200 && server.computeOnServer(s -> !dungeon(s).cleared(index)); round++) {
+			most = Math.max(most, server.computeOnServer(s -> {
+				List<Mob> all = monsters(s);
+				all.forEach(m -> m.kill((ServerLevel) m.level()));
+				return all.size();
+			}));
+			context.waitTicks(5);
+		}
+		int biggest = most;
+		server.runOnServer(s -> {
+			Room room = dungeon(s).layout().rooms.get(index);
+			check(dungeon(s).cleared(index), "room " + index + " is cleared");
+			check(!sealed(s, room, room.fromParent().getOpposite()), "the way back is open");
+			for (Room child : dungeon(s).layout().childrenOf(room)) {
+				check(!sealed(s, room, child.fromParent()), "the way on is open");
+			}
+			System.out.println("[dungeon] room " + index + " " + room.type() + " " + room.shape() + " " + room.feature() + " depth " + room.depth() + ": biggest wave " + biggest);
+			check(companions(s.getLevel(Dungeons.DUNGEON)).size() == 2, "companions are still here");
+		});
+	}
+
+	static void enterRoom(MinecraftServer s, Room room) {
+		BlockPos spot = dungeon(s).origin().offset(room.floor()).relative(room.fromParent(), 2 - room.reach(room.fromParent()));
+		player(s).teleportTo(player(s).level(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), room.fromParent().toYRot(), 5.0f, true);
+	}
+
+	// ---------------------------------------------------------------- many dungeons
+
+	/** Builds dungeons far away and checks that every room can be reached on foot and that no wall has a hole. */
+	private static void walkability(MinecraftServer server) {
+		ServerLevel level = server.getLevel(Dungeons.DUNGEON);
+		check(level != null, "the dungeon dimension exists");
+		long worst = 0;
+		int total = 0;
+		int n = 14;
+		for (int i = 0; i < n; i++) {
+			DungeonLayout plan = DungeonLayout.generate(1000 + i);
+			BlockPos origin = new BlockPos(1_000_000 + i * 2048, 0, 0);
+			for (Room room : plan.rooms) {
+				long start = System.nanoTime();
+				DungeonBuilder.build(level, plan, origin, room);
+				worst = Math.max(worst, (System.nanoTime() - start) / 1_000_000);
+				total++;
+			}
+			walk(level, plan, origin);
+			flood(level, plan, origin);
+		}
+		System.out.println("[dungeon] " + n + " dungeons with " + total + " rooms can be walked; slowest room " + worst + " ms");
+	}
+
+	private static boolean passable(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.is(ModBlocks.DUNGEON_SEAL) || state.getCollisionShape(level, pos).isEmpty();
+	}
+
+	private static void walk(ServerLevel level, DungeonLayout plan, BlockPos origin) {
+		BlockPos start = DungeonBuilder.arrival(origin, plan.entrance());
+		Set<BlockPos> seen = new HashSet<>(Set.of(start));
+		ArrayDeque<BlockPos> queue = new ArrayDeque<>(seen);
+		while (!queue.isEmpty()) {
+			BlockPos at = queue.poll();
+			for (Direction d : Direction.Plane.HORIZONTAL) {
+				for (int dy = -1; dy <= 1; dy++) {
+					BlockPos next = at.relative(d).above(dy);
+					boolean headroom = dy <= 0 ? passable(level, at.relative(d).above()) : passable(level, at.above(2));
+					if (headroom && passable(level, next) && passable(level, next.above()) && !passable(level, next.below()) && seen.add(next)) {
+						queue.add(next);
+					}
+				}
+			}
+		}
+		for (Room room : plan.rooms) {
+			if (room.parent() >= 0) {
+				BlockPos inside = origin.offset(room.floor()).relative(room.fromParent(), 1 - room.reach(room.fromParent()));
+				check(seen.contains(inside), "seed " + plan.seed + ": room " + room.index() + " " + room.type() + " can be reached at " + inside);
+			}
+		}
+	}
+
+	private static void flood(ServerLevel level, DungeonLayout plan, BlockPos origin) {
+		BlockPos start = DungeonBuilder.arrival(origin, plan.entrance());
+		Set<BlockPos> seen = new HashSet<>(Set.of(start));
+		ArrayDeque<BlockPos> queue = new ArrayDeque<>(seen);
+		while (!queue.isEmpty()) {
+			BlockPos at = queue.poll();
+			for (Direction d : Direction.values()) {
+				BlockPos next = at.relative(d);
+				if (!seen.contains(next) && passable(level, next)) {
+					seen.add(next);
+					queue.add(next);
+					check(seen.size() < 120_000, "seed " + plan.seed + ": there is a hole in the walls");
+				}
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- pictures
+
+	private static void pictures(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
+		server.runCommand("gamemode spectator @p");
+		context.runOnClient(client -> {
+			client.options.hideGui = true;
+			client.options.fov().set(90);
+		});
+		Set<String> taken = new HashSet<>();
+		for (int i = 0; i < 14 && taken.size() < 9; i++) {
+			DungeonLayout plan = DungeonLayout.generate(1000 + i);
+			if (plan.theme == com.delversrealm.dungeon.DungeonTheme.EMBER) {
+				continue; // already seen while playing
+			}
+			for (Room room : plan.rooms) {
+				String name = room.type() == Type.COMBAT ? room.feature().name() : room.type().name();
+				if (room.type() == Type.ENTRANCE || !taken.add(name)) {
+					continue;
+				}
+				BlockPos c = new BlockPos(1_000_000 + i * 2048, 0, 0).offset(room.floor()).relative(room.fromParent(), 1 - room.reach(room.fromParent()));
+				server.runCommand("execute in delversrealm:dungeon run tp @p " + c.getX() + " " + (c.getY() + 1.5) + " " + c.getZ() + " " + room.fromParent().toYRot() + " 10");
+				context.waitTicks(20);
+				world.getClientLevel().waitForChunksRender();
+				context.takeScreenshot("dungeon_room_" + plan.theme.id + "_" + name.toLowerCase(java.util.Locale.ROOT));
+			}
+		}
+	}
+}

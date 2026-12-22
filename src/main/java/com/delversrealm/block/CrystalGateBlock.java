@@ -44,7 +44,7 @@ public class CrystalGateBlock extends Block implements Portal {
 	}
 
 	@Override
-	public MapCodec<CrystalGateBlock> codec() {
+	public MapCodec<? extends CrystalGateBlock> codec() {
 		return CODEC;
 	}
 

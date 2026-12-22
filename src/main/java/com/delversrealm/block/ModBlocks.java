@@ -41,6 +41,17 @@ public final class ModBlocks {
 	public static final Block MANA_CRYSTAL_BLOCK = register("mana_crystal_block", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_CYAN).requiresCorrectToolForDrops().strength(5.0f, 6.0f).sound(SoundType.AMETHYST).lightLevel(s -> 14), true);
 
+	/** The surface of a gate into or out of a dungeon; has no item. Dungeon blocks come from tools/gen_dungeon.py. */
+	public static final Block DUNGEON_GATE = register("dungeon_gate", DungeonGateBlock::new, BlockBehaviour.Properties.of()
+			.noCollision().strength(-1.0f, 3600000.0f).sound(SoundType.GLASS).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK).noLootTable(), false);
+	/** Closes the doorways of a room while a fight is going on. */
+	public static final Block DUNGEON_SEAL = register("dungeon_seal", Block::new, BlockBehaviour.Properties.of()
+			.strength(-1.0f, 3600000.0f).sound(SoundType.AMETHYST).lightLevel(s -> 8).noOcclusion().isSuffocating((s, l, p) -> false)
+			.isViewBlocking((s, l, p) -> false).pushReaction(PushReaction.BLOCK).noLootTable(), false);
+	public static final Block DUNGEON_ALTAR = register("dungeon_altar", DungeonAltarBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+			.strength(-1.0f, 3600000.0f).sound(SoundType.DEEPSLATE).lightLevel(s -> s.getValue(DungeonAltarBlock.LIT) ? 14 : 9)
+			.pushReaction(PushReaction.BLOCK).noLootTable(), false);
+
 	private ModBlocks() {}
 
 	public static void init() {

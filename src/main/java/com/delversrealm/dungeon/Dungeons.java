@@ -1,0 +1,374 @@
+package com.delversrealm.dungeon;
+
+import com.delversrealm.DelversRealm;
+import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.dungeon.DungeonData.Altar;
+import com.delversrealm.dungeon.DungeonData.Dungeon;
+import com.delversrealm.dungeon.DungeonData.Phase;
+import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.world.ModDimensions;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The life of every dungeon: a key used at an altar plans one, it is built room by room in its own empty dimension, the
+ * altar's gate opens, fights seal and unseal rooms, and some time after everyone has left it is taken down again.
+ */
+public final class Dungeons {
+	public static final ResourceKey<Level> DUNGEON = ResourceKey.create(Registries.DIMENSION, DelversRealm.id("dungeon"));
+	/** Ticks an empty dungeon stays open, so that someone who fell can come back. */
+	public static final int KEEP_UNFINISHED = 20 * 60 * 10;
+	public static final int KEEP_COMPLETED = 20 * 60 * 2;
+
+	/** Fights are not saved: after a restart the room simply waits for players again. */
+	private static final Map<Long, DungeonFight> FIGHTS = new HashMap<>();
+	private static int closingWait;
+
+	private Dungeons() {}
+
+	public static void init() {
+		DungeonProtection.init();
+		ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			FIGHTS.clear();
+			closingWait = 0;
+		});
+	}
+
+	// ---------------------------------------------------------------- opening
+
+	/** Plans a dungeon for the altar platform around {@code altarBlock}. Returns a message key when that is not possible. */
+	public static Optional<String> open(ServerLevel level, BlockPos altarBlock) {
+		return open(level, altarBlock, level.getRandom().nextLong());
+	}
+
+	public static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed) {
+		DungeonData data = DungeonData.get(level.getServer());
+		Optional<Altar> altar = data.altarNear(altarBlock);
+		if (level.dimension() != ModDimensions.CRYSTAL_CAVERNS || altar.isEmpty() || level.getServer().getLevel(DUNGEON) == null) {
+			return Optional.of("dead_altar");
+		}
+		BlockPos base = altar.get().base().orElseThrow();
+		if (data.fromAltar(base).isPresent()) {
+			return Optional.of("already_open");
+		}
+		data.create(seed, base, altar.get().facing(), now(level.getServer()));
+		level.playSound(null, altarBlock, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.7f);
+		return Optional.empty();
+	}
+
+	private static long now(MinecraftServer server) {
+		return server.overworld().getGameTime();
+	}
+
+	// ---------------------------------------------------------------- travelling
+
+	/** Where a dungeon gate leads; null when it leads nowhere (any more). */
+	public static TeleportTransition destination(ServerLevel from, Entity entity, BlockPos entry) {
+		DungeonData data = DungeonData.get(from.getServer());
+		if (from.dimension() == DUNGEON) {
+			return exit(from.getServer(), data.at(entry).orElse(null), entity);
+		}
+		ServerLevel to = from.getServer().getLevel(DUNGEON);
+		Dungeon dungeon = data.altarNear(entry).flatMap(a -> data.fromAltar(a.base().orElseThrow())).orElse(null);
+		if (to == null || dungeon == null || dungeon.phase != Phase.OPEN) {
+			return null;
+		}
+		Room entrance = dungeon.layout().entrance();
+		return new TeleportTransition(to, Vec3.atBottomCenterOf(DungeonBuilder.arrival(dungeon.origin(), entrance)), Vec3.ZERO,
+				DungeonBuilder.arrivalYaw(entrance), 0.0f, TeleportTransition.PLAY_PORTAL_SOUND);
+	}
+
+	/** Back to the altar the dungeon was opened from, or home if there is no such dungeon. */
+	private static TeleportTransition exit(MinecraftServer server, Dungeon dungeon, Entity entity) {
+		ServerLevel caverns = server.getLevel(ModDimensions.CRYSTAL_CAVERNS);
+		if (dungeon != null && caverns != null) {
+			return new TeleportTransition(caverns, Vec3.atBottomCenterOf(DungeonAltars.arrival(dungeon.altar, dungeon.facing)), Vec3.ZERO,
+					dungeon.facing.toYRot(), 0.0f, TeleportTransition.PLAY_PORTAL_SOUND);
+		}
+		return entity instanceof ServerPlayer player ? player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING) : null;
+	}
+
+	// ---------------------------------------------------------------- ticking
+
+	private static void tick(MinecraftServer server) {
+		ServerLevel level = server.getLevel(DUNGEON);
+		ServerLevel caverns = server.getLevel(ModDimensions.CRYSTAL_CAVERNS);
+		if (level == null || caverns == null) {
+			return;
+		}
+		int time = server.getTickCount();
+		if (time % 20 == 0) {
+			DungeonAltars.tick(caverns);
+		}
+		DungeonData data = DungeonData.get(server);
+		if (time % 20 == 10) {
+			for (ServerPlayer player : List.copyOf(level.players())) {
+				sendAwayIfLost(server, data, player);
+			}
+		}
+		for (Dungeon dungeon : data.dungeons()) {
+			switch (dungeon.phase) {
+				case BUILDING -> {
+					if (time % 3 == 0) {
+						build(level, caverns, data, dungeon);
+					}
+				}
+				case OPEN -> {
+					if (time % DungeonFight.INTERVAL == 0) {
+						run(server, level, caverns, data, dungeon);
+					}
+				}
+				case CLOSING -> close(server, level, data, dungeon);
+			}
+		}
+	}
+
+	/** For players who logged out in a dungeon that is gone by now. */
+	private static void sendAwayIfLost(MinecraftServer server, DungeonData data, ServerPlayer player) {
+		Dungeon dungeon = data.at(player.blockPosition()).orElse(null);
+		if ((dungeon == null || dungeon.phase != Phase.OPEN) && player.isAlive() && !player.isCreative() && !player.isSpectator()) {
+			player.teleport(exit(server, dungeon, player));
+		}
+	}
+
+	private static void build(ServerLevel level, ServerLevel caverns, DungeonData data, Dungeon dungeon) {
+		DungeonLayout layout = dungeon.layout();
+		BlockPos altar = DungeonAltars.altarBlock(dungeon.altar, dungeon.facing);
+		if (dungeon.version != DungeonLayout.VERSION) {
+			startClosing(caverns, data, dungeon);
+			return;
+		}
+		if (dungeon.progress < layout.rooms.size()) {
+			DungeonBuilder.build(level, layout, dungeon.origin(), layout.rooms.get(dungeon.progress++));
+			caverns.sendParticles(ParticleTypes.ENCHANT, altar.getX() + 0.5, altar.getY() + 1.6, altar.getZ() + 0.5, 30, 0.6, 0.6, 0.6, 0.4);
+			caverns.playSound(null, altar, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2f, 0.5f + dungeon.progress * 0.08f);
+		} else {
+			dungeon.phase = Phase.OPEN;
+			dungeon.emptySince = now(level.getServer());
+			DungeonAltars.setOpen(caverns, dungeon.altar, dungeon.facing, true);
+			caverns.playSound(null, altar, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 0.4f, 1.4f);
+		}
+		data.setDirty();
+	}
+
+	private static void run(MinecraftServer server, ServerLevel level, ServerLevel caverns, DungeonData data, Dungeon dungeon) {
+		trackPlayers(server, level, caverns, data, dungeon);
+		long limit = dungeon.completed ? KEEP_COMPLETED : KEEP_UNFINISHED;
+		if (dungeon.version != DungeonLayout.VERSION || dungeon.players.isEmpty() && now(server) - dungeon.emptySince > limit) {
+			startClosing(caverns, data, dungeon);
+			return;
+		}
+		if (dungeon.players.isEmpty()) {
+			// Whoever was in a fight has left; let the fight notice.
+			for (Room room : dungeon.layout().rooms) {
+				if (FIGHTS.containsKey(key(dungeon, room))) {
+					fight(level, data, dungeon, room);
+				}
+			}
+			return;
+		}
+		boolean sweep = server.getTickCount() % 20 == 0;
+		for (Room room : dungeon.layout().rooms) {
+			if (!room.isFight() || dungeon.cleared(room.index())) {
+				continue;
+			}
+			if (FIGHTS.containsKey(key(dungeon, room))) {
+				fight(level, data, dungeon, room);
+				continue;
+			}
+			AABB inside = room.inside(dungeon.origin());
+			if (dungeon.state(room.index()) == Dungeon.FIGHTING) {
+				reset(level, data, dungeon, room); // interrupted by a restart
+			}
+			if (sweep) {
+				level.getEntitiesOfClass(Mob.class, inside.inflate(3.0), m -> m.entityTags().contains(DungeonFight.TAG)).forEach(Entity::discard);
+			}
+			List<ServerPlayer> players = level.getPlayers(p -> p.isAlive() && !p.isSpectator() && inside.inflate(-1.0, 0.0, -1.0).contains(p.position()));
+			if (!players.isEmpty()) {
+				FIGHTS.put(key(dungeon, room), new DungeonFight(level, dungeon, room, players));
+				dungeon.setState(room.index(), Dungeon.FIGHTING);
+				DungeonBuilder.door(level, dungeon.origin(), room, room.fromParent().getOpposite(), true);
+				data.setDirty();
+			}
+		}
+	}
+
+	private static long key(Dungeon dungeon, Room room) {
+		return dungeon.id * 1000L + room.index();
+	}
+
+	/** Notes who is inside. Players who logged out inside still count, so the dungeon waits for them. */
+	private static void trackPlayers(MinecraftServer server, ServerLevel level, ServerLevel caverns, DungeonData data, Dungeon dungeon) {
+		boolean wasEmpty = dungeon.players.isEmpty();
+		boolean changed = false;
+		for (ServerPlayer player : level.players()) {
+			if (data.at(player.blockPosition()).orElse(null) == dungeon) {
+				changed |= dungeon.players.add(player.getUUID());
+			}
+		}
+		for (UUID id : List.copyOf(dungeon.players)) {
+			ServerPlayer player = server.getPlayerList().getPlayer(id);
+			if (player != null && (player.level() != level || data.at(player.blockPosition()).orElse(null) != dungeon)) {
+				dungeon.players.remove(id);
+				changed = true;
+			}
+		}
+		if (changed) {
+			data.setDirty();
+			if (!wasEmpty && dungeon.players.isEmpty()) {
+				dungeon.emptySince = now(server);
+				// Companions of someone who fell do not stay behind among the monsters.
+				for (CompanionEntity c : level.getEntities(EntityTypeTest.forClass(CompanionEntity.class), c -> data.at(c.blockPosition()).orElse(null) == dungeon)) {
+					toAltar(caverns, dungeon, c);
+				}
+			}
+		}
+	}
+
+	private static void toAltar(ServerLevel caverns, Dungeon dungeon, Entity entity) {
+		if (entity instanceof CompanionEntity c) {
+			c.stopRiding();
+			c.getNavigation().stop();
+			c.setTarget(null);
+		}
+		entity.teleport(new TeleportTransition(caverns, Vec3.atBottomCenterOf(DungeonAltars.arrival(dungeon.altar, dungeon.facing)), Vec3.ZERO,
+				entity.getYRot(), 0.0f, TeleportTransition.DO_NOTHING));
+	}
+
+	// ---------------------------------------------------------------- fights
+
+	private static void fight(ServerLevel level, DungeonData data, Dungeon dungeon, Room room) {
+		DungeonFight fight = FIGHTS.get(key(dungeon, room));
+		switch (fight.tick()) {
+			case RUNNING -> {}
+			case ABANDONED -> reset(level, data, dungeon, room);
+			case WON -> win(level, data, dungeon, room);
+		}
+	}
+
+	/** The room waits for players again, with its way in open. */
+	private static void reset(ServerLevel level, DungeonData data, Dungeon dungeon, Room room) {
+		DungeonFight fight = FIGHTS.remove(key(dungeon, room));
+		if (fight != null) {
+			fight.stop();
+		}
+		dungeon.setState(room.index(), Dungeon.WAITING);
+		DungeonBuilder.door(level, dungeon.origin(), room, room.fromParent().getOpposite(), false);
+		data.setDirty();
+	}
+
+	private static void win(ServerLevel level, DungeonData data, Dungeon dungeon, Room room) {
+		FIGHTS.remove(key(dungeon, room)).stop();
+		dungeon.setState(room.index(), Dungeon.CLEARED);
+		data.setDirty();
+		DungeonLayout layout = dungeon.layout();
+		BlockPos origin = dungeon.origin();
+		DungeonBuilder.door(level, origin, room, room.fromParent().getOpposite(), false);
+		for (Room child : layout.childrenOf(room)) {
+			DungeonBuilder.door(level, origin, room, child.fromParent(), false);
+		}
+		boolean last = room.type() == Type.FINAL;
+		AABB inside = room.inside(origin);
+		List<ServerPlayer> players = level.getPlayers(p -> inside.contains(p.position()));
+		if (last) {
+			dungeon.completed = true;
+			DungeonBuilder.reward(level, layout, origin, Math.max(1, players.size()));
+		}
+		for (ServerPlayer player : players) {
+			player.giveExperiencePoints(last ? 150 : 15 + room.depth() * 5);
+			level.playSound(null, player.blockPosition(), last ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.0f);
+			if (last) {
+				ModDimensions.showTitle(player, Component.translatable("dungeon.delversrealm.completed").withStyle(ChatFormatting.GOLD),
+						Component.translatable("dungeon.delversrealm.completed.subtitle").withStyle(ChatFormatting.YELLOW));
+			} else {
+				player.sendSystemMessage(Component.translatable("dungeon.delversrealm.cleared").withStyle(ChatFormatting.AQUA), true);
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- closing
+
+	public static void startClosing(ServerLevel caverns, DungeonData data, Dungeon dungeon) {
+		for (Room room : dungeon.layout().rooms) {
+			DungeonFight fight = FIGHTS.remove(key(dungeon, room));
+			if (fight != null) {
+				fight.stop();
+			}
+		}
+		dungeon.phase = Phase.CLOSING;
+		dungeon.progress = dungeon.layout().rooms.size();
+		closingWait = 0;
+		DungeonAltars.setOpen(caverns, dungeon.altar, dungeon.facing, false);
+		caverns.playSound(null, dungeon.altar, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0f, 0.8f);
+		data.setDirty();
+	}
+
+	/** Takes down one room at a time: companions and lost items go to the altar, everything else disappears. */
+	private static void close(MinecraftServer server, ServerLevel level, DungeonData data, Dungeon dungeon) {
+		if (data.dungeons().stream().filter(d -> d.phase == Phase.CLOSING).findFirst().orElse(null) != dungeon) {
+			return; // one dungeon after the other
+		}
+		if (dungeon.progress <= 0) {
+			data.dungeons.remove(dungeon);
+			data.setDirty();
+			return;
+		}
+		Room room = dungeon.layout().rooms.get(dungeon.progress - 1);
+		BlockPos centre = dungeon.origin().offset(room.floor());
+		int half = DungeonLayout.CELL / 2;
+		List<ChunkPos> chunks = ChunkPos.rangeClosed(ChunkPos.containing(centre.offset(-half, 0, -half)), ChunkPos.containing(centre.offset(half, 0, half))).toList();
+		if (closingWait == 0) {
+			chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), true));
+		}
+		boolean loaded = chunks.stream().allMatch(c -> level.areEntitiesLoaded(c.pack()));
+		if (!loaded && closingWait++ < 200) {
+			return;
+		}
+		if (loaded && closingWait == 0) {
+			closingWait = 1; // give entities one tick to arrive
+			return;
+		}
+		ServerLevel caverns = server.getLevel(ModDimensions.CRYSTAL_CAVERNS);
+		AABB area = new AABB(centre).inflate(half + 1, 40.0, half + 1);
+		for (Entity e : level.getEntities((Entity) null, area, e -> !(e instanceof ServerPlayer))) {
+			if (e instanceof CompanionEntity || e instanceof ItemEntity) {
+				toAltar(caverns, dungeon, e);
+			} else {
+				e.discard();
+			}
+		}
+		DungeonBuilder.clear(level, dungeon.origin(), room);
+		chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), false));
+		closingWait = 0;
+		dungeon.progress--;
+		data.setDirty();
+	}
+}

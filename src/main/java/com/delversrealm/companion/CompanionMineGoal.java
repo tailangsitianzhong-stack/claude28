@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import com.delversrealm.dungeon.Dungeons;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -50,7 +51,7 @@ public class CompanionMineGoal extends Goal {
 		if (companion.getMode() != CompanionMode.MINE || companion.isOrderedToSit() || companion.getTarget() != null) {
 			return false;
 		}
-		if (companion.getMainHandItem().isEmpty() || !ownerNearby()) {
+		if (companion.getMainHandItem().isEmpty() || !ownerNearby() || companion.level().dimension() == Dungeons.DUNGEON) {
 			return false;
 		}
 		if (--searchCooldown > 0) {

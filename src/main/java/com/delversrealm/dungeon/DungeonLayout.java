@@ -1,0 +1,199 @@
+package com.delversrealm.dungeon;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * The plan of one dungeon, fully determined by its seed: a winding main path from the entrance down to the final
+ * chamber, with side rooms (treasure, a resting place, extra fights) branching off. Every room sits in the middle of its
+ * own {@link #CELL}-sized grid cell and is joined to its parent by one straight corridor, so nothing can overlap.
+ * Change {@link #VERSION} whenever the same seed would give a different plan; open dungeons of older versions collapse.
+ */
+public final class DungeonLayout {
+	public static final int VERSION = 1;
+	public static final int CELL = 30;
+	/** Walking level of the entrance; everything else is at the same height or deeper. */
+	public static final int ENTRANCE_Y = 180;
+	public static final int MAX_STEP_DOWN = 4;
+
+	public enum Type { ENTRANCE, COMBAT, TREASURE, REST, FINAL }
+
+	public enum Shape { RECTANGLE, OCTAGON, ROUND }
+
+	/** What stands inside a fighting room. */
+	public enum Feature { PILLARS, COLONNADE, STATUE, POOLS, RUBBLE, CRYSTALS }
+
+	/**
+	 * @param parent     index of the room this one is entered from, -1 for the entrance
+	 * @param fromParent direction walked from the parent into this room; for the entrance, the way to the first room
+	 * @param floor      centre of the room at walking height, relative to the dungeon's origin
+	 * @param hx         the room reaches from -hx to hx around its centre (hz likewise)
+	 * @param depth      number of corridors from the entrance
+	 */
+	public record Room(int index, int parent, Direction fromParent, BlockPos floor, Type type, Shape shape, Feature feature,
+			int hx, int hz, int height, int depth) {
+		public boolean isFight() {
+			return type == Type.COMBAT || type == Type.FINAL;
+		}
+
+		public int reach(Direction direction) {
+			return direction.getAxis() == Direction.Axis.X ? hx : hz;
+		}
+
+		/** Whether the column at this offset from the centre is part of the open room. The door lines are always open. */
+		public boolean contains(int x, int z) {
+			int ax = Math.abs(x);
+			int az = Math.abs(z);
+			if (ax > hx || az > hz) {
+				return false;
+			}
+			return switch (shape) {
+				case RECTANGLE -> true;
+				case OCTAGON -> (hx - ax) + (hz - az) >= Math.min(hx, hz) / 2;
+				case ROUND -> ax * ax / ((hx + 0.5) * (hx + 0.5)) + az * az / ((hz + 0.5) * (hz + 0.5)) <= 1.0;
+			};
+		}
+
+		/** The open inside of the room in the world. */
+		public AABB inside(BlockPos origin) {
+			BlockPos c = origin.offset(floor);
+			return new AABB(c.getX() - hx, c.getY() - 2, c.getZ() - hz, c.getX() + hx + 1, c.getY() + height, c.getZ() + hz + 1);
+		}
+	}
+
+	public final long seed;
+	public final DungeonTheme theme;
+	public final List<Room> rooms;
+
+	private DungeonLayout(long seed, DungeonTheme theme, List<Room> rooms) {
+		this.seed = seed;
+		this.theme = theme;
+		this.rooms = List.copyOf(rooms);
+	}
+
+	public Room entrance() {
+		return rooms.get(0);
+	}
+
+	public Room last() {
+		return rooms.stream().filter(r -> r.type() == Type.FINAL).findFirst().orElseThrow();
+	}
+
+	public List<Room> childrenOf(Room room) {
+		return rooms.stream().filter(r -> r.parent() == room.index()).toList();
+	}
+
+	// ---------------------------------------------------------------- planning
+
+	public static DungeonLayout generate(long seed) {
+		Random random = new Random(seed);
+		DungeonTheme theme = DungeonTheme.values()[random.nextInt(DungeonTheme.values().length)];
+		while (true) {
+			List<Room> rooms = plan(random);
+			if (rooms != null) {
+				return new DungeonLayout(seed, theme, rooms);
+			}
+		}
+	}
+
+	/** One attempt; null when the path ran into itself or a wanted side room found no space. */
+	private static List<Room> plan(Random random) {
+		List<Room> rooms = new ArrayList<>();
+		Set<Long> used = new HashSet<>();
+		int length = 6 + random.nextInt(3);
+		Direction forward = Direction.from2DDataValue(random.nextInt(4));
+		// The gate stands at the entrance's back wall.
+		rooms.add(new Room(0, -1, forward, new BlockPos(0, ENTRANCE_Y, 0), Type.ENTRANCE, Shape.OCTAGON, Feature.PILLARS, 7, 7, 7, 0));
+		used.add(BlockPos.asLong(0, 0, 0));
+		Room at = rooms.get(0);
+		for (int i = 1; i < length; i++) {
+			Direction next = i == 1 ? forward : freeDirection(random, at, used);
+			if (next == null) {
+				return null;
+			}
+			at = add(random, rooms, used, at, next, i == length - 1 ? Type.FINAL : Type.COMBAT);
+		}
+		int mainEnd = length - 1;
+		// A resting place shortly before the end, then treasure anywhere along the way (sometimes behind another fight).
+		if (!branch(random, rooms, used, mainEnd - 1 - random.nextInt(2), Type.REST, false)) {
+			return null;
+		}
+		int treasures = 2 + random.nextInt(2);
+		for (int tries = 0; treasures > 0; tries++) {
+			if (tries > 20) {
+				return null;
+			}
+			if (branch(random, rooms, used, 1 + random.nextInt(mainEnd - 1), Type.TREASURE, random.nextInt(5) < 2)) {
+				treasures--;
+			}
+		}
+		return rooms;
+	}
+
+	private static boolean branch(Random random, List<Room> rooms, Set<Long> used, int from, Type type, boolean guarded) {
+		Room at = rooms.get(from);
+		Direction direction = freeDirection(random, at, used);
+		if (direction == null) {
+			return false;
+		}
+		if (guarded) {
+			at = add(random, rooms, used, at, direction, Type.COMBAT);
+			direction = freeDirection(random, at, used);
+			if (direction == null) {
+				return true; // a dead-end fight; the caller only counts it as one side room
+			}
+		}
+		add(random, rooms, used, at, direction, type);
+		return true;
+	}
+
+	private static Direction freeDirection(Random random, Room from, Set<Long> used) {
+		List<Direction> free = new ArrayList<>();
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			if (!used.contains(cell(from.floor(), d))) {
+				free.add(d);
+			}
+		}
+		return free.isEmpty() ? null : free.get(random.nextInt(free.size()));
+	}
+
+	private static long cell(BlockPos floor, Direction d) {
+		return BlockPos.asLong(floor.getX() / CELL + d.getStepX(), 0, floor.getZ() / CELL + d.getStepZ());
+	}
+
+	private static Room add(Random random, List<Room> rooms, Set<Long> used, Room parent, Direction direction, Type type) {
+		used.add(cell(parent.floor(), direction));
+		BlockPos floor = parent.floor().relative(direction, CELL).below(random.nextInt(MAX_STEP_DOWN + 1));
+		Shape shape = type == Type.FINAL ? Shape.OCTAGON : Shape.values()[random.nextInt(Shape.values().length)];
+		int hx;
+		int hz;
+		int height;
+		switch (type) {
+			case FINAL -> {
+				hx = 11;
+				hz = 11;
+				height = 11;
+			}
+			case COMBAT -> {
+				hx = 7 + random.nextInt(4);
+				hz = 7 + random.nextInt(4);
+				height = 6 + random.nextInt(4);
+			}
+			default -> {
+				hx = 5 + random.nextInt(2);
+				hz = 5 + random.nextInt(2);
+				height = 5 + random.nextInt(2);
+			}
+		}
+		Feature feature = Feature.values()[random.nextInt(Feature.values().length)];
+		Room room = new Room(rooms.size(), parent.index(), direction, floor, type, shape, feature, hx, hz, height, parent.depth() + 1);
+		rooms.add(room);
+		return room;
+	}
+}

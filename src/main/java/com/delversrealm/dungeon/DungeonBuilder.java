@@ -1,0 +1,425 @@
+package com.delversrealm.dungeon;
+
+import com.delversrealm.DelversRealm;
+import com.delversrealm.block.CrystalGateBlock;
+import com.delversrealm.block.ModBlocks;
+import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.dungeon.DungeonLayout.Type;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.loot.LootTable;
+
+/** Turns a {@link DungeonLayout} into blocks, one room (with the corridor leading to it) at a time. */
+public final class DungeonBuilder {
+	public static final int DOOR_HEIGHT = 4;
+	/** Blocks are placed exactly as given, without neighbour updates or drops. */
+	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+
+	private final LevelAccessor level;
+	private final DungeonLayout layout;
+	private final BlockPos origin;
+	private final Room room;
+	private final BlockPos centre;
+	private final RandomSource random;
+
+	private DungeonBuilder(LevelAccessor level, DungeonLayout layout, BlockPos origin, Room room) {
+		this.level = level;
+		this.layout = layout;
+		this.origin = origin;
+		this.room = room;
+		this.centre = origin.offset(room.floor());
+		this.random = RandomSource.create(layout.seed * 31 + room.index());
+	}
+
+	public static void build(LevelAccessor level, DungeonLayout layout, BlockPos origin, Room room) {
+		DungeonBuilder b = new DungeonBuilder(level, layout, origin, room);
+		b.shell();
+		b.lights();
+		b.furnish();
+		if (room.parent() >= 0) {
+			Room parent = layout.rooms.get(room.parent());
+			b.corridor(parent);
+			// The way onward opens once the parent's fight is won. Sealed last, as the corridor cuts through the wall.
+			if (parent.isFight()) {
+				door(level, origin, parent, room.fromParent(), true);
+			}
+		}
+	}
+
+	private static ResourceKey<LootTable> loot(String name) {
+		return ResourceKey.create(Registries.LOOT_TABLE, DelversRealm.id("chests/" + name));
+	}
+
+	private void set(BlockPos pos, BlockState state) {
+		level.setBlock(pos, state, FLAGS);
+	}
+
+	private void set(BlockPos pos, Block block) {
+		set(pos, block.defaultBlockState());
+	}
+
+	// ---------------------------------------------------------------- shell
+
+	private void shell() {
+		for (int x = -room.hx() - 1; x <= room.hx() + 1; x++) {
+			for (int z = -room.hz() - 1; z <= room.hz() + 1; z++) {
+				boolean inside = room.contains(x, z);
+				if (!inside && !touchesInside(x, z)) {
+					continue;
+				}
+				for (int y = -2; y <= room.height(); y++) {
+					BlockPos pos = centre.offset(x, y, z);
+					if (!inside) {
+						set(pos, y == 0 || y == room.height() - 1 ? layout.theme.accent.get() : layout.theme.wall(random));
+					} else if (y < 0) {
+						set(pos, layout.theme.floor(random));
+					} else if (y == room.height()) {
+						set(pos, layout.theme.wall(random));
+					} else {
+						set(pos, Blocks.AIR);
+					}
+				}
+			}
+		}
+	}
+
+	private boolean touchesInside(int x, int z) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				if (room.contains(x + dx, z + dz)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Lamps in the walls every few blocks and hanging lamps from the ceiling. */
+	private void lights() {
+		Block light = layout.theme.light.get();
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			Direction along = side.getClockWise();
+			int width = room.reach(along);
+			for (int offset = 4; offset <= width; offset += 4) {
+				for (int sign = -1; sign <= 1; sign += 2) {
+					// Walk outwards to the wall, wherever the shape puts it.
+					BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+					for (int d = 0; d <= room.reach(side) + 1; d++) {
+						int x = side.getStepX() * d + along.getStepX() * offset * sign;
+						int z = side.getStepZ() * d + along.getStepZ() * offset * sign;
+						if (!room.contains(x, z)) {
+							set(p.setWithOffset(centre, x, 2, z).immutable(), light);
+							break;
+						}
+					}
+				}
+			}
+		}
+		int spread = room.hx() >= 8 && room.hz() >= 8 ? 5 : 0;
+		for (int x = -spread; x <= spread; x += 5) {
+			for (int z = -spread; z <= spread; z += 5) {
+				if ((x == 0) == (z == 0) && room.contains(x, z)) {
+					set(centre.offset(x, room.height() - 1, z), Blocks.IRON_CHAIN);
+					set(centre.offset(x, room.height() - 2, z), light);
+				}
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- corridor
+
+	/** Straight from the parent's wall to this room's wall, with stairs when this room lies deeper. */
+	private void corridor(Room parent) {
+		Direction d = room.fromParent();
+		Direction side = d.getClockWise();
+		BlockPos start = origin.offset(parent.floor());
+		int first = parent.reach(d) + 1;
+		int last = DungeonLayout.CELL - room.reach(d) - 1;
+		int down = parent.floor().getY() - room.floor().getY();
+		for (int t = first; t <= last; t++) {
+			int stair = t - first - 1; // 1 .. down on the stairs
+			int floor = -Math.clamp(stair, 0, down); // walking height relative to the parent
+			boolean onStairs = stair >= 1 && stair <= down;
+			BlockPos at = start.relative(d, t).above(floor);
+			for (int w = -2; w <= 2; w++) {
+				BlockPos column = at.relative(side, w);
+				boolean wall = Math.abs(w) == 2;
+				boolean endWall = t == first || t == last;
+				if (wall && endWall) {
+					continue; // the rooms' own walls
+				}
+				for (int y = -2; y <= DOOR_HEIGHT + 1; y++) {
+					Block block = wall || y == DOOR_HEIGHT + 1 ? layout.theme.wall(random)
+							: y < 0 ? layout.theme.floor(random) : Blocks.AIR;
+					if (endWall && y > DOOR_HEIGHT - 1) {
+						break;
+					}
+					set(column.above(y), block);
+				}
+				if (onStairs && !wall) {
+					set(column, layout.theme.stairs.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d.getOpposite()));
+				}
+			}
+			if ((t - first) % 4 == 2) {
+				set(at.above(DOOR_HEIGHT + 1), layout.theme.light.get());
+			}
+		}
+	}
+
+	/** Closes or opens the 3 x 4 doorway in {@code room}'s wall on side {@code side}. */
+	public static void door(LevelAccessor level, BlockPos origin, Room room, Direction side, boolean closed) {
+		BlockPos centre = origin.offset(room.floor()).relative(side, room.reach(side) + 1);
+		for (int w = -1; w <= 1; w++) {
+			for (int y = 0; y < DOOR_HEIGHT; y++) {
+				level.setBlock(centre.relative(side.getClockWise(), w).above(y),
+						(closed ? ModBlocks.DUNGEON_SEAL : Blocks.AIR).defaultBlockState(), FLAGS);
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- furniture
+
+	private void furnish() {
+		switch (room.type()) {
+			case ENTRANCE -> {
+				corners(4, 3);
+				gate(level, layout, origin, room);
+				pots(3);
+			}
+			case COMBAT -> {
+				feature();
+				pots(1 + random.nextInt(3));
+			}
+			case TREASURE -> treasure();
+			case REST -> rest();
+			case FINAL -> {
+				corners(6, room.height());
+				spikes(6);
+			}
+		}
+	}
+
+	private void feature() {
+		int px = room.hx() / 2 + 1;
+		int pz = room.hz() / 2 + 1;
+		switch (room.feature()) {
+			case PILLARS -> {
+				corners(Math.min(px, pz), room.height());
+				spikes(2);
+			}
+			case COLONNADE -> {
+				for (int x = 3; x < room.hx(); x += 3) {
+					for (int sx = -1; sx <= 1; sx += 2) {
+						for (int sz = -1; sz <= 1; sz += 2) {
+							pillar(x * sx, 3 * sz, room.height(), 1);
+						}
+					}
+				}
+			}
+			case STATUE -> {
+				for (int x = -1; x <= 1; x++) {
+					for (int z = -1; z <= 1; z++) {
+						set(centre.offset(x, 0, z), x == 0 || z == 0 ? layout.theme.accent.get() : layout.theme.wall(random));
+					}
+				}
+				for (int y = 1; y <= 3; y++) {
+					set(centre.above(y), layout.theme.crystal.get());
+				}
+				set(centre.above(4), layout.theme.cluster.get());
+				spikes(3);
+			}
+			case POOLS -> {
+				for (int x = 3; x < room.hx() - 1; x++) {
+					for (int z = 3; z < room.hz() - 1; z++) {
+						for (int sx = -1; sx <= 1; sx += 2) {
+							for (int sz = -1; sz <= 1; sz += 2) {
+								if (room.contains(x * sx, z * sz)) {
+									set(centre.offset(x * sx, -1, z * sz), layout.theme.pool.get());
+								}
+							}
+						}
+					}
+				}
+			}
+			case RUBBLE -> {
+				for (int i = 0; i < 9; i++) {
+					int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
+					int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
+					int top = 1 + random.nextInt(2);
+					for (int y = 0; y < top; y++) {
+						if (isFree(x, z)) {
+							set(centre.offset(x, y, z), layout.theme.wall(random));
+						}
+					}
+				}
+				pillar(px, -pz, room.height(), 1);
+				pillar(-px, pz, 2 + random.nextInt(3), 1);
+			}
+			case CRYSTALS -> spikes(9);
+		}
+	}
+
+	/** Off the two door lines and inside the room. */
+	private boolean isFree(int x, int z) {
+		return room.contains(x, z) && Math.abs(x) > 1 && Math.abs(z) > 1;
+	}
+
+	private void corners(int distance, int height) {
+		for (int sx = -1; sx <= 1; sx += 2) {
+			for (int sz = -1; sz <= 1; sz += 2) {
+				pillar(distance * sx, distance * sz, height, 1);
+			}
+		}
+	}
+
+	private void pillar(int x, int z, int height, int lamp) {
+		if (!isFree(x, z)) {
+			return;
+		}
+		for (int y = 0; y < height; y++) {
+			boolean end = y == 0 || y == height - 1;
+			set(centre.offset(x, y, z), end ? layout.theme.accent.get() : y == lamp + 1 ? layout.theme.light.get() : layout.theme.wall(random));
+		}
+	}
+
+	/** Crystals growing up from the floor. */
+	private void spikes(int count) {
+		for (int i = 0; i < count; i++) {
+			int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
+			int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
+			if (isFree(x, z) && level.getBlockState(centre.offset(x, 0, z)).isAir() && level.getBlockState(centre.offset(x, -1, z)).isSolidRender()) {
+				int top = random.nextInt(3);
+				for (int y = 0; y < top; y++) {
+					set(centre.offset(x, y, z), layout.theme.crystal.get());
+				}
+				set(centre.offset(x, top, z), layout.theme.cluster.get());
+			}
+		}
+	}
+
+	/** Pots along the walls; they may be smashed for small loot. */
+	private void pots(int count) {
+		for (int i = 0, tries = 0; i < count && tries < 60; tries++) {
+			int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
+			int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
+			BlockPos pos = centre.offset(x, 0, z);
+			boolean atWall = !room.contains(x + 1, z) || !room.contains(x - 1, z) || !room.contains(x, z + 1) || !room.contains(x, z - 1);
+			if (isFree(x, z) && atWall && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isSolidRender()) {
+				container(pos, Blocks.DECORATED_POT.defaultBlockState(), "dungeon_pot");
+				i++;
+			}
+		}
+	}
+
+	private void container(BlockPos pos, BlockState state, String table) {
+		container(level, pos, state, table, random.nextLong());
+	}
+
+	private static void container(LevelAccessor level, BlockPos pos, BlockState state, String table, long seed) {
+		level.setBlock(pos, state, FLAGS);
+		if (level.getBlockEntity(pos) instanceof RandomizableContainer box) {
+			box.setLootTable(loot(table), seed);
+		}
+	}
+
+	private void treasure() {
+		Direction in = room.fromParent();
+		BlockPos chest = centre.relative(in, room.reach(in) - 1);
+		for (int w = -1; w <= 1; w++) {
+			set(chest.relative(in.getClockWise(), w), layout.theme.accent.get());
+		}
+		container(chest.above(), Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, in.getOpposite()), "dungeon_treasure");
+		corners(3, 2);
+		pots(2 + random.nextInt(3));
+		spikes(4);
+	}
+
+	private void rest() {
+		set(centre, Blocks.CAMPFIRE);
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			// Benches facing the fire, diagonally so the way in stays free.
+			BlockPos seat = centre.relative(d, 2).relative(d.getClockWise(), 2);
+			set(seat, layout.theme.stairs.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d));
+		}
+		Direction in = room.fromParent();
+		container(centre.relative(in, room.reach(in)), Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, in.getOpposite()), "dungeon_supplies");
+		spikes(5);
+	}
+
+	// ---------------------------------------------------------------- the way out
+
+	/** Side of the entrance or final room its gate stands on: opposite the first room, or opposite the door. */
+	private static Direction gateSide(Room room) {
+		return room.type() == Type.ENTRANCE ? room.fromParent().getOpposite() : room.fromParent();
+	}
+
+	/** Lower opening block of the gate nearest the room's middle line. */
+	private static BlockPos gateBase(BlockPos origin, Room room) {
+		Direction d = gateSide(room);
+		return origin.offset(room.floor()).relative(d, room.reach(d) - 1);
+	}
+
+	/** Where someone arriving through the gate is put: three blocks in front of it. */
+	public static BlockPos arrival(BlockPos origin, Room room) {
+		return gateBase(origin, room).relative(gateSide(room), -3);
+	}
+
+	public static float arrivalYaw(Room room) {
+		return gateSide(room).getOpposite().toYRot();
+	}
+
+	static void gate(LevelAccessor level, DungeonLayout layout, BlockPos origin, Room room) {
+		gate(level, gateBase(origin, room), gateSide(room).getClockWise(), layout.theme.accent.get());
+	}
+
+	/** An open gate whose frame is made of {@code frame}; {@code along} points from {@code base} to the second opening column. */
+	static void gate(LevelAccessor level, BlockPos base, Direction along, Block frame) {
+		BlockState portal = ModBlocks.DUNGEON_GATE.defaultBlockState().setValue(CrystalGateBlock.AXIS, along.getAxis());
+		for (int w = -1; w <= 2; w++) {
+			for (int h = 0; h <= 3; h++) {
+				boolean opening = w >= 0 && w <= 1 && h < 3;
+				level.setBlock(base.relative(along, w).above(h), opening ? portal : frame.defaultBlockState(), FLAGS);
+			}
+		}
+	}
+
+	/** The reward for the final fight: chests beside a gate home. */
+	static void reward(LevelAccessor level, DungeonLayout layout, BlockPos origin, int chests) {
+		Room room = layout.last();
+		gate(level, layout, origin, room);
+		Direction d = gateSide(room);
+		int[] places = {-3, 4, -4, 5};
+		for (int i = 0; i < Math.min(chests, places.length); i++) {
+			container(level, gateBase(origin, room).relative(d.getClockWise(), places[i]).relative(d, -1),
+					Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d.getOpposite()), "dungeon_reward", layout.seed + i);
+		}
+	}
+
+	// ---------------------------------------------------------------- removal
+
+	/** Removes everything in the room's grid cell without dropping anything. */
+	static void clear(LevelAccessor level, BlockPos origin, Room room) {
+		BlockPos c = origin.offset(room.floor());
+		int half = DungeonLayout.CELL / 2;
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int x = -half; x <= half; x++) {
+			for (int z = -half; z <= half; z++) {
+				for (int y = -DungeonLayout.MAX_STEP_DOWN - 3; y <= Math.max(room.height(), DungeonLayout.MAX_STEP_DOWN + DOOR_HEIGHT + 1); y++) {
+					pos.setWithOffset(c, x, y, z);
+					if (!level.getBlockState(pos).isAir()) {
+						level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+					}
+				}
+			}
+		}
+	}
+}

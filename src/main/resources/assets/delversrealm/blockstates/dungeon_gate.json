@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "delversrealm:block/dungeon_gate_ns"
+		},
+		"axis=z": {
+			"model": "delversrealm:block/dungeon_gate_ew"
+		}
+	}
+}

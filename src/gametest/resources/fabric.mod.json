@@ -13,11 +13,14 @@
 			"com.delversrealm.test.AppearanceTests",
 			"com.delversrealm.test.EquipmentTests",
 			"com.delversrealm.test.PartyAndGearTests",
-			"com.delversrealm.test.GateTests"
+			"com.delversrealm.test.GateTests",
+			"com.delversrealm.test.DungeonTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",
-			"com.delversrealm.test.client.CavernsClientTest"
+			"com.delversrealm.test.client.CavernsClientTest",
+			"com.delversrealm.test.client.DungeonClientTest",
+			"com.delversrealm.test.client.DungeonReturnClientTest"
 		]
 	},
 	"depends": {
