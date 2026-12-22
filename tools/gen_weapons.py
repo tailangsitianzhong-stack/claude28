@@ -117,10 +117,8 @@ for name, (draw, size) in STAND_INS.items():
         if 0 <= x < 16 and 0 <= y < 16: img.putpixel((x, y), rgb(c) + (255,))
     img.save(os.path.join(ROOT, ASSETS, "textures/item", f"{name}.png"))
     model = {"parent": mc("item/handheld"), "textures": {"layer0": mod(f"item/{name}")}}
-    if size != 1.0:  # the big ones are bigger in the hand
+    if size != 1.0:  # the big ones look bigger to others, but do not block the view of who holds them
         third = {"translation": [0, 4.0 * size, 0.5], "scale": [round(0.85 * size, 3)] * 3}
-        first = {"translation": [1.13, 3.2 + (size - 1) * 4, 1.13], "scale": [round(0.68 * size, 3)] * 3}
-        model["display"] = {"thirdperson_righthand": {"rotation": [0, -90, 55], **third}, "thirdperson_lefthand": {"rotation": [0, 90, -55], **third},
-                            "firstperson_righthand": {"rotation": [0, -90, 25], **first}, "firstperson_lefthand": {"rotation": [0, 90, -25], **first}}
+        model["display"] = {"thirdperson_righthand": {"rotation": [0, -90, 55], **third}, "thirdperson_lefthand": {"rotation": [0, 90, -55], **third}}
     write(f"{ASSETS}/models/item/{name}.json", model)
     write(f"{ASSETS}/items/{name}.json", {"model": {"type": mc("model"), "model": mod(f"item/{name}")}})
