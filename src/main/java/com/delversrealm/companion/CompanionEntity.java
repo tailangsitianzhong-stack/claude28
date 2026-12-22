@@ -396,6 +396,9 @@ public class CompanionEntity extends TamableAnimal {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		if (!this.level().isClientSide() && this.isAlive() && this.tickCount % CompanionGear.INTERVAL == 0) {
+			CompanionGear.tick(this);
+		}
 		if (!this.level().isClientSide() && this.isAlive() && getJob() == CompanionJob.PRIEST
 				&& this.tickCount % HEAL_INTERVAL == 0 && getMode() != CompanionMode.MINE) {
 			healAllies();

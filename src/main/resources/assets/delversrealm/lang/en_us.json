@@ -50,5 +50,9 @@
 	"companion.delversrealm.lore.job": "Job: %s",
 	"companion.delversrealm.lore.level": "Level: %s",
 	"companion.delversrealm.lore.health": "Health: %s/%s",
-	"companion.delversrealm.lore.holding": "Holding: %s"
+	"companion.delversrealm.lore.holding": "Holding: %s",
+	"item.delversrealm.party_charter": "Party Charter",
+	"companion.delversrealm.party_full": "You can only have %s companions (use Party Charters to raise the limit)",
+	"companion.delversrealm.party_grew": "You can now have %s companions",
+	"companion.delversrealm.party_max": "That is the maximum (%s companions)"
 }

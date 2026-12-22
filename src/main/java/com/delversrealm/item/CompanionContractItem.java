@@ -3,6 +3,7 @@ package com.delversrealm.item;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
+import com.delversrealm.companion.PartyLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,10 @@ public class CompanionContractItem extends Item {
 	public InteractionResult useOn(UseOnContext context) {
 		if (!(context.getLevel() instanceof ServerLevel level) || !(context.getPlayer() instanceof ServerPlayer player)) {
 			return InteractionResult.SUCCESS;
+		}
+		if (!PartyLimit.canAdd(player)) {
+			player.sendSystemMessage(Component.translatable("companion.delversrealm.party_full", PartyLimit.limit(player)), true);
+			return InteractionResult.FAIL;
 		}
 		BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
 		CompanionEntity companion = CompanionContracts.recruit(level, player, Vec3.atBottomCenterOf(pos), job);

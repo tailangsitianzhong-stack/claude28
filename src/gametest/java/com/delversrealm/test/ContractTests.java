@@ -99,6 +99,7 @@ public class ContractTests {
 	public void jobContractsFixTheJob(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx);
+		com.delversrealm.companion.PartyLimit.setExtra(player, 1); // three companions need one Party Charter
 		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_PRIEST));
 		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_MINER));
 		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_WARRIOR));

@@ -48,6 +48,9 @@ public final class ModItems {
 	/** Holds a whole companion. Use on a block to release it. */
 	public static final Item SEALED_CONTRACT = register("sealed_contract", props -> new SealedContractItem(props.stacksTo(1).rarity(Rarity.RARE)));
 
+	/** Use to raise the party size limit by one (2 at the start, 6 at most). Craftable for now; dungeon loot later. */
+	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(props.stacksTo(16).rarity(Rarity.UNCOMMON)));
+
 	private ModItems() {}
 
 	public static void init() {
@@ -63,6 +66,7 @@ public final class ModItems {
 			output.accept(CONTRACT_MINER);
 			output.accept(CONTRACT_PRIEST);
 			output.accept(EMPTY_CONTRACT);
+			output.accept(PARTY_CHARTER);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> output.accept(DRILL_CORE));
 	}
