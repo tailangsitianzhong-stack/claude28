@@ -1,0 +1,48 @@
+{
+	"type": "delversrealm:crystal_caverns",
+	"generator": {
+		"type": "minecraft:noise",
+		"settings": "delversrealm:crystal_caverns",
+		"biome_source": {
+			"type": "minecraft:multi_noise",
+			"biomes": [
+				{
+					"biome": "delversrealm:crystal_caverns",
+					"parameters": {
+						"temperature": 0.0,
+						"humidity": 0.0,
+						"continentalness": 0.0,
+						"erosion": 0.0,
+						"depth": 0.0,
+						"weirdness": 0.0,
+						"offset": 0.0
+					}
+				},
+				{
+					"biome": "delversrealm:glowmoss_hollow",
+					"parameters": {
+						"temperature": -0.35,
+						"humidity": 0.35,
+						"continentalness": 0.0,
+						"erosion": 0.0,
+						"depth": 0.0,
+						"weirdness": 0.0,
+						"offset": 0.0
+					}
+				},
+				{
+					"biome": "delversrealm:ember_depths",
+					"parameters": {
+						"temperature": 0.45,
+						"humidity": -0.25,
+						"continentalness": 0.0,
+						"erosion": 0.0,
+						"depth": 0.0,
+						"weirdness": 0.0,
+						"offset": 0.0
+					}
+				}
+			]
+		}
+	}
+}

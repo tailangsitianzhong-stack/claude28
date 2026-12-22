@@ -1,0 +1,20 @@
+{
+	"type": "delversrealm:crystal_spike",
+	"config": {
+		"crystal": {
+			"Name": "delversrealm:violet_crystal"
+		},
+		"cluster": {
+			"Name": "minecraft:amethyst_cluster",
+			"Properties": {
+				"facing": "up",
+				"waterlogged": "false"
+			}
+		},
+		"length": {
+			"type": "minecraft:uniform",
+			"min_inclusive": 10,
+			"max_inclusive": 18
+		}
+	}
+}

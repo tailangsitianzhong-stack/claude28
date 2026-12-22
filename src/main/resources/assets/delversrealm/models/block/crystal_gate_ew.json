@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/nether_portal_ew",
+	"textures": {
+		"particle": "delversrealm:block/crystal_gate",
+		"portal": "delversrealm:block/crystal_gate"
+	}
+}

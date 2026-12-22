@@ -1,0 +1,79 @@
+package com.delversrealm.block;
+
+import com.delversrealm.DelversRealm;
+import java.util.function.Function;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.AmethystClusterBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+
+/** Blocks of the Crystal Caverns. Their models, textures and loot come from tools/gen_crystal_caverns.py. */
+public final class ModBlocks {
+	/** The surface of an open gate; has no item. */
+	public static final Block CRYSTAL_GATE = register("crystal_gate", CrystalGateBlock::new, BlockBehaviour.Properties.of()
+			.noCollision().strength(-1.0f).sound(SoundType.GLASS).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK).noLootTable(), false);
+
+	public static final Block AZURE_CRYSTAL = crystal("azure_crystal", MapColor.COLOR_LIGHT_BLUE);
+	public static final Block ROSE_CRYSTAL = crystal("rose_crystal", MapColor.COLOR_PINK);
+	public static final Block VIOLET_CRYSTAL = crystal("violet_crystal", MapColor.COLOR_PURPLE);
+	public static final Block AMBER_CRYSTAL = crystal("amber_crystal", MapColor.COLOR_ORANGE);
+	public static final Block AZURE_CLUSTER = cluster("azure_cluster", MapColor.COLOR_LIGHT_BLUE);
+	public static final Block ROSE_CLUSTER = cluster("rose_cluster", MapColor.COLOR_PINK);
+
+	public static final Block AMBER_CLUSTER = cluster("amber_cluster", MapColor.COLOR_ORANGE);
+
+	/** Drops mana crystals, the material of the Crystal Caverns. */
+	public static final Block MANA_CRYSTAL_ORE = register("mana_crystal_ore", p -> new DropExperienceBlock(UniformInt.of(3, 7), p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5f, 3.0f)
+					.sound(SoundType.DEEPSLATE).lightLevel(s -> 5), true);
+	public static final Block MANA_CRYSTAL_BLOCK = register("mana_crystal_block", Block::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_CYAN).requiresCorrectToolForDrops().strength(5.0f, 6.0f).sound(SoundType.AMETHYST).lightLevel(s -> 14), true);
+
+	private ModBlocks() {}
+
+	public static void init() {
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
+			output.accept(AZURE_CRYSTAL);
+			output.accept(ROSE_CRYSTAL);
+			output.accept(VIOLET_CRYSTAL);
+			output.accept(AMBER_CRYSTAL);
+			output.accept(AZURE_CLUSTER);
+			output.accept(ROSE_CLUSTER);
+			output.accept(AMBER_CLUSTER);
+			output.accept(MANA_CRYSTAL_ORE);
+			output.accept(MANA_CRYSTAL_BLOCK);
+		});
+	}
+
+	private static Block crystal(String name, MapColor color) {
+		return register(name, Block::new, BlockBehaviour.Properties.of().mapColor(color).strength(1.2f).requiresCorrectToolForDrops()
+				.sound(SoundType.AMETHYST).lightLevel(s -> 10), true);
+	}
+
+	private static Block cluster(String name, MapColor color) {
+		return register(name, p -> new AmethystClusterBlock(7.0f, 10.0f, p), BlockBehaviour.Properties.of().mapColor(color).forceSolidOn()
+				.noOcclusion().sound(SoundType.AMETHYST_CLUSTER).strength(0.8f).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), true);
+	}
+
+	private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties, boolean item) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, DelversRealm.id(name));
+		Block block = Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
+		if (item) {
+			ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, DelversRealm.id(name));
+			Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+		}
+		return block;
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"delversrealm:mana_crystal_block"
+	],
+	"result": {
+		"id": "delversrealm:mana_crystal",
+		"count": 9
+	}
+}

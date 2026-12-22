@@ -51,6 +51,11 @@ public final class ModItems {
 	/** Use to raise the party size limit by one (2 at the start, 6 at most). Craftable for now; dungeon loot later. */
 	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(props.stacksTo(16).rarity(Rarity.UNCOMMON)));
 
+	/** Opens crystal gates (amethyst-block frames) to the Crystal Caverns. */
+	public static final Item CRYSTAL_KEY = register("crystal_key", props -> new CrystalKeyItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
+	/** Dropped by mana crystal ore. The material for dungeon keys (Phase 3-2). */
+	public static final Item MANA_CRYSTAL = register("mana_crystal", Item::new);
+
 	private ModItems() {}
 
 	public static void init() {
@@ -67,8 +72,12 @@ public final class ModItems {
 			output.accept(CONTRACT_PRIEST);
 			output.accept(EMPTY_CONTRACT);
 			output.accept(PARTY_CHARTER);
+			output.accept(CRYSTAL_KEY);
 		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> output.accept(DRILL_CORE));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
+			output.accept(DRILL_CORE);
+			output.accept(MANA_CRYSTAL);
+		});
 	}
 
 	private static Item registerDrill(String name, int radius, int durability, float speed,

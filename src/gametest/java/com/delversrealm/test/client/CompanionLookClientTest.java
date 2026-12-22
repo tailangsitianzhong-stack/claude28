@@ -16,6 +16,9 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (!CavernsClientTest.enabled("look")) {
+			return;
+		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getClientLevel().waitForChunksRender();
 			TestServerContext server = world.getServer();

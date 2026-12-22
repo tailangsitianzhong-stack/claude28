@@ -1,5 +1,6 @@
 package com.delversrealm;
 
+import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.ModEntities;
 import com.delversrealm.companion.PartyLimit;
@@ -9,6 +10,7 @@ import com.delversrealm.mining.DrillMiner;
 import com.delversrealm.mining.VeinMiner;
 import com.delversrealm.radar.OreRadar;
 import com.delversrealm.storage.ModComponents;
+import com.delversrealm.world.ModDimensions;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -21,9 +23,11 @@ public class DelversRealm implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModComponents.init();
+		ModBlocks.init();
 		ModItems.init();
 		ModEntities.init();
 		PartyLimit.init();
+		ModDimensions.init();
 		CompanionCommands.init();
 		VeinMiner.init();
 		DrillMiner.init();

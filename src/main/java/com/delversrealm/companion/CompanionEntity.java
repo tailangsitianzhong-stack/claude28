@@ -86,6 +86,7 @@ public class CompanionEntity extends TamableAnimal {
 	private static final String[] OLD_NAMES = {"アレン", "ガルド", "ソル", "ブラン", "カイ", "ノア", "ルカ"};
 
 	private int xp;
+	private int lastNearOwner = -1000;
 	private CompanionMineGoal mineGoal;
 	private final SimpleContainer backpack = new SimpleContainer(BACKPACK_SIZE);
 
@@ -391,6 +392,19 @@ public class CompanionEntity extends TamableAnimal {
 		}
 	}
 
+	// ---------------------------------------------------------------- travelling
+
+	/** Whether the owner was within 32 blocks during the last {@code ticks} ticks. */
+	public boolean wasNearOwner(int ticks) {
+		return this.tickCount - lastNearOwner <= ticks;
+	}
+
+	/** Companions never wander through portals alone; ModDimensions brings them along with their owner. */
+	@Override
+	public boolean canUsePortal(boolean ignorePassenger) {
+		return false;
+	}
+
 	// ---------------------------------------------------------------- priest
 
 	@Override
@@ -398,6 +412,9 @@ public class CompanionEntity extends TamableAnimal {
 		super.aiStep();
 		if (!this.level().isClientSide() && this.isAlive() && this.tickCount % CompanionGear.INTERVAL == 0) {
 			CompanionGear.tick(this);
+			if (this.getOwner() instanceof Player owner && owner.level() == this.level() && owner.distanceToSqr(this) < 32 * 32) {
+				lastNearOwner = this.tickCount;
+			}
 		}
 		if (!this.level().isClientSide() && this.isAlive() && getJob() == CompanionJob.PRIEST
 				&& this.tickCount % HEAL_INTERVAL == 0 && getMode() != CompanionMode.MINE) {
