@@ -2,8 +2,9 @@
 """Generates the data of the three weapons of the realms (Phase 4-2): recipes, tags, names and stand-in pictures.
 What the weapons do is in com.delversrealm.item.RealmWeapons.
 
-The models are made by somebody else (docs/WEAPON_MODELS.md). When one arrives, put it in place of the stand-in and take
-the weapon out of STAND_INS below, so that running this again does not overwrite it.
+The models are made by somebody else (docs/WEAPON_MODELS.md). When one arrives, put its .json and .png in place of the
+stand-in (the source goes to models/weapons/) and take the weapon out of STAND_INS below, so that running this again does
+not overwrite it. The thunder sword has its model; the other two are still stand-ins.
 
     python3 tools/gen_weapons.py
 """
@@ -77,16 +78,6 @@ def grip(px, dark, light):
     line(px, (1, 14), (5, 10), dark)
 
 
-def thunder():
-    px = {}
-    for d, c in ((0, "#4fa8ff"), (1, "#f2fdff")): line(px, (5 + d, 9), (13, 1 + d) if d else (13, 1), c)
-    line(px, (6, 10), (14, 2), "#4fa8ff")
-    outline(px, "#122a66")
-    line(px, (3, 8), (7, 12), "#6fd6c8")
-    grip(px, "#5a4030", "#7a5a44")
-    return px
-
-
 def greatsword():
     px = {}
     for d, c in ((-1, "#ffe39a"), (0, "#ff8a2a"), (1, "#e0451c")):
@@ -110,15 +101,15 @@ def scythe():
     return px
 
 
-STAND_INS = {"thunder_sword": (thunder, 1.0), "sun_greatsword": (greatsword, 1.45), "umbral_scythe": (scythe, 1.45)}
+STAND_INS = {"sun_greatsword": (greatsword, 1.45), "umbral_scythe": (scythe, 1.45)}
 for name, (draw, size) in STAND_INS.items():
     img = Image.new("RGBA", (16, 16))
     for (x, y), c in draw().items():
         if 0 <= x < 16 and 0 <= y < 16: img.putpixel((x, y), rgb(c) + (255,))
     img.save(os.path.join(ROOT, ASSETS, "textures/item", f"{name}.png"))
     model = {"parent": mc("item/handheld"), "textures": {"layer0": mod(f"item/{name}")}}
-    if size != 1.0:  # the big ones look bigger to others, but do not block the view of who holds them
-        third = {"translation": [0, 4.0 * size, 0.5], "scale": [round(0.85 * size, 3)] * 3}
-        model["display"] = {"thirdperson_righthand": {"rotation": [0, -90, 55], **third}, "thirdperson_lefthand": {"rotation": [0, 90, -55], **third}}
+    # the big ones look bigger to others, but do not block the view of who holds them
+    third = {"translation": [0, 4.0 * size, 0.5], "scale": [round(0.85 * size, 3)] * 3}
+    model["display"] = {"thirdperson_righthand": {"rotation": [0, -90, 55], **third}, "thirdperson_lefthand": {"rotation": [0, 90, -55], **third}}
     write(f"{ASSETS}/models/item/{name}.json", model)
     write(f"{ASSETS}/items/{name}.json", {"model": {"type": mc("model"), "model": mod(f"item/{name}")}})

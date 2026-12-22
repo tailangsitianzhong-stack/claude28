@@ -102,8 +102,53 @@ public class CavernsClientTest implements FabricClientGameTest {
 			context.takeScreenshot("weapon_" + weapon + "_worn");
 			context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 		}
-		server.runCommand("clear @p");
 		server.runCommand("fill -4 -60 -37 3 -59 -37 minecraft:air");
+		swordModel(context, server);
+		server.runCommand("clear @p");
+	}
+
+	/** The places where the model of the thunder sword shows: in the inventory, on the ground, in a frame, seen from behind, at night. */
+	private static void swordModel(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:thunder_sword");
+		server.runCommand("gamemode survival @p");
+		context.waitTicks(5);
+		context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player)));
+		context.waitTicks(10);
+		context.takeScreenshot("sword_inventory");
+		context.runOnClient(client -> client.setScreen(null));
+		server.runCommand("gamemode creative @p");
+		server.runCommand("fill -2 -60 -36 2 -57 -36 minecraft:smooth_stone");
+		server.runCommand("summon minecraft:item_frame -0.5 -58.5 -34.5 {Facing:3b,Item:{id:\"delversrealm:thunder_sword\",count:1}}");
+		server.runCommand("summon minecraft:item 1.2 -59.8 -34.6 {PickupDelay:32767,Item:{id:\"delversrealm:thunder_sword\",count:1}}");
+		server.runCommand("tp @p 0.3 -60 -32.5 180 12");
+		context.runOnClient(client -> client.options.hideGui = true);
+		context.waitTicks(30);
+		context.takeScreenshot("sword_frame_and_ground");
+		context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		server.runCommand("tp @p 0.0 -60 -26.5 0 10");
+		context.waitTicks(20);
+		context.takeScreenshot("sword_from_behind");
+		// close to the hand, from its own side: the grip must sit in the fist
+		context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		server.runCommand("summon minecraft:armor_stand 0.0 -60 -20.0 {Rotation:[0f,0f],ShowArms:1b,NoBasePlate:1b,equipment:{mainhand:{id:\"delversrealm:thunder_sword\",count:1}},Pose:{RightArm:[-10f,0f,0f]}}");
+		server.runCommand("tp @p -2.3 -60 -19.6 -90 15");
+		context.waitTicks(20);
+		context.takeScreenshot("sword_grip");
+		server.runCommand("kill @e[type=minecraft:armor_stand]");
+		server.runCommand("tp @p 0.0 -60 -26.5 0 10");
+		context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(10);
+		context.runOnClient(client -> client.options.hideGui = false); // hiding it would hide the hand as well
+		server.runCommand("time set midnight");
+		context.waitTicks(40);
+		context.takeScreenshot("sword_at_night_behind");
+		context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		context.waitTicks(10);
+		context.takeScreenshot("sword_at_night");
+		server.runCommand("time set noon");
+		server.runCommand("kill @e[type=minecraft:item_frame]");
+		server.runCommand("kill @e[type=minecraft:item]");
+		server.runCommand("fill -2 -60 -36 2 -57 -36 minecraft:air");
 	}
 
 	private static void journey(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
