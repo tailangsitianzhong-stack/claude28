@@ -61,7 +61,8 @@ public class PartyAndGearTests {
 	}
 
 	private static List<CompanionEntity> companions(GameTestHelper ctx) {
-		return ctx.getLevel().getEntitiesOfClass(CompanionEntity.class, new AABB(ctx.absolutePos(new BlockPos(4, 1, 4))).inflate(8));
+		// Only this test's own 8 x 8 area: the neighbouring tests have companions too.
+		return ctx.getLevel().getEntitiesOfClass(CompanionEntity.class, AABB.encapsulatingFullBlocks(ctx.absolutePos(new BlockPos(0, 0, 0)), ctx.absolutePos(new BlockPos(7, 7, 7))).deflate(0.5));
 	}
 
 	private static CompanionEntity companion(GameTestHelper ctx, ServerPlayer owner) {
