@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "delversrealm:block/forgotten_gate_ns"
+		},
+		"axis=z": {
+			"model": "delversrealm:block/forgotten_gate_ew"
+		}
+	}
+}

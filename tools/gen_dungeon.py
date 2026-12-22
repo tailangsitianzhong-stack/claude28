@@ -94,6 +94,7 @@ chest("dungeon_reward",
               item("diamond_chestplate", 5, enchant=(18, 32)), item("diamond_leggings", 5, enchant=(18, 32)), item("crossbow", 4, enchant=(18, 32))]),
       # Bosses are the only source of drill cores (6 are needed for the best drill) and party charters.
       (1, 1, [item(mod("drill_core"), 1, 1, 2)]),
+      (1, 1, [item(mod("forgotten_tablet"), 1)]),  # two make the key to the Forgotten Ruins
       (1, 1, [item(mod("party_charter"), 1), {"type": mc("empty"), "weight": 4}]),
       (1, 1, [item(mod("companion_contract"), 3), item(mod("contract_warrior"), 2), item(mod("contract_priest"), 2), item(mod("contract_miner"), 2)]))
 

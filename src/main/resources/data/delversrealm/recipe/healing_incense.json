@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"delversrealm:ancient_shard",
+		"delversrealm:ancient_shard",
+		"delversrealm:ancient_shard",
+		"minecraft:glistering_melon_slice",
+		"minecraft:blaze_powder"
+	],
+	"result": {
+		"id": "delversrealm:healing_incense"
+	}
+}

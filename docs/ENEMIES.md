@@ -71,6 +71,22 @@ public class CrystalQueen extends Monster implements DungeonBoss {
 }
 ```
 
-## 5. 確認
+## 5. 忘却の遺跡界の守り手
+大遺跡の敵はタグではなく、試練のスポナーの設定ファイルで決まります。
+`data/delversrealm/trial_spawner/ruins/<stone|sand|mist>/<patrol|normal|ominous>.json`
+
+- `stone`=苔むした都、`sand`=砂塵の王墓、`mist`=静寂の霧森
+- `patrol`=入口の見張り、`normal`=遺跡の印を落とす守り手、`ominous`=不吉な予感が付いている時の守り手
+- `spawn_potentials` に1行足すと出るようになる（`weight` は出やすさ）:
+```json
+{"weight": 3, "data": {"entity": {"id": "delversrealm:ruin_guard"}}}
+```
+- `loot_tables_to_eject` は変えない（印が出なくなり、宝物庫が開かなくなる）
+- 部屋の高さは王墓で5マス。**大きさは幅1.4×高さ3以内**。スポナーから4マス以内に出る
+- 生成スクリプトは、すでにあるこれらのファイルを上書きしない
+- 普段から野外に湧かせたい場合は `worldgen/biome/<バイオーム>.json` の `spawners.monster` に足す。こちらは `tools/gen_forgotten_ruins.py` の `biome(...)` を直す（ファイルは上書きされる）。`SpawnPlacements` の登録も必要
+
+## 6. 確認
 `./gradlew runGameTest` の `everyRoleHasMonsters` が、タグの中身がすべて `Mob` かどうかを調べる。
 実際の戦闘は `DR_CLIENT_TEST=dungeon ./gradlew runClientGameTest`、ボス戦は `DR_CLIENT_TEST=boss`（スクリーンショットは `build/run/clientGameTest/screenshots/`）。
+遺跡界は `DR_CLIENT_TEST=ruins`。スポナーの設定が読めるかは `runGameTest` の `guardsAndVault` が調べる。

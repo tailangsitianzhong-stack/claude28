@@ -5,6 +5,7 @@ import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.dungeon.DungeonData;
 import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.ruins.GreatRuins;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 /** The mod's dimensions, and what happens when a player travels between any two dimensions. */
 public final class ModDimensions {
 	public static final ResourceKey<Level> CRYSTAL_CAVERNS = ResourceKey.create(Registries.DIMENSION, DelversRealm.id("crystal_caverns"));
+	public static final ResourceKey<Level> FORGOTTEN_RUINS = ResourceKey.create(Registries.DIMENSION, DelversRealm.id("forgotten_ruins"));
 	/** A companion travels along when it was near its owner this recently (in its own ticks). */
 	private static final int NEAR_OWNER_GRACE = 60;
 
@@ -38,12 +40,16 @@ public final class ModDimensions {
 
 	public static void init() {
 		Registry.register(BuiltInRegistries.FEATURE, DelversRealm.id("crystal_spike"), new CrystalSpikeFeature(CrystalSpikeFeature.Config.CODEC));
-		CrystalGates.init();
+		GreatRuins.init();
+		RealmGate.init();
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
 			bringCompanions(player, origin, destination);
 			if (destination.dimension() == CRYSTAL_CAVERNS) {
 				showTitle(player, Component.translatable("dimension.delversrealm.crystal_caverns").withStyle(ChatFormatting.AQUA),
 						Component.translatable("dimension.delversrealm.crystal_caverns.subtitle").withStyle(ChatFormatting.GRAY));
+			} else if (destination.dimension() == FORGOTTEN_RUINS) {
+				showTitle(player, Component.translatable("dimension.delversrealm.forgotten_ruins").withStyle(ChatFormatting.GOLD),
+						Component.translatable("dimension.delversrealm.forgotten_ruins.subtitle").withStyle(ChatFormatting.GRAY));
 			} else if (destination.dimension() == Dungeons.DUNGEON) {
 				DungeonData.get(destination.getServer()).at(player.blockPosition()).ifPresent(dungeon -> showTitle(player, dungeon.layout().theme.title(),
 						Component.translatable("dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));

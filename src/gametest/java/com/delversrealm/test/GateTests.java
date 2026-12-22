@@ -6,7 +6,7 @@ import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.item.ModItems;
-import com.delversrealm.world.CrystalGates;
+import com.delversrealm.world.RealmGate;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
@@ -95,7 +95,7 @@ public class GateTests {
 	@GameTest
 	public void breakingTheFrameClosesTheGate(GameTestHelper ctx) {
 		frame(ctx, Direction.Axis.X, true);
-		CrystalGates.open(ctx.getLevel(), ctx.absolutePos(CORNER));
+		RealmGate.CRYSTAL.open(ctx.getLevel(), ctx.absolutePos(CORNER));
 		ctx.assertTrue(gateBlocks(ctx) == 6, "open");
 		ctx.setBlock(CORNER.relative(Direction.Axis.X, -1), Blocks.AIR);
 		ctx.succeedWhen(() -> ctx.assertTrue(gateBlocks(ctx) == 0, "the whole gate closes, left " + gateBlocks(ctx)));
@@ -105,8 +105,8 @@ public class GateTests {
 	public void openGatesAreFoundAgain(GameTestHelper ctx) {
 		frame(ctx, Direction.Axis.X, true);
 		BlockPos abs = ctx.absolutePos(CORNER);
-		CrystalGates.open(ctx.getLevel(), abs);
-		var found = CrystalGates.findGate(ctx.getLevel(), abs.offset(2, 10, 1));
+		RealmGate.CRYSTAL.open(ctx.getLevel(), abs);
+		var found = RealmGate.CRYSTAL.findGate(ctx.getLevel(), abs.offset(2, 10, 1));
 		ctx.assertTrue(found.isPresent() && found.get().corner().equals(abs), "found " + found + " expected " + abs);
 		ctx.succeed();
 	}

@@ -58,6 +58,13 @@ public final class ModBlocks {
 	public static final Block DART_TRAP = trap("dart_trap", DungeonTrapBlock.Darts::new);
 	public static final Block FLAME_VENT = trap("flame_vent", DungeonTrapBlock.Vent::new);
 
+	/** The surface of an open gate to the Forgotten Ruins; has no item. Blocks of the ruins come from tools/gen_forgotten_ruins.py. */
+	public static final Block FORGOTTEN_GATE = register("forgotten_gate", ForgottenGateBlock::new, BlockBehaviour.Properties.of()
+			.noCollision().strength(-1.0f).sound(SoundType.GLASS).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK).noLootTable(), false);
+	/** Drops ancient shards, the material of the Forgotten Ruins. */
+	public static final Block ANCIENT_ORE = register("ancient_ore", p -> new DropExperienceBlock(UniformInt.of(4, 8), p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(4.0f, 3.0f).sound(SoundType.STONE), true);
+
 	private ModBlocks() {}
 
 	public static void init() {
@@ -71,6 +78,7 @@ public final class ModBlocks {
 			output.accept(AMBER_CLUSTER);
 			output.accept(MANA_CRYSTAL_ORE);
 			output.accept(MANA_CRYSTAL_BLOCK);
+			output.accept(ANCIENT_ORE);
 		});
 	}
 

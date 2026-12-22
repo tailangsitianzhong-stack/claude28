@@ -3,6 +3,7 @@ package com.delversrealm.item;
 import com.delversrealm.DelversRealm;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import com.delversrealm.companion.CompanionJob;
+import com.delversrealm.world.RealmGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -55,18 +56,37 @@ public final class ModItems {
 	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(fromBosses(props.stacksTo(16).rarity(Rarity.UNCOMMON))));
 
 	/** Opens crystal gates (amethyst-block frames) to the Crystal Caverns. */
-	public static final Item CRYSTAL_KEY = register("crystal_key", props -> new CrystalKeyItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
+	public static final Item CRYSTAL_KEY = register("crystal_key", props -> new GateKeyItem(props.stacksTo(1).rarity(Rarity.UNCOMMON), () -> RealmGate.CRYSTAL));
 	/** Dropped by mana crystal ore. The material for dungeon keys. */
 	public static final Item MANA_CRYSTAL = register("mana_crystal", Item::new);
 
 	/** Opens a dungeon at a sealed altar in the Crystal Caverns; used in the air it points to the nearest one. */
 	public static final Item DUNGEON_KEY = register("dungeon_key", props -> new DungeonKeyItem(props.stacksTo(16).rarity(Rarity.RARE)));
 
+	/** Dropped by dungeon bosses; two make the key to the Forgotten Ruins. */
+	public static final Item FORGOTTEN_TABLET = register("forgotten_tablet", props -> new Item(fromBosses(props.rarity(Rarity.RARE))));
+	/** Opens gates (chiseled tuff brick frames) to the Forgotten Ruins; used in the air there it points to the nearest great ruin. */
+	public static final Item FORGOTTEN_KEY = register("forgotten_key", props -> new ForgottenKeyItem(props.stacksTo(1).rarity(Rarity.RARE)));
+	/** Dropped by ancient ore. */
+	public static final Item ANCIENT_SHARD = register("ancient_shard", Item::new);
+	/** Dropped by the guards of a great ruin; opens its vault. */
+	public static final Item RUIN_SIGIL = register("ruin_sigil", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.ruin_sigil.lore")));
+	/** From the vaults of the great ruins. Material for the key to the last realm (Phase 3-6). */
+	public static final Item ROYAL_SEAL = register("royal_seal", props -> new Item(lore(props.rarity(Rarity.EPIC), "item.delversrealm.royal_seal.lore")));
+	/** Takes its user and their companions back to the user's spawn point. Used up. */
+	public static final Item RECALL_STONE = register("recall_stone", props -> new RecallStoneItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.recall_stone.lore")));
+	/** Heals its user, their companions and other players nearby. Used up. */
+	public static final Item HEALING_INCENSE = register("healing_incense", props -> new HealingIncenseItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.healing_incense.lore")));
+
 	private ModItems() {}
 
 	/** A line under the name that says where the item comes from. */
 	private static Item.Properties fromBosses(Item.Properties props) {
-		return props.component(DataComponents.LORE, new ItemLore(List.of(Component.translatable("item.delversrealm.from_bosses").withStyle(ChatFormatting.GRAY))));
+		return lore(props, "item.delversrealm.from_bosses");
+	}
+
+	private static Item.Properties lore(Item.Properties props, String key) {
+		return props.component(DataComponents.LORE, new ItemLore(List.of(Component.translatable(key).withStyle(ChatFormatting.GRAY))));
 	}
 
 	public static void init() {
@@ -85,10 +105,17 @@ public final class ModItems {
 			output.accept(PARTY_CHARTER);
 			output.accept(CRYSTAL_KEY);
 			output.accept(DUNGEON_KEY);
+			output.accept(FORGOTTEN_KEY);
+			output.accept(RECALL_STONE);
+			output.accept(HEALING_INCENSE);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(DRILL_CORE);
 			output.accept(MANA_CRYSTAL);
+			output.accept(FORGOTTEN_TABLET);
+			output.accept(ANCIENT_SHARD);
+			output.accept(RUIN_SIGIL);
+			output.accept(ROYAL_SEAL);
 		});
 	}
 

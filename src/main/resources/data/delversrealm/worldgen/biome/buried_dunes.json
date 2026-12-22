@@ -1,0 +1,106 @@
+{
+	"attributes": {
+		"minecraft:audio/background_music": {
+			"default": {
+				"min_delay": 6000,
+				"max_delay": 18000,
+				"sound": "minecraft:music.overworld.desert"
+			}
+		},
+		"minecraft:visual/fog_color": "#e0a468",
+		"minecraft:visual/sky_color": "#8a6480",
+		"minecraft:visual/water_fog_color": "#5a5238"
+	},
+	"carvers": [],
+	"downfall": 0.0,
+	"effects": {
+		"water_color": "#7f9f8a",
+		"grass_color": "#b0a050",
+		"foliage_color": "#a89848"
+	},
+	"features": [
+		[],
+		[],
+		[],
+		[
+			"delversrealm:ruin_fragments"
+		],
+		[
+			"delversrealm:great_ruin"
+		],
+		[],
+		[
+			"delversrealm:caverns_ore_coal",
+			"delversrealm:caverns_ore_copper",
+			"delversrealm:caverns_ore_iron",
+			"delversrealm:caverns_ore_gold",
+			"delversrealm:caverns_ore_redstone",
+			"delversrealm:caverns_ore_lapis",
+			"delversrealm:caverns_ore_emerald",
+			"delversrealm:caverns_ore_diamond",
+			"delversrealm:ruins_ore_ancient"
+		],
+		[],
+		[
+			"minecraft:spring_water"
+		],
+		[
+			"minecraft:glow_lichen",
+			"minecraft:patch_dry_grass_desert",
+			"minecraft:patch_dead_bush_2",
+			"minecraft:patch_cactus_desert"
+		],
+		[]
+	],
+	"has_precipitation": false,
+	"spawn_costs": {},
+	"spawners": {
+		"ambient": [],
+		"axolotls": [],
+		"creature": [
+			{
+				"type": "minecraft:rabbit",
+				"weight": 12,
+				"minCount": 2,
+				"maxCount": 3
+			}
+		],
+		"misc": [],
+		"monster": [
+			{
+				"type": "minecraft:husk",
+				"weight": 100,
+				"minCount": 2,
+				"maxCount": 4
+			},
+			{
+				"type": "minecraft:parched",
+				"weight": 70,
+				"minCount": 1,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:spider",
+				"weight": 40,
+				"minCount": 1,
+				"maxCount": 2
+			},
+			{
+				"type": "minecraft:creeper",
+				"weight": 50,
+				"minCount": 1,
+				"maxCount": 2
+			},
+			{
+				"type": "minecraft:enderman",
+				"weight": 12,
+				"minCount": 1,
+				"maxCount": 2
+			}
+		],
+		"underground_water_creature": [],
+		"water_ambient": [],
+		"water_creature": []
+	},
+	"temperature": 2.0
+}

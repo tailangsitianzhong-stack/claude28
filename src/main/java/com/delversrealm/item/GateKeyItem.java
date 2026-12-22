@@ -1,6 +1,7 @@
 package com.delversrealm.item;
 
-import com.delversrealm.world.CrystalGates;
+import com.delversrealm.world.RealmGate;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,26 +12,29 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-/** Use on an amethyst-block frame (2 x 3 opening) to open a gate to the Crystal Caverns. Not used up. */
-public class CrystalKeyItem extends Item {
-	public CrystalKeyItem(Properties properties) {
+/** Use on the frame of a gate (2 x 3 opening) to open it. Not used up. */
+public class GateKeyItem extends Item {
+	private final Supplier<RealmGate> gate;
+
+	public GateKeyItem(Properties properties, Supplier<RealmGate> gate) {
 		super(properties);
+		this.gate = gate;
 	}
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
-		if (!CrystalGates.isFrame(level.getBlockState(context.getClickedPos()))) {
+		if (!gate.get().isFrame(level.getBlockState(context.getClickedPos()))) {
 			return InteractionResult.PASS;
 		}
 		if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
 		BlockPos inside = context.getClickedPos().relative(context.getClickedFace());
-		String problem = !CrystalGates.canOpenIn(level) ? "wrong_dimension" : !openAround(level, inside, context.getClickedPos()) ? "incomplete" : null;
+		String problem = !gate.get().canOpenIn(level) ? "wrong_dimension" : !openAround(level, inside, context.getClickedPos()) ? "incomplete" : null;
 		if (problem != null) {
 			if (context.getPlayer() instanceof ServerPlayer player) {
-				player.sendSystemMessage(Component.translatable("item.delversrealm.crystal_key." + problem), true);
+				player.sendSystemMessage(Component.translatable(getDescriptionId() + "." + problem), true);
 			}
 			return InteractionResult.FAIL;
 		}
@@ -40,12 +44,12 @@ public class CrystalKeyItem extends Item {
 	}
 
 	/** Any face of any frame block will do: tries the clicked side first, then every block around the clicked one. */
-	private static boolean openAround(Level level, BlockPos inside, BlockPos frame) {
-		if (CrystalGates.open(level, inside)) {
+	private boolean openAround(Level level, BlockPos inside, BlockPos frame) {
+		if (gate.get().open(level, inside)) {
 			return true;
 		}
 		for (BlockPos pos : BlockPos.betweenClosed(frame.offset(-1, -1, -1), frame.offset(1, 1, 1))) {
-			if (level.getBlockState(pos).isAir() && CrystalGates.open(level, pos.immutable())) {
+			if (level.getBlockState(pos).isAir() && gate.get().open(level, pos.immutable())) {
 				return true;
 			}
 		}

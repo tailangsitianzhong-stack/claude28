@@ -1,6 +1,6 @@
 package com.delversrealm.block;
 
-import com.delversrealm.world.CrystalGates;
+import com.delversrealm.world.RealmGate;
 import com.mojang.serialization.MapCodec;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -48,6 +48,11 @@ public class CrystalGateBlock extends Block implements Portal {
 		return CODEC;
 	}
 
+	/** Which gates it belongs to. */
+	protected RealmGate gate() {
+		return RealmGate.CRYSTAL;
+	}
+
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(AXIS);
@@ -63,7 +68,7 @@ public class CrystalGateBlock extends Block implements Portal {
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
 			BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
 		boolean inPlane = direction.getAxis().isVertical() || direction.getAxis() == state.getValue(AXIS);
-		if (inPlane && !neighbour.is(this) && !CrystalGates.isFrame(neighbour)) {
+		if (inPlane && !neighbour.is(this) && !gate().isFrame(neighbour)) {
 			return Blocks.AIR.defaultBlockState();
 		}
 		return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbour, random);
@@ -86,7 +91,7 @@ public class CrystalGateBlock extends Block implements Portal {
 
 	@Override
 	public TeleportTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos entry) {
-		return CrystalGates.destination(level, entity, entry);
+		return gate().destination(level, entity, entry);
 	}
 
 	@Override

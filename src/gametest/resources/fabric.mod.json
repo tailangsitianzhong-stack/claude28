@@ -16,14 +16,16 @@
 			"com.delversrealm.test.GateTests",
 			"com.delversrealm.test.DungeonTests",
 			"com.delversrealm.test.HazardTests",
-			"com.delversrealm.test.BossTests"
+			"com.delversrealm.test.BossTests",
+			"com.delversrealm.test.RuinsTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",
 			"com.delversrealm.test.client.CavernsClientTest",
 			"com.delversrealm.test.client.DungeonClientTest",
 			"com.delversrealm.test.client.DungeonReturnClientTest",
-			"com.delversrealm.test.client.BossClientTest"
+			"com.delversrealm.test.client.BossClientTest",
+			"com.delversrealm.test.client.RuinsClientTest"
 		]
 	},
 	"depends": {

@@ -5,7 +5,7 @@ import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.companion.CompanionMode;
-import com.delversrealm.world.CrystalGates;
+import com.delversrealm.world.RealmGate;
 import com.delversrealm.world.ModDimensions;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +67,14 @@ public class CavernsClientTest implements FabricClientGameTest {
 				server.runCommand(cmd);
 			}
 			journey(context, world, server);
+			server.runOnServer(s -> {
+				// From a gate built far away in the caverns to a part of the overworld where nobody has been.
+				ServerLevel overworld = s.overworld();
+				BlockPos target = new BlockPos(3000, 60, 3000);
+				var gate = RealmGate.CRYSTAL.build(overworld, target, Direction.Axis.X);
+				check(gate.corner().getY() == CORNER.getY() || overworld.canSeeSky(gate.corner().above(4)), "above ground, at " + gate.corner());
+				check(overworld.getBlockState(gate.corner().below(2)).isSolidRender(), "on the ground, at " + gate.corner());
+			});
 			server.runOnServer(CavernsClientTest::report);
 			pictures(context, world, server);
 		}
@@ -82,7 +90,7 @@ public class CavernsClientTest implements FabricClientGameTest {
 					}
 				}
 			}
-			check(CrystalGates.open(overworld, CORNER), "the frame opens");
+			check(RealmGate.CRYSTAL.open(overworld, CORNER), "the frame opens");
 			CompanionContracts.recruit(overworld, player(s), CORNER.offset(0, 0, -4).getBottomCenter(), CompanionJob.WARRIOR);
 			CompanionEntity stays = CompanionContracts.recruit(overworld, player(s), CORNER.offset(2, 0, -4).getBottomCenter(), CompanionJob.MINER);
 			stays.setMode(CompanionMode.STAY);

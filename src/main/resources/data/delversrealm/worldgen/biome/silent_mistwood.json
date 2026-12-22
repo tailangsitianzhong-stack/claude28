@@ -1,0 +1,122 @@
+{
+	"attributes": {
+		"minecraft:audio/background_music": {
+			"default": {
+				"min_delay": 6000,
+				"max_delay": 18000,
+				"sound": "minecraft:music.overworld.old_growth_taiga"
+			}
+		},
+		"minecraft:visual/fog_color": "#8f8a96",
+		"minecraft:visual/sky_color": "#5c5672",
+		"minecraft:visual/water_fog_color": "#2c3a3a",
+		"minecraft:visual/fog_start_distance": 0.0,
+		"minecraft:visual/fog_end_distance": 96.0
+	},
+	"carvers": [],
+	"downfall": 0.8,
+	"effects": {
+		"water_color": "#4a6a66",
+		"grass_color": "#6f7f55",
+		"foliage_color": "#5f7048",
+		"dry_foliage_color": "#7a5a3a"
+	},
+	"features": [
+		[],
+		[],
+		[],
+		[
+			"delversrealm:ruin_fragments"
+		],
+		[
+			"delversrealm:great_ruin"
+		],
+		[],
+		[
+			"delversrealm:caverns_ore_coal",
+			"delversrealm:caverns_ore_copper",
+			"delversrealm:caverns_ore_iron",
+			"delversrealm:caverns_ore_gold",
+			"delversrealm:caverns_ore_redstone",
+			"delversrealm:caverns_ore_lapis",
+			"delversrealm:caverns_ore_emerald",
+			"delversrealm:caverns_ore_diamond",
+			"delversrealm:ruins_ore_ancient"
+		],
+		[],
+		[
+			"minecraft:spring_water"
+		],
+		[
+			"minecraft:glow_lichen",
+			"minecraft:dark_forest_vegetation",
+			"minecraft:pale_moss_patch",
+			"minecraft:patch_grass_forest",
+			"minecraft:vines"
+		],
+		[]
+	],
+	"has_precipitation": false,
+	"spawn_costs": {},
+	"spawners": {
+		"ambient": [],
+		"axolotls": [],
+		"creature": [
+			{
+				"type": "minecraft:rabbit",
+				"weight": 8,
+				"minCount": 2,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:fox",
+				"weight": 6,
+				"minCount": 1,
+				"maxCount": 2
+			}
+		],
+		"misc": [],
+		"monster": [
+			{
+				"type": "minecraft:bogged",
+				"weight": 80,
+				"minCount": 1,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:zombie",
+				"weight": 80,
+				"minCount": 2,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:spider",
+				"weight": 80,
+				"minCount": 2,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:witch",
+				"weight": 25,
+				"minCount": 1,
+				"maxCount": 1
+			},
+			{
+				"type": "minecraft:creeper",
+				"weight": 40,
+				"minCount": 1,
+				"maxCount": 2
+			},
+			{
+				"type": "minecraft:enderman",
+				"weight": 20,
+				"minCount": 1,
+				"maxCount": 2
+			}
+		],
+		"underground_water_creature": [],
+		"water_ambient": [],
+		"water_creature": []
+	},
+	"temperature": 0.6
+}

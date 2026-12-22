@@ -1,0 +1,69 @@
+{
+	"spawn_range": 4,
+	"total_mobs": 8.0,
+	"total_mobs_added_per_player": 4.0,
+	"simultaneous_mobs": 3.0,
+	"simultaneous_mobs_added_per_player": 1.5,
+	"ticks_between_spawn": 30,
+	"spawn_potentials": [
+		{
+			"weight": 4,
+			"data": {
+				"entity": {
+					"id": "minecraft:husk",
+					"Health": 34.0,
+					"attributes": [
+						{
+							"id": "minecraft:max_health",
+							"base": 34.0
+						}
+					]
+				},
+				"equipment": {
+					"loot_table": "delversrealm:equipment/ruin_melee",
+					"slot_drop_chances": 0.0
+				}
+			}
+		},
+		{
+			"weight": 3,
+			"data": {
+				"entity": {
+					"id": "minecraft:parched",
+					"Health": 26.0,
+					"attributes": [
+						{
+							"id": "minecraft:max_health",
+							"base": 26.0
+						}
+					]
+				},
+				"equipment": {
+					"loot_table": "delversrealm:equipment/ruin_ranged",
+					"slot_drop_chances": 0.0
+				}
+			}
+		},
+		{
+			"weight": 2,
+			"data": {
+				"entity": {
+					"id": "minecraft:cave_spider",
+					"Health": 22.0,
+					"attributes": [
+						{
+							"id": "minecraft:max_health",
+							"base": 22.0
+						}
+					]
+				}
+			}
+		}
+	],
+	"loot_tables_to_eject": [
+		{
+			"data": "delversrealm:spawners/ruin_sigil",
+			"weight": 1
+		}
+	]
+}
