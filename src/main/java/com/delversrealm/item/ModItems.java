@@ -17,6 +17,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.level.block.Block;
@@ -88,6 +89,13 @@ public final class ModItems {
 	public static final Item THUNDER_CRYSTAL = register("thunder_crystal", Item::new);
 	public static final Item SUN_IRON = register("sun_iron", Item::new);
 	public static final Item UMBRAL_CRYSTAL = register("umbral_crystal", Item::new);
+	/** The weapons made of them; {@link RealmWeapons} says what they do. Attack 7, 10 and 9, speed 1.8, 1.1 and 1.6. */
+	public static final Item THUNDER_SWORD = register("thunder_sword", props -> new Item(lore(props.sword(ToolMaterial.DIAMOND, 3.0f, -2.2f)
+			.durability(1400).enchantable(14).repairable(THUNDER_CRYSTAL).rarity(Rarity.UNCOMMON), "item.delversrealm.thunder_sword.lore")));
+	public static final Item SUN_GREATSWORD = register("sun_greatsword", props -> new Item(lore(props.sword(ToolMaterial.NETHERITE, 5.0f, -2.9f)
+			.durability(1900).repairable(SUN_IRON).rarity(Rarity.RARE).fireResistant(), "item.delversrealm.sun_greatsword.lore")));
+	public static final Item UMBRAL_SCYTHE = register("umbral_scythe", props -> new Item(lore(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.4f)
+			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.umbral_scythe.lore")));
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
@@ -140,7 +148,12 @@ public final class ModItems {
 			output.accept(SUN_IRON);
 			output.accept(UMBRAL_CRYSTAL);
 		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(ABYSS_CROWN));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> {
+			output.accept(THUNDER_SWORD);
+			output.accept(SUN_GREATSWORD);
+			output.accept(UMBRAL_SCYTHE);
+			output.accept(ABYSS_CROWN);
+		});
 	}
 
 	private static Item registerDrill(String name, int radius, int durability, float speed,

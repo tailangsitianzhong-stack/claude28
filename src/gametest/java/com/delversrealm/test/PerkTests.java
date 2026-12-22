@@ -40,7 +40,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 /** The effects companions learn at levels 5, 10, 15 and 20. */
 public class PerkTests {
 	/** The test framework's own mock player always counts as creative: nothing hurts or hunts it. */
-	private static ServerPlayer owner(GameTestHelper ctx) {
+	static ServerPlayer owner(GameTestHelper ctx) {
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "perk-test-player"), false);
 		ServerPlayer player = new ServerPlayer(ctx.getLevel().getServer(), ctx.getLevel(), cookie.gameProfile(), cookie.clientInformation());
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -54,7 +54,7 @@ public class PerkTests {
 	}
 
 	/** A companion of that job and level who stands where she is put. */
-	private static CompanionEntity companion(GameTestHelper ctx, ServerPlayer owner, CompanionJob job, int level, int x, int z) {
+	static CompanionEntity companion(GameTestHelper ctx, ServerPlayer owner, CompanionJob job, int level, int x, int z) {
 		CompanionEntity c = ModEntities.COMPANION.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
 		BlockPos abs = ctx.absolutePos(new BlockPos(x, 1, z));
 		c.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
@@ -67,7 +67,7 @@ public class PerkTests {
 		return c;
 	}
 
-	private static Mob husk(GameTestHelper ctx, int x, int z, double health) {
+	static Mob husk(GameTestHelper ctx, int x, int z, double health) {
 		Mob husk = ctx.spawn(EntityType.HUSK, new BlockPos(x, 1, z));
 		husk.setNoAi(true);
 		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);

@@ -93,6 +93,15 @@ public class CavernsClientTest implements FabricClientGameTest {
 		server.runCommand("tp @p 0.0 -60 -31.5 180 5");
 		context.waitTicks(40);
 		context.takeScreenshot("new_ores");
+		for (String weapon : new String[] {"thunder_sword", "sun_greatsword", "umbral_scythe"}) {
+			server.runCommand("item replace entity @p hotbar.0 with delversrealm:" + weapon);
+			context.waitTicks(20);
+			context.takeScreenshot("weapon_" + weapon);
+			context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(10);
+			context.takeScreenshot("weapon_" + weapon + "_worn");
+			context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		}
 		server.runCommand("clear @p");
 		server.runCommand("fill -4 -60 -37 3 -59 -37 minecraft:air");
 	}

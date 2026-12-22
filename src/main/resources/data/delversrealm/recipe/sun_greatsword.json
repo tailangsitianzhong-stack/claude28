@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"MMM",
+		"MCM",
+		" S "
+	],
+	"key": {
+		"M": "delversrealm:sun_iron",
+		"C": "delversrealm:ruin_sigil",
+		"S": "minecraft:stick"
+	},
+	"result": {
+		"id": "delversrealm:sun_greatsword"
+	}
+}

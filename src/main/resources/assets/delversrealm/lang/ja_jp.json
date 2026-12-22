@@ -253,5 +253,11 @@
 	"block.delversrealm.sun_iron_ore": "陽鉄鉱石",
 	"item.delversrealm.sun_iron": "陽鉄",
 	"block.delversrealm.umbral_crystal_ore": "冥晶鉱石",
-	"item.delversrealm.umbral_crystal": "冥晶"
+	"item.delversrealm.umbral_crystal": "冥晶",
+	"item.delversrealm.thunder_sword": "雷晶の剣",
+	"item.delversrealm.thunder_sword.lore": "4回当てるごとに、周りの敵3体まで雷が飛ぶ",
+	"item.delversrealm.sun_greatsword": "陽鉄の大剣",
+	"item.delversrealm.sun_greatsword.lore": "周りの敵をまとめて斬り、火をつける",
+	"item.delversrealm.umbral_scythe": "冥晶の大鎌",
+	"item.delversrealm.umbral_scythe.lore": "敵を倒すと体力が2ハート回復する"
 }

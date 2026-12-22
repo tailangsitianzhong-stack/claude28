@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"MMM",
+		"MCM",
+		" S "
+	],
+	"key": {
+		"M": "delversrealm:umbral_crystal",
+		"C": "delversrealm:abyss_sigil",
+		"S": "minecraft:stick"
+	},
+	"result": {
+		"id": "delversrealm:umbral_scythe"
+	}
+}

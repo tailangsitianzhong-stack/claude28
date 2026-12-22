@@ -1,0 +1,198 @@
+package com.delversrealm.test;
+
+import static com.delversrealm.test.EquipmentTests.floor;
+
+import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.companion.CompanionGear;
+import com.delversrealm.companion.CompanionJob;
+import com.delversrealm.item.ModItems;
+import com.delversrealm.item.RealmWeapons;
+import java.util.Arrays;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
+
+/** The three weapons made from the ores of the dimensions. */
+public class WeaponTests {
+	/** A survival player in the middle of the floor who holds that weapon and has wound up for a full blow. */
+	private static ServerPlayer fighter(GameTestHelper ctx, Item weapon) {
+		floor(ctx);
+		ServerPlayer player = PerkTests.owner(ctx);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon));
+		BlockPos abs = ctx.absolutePos(new BlockPos(4, 1, 4));
+		player.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
+		windUp(player);
+		return player;
+	}
+
+	private static void windUp(ServerPlayer player) {
+		for (int i = 0; i < 25; i++) {
+			player.doTick();
+		}
+	}
+
+	private static void strike(ServerPlayer player, LivingEntity target) {
+		windUp(player);
+		target.invulnerableTime = 0;
+		player.attack(target);
+	}
+
+	private static ItemStack craft(GameTestHelper ctx, Item... items) {
+		CraftingInput input = CraftingInput.of(3, 3, Arrays.stream(items).map(i -> i == null ? ItemStack.EMPTY : new ItemStack(i)).toList());
+		return ctx.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, ctx.getLevel()).map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
+	}
+
+	private static boolean takes(GameTestHelper ctx, Item item, ResourceKey<Enchantment> enchantment) {
+		return ctx.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment).value().canEnchant(new ItemStack(item));
+	}
+
+	@GameTest
+	public void recipesAndEnchantments(GameTestHelper ctx) {
+		Item[][] weapons = {{ModItems.THUNDER_SWORD, ModItems.THUNDER_CRYSTAL, com.delversrealm.block.ModBlocks.MANA_CRYSTAL_BLOCK.asItem()},
+				{ModItems.SUN_GREATSWORD, ModItems.SUN_IRON, ModItems.RUIN_SIGIL}, {ModItems.UMBRAL_SCYTHE, ModItems.UMBRAL_CRYSTAL, ModItems.ABYSS_SIGIL}};
+		for (Item[] w : weapons) {
+			Item m = w[1];
+			ctx.assertTrue(craft(ctx, m, m, m, m, w[2], m, null, Items.STICK, null).is(w[0]), "recipe of " + w[0]);
+			ctx.assertTrue(takes(ctx, w[0], Enchantments.SHARPNESS) && takes(ctx, w[0], Enchantments.UNBREAKING) && takes(ctx, w[0], Enchantments.LOOTING)
+					&& takes(ctx, w[0], Enchantments.MENDING), "enchantments of " + w[0]);
+			ctx.assertTrue(new ItemStack(w[0]).isValidRepairItem(new ItemStack(m)), "repaired with its material");
+			ctx.assertTrue(CompanionGear.isWeaponOrTool(new ItemStack(w[0])), "companions keep their own weapons");
+		}
+		ctx.assertTrue(takes(ctx, ModItems.THUNDER_SWORD, Enchantments.SWEEPING_EDGE) && !takes(ctx, ModItems.SUN_GREATSWORD, Enchantments.SWEEPING_EDGE), "only swords sweep");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void attackValues(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx, ModItems.THUNDER_SWORD);
+		values(ctx, player, 7.0, 1.8);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SUN_GREATSWORD));
+		windUp(player);
+		values(ctx, player, 10.0, 1.1);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.UMBRAL_SCYTHE));
+		windUp(player);
+		values(ctx, player, 9.0, 1.6);
+		ctx.succeed();
+	}
+
+	private static void values(GameTestHelper ctx, ServerPlayer player, double damage, double speed) {
+		double d = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		double s = player.getAttributeValue(Attributes.ATTACK_SPEED);
+		ctx.assertTrue(Math.abs(d - damage) < 0.01 && Math.abs(s - speed) < 0.01, player.getMainHandItem() + ": attack " + d + ", speed " + s);
+	}
+
+	@GameTest
+	public void lightningOnEveryFourthHit(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx, ModItems.THUNDER_SWORD);
+		Mob target = PerkTests.husk(ctx, 4, 6, 200);
+		List<Mob> others = List.of(PerkTests.husk(ctx, 1, 6, 50), PerkTests.husk(ctx, 7, 6, 50), PerkTests.husk(ctx, 1, 5, 50), PerkTests.husk(ctx, 0, 3, 50));
+		Mob cow = ctx.spawn(EntityType.COW, new BlockPos(6, 1, 7));
+		cow.setNoAi(true);
+		for (int round = 1; round <= 2; round++) {
+			others.forEach(m -> m.invulnerableTime = 0);
+			for (int hit = 1; hit <= RealmWeapons.THUNDER_HITS; hit++) {
+				strike(player, target);
+				long struck = others.stream().filter(m -> m.getHealth() < 50).count();
+				ctx.assertTrue(struck == (round == 1 && hit < RealmWeapons.THUNDER_HITS ? 0 : RealmWeapons.THUNDER_TARGETS),
+						"round " + round + " hit " + hit + ": " + struck + " struck, target at " + target.getHealth());
+			}
+			for (int i = 0; i < 3; i++) {
+				float lost = 50 - others.get(i).getHealth();
+				ctx.assertTrue(lost > (round - 1) * 4.0f && lost <= round * RealmWeapons.THUNDER_DAMAGE, "lost in round " + round + ": " + lost);
+			}
+		}
+		ctx.assertTrue(others.get(3).getHealth() == 50, "the farthest is spared");
+		ctx.assertTrue(cow.getHealth() == cow.getMaxHealth(), "the cow is spared");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void lightningWaitsForSomebodyToJumpTo(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx, ModItems.THUNDER_SWORD);
+		for (int i = 0; i < 8; i++) { // keeps the monsters of neighbouring tests out of sight
+			for (int y = 1; y < 6; y++) {
+				for (int[] p : new int[][] {{0, i}, {7, i}, {i, 0}, {i, 7}}) {
+					ctx.setBlock(p[0], y, p[1], Blocks.STONE);
+				}
+			}
+		}
+		Mob target = PerkTests.husk(ctx, 4, 6, 200);
+		for (int hit = 0; hit < 6; hit++) {
+			strike(player, target);
+		}
+		Mob late = PerkTests.husk(ctx, 1, 6, 50);
+		strike(player, target);
+		ctx.assertTrue(late.getHealth() < 50, "still charged when another one comes");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void weakBlowsDoNotCount(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx, ModItems.SUN_GREATSWORD);
+		Mob target = PerkTests.husk(ctx, 4, 6, 200);
+		Mob beside = PerkTests.husk(ctx, 6, 5, 50);
+		strike(player, target);
+		float after = beside.getHealth();
+		ctx.assertTrue(after < 50, "a full blow cuts both");
+		target.invulnerableTime = 0;
+		beside.invulnerableTime = 0;
+		player.attack(target); // without winding up
+		ctx.assertTrue(beside.getHealth() == after, "a hasty one only its target");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void greatswordCutsAndBurnsAllAround(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx, ModItems.SUN_GREATSWORD);
+		CompanionEntity friend = PerkTests.companion(ctx, player, CompanionJob.PRIEST, 1, 5, 4);
+		Mob target = PerkTests.husk(ctx, 4, 6, 200);
+		Mob behind = PerkTests.husk(ctx, 4, 2, 50);
+		Mob beside = PerkTests.husk(ctx, 2, 4, 50);
+		Mob far = PerkTests.husk(ctx, 0, 0, 50);
+		Mob cow = ctx.spawn(EntityType.COW, new BlockPos(6, 1, 4));
+		cow.setNoAi(true);
+		strike(player, target);
+		for (Mob m : List.of(target, behind, beside)) {
+			ctx.assertTrue(m.getHealth() < m.getMaxHealth() && m.isOnFire(), "cut and burning: " + m.blockPosition() + " " + m.getHealth());
+		}
+		ctx.assertTrue(far.getHealth() == 50 && !far.isOnFire(), "out of reach");
+		ctx.assertTrue(cow.getHealth() == cow.getMaxHealth() && friend.getHealth() == friend.getMaxHealth() && !friend.isOnFire(), "friends and cattle are spared");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void scytheHealsForKills(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx, ModItems.UMBRAL_SCYTHE);
+		player.getFoodData().setFoodLevel(10); // no natural healing
+		player.setHealth(10.0f);
+		Mob tough = PerkTests.husk(ctx, 4, 6, 200);
+		strike(player, tough);
+		ctx.assertTrue(player.getHealth() == 10.0f, "nothing for a hit: " + player.getHealth());
+		tough.discard();
+		Mob weak = PerkTests.husk(ctx, 4, 6, 5);
+		strike(player, weak);
+		ctx.assertTrue(!weak.isAlive() && player.getHealth() == 10.0f + RealmWeapons.REAP_HEALING, "for a kill: " + player.getHealth());
+		Mob cow = ctx.spawn(EntityType.COW, new BlockPos(4, 1, 6));
+		cow.setHealth(1.0f);
+		strike(player, cow);
+		ctx.assertTrue(!cow.isAlive() && player.getHealth() == 10.0f + RealmWeapons.REAP_HEALING, "not for cattle: " + player.getHealth());
+		ctx.succeed();
+	}
+}

@@ -22,7 +22,8 @@
 			"com.delversrealm.test.BossTests",
 			"com.delversrealm.test.RuinsTests",
 			"com.delversrealm.test.AbyssTests",
-			"com.delversrealm.test.OreTests"
+			"com.delversrealm.test.OreTests",
+			"com.delversrealm.test.WeaponTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",
