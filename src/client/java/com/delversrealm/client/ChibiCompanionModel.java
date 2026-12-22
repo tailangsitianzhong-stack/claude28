@@ -52,7 +52,7 @@ public class ChibiCompanionModel extends ChibiHumanoidModel {
 			backHair.xRot = 0.05f * amount + idle;
 		}
 		if (headgear != null) {
-			headgear.visible = !HumanoidArmorLayer.shouldRender(state.headEquipment, EquipmentSlot.HEAD);
+			headgear.visible = !CompanionRenderer.SHOW_ARMOR || !HumanoidArmorLayer.shouldRender(state.headEquipment, EquipmentSlot.HEAD);
 		}
 		if (shield != null) {
 			shield.visible = state.showShield;

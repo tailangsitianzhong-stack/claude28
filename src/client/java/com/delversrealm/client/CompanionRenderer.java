@@ -25,6 +25,11 @@ public class CompanionRenderer extends HumanoidMobRenderer<CompanionEntity, Comp
 	private static final boolean[] CHIBI = new boolean[CompanionJob.values().length];
 	/** Player-shaped look, scaled to the 1.5-block companion height (the chibi models use their own size). */
 	private static final float LEGACY_SCALE = 0.9375f * 1.5f / 1.8f;
+	/**
+	 * Worn armour still protects the companion, but is not drawn so that the outfit designs stay visible.
+	 * (The armour layers below are kept in case a setting for this is added later.)
+	 */
+	public static final boolean SHOW_ARMOR = false;
 	private static final Identifier[][] TEXTURES = new Identifier[CompanionJob.values().length][CompanionEntity.SKIN_COUNT];
 
 	static {
@@ -50,11 +55,13 @@ public class CompanionRenderer extends HumanoidMobRenderer<CompanionEntity, Comp
 					? new ChibiCompanionModel(CompanionGeometry.load(job.name().toLowerCase(Locale.ROOT)))
 					: legacy;
 		}
-		ArmorModelSet<HumanoidModel<CompanionRenderState>> legacyArmor =
-				ArmorModelSet.bake(ModelLayers.PLAYER_SLIM_ARMOR, context.getModelSet(), HumanoidModel::new);
-		this.addLayer(new ArmorLayer(this,
-				new HumanoidArmorLayer<>(this, CompanionArmor.create(), context.getEquipmentRenderer()),
-				new HumanoidArmorLayer<>(this, legacyArmor, context.getEquipmentRenderer())));
+		if (SHOW_ARMOR) {
+			ArmorModelSet<HumanoidModel<CompanionRenderState>> legacyArmor =
+					ArmorModelSet.bake(ModelLayers.PLAYER_SLIM_ARMOR, context.getModelSet(), HumanoidModel::new);
+			this.addLayer(new ArmorLayer(this,
+					new HumanoidArmorLayer<>(this, CompanionArmor.create(), context.getEquipmentRenderer()),
+					new HumanoidArmorLayer<>(this, legacyArmor, context.getEquipmentRenderer())));
+		}
 	}
 
 	private static boolean isChibi(CompanionRenderState state) {
