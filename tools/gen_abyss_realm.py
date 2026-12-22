@@ -169,7 +169,7 @@ write(f"{PF}/abyss_pale_oaks.json", {"feature": mc("pale_oak"), "placement": [{"
       {"type": mc("surface_water_depth_filter"), "max_water_depth": 0}, surface_of("OCEAN_FLOOR"), IN_BIOME,
       {"type": mc("block_predicate_filter"), "predicate": {"type": mc("would_survive"), "state": state("pale_oak_sapling", stage="0")}}]})
 
-ORES = [mod(f"caverns_ore_{n}") for n in ("coal", "copper", "iron", "gold", "redstone", "lapis", "emerald", "diamond")] + [mod("abyss_ore")]
+ORES = [mod(f"caverns_ore_{n}") for n in ("coal", "copper", "iron", "gold", "redstone", "lapis", "emerald", "diamond")] + [mod("abyss_ore"), mod("abyss_ore_umbral")]
 
 
 def biome(name, attributes, effects, music, spikes, plants, monsters, temperature, downfall):

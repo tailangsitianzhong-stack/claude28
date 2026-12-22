@@ -21,7 +21,8 @@
 			"com.delversrealm.test.HazardTests",
 			"com.delversrealm.test.BossTests",
 			"com.delversrealm.test.RuinsTests",
-			"com.delversrealm.test.AbyssTests"
+			"com.delversrealm.test.AbyssTests",
+			"com.delversrealm.test.OreTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",

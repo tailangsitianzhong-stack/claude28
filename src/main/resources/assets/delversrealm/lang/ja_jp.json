@@ -247,5 +247,11 @@
 	"companion.delversrealm.screen.perk_known": "習得済み",
 	"companion.delversrealm.screen.perk_rest": "あと%sでまた使える",
 	"companion.delversrealm.perk_learned": "%s は「%s」を覚えた！ %s",
-	"perk.delversrealm.sacrifice.used": "%s があなたの致命傷を引き受けた！"
+	"perk.delversrealm.sacrifice.used": "%s があなたの致命傷を引き受けた！",
+	"block.delversrealm.thunder_crystal_ore": "雷晶鉱石",
+	"item.delversrealm.thunder_crystal": "雷晶",
+	"block.delversrealm.sun_iron_ore": "陽鉄鉱石",
+	"item.delversrealm.sun_iron": "陽鉄",
+	"block.delversrealm.umbral_crystal_ore": "冥晶鉱石",
+	"item.delversrealm.umbral_crystal": "冥晶"
 }

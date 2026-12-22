@@ -44,6 +44,17 @@ public final class ModBlocks {
 	public static final Block MANA_CRYSTAL_BLOCK = register("mana_crystal_block", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_CYAN).requiresCorrectToolForDrops().strength(5.0f, 6.0f).sound(SoundType.AMETHYST).lightLevel(s -> 14), true);
 
+	/** Ores of the new weapons, one in each dimension. Data and textures come from tools/gen_weapon_ores.py. */
+	public static final Block THUNDER_CRYSTAL_ORE = register("thunder_crystal_ore", p -> new DropExperienceBlock(UniformInt.of(3, 7), p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5f, 3.0f)
+					.sound(SoundType.DEEPSLATE).lightLevel(s -> 6), true);
+	public static final Block SUN_IRON_ORE = register("sun_iron_ore", p -> new DropExperienceBlock(UniformInt.of(4, 8), p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(4.0f, 3.0f)
+					.sound(SoundType.STONE).lightLevel(s -> 4), true);
+	public static final Block UMBRAL_CRYSTAL_ORE = register("umbral_crystal_ore", p -> new DropExperienceBlock(UniformInt.of(5, 10), p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(5.0f, 3.0f)
+					.sound(SoundType.DEEPSLATE).lightLevel(s -> 4), true);
+
 	/** The surface of a gate into or out of a dungeon; has no item. Dungeon blocks come from tools/gen_dungeon.py. */
 	public static final Block DUNGEON_GATE = register("dungeon_gate", DungeonGateBlock::new, BlockBehaviour.Properties.of()
 			.noCollision().strength(-1.0f, 3600000.0f).sound(SoundType.GLASS).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK).noLootTable(), false);
@@ -102,6 +113,9 @@ public final class ModBlocks {
 			output.accept(ABYSS_CRYSTAL);
 			output.accept(ABYSS_CLUSTER);
 			output.accept(ABYSS_ORE);
+			output.accept(THUNDER_CRYSTAL_ORE);
+			output.accept(SUN_IRON_ORE);
+			output.accept(UMBRAL_CRYSTAL_ORE);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(output -> {
 			for (Block block : new Block[] {ABYSS_BRICKS, CRACKED_ABYSS_BRICKS, ABYSS_BRICK_STAIRS, ABYSS_BRICK_SLAB, ABYSS_BRICK_WALL, CHISELED_ABYSS_BRICKS, ABYSS_TILES, ABYSS_LAMP}) {

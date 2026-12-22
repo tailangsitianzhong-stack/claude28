@@ -66,6 +66,7 @@ public class CavernsClientTest implements FabricClientGameTest {
 			for (String cmd : new String[] {"gamerule spawn_mobs false", "time set noon", "gamemode creative @p", "difficulty normal"}) {
 				server.runCommand(cmd);
 			}
+			oreDisplay(context, server);
 			journey(context, world, server);
 			server.runOnServer(s -> {
 				// From a gate built far away in the caverns to a part of the overworld where nobody has been.
@@ -78,6 +79,22 @@ public class CavernsClientTest implements FabricClientGameTest {
 			server.runOnServer(CavernsClientTest::report);
 			pictures(context, world, server);
 		}
+	}
+
+	/** The three new ores side by side, with them and their materials in the hotbar. */
+	private static void oreDisplay(ClientGameTestContext context, TestServerContext server) {
+		String[] ores = {"thunder_crystal_ore", "sun_iron_ore", "umbral_crystal_ore"};
+		String[] materials = {"thunder_crystal", "sun_iron", "umbral_crystal"};
+		for (int i = 0; i < 3; i++) {
+			server.runCommand("fill " + (i * 3 - 4) + " -60 -37 " + (i * 3 - 3) + " -59 -37 delversrealm:" + ores[i]);
+			server.runCommand("item replace entity @p hotbar." + i + " with delversrealm:" + ores[i]);
+			server.runCommand("item replace entity @p hotbar." + (i + 4) + " with delversrealm:" + materials[i]);
+		}
+		server.runCommand("tp @p 0.0 -60 -31.5 180 5");
+		context.waitTicks(40);
+		context.takeScreenshot("new_ores");
+		server.runCommand("clear @p");
+		server.runCommand("fill -4 -60 -37 3 -59 -37 minecraft:air");
 	}
 
 	private static void journey(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
@@ -200,6 +217,7 @@ public class CavernsClientTest implements FabricClientGameTest {
 			System.out.println("[caverns] per chunk " + e.getKey() + " " + Math.round(e.getValue() * 10.0 / chunks) / 10.0);
 		}
 		check(counts.getOrDefault("mana_crystal_ore", 0) > 0 && counts.getOrDefault("azure_crystal", 0) > 0, "crystals and ore generate");
+		check(counts.getOrDefault("thunder_crystal_ore", 0) > 0, "thunder crystal ore generates");
 		for (int y = level.getMaxY(); y >= level.getMinY(); y -= 4) {
 			StringBuilder line = new StringBuilder("[slice] ");
 			for (int x = 640; x < 736; x++) {

@@ -1,6 +1,8 @@
 {
 	"values": [
 		"delversrealm:ancient_ore",
-		"delversrealm:abyss_ore"
+		"delversrealm:abyss_ore",
+		"delversrealm:sun_iron_ore",
+		"delversrealm:umbral_crystal_ore"
 	]
 }

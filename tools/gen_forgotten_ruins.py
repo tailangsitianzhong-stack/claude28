@@ -152,7 +152,7 @@ write(f"{CF}/ruin_fragment.json", {"type": mod("ruin_fragment"), "config": {}})
 write(f"{PF}/ruin_fragments.json", {"feature": mod("ruin_fragment"), "placement": [{"type": mc("rarity_filter"), "chance": 2}, SQUARE,
       {"type": mc("heightmap"), "heightmap": "OCEAN_FLOOR_WG"}, IN_BIOME]})
 
-ORES = [mod(f"caverns_ore_{n}") for n in ("coal", "copper", "iron", "gold", "redstone", "lapis", "emerald", "diamond")] + [mod("ruins_ore_ancient")]
+ORES = [mod(f"caverns_ore_{n}") for n in ("coal", "copper", "iron", "gold", "redstone", "lapis", "emerald", "diamond")] + [mod("ruins_ore_ancient"), mod("ruins_ore_sun_iron")]
 
 
 def biome(name, attributes, effects, music, plants, monsters, creatures, temperature, downfall):

@@ -84,6 +84,10 @@ public final class ModItems {
 	public static final Item ABYSS_SIGIL = register("abyss_sigil", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.RARE), "item.delversrealm.abyss_sigil.lore")));
 	/** Dropped by abyss ore; four and four gold make netherite. */
 	public static final Item ABYSS_SHARD = register("abyss_shard", Item::new);
+	/** The materials of the new weapons: from thunder crystal ore, sun iron ore and umbral crystal ore. */
+	public static final Item THUNDER_CRYSTAL = register("thunder_crystal", Item::new);
+	public static final Item SUN_IRON = register("sun_iron", Item::new);
+	public static final Item UMBRAL_CRYSTAL = register("umbral_crystal", Item::new);
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
@@ -132,6 +136,9 @@ public final class ModItems {
 			output.accept(ROYAL_SEAL);
 			output.accept(ABYSS_SHARD);
 			output.accept(ABYSS_SIGIL);
+			output.accept(THUNDER_CRYSTAL);
+			output.accept(SUN_IRON);
+			output.accept(UMBRAL_CRYSTAL);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(ABYSS_CROWN));
 	}

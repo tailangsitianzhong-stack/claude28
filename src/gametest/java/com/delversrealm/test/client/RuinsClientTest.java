@@ -367,6 +367,7 @@ public class RuinsClientTest implements FabricClientGameTest {
 		});
 		System.out.println(line);
 		check(counts.getOrDefault("ancient_ore", 0) > 0, "ancient ore generates");
+		check(counts.getOrDefault("sun_iron_ore", 0) > 0, "sun iron ore generates");
 		for (int y = 152; y >= level.getMinY(); y -= 4) {
 			StringBuilder row = new StringBuilder("[slice] ");
 			for (int x = 640; x < 736; x++) {

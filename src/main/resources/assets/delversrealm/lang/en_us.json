@@ -247,5 +247,11 @@
 	"companion.delversrealm.screen.perk_known": "Learned",
 	"companion.delversrealm.screen.perk_rest": "Ready again in %s",
 	"companion.delversrealm.perk_learned": "%s learned %s! %s",
-	"perk.delversrealm.sacrifice.used": "%s took the fatal blow for you!"
+	"perk.delversrealm.sacrifice.used": "%s took the fatal blow for you!",
+	"block.delversrealm.thunder_crystal_ore": "Thunder Crystal Ore",
+	"item.delversrealm.thunder_crystal": "Thunder Crystal",
+	"block.delversrealm.sun_iron_ore": "Sun Iron Ore",
+	"item.delversrealm.sun_iron": "Sun Iron",
+	"block.delversrealm.umbral_crystal_ore": "Umbral Crystal Ore",
+	"item.delversrealm.umbral_crystal": "Umbral Crystal"
 }

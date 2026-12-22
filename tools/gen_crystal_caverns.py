@@ -210,7 +210,7 @@ def biome(name, fog, water, music, decoration, ores, monsters, extra=None):
         "spawn_costs": {}, "spawners": spawners, "temperature": 0.7})
 
 
-base_ores = ore_features + [mana]
+base_ores = ore_features + [mana, mod("caverns_ore_thunder")]  # the thunder ore is written by gen_weapon_ores.py
 biome("crystal_caverns", "#17122b", "#3f8fe4", "music.overworld.dripstone_caves",
       spikes["azure"] + spikes["violet"] + spikes["rose"], base_ores,
       [("zombie", 90, 2, 4), ("skeleton", 100, 2, 4), ("spider", 70, 1, 3), ("cave_spider", 40, 1, 3), ("creeper", 50, 1, 2), ("enderman", 8, 1, 1)],
@@ -229,7 +229,11 @@ CRYSTALS = ["azure_crystal", "rose_crystal", "violet_crystal", "amber_crystal"]
 CLUSTER_BLOCKS = ["azure_cluster", "rose_cluster", "amber_cluster"]
 
 
-def tag(path, *values): write(f"data/{path}.json", {"values": list(values)})
+def tag(path, *values):
+    """Later generators add to some of these files; keep what they wrote."""
+    full = os.path.join(ROOT, f"data/{path}.json")
+    old = json.load(open(full))["values"] if os.path.exists(full) else []
+    write(f"data/{path}.json", {"values": old + [v for v in values if v not in old]})
 
 
 tag("minecraft/tags/block/mineable/pickaxe", *map(mod, CRYSTALS + CLUSTER_BLOCKS + ["mana_crystal_ore", "mana_crystal_block"]))

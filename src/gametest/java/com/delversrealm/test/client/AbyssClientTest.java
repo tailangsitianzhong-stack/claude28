@@ -281,6 +281,7 @@ public class AbyssClientTest implements FabricClientGameTest {
 		});
 		System.out.println(line);
 		check(counts.getOrDefault("abyss_ore", 0) > 0, "abyss ore generates");
+		check(counts.getOrDefault("umbral_crystal_ore", 0) > 0, "umbral crystal ore generates");
 		for (int y = 180; y >= level.getMinY(); y -= 5) {
 			StringBuilder row = new StringBuilder("[slice] ");
 			for (int x = 1600; x < 1696; x++) {

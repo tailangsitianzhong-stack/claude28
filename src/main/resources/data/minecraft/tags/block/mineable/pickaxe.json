@@ -20,6 +20,9 @@
 		"delversrealm:abyss_lamp",
 		"delversrealm:abyss_brick_stairs",
 		"delversrealm:abyss_brick_slab",
-		"delversrealm:abyss_brick_wall"
+		"delversrealm:abyss_brick_wall",
+		"delversrealm:thunder_crystal_ore",
+		"delversrealm:sun_iron_ore",
+		"delversrealm:umbral_crystal_ore"
 	]
 }

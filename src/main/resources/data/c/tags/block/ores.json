@@ -2,6 +2,9 @@
 	"values": [
 		"delversrealm:mana_crystal_ore",
 		"delversrealm:ancient_ore",
-		"delversrealm:abyss_ore"
+		"delversrealm:abyss_ore",
+		"delversrealm:thunder_crystal_ore",
+		"delversrealm:sun_iron_ore",
+		"delversrealm:umbral_crystal_ore"
 	]
 }
