@@ -35,11 +35,18 @@ public final class DungeonRecord {
 		List<String> all = new ArrayList<>(of(player));
 		all.add(theme.id);
 		player.setAttached(CONQUERED, List.copyOf(all));
-		ItemStack charter = new ItemStack(ModItems.PARTY_CHARTER);
-		if (!player.getInventory().add(charter)) {
-			player.drop(charter, false);
+		give(player, new ItemStack(ModItems.PARTY_CHARTER));
+		if (theme == DungeonTheme.ABYSS) {
+			give(player, new ItemStack(ModItems.ABYSS_CROWN));
 		}
-		player.sendSystemMessage(Component.translatable("dungeon.delversrealm.first_win", theme.title()).withStyle(ChatFormatting.GOLD));
+		player.sendSystemMessage(Component.translatable(theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.first_win.abyss" : "dungeon.delversrealm.first_win", theme.title())
+				.withStyle(ChatFormatting.GOLD));
 		return true;
+	}
+
+	private static void give(ServerPlayer player, ItemStack stack) {
+		if (!player.getInventory().add(stack)) {
+			player.drop(stack, false);
+		}
 	}
 }

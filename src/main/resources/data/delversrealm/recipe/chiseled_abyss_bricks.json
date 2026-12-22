@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"#",
+		"#"
+	],
+	"key": {
+		"#": "delversrealm:abyss_brick_slab"
+	},
+	"result": {
+		"id": "delversrealm:chiseled_abyss_bricks"
+	}
+}

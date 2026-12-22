@@ -1,0 +1,103 @@
+{
+	"attributes": {
+		"minecraft:audio/background_music": {
+			"default": {
+				"min_delay": 6000,
+				"max_delay": 18000,
+				"sound": "minecraft:music.nether.soul_sand_valley"
+			}
+		},
+		"minecraft:visual/fog_color": "#3a3658",
+		"minecraft:visual/sky_color": "#17152c",
+		"minecraft:visual/water_fog_color": "#0d0a22",
+		"minecraft:visual/ambient_particles": [
+			{
+				"particle": {
+					"type": "minecraft:white_ash"
+				},
+				"probability": 0.02
+			}
+		]
+	},
+	"carvers": [],
+	"downfall": 0.0,
+	"effects": {
+		"water_color": "#2a2560"
+	},
+	"features": [
+		[],
+		[],
+		[
+			"delversrealm:abyss_spikes_small",
+			"delversrealm:abyss_spikes_large"
+		],
+		[
+			"delversrealm:abyss_fragments"
+		],
+		[
+			"delversrealm:abyss_site"
+		],
+		[],
+		[
+			"delversrealm:caverns_ore_coal",
+			"delversrealm:caverns_ore_copper",
+			"delversrealm:caverns_ore_iron",
+			"delversrealm:caverns_ore_gold",
+			"delversrealm:caverns_ore_redstone",
+			"delversrealm:caverns_ore_lapis",
+			"delversrealm:caverns_ore_emerald",
+			"delversrealm:caverns_ore_diamond",
+			"delversrealm:abyss_ore"
+		],
+		[],
+		[],
+		[
+			"delversrealm:abyss_soul_fire"
+		],
+		[]
+	],
+	"has_precipitation": false,
+	"spawn_costs": {},
+	"spawners": {
+		"ambient": [],
+		"axolotls": [],
+		"creature": [],
+		"misc": [],
+		"monster": [
+			{
+				"type": "minecraft:wither_skeleton",
+				"weight": 50,
+				"minCount": 1,
+				"maxCount": 2
+			},
+			{
+				"type": "minecraft:skeleton",
+				"weight": 70,
+				"minCount": 2,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:husk",
+				"weight": 80,
+				"minCount": 2,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:enderman",
+				"weight": 15,
+				"minCount": 1,
+				"maxCount": 2
+			},
+			{
+				"type": "minecraft:vindicator",
+				"weight": 12,
+				"minCount": 1,
+				"maxCount": 2
+			}
+		],
+		"underground_water_creature": [],
+		"water_ambient": [],
+		"water_creature": []
+	},
+	"temperature": 1.0
+}

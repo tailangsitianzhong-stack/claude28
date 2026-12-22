@@ -133,7 +133,7 @@ public class RuinsTests {
 				for (var config : List.of(spawner.normalConfig(), spawner.ominousConfig())) {
 					ctx.assertTrue(config.spawnPotentialsDefinition().unwrap().size() >= 3, style + " " + kind + " has its own monsters");
 				}
-				ctx.assertTrue(spawner.normalConfig().totalMobs() == (kind.equals("normal") ? 8.0f : 5.0f), style + " " + kind + " " + spawner.normalConfig().totalMobs());
+				ctx.assertTrue(spawner.normalConfig().totalMobs() == (kind.equals("normal") ? style == RuinStyle.ABYSS ? 10.0f : 8.0f : style == RuinStyle.ABYSS ? 6.0f : 5.0f), style + " " + kind + " " + spawner.normalConfig().totalMobs());
 			}
 		}
 		builder.vault(3, 1, 3, Direction.NORTH);

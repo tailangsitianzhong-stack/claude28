@@ -1,6 +1,7 @@
 package com.delversrealm.ruins;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.block.ModBlocks;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -24,7 +25,12 @@ public enum RuinStyle {
 	MIST(new Block[] {Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS},
 			new Block[] {Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES},
 			Blocks.CHISELED_DEEPSLATE, Blocks.RESIN_BRICKS, Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.DEEPSLATE_BRICK_SLAB, Blocks.DEEPSLATE_BRICK_WALL,
-			Blocks.WAXED_OXIDIZED_COPPER_BULB, Blocks.GRAVEL, Blocks.SUSPICIOUS_GRAVEL);
+			Blocks.WAXED_OXIDIZED_COPPER_BULB, Blocks.GRAVEL, Blocks.SUSPICIOUS_GRAVEL),
+	/** All over the Abyssal Kingdom, whatever the biome. */
+	ABYSS(new Block[] {ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.CRACKED_ABYSS_BRICKS},
+			new Block[] {ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_BRICKS},
+			ModBlocks.CHISELED_ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICK_STAIRS, ModBlocks.ABYSS_BRICK_SLAB, ModBlocks.ABYSS_BRICK_WALL,
+			ModBlocks.ABYSS_LAMP, Blocks.SOUL_SOIL, Blocks.SUSPICIOUS_GRAVEL);
 
 	private final Block[] bricks;
 	private final Block[] tiles;
@@ -56,6 +62,7 @@ public enum RuinStyle {
 		return switch (biome) {
 			case "buried_dunes" -> SAND;
 			case "silent_mistwood" -> MIST;
+			case "ashen_waste", "pale_thicket", "sculk_fen" -> ABYSS;
 			default -> STONE;
 		};
 	}
@@ -69,11 +76,16 @@ public enum RuinStyle {
 	}
 
 	BlockState light() {
-		return light.defaultBlockState().setValue(BlockStateProperties.LIT, true);
+		return light.defaultBlockState().trySetValue(BlockStateProperties.LIT, true);
 	}
 
-	/** The trial spawner settings in data/delversrealm/trial_spawner/ruins/. */
+	/** Loot table of the chests that stand about. */
+	String chest() {
+		return this == ABYSS ? "chests/abyss_common" : "chests/ruin_common";
+	}
+
+	/** The trial spawner settings in data/delversrealm/trial_spawner/. */
 	Identifier guards(String kind) {
-		return DelversRealm.id("ruins/" + name().toLowerCase(Locale.ROOT) + "/" + kind);
+		return this == ABYSS ? DelversRealm.id("abyss/" + kind) : DelversRealm.id("ruins/" + name().toLowerCase(Locale.ROOT) + "/" + kind);
 	}
 }

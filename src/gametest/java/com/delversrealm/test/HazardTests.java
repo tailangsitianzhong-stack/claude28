@@ -3,6 +3,7 @@ package com.delversrealm.test;
 import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonRun;
+import com.delversrealm.dungeon.DungeonFight;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.EnemyRole;
 import com.delversrealm.item.ModItems;
@@ -146,6 +147,22 @@ public class HazardTests {
 	}
 
 	// ---------------------------------------------------------------- enemies
+
+	@GameTest
+	public void dungeonMonstersDoNotHurtEachOther(GameTestHelper ctx) {
+		Mob boss = victim(ctx, TRAP);
+		Mob archer = victim(ctx, TRAP.east(2));
+		boss.addTag(DungeonFight.TAG);
+		var source = ctx.getLevel().damageSources().mobAttack(archer);
+		ctx.assertTrue(boss.hurtServer(ctx.getLevel(), source, 2.0f), "a monster from elsewhere can hurt it");
+		boss.invulnerableTime = 0;
+		float before = boss.getHealth();
+		archer.addTag(DungeonFight.TAG);
+		ctx.assertTrue(!boss.hurtServer(ctx.getLevel(), source, 2.0f) && boss.getHealth() == before, "one of its own cannot");
+		boss.discard();
+		archer.discard();
+		ctx.succeed();
+	}
 
 	@GameTest
 	public void everyRoleHasMonsters(GameTestHelper ctx) {

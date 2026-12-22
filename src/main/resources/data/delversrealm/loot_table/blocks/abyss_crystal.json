@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "delversrealm:blocks/abyss_crystal",
+	"pools": [
+		{
+			"rolls": 1.0,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:abyss_crystal",
+					"conditions": [
+						{
+							"condition": "minecraft:survives_explosion"
+						}
+					]
+				}
+			]
+		}
+	]
+}

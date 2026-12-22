@@ -3,6 +3,7 @@ package com.delversrealm.world;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.block.CrystalGateBlock;
 import com.delversrealm.block.ModBlocks;
+import com.delversrealm.ruins.AbyssSites;
 import java.util.Comparator;
 import java.util.Optional;
 import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
@@ -35,6 +36,9 @@ public final class RealmGate {
 	public static final RealmGate CRYSTAL = new RealmGate("crystal_gate", Blocks.AMETHYST_BLOCK, ModBlocks.CRYSTAL_GATE, Level.OVERWORLD, ModDimensions.CRYSTAL_CAVERNS);
 	/** Crystal Caverns and Forgotten Ruins. */
 	public static final RealmGate FORGOTTEN = new RealmGate("forgotten_gate", Blocks.CHISELED_TUFF_BRICKS, ModBlocks.FORGOTTEN_GATE, ModDimensions.CRYSTAL_CAVERNS, ModDimensions.FORGOTTEN_RUINS);
+
+	/** Forgotten Ruins and Abyssal Kingdom. */
+	public static final RealmGate ABYSS = new RealmGate("abyss_gate", Blocks.CHISELED_DEEPSLATE, ModBlocks.ABYSS_GATE, ModDimensions.FORGOTTEN_RUINS, ModDimensions.ABYSSAL_KINGDOM);
 
 	public static final int WIDTH = 2;
 	public static final int HEIGHT = 3;
@@ -178,8 +182,9 @@ public final class RealmGate {
 
 	// ---------------------------------------------------------------- building the far side
 
-	/** Builds an open gate near {@code target}: on flat ground if there is any, else in a small room carved for it. */
-	public Gate build(ServerLevel level, BlockPos target, Direction.Axis axis) {
+	/** Builds an open gate near {@code arrival}: on flat ground if there is any, else in a small room carved for it. */
+	public Gate build(ServerLevel level, BlockPos arrival, Direction.Axis axis) {
+		BlockPos target = level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? AbyssSites.beside(level, arrival) : arrival;
 		// Heights are only known for chunks that exist: without this the gate would end up at the bottom of the world.
 		int reach = BUILD_RADIUS + WIDTH + 1;
 		for (int x = target.getX() - reach >> 4; x <= target.getX() + reach >> 4; x++) {

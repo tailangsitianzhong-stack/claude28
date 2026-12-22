@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"#A#",
+		"AGA",
+		"#A#"
+	],
+	"key": {
+		"#": "delversrealm:abyss_bricks",
+		"A": "delversrealm:abyss_shard",
+		"G": "minecraft:glowstone"
+	},
+	"result": {
+		"id": "delversrealm:abyss_lamp",
+		"count": 4
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"type=bottom": {
+			"model": "delversrealm:block/abyss_brick_slab"
+		},
+		"type=double": {
+			"model": "delversrealm:block/abyss_bricks"
+		},
+		"type=top": {
+			"model": "delversrealm:block/abyss_brick_slab_top"
+		}
+	}
+}

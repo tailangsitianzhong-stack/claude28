@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"delversrealm:abyss_shard",
+		"delversrealm:abyss_shard",
+		"delversrealm:abyss_shard",
+		"delversrealm:abyss_shard",
+		"minecraft:gold_ingot",
+		"minecraft:gold_ingot",
+		"minecraft:gold_ingot",
+		"minecraft:gold_ingot"
+	],
+	"result": {
+		"id": "minecraft:netherite_ingot"
+	}
+}

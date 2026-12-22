@@ -14,7 +14,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -65,6 +68,23 @@ public final class ModBlocks {
 	public static final Block ANCIENT_ORE = register("ancient_ore", p -> new DropExperienceBlock(UniformInt.of(4, 8), p),
 			BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(4.0f, 3.0f).sound(SoundType.STONE), true);
 
+	/** The surface of an open gate to the Abyssal Kingdom; has no item. Blocks of the kingdom come from tools/gen_abyss_realm.py. */
+	public static final Block ABYSS_GATE = register("abyss_gate", AbyssGateBlock::new, BlockBehaviour.Properties.of()
+			.noCollision().strength(-1.0f).sound(SoundType.GLASS).lightLevel(s -> 9).pushReaction(PushReaction.BLOCK).noLootTable(), false);
+	/** Drops abyss shards, the material of the Abyssal Kingdom. */
+	public static final Block ABYSS_ORE = register("abyss_ore", p -> new DropExperienceBlock(UniformInt.of(5, 10), p),
+			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(5.0f, 3.0f).sound(SoundType.DEEPSLATE).lightLevel(s -> 4), true);
+	public static final Block ABYSS_CRYSTAL = crystal("abyss_crystal", MapColor.COLOR_LIGHT_BLUE);
+	public static final Block ABYSS_CLUSTER = cluster("abyss_cluster", MapColor.COLOR_LIGHT_BLUE);
+	public static final Block ABYSS_BRICKS = register("abyss_bricks", Block::new, masonry(), true);
+	public static final Block CRACKED_ABYSS_BRICKS = register("cracked_abyss_bricks", Block::new, masonry(), true);
+	public static final Block CHISELED_ABYSS_BRICKS = register("chiseled_abyss_bricks", Block::new, masonry().lightLevel(s -> 3), true);
+	public static final Block ABYSS_TILES = register("abyss_tiles", Block::new, masonry(), true);
+	public static final Block ABYSS_BRICK_STAIRS = register("abyss_brick_stairs", p -> new StairBlock(ABYSS_BRICKS.defaultBlockState(), p), masonry(), true);
+	public static final Block ABYSS_BRICK_SLAB = register("abyss_brick_slab", SlabBlock::new, masonry(), true);
+	public static final Block ABYSS_BRICK_WALL = register("abyss_brick_wall", WallBlock::new, masonry().forceSolidOn(), true);
+	public static final Block ABYSS_LAMP = register("abyss_lamp", Block::new, masonry().sound(SoundType.GLASS).lightLevel(s -> 15), true);
+
 	private ModBlocks() {}
 
 	public static void init() {
@@ -79,7 +99,19 @@ public final class ModBlocks {
 			output.accept(MANA_CRYSTAL_ORE);
 			output.accept(MANA_CRYSTAL_BLOCK);
 			output.accept(ANCIENT_ORE);
+			output.accept(ABYSS_CRYSTAL);
+			output.accept(ABYSS_CLUSTER);
+			output.accept(ABYSS_ORE);
 		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(output -> {
+			for (Block block : new Block[] {ABYSS_BRICKS, CRACKED_ABYSS_BRICKS, ABYSS_BRICK_STAIRS, ABYSS_BRICK_SLAB, ABYSS_BRICK_WALL, CHISELED_ABYSS_BRICKS, ABYSS_TILES, ABYSS_LAMP}) {
+				output.accept(block);
+			}
+		});
+	}
+
+	private static BlockBehaviour.Properties masonry() {
+		return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BLUE).requiresCorrectToolForDrops().strength(3.0f, 12.0f).sound(SoundType.DEEPSLATE_BRICKS);
 	}
 
 	private static Block crystal(String name, MapColor color) {

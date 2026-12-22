@@ -2,6 +2,7 @@ package com.delversrealm.block;
 
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.world.ModDimensions;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -23,9 +24,14 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Takes a Dungeon Key and opens the way into a new dungeon. Lit while its dungeon is open. */
+/**
+ * Takes a Dungeon Key and opens the way into a new dungeon; the ones in the castles of the Abyssal Kingdom take three
+ * sigils of the abyss instead. Lit while its dungeon is open.
+ */
 public class DungeonAltarBlock extends Block {
 	public static final MapCodec<DungeonAltarBlock> CODEC = simpleCodec(DungeonAltarBlock::new);
+	/** Sigils of the abyss that open a castle. */
+	public static final int SIGILS = 3;
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
 	public DungeonAltarBlock(BlockBehaviour.Properties properties) {
@@ -45,16 +51,18 @@ public class DungeonAltarBlock extends Block {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (!stack.is(ModItems.DUNGEON_KEY)) {
+		boolean castle = level.dimension() == ModDimensions.ABYSSAL_KINGDOM;
+		int price = castle ? SIGILS : 1;
+		if (!stack.is(castle ? ModItems.ABYSS_SIGIL : ModItems.DUNGEON_KEY) || stack.getCount() < price) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			Optional<String> problem = Dungeons.open(serverLevel, pos);
-			tell(player, problem.orElse("opening"));
+			tell(player, problem.orElse(castle ? "opening_castle" : "opening"));
 			if (problem.isPresent()) {
 				return InteractionResult.FAIL;
 			}
-			stack.consume(1, player);
+			stack.consume(price, player);
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -62,14 +70,14 @@ public class DungeonAltarBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide()) {
-			tell(player, state.getValue(LIT) ? "already_open" : "needs_key");
+			tell(player, state.getValue(LIT) ? "already_open" : level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? "needs_sigils" : "needs_key");
 		}
 		return InteractionResult.SUCCESS;
 	}
 
 	private static void tell(Player player, String key) {
 		if (player instanceof ServerPlayer serverPlayer) {
-			serverPlayer.sendSystemMessage(Component.translatable("block.delversrealm.dungeon_altar." + key), true);
+			serverPlayer.sendSystemMessage(Component.translatable("block.delversrealm.dungeon_altar." + key, SIGILS), true);
 		}
 	}
 

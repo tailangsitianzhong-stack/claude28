@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/inner_stairs",
+	"textures": {
+		"bottom": "delversrealm:block/abyss_bricks",
+		"top": "delversrealm:block/abyss_bricks",
+		"side": "delversrealm:block/abyss_bricks"
+	}
+}

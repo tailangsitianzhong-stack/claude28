@@ -68,9 +68,13 @@ public final class RuinBuilder {
 	void set(int x, int y, int z, BlockState state) {
 		BlockPos pos = at(x, y, z);
 		level.setBlock(pos, state.rotate(rotation), Block.UPDATE_CLIENTS);
-		if (state.is(style.wall) || state.is(style.stairs)) {
+		if (connects(state)) {
 			connecting.add(pos);
 		}
+	}
+
+	private boolean connects(BlockState state) {
+		return state.is(style.wall) || state.is(style.stairs) || state.is(Blocks.IRON_BARS);
 	}
 
 	void set(int x, int y, int z, Block block) {
@@ -193,7 +197,7 @@ public final class RuinBuilder {
 	void finish() {
 		for (BlockPos pos : connecting) {
 			BlockState state = level.getBlockState(pos);
-			if (state.is(style.wall) || state.is(style.stairs)) {
+			if (connects(state)) {
 				level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			}
 		}

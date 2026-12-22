@@ -93,13 +93,68 @@ public final class DungeonLayout {
 
 	public static DungeonLayout generate(long seed) {
 		Random random = new Random(seed);
-		DungeonTheme theme = DungeonTheme.values()[random.nextInt(DungeonTheme.values().length)];
+		DungeonTheme theme = DungeonTheme.ORDINARY.get(random.nextInt(DungeonTheme.ORDINARY.size()));
 		while (true) {
 			List<Room> rooms = plan(random);
 			if (rooms != null) {
 				return new DungeonLayout(seed, theme, rooms);
 			}
 		}
+	}
+
+	/** The castle of the Abyssal Kingdom: longer, with a fire halfway and one before the end, and the throne room at the end. */
+	public static DungeonLayout castle(long seed) {
+		Random random = new Random(seed);
+		random.nextInt(); // the first value of similar seeds is similar
+		while (true) {
+			List<Room> rooms = planCastle(random);
+			if (rooms != null) {
+				return new DungeonLayout(seed, DungeonTheme.ABYSS, rooms);
+			}
+		}
+	}
+
+	/** Rooms held by a guardian: the one before the boss, and in the castle two more on the way there. */
+	public boolean isGuarded(Room room) {
+		return last().parent() == room.index() || theme == DungeonTheme.ABYSS && room.index() < CASTLE_LENGTH && room.index() % 3 == 2;
+	}
+
+	/** Rooms from the entrance to the throne, both included. */
+	public static final int CASTLE_LENGTH = 10;
+
+	private static List<Room> planCastle(Random random) {
+		List<Room> rooms = new ArrayList<>();
+		Set<Long> used = new HashSet<>();
+		Direction forward = Direction.from2DDataValue(random.nextInt(4));
+		rooms.add(new Room(0, -1, forward, new BlockPos(0, ENTRANCE_Y, 0), Type.ENTRANCE, Shape.OCTAGON, Feature.PILLARS, 7, 7, 7, 0));
+		used.add(BlockPos.asLong(0, 0, 0));
+		Room at = rooms.get(0);
+		for (int i = 1; i < CASTLE_LENGTH; i++) {
+			Direction next = i == 1 ? forward : freeDirection(random, at, used);
+			if (next == null) {
+				return null;
+			}
+			if (i == CASTLE_LENGTH - 1) {
+				used.add(cell(at.floor(), next));
+				// Wider than any other room, which leaves the corridor space for two steps only.
+				at = new Room(i, at.index(), next, at.floor().relative(next, CELL).below(2), Type.FINAL, Shape.OCTAGON, Feature.PILLARS, 13, 13, 17, at.depth() + 1);
+				rooms.add(at);
+			} else {
+				at = add(random, rooms, used, at, next, Type.COMBAT);
+			}
+		}
+		if (!branch(random, rooms, used, 4 + random.nextInt(2), Type.REST, false) || !branch(random, rooms, used, CASTLE_LENGTH - 2, Type.REST, false)) {
+			return null;
+		}
+		for (int treasures = 3, tries = 0; treasures > 0; tries++) {
+			if (tries > 20) {
+				return null;
+			}
+			if (branch(random, rooms, used, 1 + random.nextInt(CASTLE_LENGTH - 2), Type.TREASURE, random.nextInt(5) < 2)) {
+				treasures--;
+			}
+		}
+		return rooms;
 	}
 
 	/** One attempt; null when the path ran into itself or a wanted side room found no space. */

@@ -1,5 +1,6 @@
 package com.delversrealm.companion;
 
+import com.delversrealm.item.AbyssCrown;
 import com.delversrealm.storage.PortableStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -501,6 +502,9 @@ public class CompanionEntity extends TamableAnimal {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		if (!this.level().isClientSide() && this.isAlive()) {
+			AbyssCrown.encourage(this);
+		}
 		if (petTicks > 0) {
 			petTicks--;
 		}

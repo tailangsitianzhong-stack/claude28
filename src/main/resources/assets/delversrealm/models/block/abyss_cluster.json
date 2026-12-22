@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:block/cross",
+	"textures": {
+		"cross": "delversrealm:block/abyss_cluster"
+	}
+}

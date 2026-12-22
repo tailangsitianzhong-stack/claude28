@@ -1,0 +1,100 @@
+{
+	"attributes": {
+		"minecraft:audio/background_music": {
+			"default": {
+				"min_delay": 6000,
+				"max_delay": 18000,
+				"sound": "minecraft:music.overworld.deep_dark"
+			}
+		},
+		"minecraft:visual/fog_color": "#6f7088",
+		"minecraft:visual/sky_color": "#2a2b42",
+		"minecraft:visual/water_fog_color": "#1a1c33",
+		"minecraft:visual/fog_end_distance": 140.0
+	},
+	"carvers": [],
+	"downfall": 0.6,
+	"effects": {
+		"water_color": "#4a5080",
+		"grass_color": "#778272",
+		"foliage_color": "#878d76",
+		"dry_foliage_color": "#a0a69c"
+	},
+	"features": [
+		[],
+		[],
+		[
+			"delversrealm:abyss_spikes_small"
+		],
+		[
+			"delversrealm:abyss_fragments"
+		],
+		[
+			"delversrealm:abyss_site"
+		],
+		[],
+		[
+			"delversrealm:caverns_ore_coal",
+			"delversrealm:caverns_ore_copper",
+			"delversrealm:caverns_ore_iron",
+			"delversrealm:caverns_ore_gold",
+			"delversrealm:caverns_ore_redstone",
+			"delversrealm:caverns_ore_lapis",
+			"delversrealm:caverns_ore_emerald",
+			"delversrealm:caverns_ore_diamond",
+			"delversrealm:abyss_ore"
+		],
+		[],
+		[],
+		[
+			"delversrealm:abyss_pale_oaks",
+			"minecraft:pale_moss_patch",
+			"minecraft:pale_garden_flowers"
+		],
+		[]
+	],
+	"has_precipitation": false,
+	"spawn_costs": {},
+	"spawners": {
+		"ambient": [],
+		"axolotls": [],
+		"creature": [],
+		"misc": [],
+		"monster": [
+			{
+				"type": "minecraft:stray",
+				"weight": 80,
+				"minCount": 1,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:zombie",
+				"weight": 80,
+				"minCount": 2,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:spider",
+				"weight": 60,
+				"minCount": 1,
+				"maxCount": 3
+			},
+			{
+				"type": "minecraft:witch",
+				"weight": 20,
+				"minCount": 1,
+				"maxCount": 1
+			},
+			{
+				"type": "minecraft:vindicator",
+				"weight": 20,
+				"minCount": 1,
+				"maxCount": 2
+			}
+		],
+		"underground_water_creature": [],
+		"water_ambient": [],
+		"water_creature": []
+	},
+	"temperature": 0.3
+}

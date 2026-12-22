@@ -1,6 +1,7 @@
 package com.delversrealm.dungeon;
 
 import com.delversrealm.block.ModBlocks;
+import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -24,7 +25,16 @@ public enum DungeonTheme {
 			() -> new Block[] {Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, Blocks.NETHER_BRICKS},
 			() -> new Block[] {Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.SMOOTH_BASALT},
 			() -> Blocks.CHISELED_POLISHED_BLACKSTONE, () -> Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS, () -> Blocks.OCHRE_FROGLIGHT,
-			() -> ModBlocks.AMBER_CRYSTAL, () -> ModBlocks.AMBER_CLUSTER, () -> Blocks.MAGMA_BLOCK);
+			() -> ModBlocks.AMBER_CRYSTAL, () -> ModBlocks.AMBER_CLUSTER, () -> Blocks.MAGMA_BLOCK),
+	/** The castle of the Abyssal Kingdom; never a dungeon under an ordinary altar. */
+	ABYSS("abyss", ChatFormatting.AQUA,
+			() -> new Block[] {ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.CRACKED_ABYSS_BRICKS},
+			() -> new Block[] {ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_BRICKS, ModBlocks.CRACKED_ABYSS_BRICKS},
+			() -> ModBlocks.CHISELED_ABYSS_BRICKS, () -> ModBlocks.ABYSS_BRICK_STAIRS, () -> ModBlocks.ABYSS_LAMP,
+			() -> ModBlocks.ABYSS_CRYSTAL, () -> ModBlocks.ABYSS_CLUSTER, () -> Blocks.SOUL_SAND);
+
+	/** What the altars of the Crystal Caverns lead to. Adding to this list changes the plan of every seed. */
+	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER);
 
 	public final String id;
 	public final ChatFormatting color;

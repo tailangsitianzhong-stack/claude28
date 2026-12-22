@@ -1,5 +1,6 @@
 package com.delversrealm.ruins;
 
+import com.delversrealm.world.ModDimensions;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,9 +21,9 @@ public class RuinFragmentFeature extends Feature<NoneFeatureConfiguration> {
 	public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
 		WorldGenLevel level = context.level();
 		BlockPos ground = context.origin();
-		GreatRuins.Site site = GreatRuins.at(level.getLevel(), ground.getX(), ground.getZ());
-		if (!level.getFluidState(ground).isEmpty() || !level.getBlockState(ground.below()).isSolidRender()
-				|| GreatRuins.horizontal(site.centre(), ground) < 32) {
+		boolean taken = level.getLevel().dimension() == ModDimensions.ABYSSAL_KINGDOM ? AbyssSites.isBuilt(level.getLevel(), ground)
+				: GreatRuins.horizontal(GreatRuins.at(level.getLevel(), ground.getX(), ground.getZ()).centre(), ground) < 32;
+		if (taken || !level.getFluidState(ground).isEmpty() || !level.getBlockState(ground.below()).isSolidRender()) {
 			return false;
 		}
 		RandomSource random = context.random();
@@ -123,7 +124,7 @@ public class RuinFragmentFeature extends Feature<NoneFeatureConfiguration> {
 		}
 		if (b.get(-hx + 1, 0, -hz + 1).isSolidRender()) {
 			if (b.random.nextInt(4) == 0) {
-				b.chest(-hx + 1, 1, -hz + 1, Direction.EAST, "chests/ruin_common");
+				b.chest(-hx + 1, 1, -hz + 1, Direction.EAST, b.style.chest());
 			} else {
 				b.pot(-hx + 1, 1, -hz + 1);
 			}

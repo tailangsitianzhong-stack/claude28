@@ -122,7 +122,7 @@ public final class GreatRuins {
 	}
 
 	/** First free block above the terrain as it is generated, without anything growing or built on it. */
-	private static int height(ServerLevel level, int x, int z) {
+	static int height(ServerLevel level, int x, int z) {
 		var source = level.getChunkSource();
 		return source.getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, source.randomState());
 	}

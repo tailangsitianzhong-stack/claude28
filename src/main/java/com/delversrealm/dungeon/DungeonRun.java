@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -41,18 +42,18 @@ import net.minecraft.world.level.gamerules.GameRules;
  * One player's stay in one dungeon: how much healing is left and what they brought in.
  * <ul>
  * <li>Nothing heals by itself in a dungeon, and all other healing together restores at most {@link #HEALING} health.
- * The campfire in the resting room restores everything, once.</li>
+ * Every campfire in a resting room restores everything, once.</li>
  * <li>Whoever falls keeps what they brought, but loses everything found inside. Loot is safe once carried out.</li>
  * </ul>
  */
-public record DungeonRun(int dungeon, float healing, boolean rested, List<ItemStack> brought) {
+public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<ItemStack> brought) {
 	/** Three full health bars. */
 	public static final float HEALING = 60.0f;
 
 	private static final Codec<DungeonRun> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("dungeon").forGetter(DungeonRun::dungeon),
 			Codec.FLOAT.fieldOf("healing").forGetter(DungeonRun::healing),
-			Codec.BOOL.fieldOf("rested").forGetter(DungeonRun::rested),
+			Codec.INT.listOf().optionalFieldOf("rested_rooms", List.of()).forGetter(DungeonRun::rested),
 			ItemStack.CODEC.listOf().fieldOf("brought").forGetter(DungeonRun::brought)
 	).apply(i, DungeonRun::new));
 	private static final AttachmentType<DungeonRun> TYPE = AttachmentRegistry.<DungeonRun>builder()
@@ -66,7 +67,7 @@ public record DungeonRun(int dungeon, float healing, boolean rested, List<ItemSt
 				return InteractionResult.PASS;
 			}
 			if (player instanceof ServerPlayer serverPlayer) {
-				rest(serverPlayer);
+				rest(serverPlayer, hit.getBlockPos());
 			}
 			return InteractionResult.SUCCESS;
 		});
@@ -97,7 +98,7 @@ public record DungeonRun(int dungeon, float healing, boolean rested, List<ItemSt
 				brought.add(stack.copy());
 			}
 		}
-		DungeonRun before = of(player).filter(r -> r.dungeon == dungeon.id).orElse(new DungeonRun(dungeon.id, HEALING, false, List.of()));
+		DungeonRun before = of(player).filter(r -> r.dungeon == dungeon.id).orElse(new DungeonRun(dungeon.id, HEALING, List.of(), List.of()));
 		player.setAttached(TYPE, new DungeonRun(dungeon.id, before.healing, before.rested, brought));
 	}
 
@@ -129,17 +130,21 @@ public record DungeonRun(int dungeon, float healing, boolean rested, List<ItemSt
 		return allowed;
 	}
 
-	/** The campfire of the resting room: full health and healing for the player and their companions, once per dungeon. */
-	private static void rest(ServerPlayer player) {
+	/** The campfire of a resting room: full health and healing for the player and their companions, once per fire. */
+	private static void rest(ServerPlayer player, BlockPos fire) {
 		DungeonRun run = current(player).orElse(null);
 		if (run == null) {
 			return;
 		}
-		if (run.rested) {
+		int room = DungeonData.get(player.level().getServer()).at(fire).flatMap(d -> d.layout().rooms.stream()
+				.filter(r -> d.origin().offset(r.floor()).equals(fire)).findFirst()).map(Room::index).orElse(-1);
+		if (run.rested.contains(room)) {
 			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.rested_already"), true);
 			return;
 		}
-		player.setAttached(TYPE, new DungeonRun(run.dungeon, HEALING, true, run.brought));
+		List<Integer> rested = new ArrayList<>(run.rested);
+		rested.add(room);
+		player.setAttached(TYPE, new DungeonRun(run.dungeon, HEALING, List.copyOf(rested), run.brought));
 		player.setHealth(player.getMaxHealth());
 		player.clearFire();
 		ServerLevel level = player.level();
@@ -198,8 +203,8 @@ public record DungeonRun(int dungeon, float healing, boolean rested, List<ItemSt
 		int lost = 0;
 		for (int slot = 0; slot < keep.length; slot++) {
 			ItemStack stack = inventory.getItem(slot);
-			// A sealed contract is a companion, never loot; charters are earned only once.
-			if (stack.isEmpty() || stack.is(ModItems.SEALED_CONTRACT) || stack.is(ModItems.PARTY_CHARTER) || keep[slot] == stack.getCount()) {
+			// A sealed contract is a companion, never loot; charters and the crown are earned only once.
+			if (stack.isEmpty() || stack.is(ModItems.ABYSS_CROWN) || stack.is(ModItems.SEALED_CONTRACT) || stack.is(ModItems.PARTY_CHARTER) || keep[slot] == stack.getCount()) {
 				continue;
 			}
 			lost += stack.getCount() - keep[slot];

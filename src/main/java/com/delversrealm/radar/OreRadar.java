@@ -151,6 +151,7 @@ public final class OreRadar {
 	}
 
 	private static int glowColor(String blockId) {
+		if (blockId.contains("abyss")) return 0xB36BFF;
 		if (blockId.contains("diamond")) return 0x44FFFF;
 		if (blockId.contains("emerald")) return 0x00FF55;
 		if (blockId.contains("gold")) return 0xFFD700;

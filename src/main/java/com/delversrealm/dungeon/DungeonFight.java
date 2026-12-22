@@ -49,7 +49,7 @@ public class DungeonFight {
 	final ServerLevel level;
 	final AABB inside;
 	private final int waves;
-	/** The room before the boss, held by a guardian. */
+	/** Held by a guardian, who comes with the last wave. */
 	private final boolean guarded;
 	final ServerBossEvent bar;
 	private int wave;
@@ -67,7 +67,7 @@ public class DungeonFight {
 		this.room = room;
 		this.inside = room.inside(dungeon.origin());
 		this.waves = room.depth() <= 2 ? 1 : 2;
-		this.guarded = dungeon.layout().last().parent() == room.index();
+		this.guarded = dungeon.layout().isGuarded(room);
 		this.bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("dungeon.delversrealm.sealed"),
 				BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
 		bar.setProgress(1.0f);

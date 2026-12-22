@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:block",
+	"random_sequence": "delversrealm:blocks/cracked_abyss_bricks",
+	"pools": [
+		{
+			"rolls": 1.0,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:cracked_abyss_bricks",
+					"conditions": [
+						{
+							"condition": "minecraft:survives_explosion"
+						}
+					]
+				}
+			]
+		}
+	]
+}

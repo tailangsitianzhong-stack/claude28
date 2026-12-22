@@ -46,7 +46,7 @@ public abstract class DungeonTrapBlock extends Block {
 	/** 0 = quiet, 1 = about to go off, 2 = active. */
 	public static final IntegerProperty PHASE = IntegerProperty.create("phase", 0, 2);
 	/** Ordinal of the DungeonTheme whose floor or wall it is hidden in. */
-	public static final IntegerProperty THEME = IntegerProperty.create("theme", 0, 2);
+	public static final IntegerProperty THEME = IntegerProperty.create("theme", 0, 3);
 	public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, DelversRealm.id("trap"));
 
 	protected DungeonTrapBlock(BlockBehaviour.Properties properties) {

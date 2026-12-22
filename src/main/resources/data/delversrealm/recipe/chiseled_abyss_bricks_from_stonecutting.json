@@ -1,0 +1,8 @@
+{
+	"type": "minecraft:stonecutting",
+	"ingredient": "delversrealm:abyss_bricks",
+	"result": {
+		"id": "delversrealm:chiseled_abyss_bricks",
+		"count": 1
+	}
+}

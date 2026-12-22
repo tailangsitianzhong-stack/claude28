@@ -71,12 +71,21 @@ public final class ModItems {
 	public static final Item ANCIENT_SHARD = register("ancient_shard", Item::new);
 	/** Dropped by the guards of a great ruin; opens its vault. */
 	public static final Item RUIN_SIGIL = register("ruin_sigil", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.ruin_sigil.lore")));
-	/** From the vaults of the great ruins. Material for the key to the last realm (Phase 3-6). */
+	/** From the vaults of the great ruins. Four make the key to the Abyssal Kingdom. */
 	public static final Item ROYAL_SEAL = register("royal_seal", props -> new Item(lore(props.rarity(Rarity.EPIC), "item.delversrealm.royal_seal.lore")));
 	/** Takes its user and their companions back to the user's spawn point. Used up. */
 	public static final Item RECALL_STONE = register("recall_stone", props -> new RecallStoneItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.recall_stone.lore")));
 	/** Heals its user, their companions and other players nearby. Used up. */
 	public static final Item HEALING_INCENSE = register("healing_incense", props -> new HealingIncenseItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.healing_incense.lore")));
+
+	/** Opens gates (chiseled deepslate frames) to the Abyssal Kingdom; used in the air there it points to the castle and the seal towers. */
+	public static final Item ABYSS_KEY = register("abyss_key", props -> new AbyssKeyItem(props.stacksTo(1).rarity(Rarity.EPIC)));
+	/** Dropped by the guards of a seal tower; three open the castle. */
+	public static final Item ABYSS_SIGIL = register("abyss_sigil", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.RARE), "item.delversrealm.abyss_sigil.lore")));
+	/** Dropped by abyss ore; four and four gold make netherite. */
+	public static final Item ABYSS_SHARD = register("abyss_shard", Item::new);
+	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
+	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
 	private ModItems() {}
 
@@ -106,6 +115,7 @@ public final class ModItems {
 			output.accept(CRYSTAL_KEY);
 			output.accept(DUNGEON_KEY);
 			output.accept(FORGOTTEN_KEY);
+			output.accept(ABYSS_KEY);
 			output.accept(RECALL_STONE);
 			output.accept(HEALING_INCENSE);
 		});
@@ -116,7 +126,10 @@ public final class ModItems {
 			output.accept(ANCIENT_SHARD);
 			output.accept(RUIN_SIGIL);
 			output.accept(ROYAL_SEAL);
+			output.accept(ABYSS_SHARD);
+			output.accept(ABYSS_SIGIL);
 		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(ABYSS_CROWN));
 	}
 
 	private static Item registerDrill(String name, int radius, int durability, float speed,

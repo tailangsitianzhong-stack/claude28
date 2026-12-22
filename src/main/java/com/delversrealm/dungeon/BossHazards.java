@@ -31,7 +31,7 @@ final class BossHazards {
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
 	static final int WARNING = 30;
 	private static final int ACTIVE = 20;
-	private static final int[] PAUSE = {0, 0, 110, 70};
+	private static final int[] PAUSE = {0, 130, 110, 70};
 	private static final double RADIUS = 1.9;
 
 	private final ServerLevel level;
@@ -43,6 +43,7 @@ final class BossHazards {
 	private int timer = 60;
 	private boolean struck;
 	private boolean lanes;
+	private int attacks;
 
 	BossHazards(ServerLevel level, Dungeon dungeon, Room room) {
 		this.level = level;
@@ -72,7 +73,18 @@ final class BossHazards {
 		struck = false;
 		RandomSource random = level.getRandom();
 		lanes = phase >= 3 && !lanes; // every other time in the last phase
-		if (lanes) {
+		attacks++;
+		if (theme == DungeonTheme.ABYSS && phase >= 2 && !lanes && attacks % 2 == 0) {
+			// Rings around the middle, with safe rings of the same width between them.
+			int shift = random.nextInt(6);
+			for (int x = -room.hx(); x <= room.hx(); x++) {
+				for (int z = -room.hz(); z <= room.hz(); z++) {
+					if (Math.floorMod((int) Math.round(Math.hypot(x, z)) + shift, 6) < 3) {
+						take(x, z);
+					}
+				}
+			}
+		} else if (lanes) {
 			// Strips across the whole room, with safe strips of the same width between them.
 			boolean alongX = random.nextBoolean();
 			int shift = random.nextInt(6);
@@ -127,7 +139,7 @@ final class BossHazards {
 			// Somebody may have broken, and so disarmed, a block in time.
 			if (DungeonTrapBlock.isArmed(level.getBlockState(pos))) {
 				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : ModBlocks.SPIKE_TRAP, 2), FLAGS);
-				level.sendParticles(fire ? ParticleTypes.FLAME : theme == DungeonTheme.CRYSTAL ? ParticleTypes.END_ROD : ParticleTypes.CRIT,
+				level.sendParticles(fire ? ParticleTypes.FLAME : theme == DungeonTheme.CRYSTAL ? ParticleTypes.END_ROD : theme == DungeonTheme.ABYSS ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIT,
 						pos.getX() + 0.5, pos.getY() + 1.7, pos.getZ() + 0.5, fire ? 8 : 2, 0.25, 0.6, 0.25, 0.02);
 			}
 		}
@@ -148,6 +160,10 @@ final class BossHazards {
 					if (!e.fireImmune()) {
 						e.igniteForSeconds(3.0f);
 					}
+				}
+				case ABYSS -> {
+					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
+					e.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
 				}
 			}
 		}

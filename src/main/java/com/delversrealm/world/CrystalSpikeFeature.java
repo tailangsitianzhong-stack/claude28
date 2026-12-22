@@ -1,5 +1,6 @@
 package com.delversrealm.world;
 
+import com.delversrealm.ruins.AbyssSites;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -39,6 +40,9 @@ public class CrystalSpikeFeature extends Feature<CrystalSpikeFeature.Config> {
 	public boolean place(FeaturePlaceContext<Config> context) {
 		WorldGenLevel level = context.level();
 		RandomSource random = context.random();
+		if (level.getLevel().dimension() == ModDimensions.ABYSSAL_KINGDOM && AbyssSites.isBuilt(level.getLevel(), context.origin())) {
+			return false;
+		}
 		Config config = context.config();
 		Direction toward = random.nextInt(3) == 0 ? Direction.UP : Direction.DOWN;
 		BlockPos root = findRoot(level, context.origin(), toward, SCAN);

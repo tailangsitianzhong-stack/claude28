@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###",
+		"#A#",
+		"###"
+	],
+	"key": {
+		"#": "minecraft:deepslate_bricks",
+		"A": "delversrealm:abyss_shard"
+	},
+	"result": {
+		"id": "delversrealm:abyss_bricks",
+		"count": 8
+	}
+}

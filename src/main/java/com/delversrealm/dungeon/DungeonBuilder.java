@@ -202,7 +202,12 @@ public final class DungeonBuilder {
 			}
 			case TREASURE -> treasure();
 			case REST -> rest();
-			case FINAL -> arena();
+			case FINAL -> {
+				arena();
+				if (layout.theme == DungeonTheme.ABYSS) {
+					throne();
+				}
+			}
 		}
 	}
 
@@ -227,6 +232,34 @@ public final class DungeonBuilder {
 					}
 					set(centre.offset(x, top, z), layout.theme.cluster.get());
 				}
+			}
+		}
+	}
+
+	/** The king's empty throne at the far wall, on a stepped dais with banners. It makes way for the gate home (see {@link #reward}). */
+	private void throne() {
+		Direction d = gateSide(room);
+		Direction side = d.getClockWise();
+		BlockState step = layout.theme.stairs.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d);
+		BlockPos back = centre.relative(d, room.reach(d));
+		for (int w = -3; w <= 3; w++) {
+			set(back.relative(d, -4).relative(side, w), step);
+			for (int deep = 0; deep <= 3; deep++) {
+				set(back.relative(d, -deep).relative(side, w), Math.abs(w) == 3 ? layout.theme.accent.get() : layout.theme.floor(random));
+			}
+		}
+		BlockPos seat = back.relative(d, -1).above();
+		set(seat, layout.theme.stairs.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d));
+		for (int w = -1; w <= 1; w++) {
+			for (int y = 0; y <= (w == 0 ? 5 : 3); y++) {
+				set(seat.relative(d).relative(side, w).above(y), y == (w == 0 ? 5 : 3) ? layout.theme.crystal.get() : layout.theme.accent.get());
+			}
+		}
+		for (int sign = -1; sign <= 1; sign += 2) {
+			set(seat.relative(side, sign), layout.theme.accent.get());
+			set(back.relative(d, -3).relative(side, 3 * sign).above(), layout.theme.light.get());
+			for (int y = 5; y <= 10; y++) { // cloth on the wall beside it
+				set(back.relative(d).relative(side, 3 * sign).above(y), Blocks.PURPLE_WOOL);
 			}
 		}
 	}
@@ -418,12 +451,23 @@ public final class DungeonBuilder {
 	/** The reward for the final fight: chests beside a gate home. */
 	static void reward(LevelAccessor level, DungeonLayout layout, BlockPos origin, int chests) {
 		Room room = layout.last();
-		gate(level, layout, origin, room);
 		Direction d = gateSide(room);
+		if (layout.theme == DungeonTheme.ABYSS) { // the throne crumbles
+			BlockPos back = origin.offset(room.floor()).relative(d, room.reach(d));
+			for (int w = -3; w <= 3; w++) {
+				for (int deep = 0; deep <= 4; deep++) {
+					for (int y = 0; y <= 7; y++) {
+						level.setBlock(back.relative(d, -deep).relative(d.getClockWise(), w).above(y), Blocks.AIR.defaultBlockState(), FLAGS);
+					}
+				}
+			}
+		}
+		gate(level, layout, origin, room);
 		int[] places = {-3, 4, -4, 5};
 		for (int i = 0; i < Math.min(chests, places.length); i++) {
 			container(level, gateBase(origin, room).relative(d.getClockWise(), places[i]).relative(d, -1),
-					Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d.getOpposite()), "dungeon_reward", layout.seed + i);
+					Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d.getOpposite()),
+					layout.theme == DungeonTheme.ABYSS ? "abyss_reward" : "dungeon_reward", layout.seed + i);
 		}
 	}
 

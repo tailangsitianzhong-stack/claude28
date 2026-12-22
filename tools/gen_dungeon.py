@@ -177,16 +177,16 @@ for lit in (False, True):
 
 # ================================================================== Phase 3-3: traps
 # Every trap looks like the theme's floor (or wall) with a small tell on top. "theme" is the DungeonTheme's ordinal.
-FLOORS = ["polished_andesite", "polished_deepslate", "polished_blackstone"]
-WALLS = ["stone_bricks", "deepslate_bricks", "polished_blackstone_bricks"]
+FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles")]
+WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks")]
 
 
 def trap_model(name, base, overlay, face="up", extra=None):
-    """A full cube of the vanilla texture with a see-through overlay on one face; {extra} is drawn as crossed planes above."""
+    """A full cube of the texture with a see-through overlay on one face; {extra} is drawn as crossed planes above."""
     faces = {f: {"texture": "#base", "cullface": f} for f in ("down", "up", "north", "south", "west", "east")}
     elements = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces},
                 {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {face: {"texture": "#overlay", "cullface": face}}}]
-    textures = {"particle": mc(f"block/{base}"), "base": mc(f"block/{base}"), "overlay": mod(f"block/{overlay}")}
+    textures = {"particle": base, "base": base, "overlay": mod(f"block/{overlay}")}
     if extra:
         textures["extra"] = mod(f"block/{extra}")
         for a, b in (((0, 16, 4), (16, 30, 4)), ((0, 16, 12), (16, 30, 12)), ((4, 16, 0), (4, 30, 16)), ((12, 16, 0), (12, 30, 16))):

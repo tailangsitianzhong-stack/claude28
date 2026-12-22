@@ -1,6 +1,8 @@
 package com.delversrealm.dungeon;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.ruins.AbyssSites;
+import com.delversrealm.world.ModDimensions;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -12,8 +14,11 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -52,7 +57,8 @@ public final class DungeonData extends SavedData {
 				Codec.INT.listOf().fieldOf("rooms").forGetter(d -> d.states),
 				UUIDUtil.CODEC.listOf().fieldOf("players").forGetter(d -> List.copyOf(d.players)),
 				Codec.LONG.fieldOf("empty_since").forGetter(d -> d.emptySince),
-				Codec.BOOL.fieldOf("completed").forGetter(d -> d.completed)
+				Codec.BOOL.fieldOf("completed").forGetter(d -> d.completed),
+				Codec.BOOL.optionalFieldOf("castle", false).forGetter(d -> d.castle)
 		).apply(i, Dungeon::new));
 
 		final int id;
@@ -70,10 +76,12 @@ public final class DungeonData extends SavedData {
 		/** Overworld time since which nobody has been inside. */
 		long emptySince;
 		boolean completed;
+		/** Opened from a castle of the Abyssal Kingdom instead of an altar in the Crystal Caverns. */
+		final boolean castle;
 		private DungeonLayout layout;
 
 		private Dungeon(int id, long seed, int version, BlockPos altar, Direction facing, Phase phase, int progress, List<Integer> states,
-				List<UUID> players, long emptySince, boolean completed) {
+				List<UUID> players, long emptySince, boolean completed, boolean castle) {
 			this.id = id;
 			this.seed = seed;
 			this.version = version;
@@ -85,6 +93,7 @@ public final class DungeonData extends SavedData {
 			this.players = new HashSet<>(players);
 			this.emptySince = emptySince;
 			this.completed = completed;
+			this.castle = castle;
 		}
 
 		public int id() {
@@ -101,9 +110,14 @@ public final class DungeonData extends SavedData {
 
 		public DungeonLayout layout() {
 			if (layout == null) {
-				layout = DungeonLayout.generate(seed);
+				layout = castle ? DungeonLayout.castle(seed) : DungeonLayout.generate(seed);
 			}
 			return layout;
+		}
+
+		/** Where its altar stands. */
+		public ResourceKey<Level> realm() {
+			return castle ? ModDimensions.ABYSSAL_KINGDOM : ModDimensions.CRYSTAL_CAVERNS;
 		}
 
 		public BlockPos origin() {
@@ -165,8 +179,8 @@ public final class DungeonData extends SavedData {
 		return List.copyOf(altars);
 	}
 
-	Dungeon create(long seed, BlockPos altar, Direction facing, long now) {
-		Dungeon d = new Dungeon(nextId++, seed, DungeonLayout.VERSION, altar, facing, Phase.BUILDING, 0, List.of(), List.of(), now, false);
+	Dungeon create(long seed, BlockPos altar, Direction facing, long now, boolean castle) {
+		Dungeon d = new Dungeon(nextId++, seed, DungeonLayout.VERSION, altar, facing, Phase.BUILDING, 0, List.of(), List.of(), now, false, castle);
 		dungeons.add(d);
 		setDirty();
 		return d;
@@ -179,9 +193,9 @@ public final class DungeonData extends SavedData {
 		return dungeons.stream().filter(d -> d.id % PER_ROW == column && d.id / PER_ROW == row).findFirst();
 	}
 
-	/** The dungeon opened from the altar platform {@code base}. */
-	public Optional<Dungeon> fromAltar(BlockPos base) {
-		return dungeons.stream().filter(d -> d.altar.equals(base)).findFirst();
+	/** The dungeon opened from the altar platform {@code base} of {@code realm}. */
+	public Optional<Dungeon> fromAltar(ResourceKey<Level> realm, BlockPos base) {
+		return dungeons.stream().filter(d -> d.realm() == realm && d.altar.equals(base)).findFirst();
 	}
 
 	Optional<Altar> altar(int cellX, int cellZ) {
@@ -189,7 +203,12 @@ public final class DungeonData extends SavedData {
 	}
 
 	/** The altar platform that {@code pos} belongs to. */
-	public Optional<Altar> altarNear(BlockPos pos) {
-		return altars.stream().filter(a -> a.base().isPresent() && a.base().get().closerThan(pos, 8.0)).findFirst();
+	public Optional<Altar> altarNear(ServerLevel level, BlockPos pos) {
+		if (level.dimension() == ModDimensions.ABYSSAL_KINGDOM) {
+			// Castles are where the world seed puts them; there is nothing to remember.
+			AbyssSites.Site castle = AbyssSites.castle(level, pos.getX(), pos.getZ());
+			return Optional.of(new Altar(0, 0, Optional.of(castle.altar()), castle.facing())).filter(a -> castle.altar().closerThan(pos, 8.0));
+		}
+		return level.dimension() != ModDimensions.CRYSTAL_CAVERNS ? Optional.empty() : altars.stream().filter(a -> a.base().isPresent() && a.base().get().closerThan(pos, 8.0)).findFirst();
 	}
 }

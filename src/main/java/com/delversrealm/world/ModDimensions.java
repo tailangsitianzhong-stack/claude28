@@ -4,7 +4,9 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.dungeon.DungeonData;
+import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.ruins.AbyssSites;
 import com.delversrealm.ruins.GreatRuins;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 public final class ModDimensions {
 	public static final ResourceKey<Level> CRYSTAL_CAVERNS = ResourceKey.create(Registries.DIMENSION, DelversRealm.id("crystal_caverns"));
 	public static final ResourceKey<Level> FORGOTTEN_RUINS = ResourceKey.create(Registries.DIMENSION, DelversRealm.id("forgotten_ruins"));
+	public static final ResourceKey<Level> ABYSSAL_KINGDOM = ResourceKey.create(Registries.DIMENSION, DelversRealm.id("abyssal_kingdom"));
 	/** A companion travels along when it was near its owner this recently (in its own ticks). */
 	private static final int NEAR_OWNER_GRACE = 60;
 
@@ -41,6 +44,7 @@ public final class ModDimensions {
 	public static void init() {
 		Registry.register(BuiltInRegistries.FEATURE, DelversRealm.id("crystal_spike"), new CrystalSpikeFeature(CrystalSpikeFeature.Config.CODEC));
 		GreatRuins.init();
+		AbyssSites.init();
 		RealmGate.init();
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
 			bringCompanions(player, origin, destination);
@@ -50,9 +54,12 @@ public final class ModDimensions {
 			} else if (destination.dimension() == FORGOTTEN_RUINS) {
 				showTitle(player, Component.translatable("dimension.delversrealm.forgotten_ruins").withStyle(ChatFormatting.GOLD),
 						Component.translatable("dimension.delversrealm.forgotten_ruins.subtitle").withStyle(ChatFormatting.GRAY));
+			} else if (destination.dimension() == ABYSSAL_KINGDOM) {
+				showTitle(player, Component.translatable("dimension.delversrealm.abyssal_kingdom").withStyle(ChatFormatting.AQUA),
+						Component.translatable("dimension.delversrealm.abyssal_kingdom.subtitle").withStyle(ChatFormatting.GRAY));
 			} else if (destination.dimension() == Dungeons.DUNGEON) {
 				DungeonData.get(destination.getServer()).at(player.blockPosition()).ifPresent(dungeon -> showTitle(player, dungeon.layout().theme.title(),
-						Component.translatable("dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
+						Component.translatable(dungeon.layout().theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.subtitle.abyss" : "dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
 			}
 		});
 	}

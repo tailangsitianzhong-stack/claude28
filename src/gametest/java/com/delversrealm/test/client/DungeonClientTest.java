@@ -431,7 +431,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		return state.is(ModBlocks.DUNGEON_SEAL) || state.getCollisionShape(level, pos).isEmpty();
 	}
 
-	private static void walk(ServerLevel level, DungeonLayout plan, BlockPos origin) {
+	static void walk(ServerLevel level, DungeonLayout plan, BlockPos origin) {
 		BlockPos start = DungeonBuilder.arrival(origin, plan.entrance());
 		Set<BlockPos> seen = new HashSet<>(Set.of(start));
 		ArrayDeque<BlockPos> queue = new ArrayDeque<>(seen);
@@ -455,7 +455,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void flood(ServerLevel level, DungeonLayout plan, BlockPos origin) {
+	static void flood(ServerLevel level, DungeonLayout plan, BlockPos origin) {
 		BlockPos start = DungeonBuilder.arrival(origin, plan.entrance());
 		Set<BlockPos> seen = new HashSet<>(Set.of(start));
 		ArrayDeque<BlockPos> queue = new ArrayDeque<>(seen);

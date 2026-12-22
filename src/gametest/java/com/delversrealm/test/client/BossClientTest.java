@@ -55,7 +55,7 @@ public class BossClientTest implements FabricClientGameTest {
 			server.runCommand("gamemode survival @p");
 			server.runCommand("effect give @p minecraft:resistance infinite 4 true");
 			server.runCommand("effect give @p minecraft:fire_resistance infinite 0 true");
-			for (DungeonTheme theme : DungeonTheme.values()) {
+			for (DungeonTheme theme : DungeonTheme.ORDINARY) {
 				boss(context, world, server, altar, base, facing, theme);
 			}
 			server.runOnServer(s -> check(player(s).getInventory().countItem(ModItems.PARTY_CHARTER) == 3, "a charter for each boss"));
@@ -74,15 +74,15 @@ public class BossClientTest implements FabricClientGameTest {
 		return dungeon(s).layout().last();
 	}
 
-	private static Mob boss(MinecraftServer s) {
+	static Mob boss(MinecraftServer s) {
 		return monsters(s).stream().filter(EnemyRole.BOSS::isRoleOf).findFirst().orElse(null);
 	}
 
 	/** Blocks of the floor that are attacking (or about to) with at least this phase. */
-	private static int attacking(MinecraftServer s, int phase) {
+	static int attacking(MinecraftServer s, int phase) {
 		BlockPos c = dungeon(s).origin().offset(last(s).floor());
 		int n = 0;
-		for (BlockPos pos : BlockPos.betweenClosed(c.offset(-11, -1, -11), c.offset(11, -1, 11))) {
+		for (BlockPos pos : BlockPos.betweenClosed(c.offset(-last(s).hx(), -1, -last(s).hz()), c.offset(last(s).hx(), -1, last(s).hz()))) {
 			BlockState state = s.getLevel(Dungeons.DUNGEON).getBlockState(pos);
 			n += state.getBlock() instanceof DungeonTrapBlock && state.getValue(DungeonTrapBlock.PHASE) >= phase ? 1 : 0;
 		}

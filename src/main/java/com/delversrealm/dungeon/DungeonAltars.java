@@ -195,12 +195,13 @@ public final class DungeonAltars {
 
 	/** Fills or empties the gate and lights the altar accordingly. */
 	static void setOpen(ServerLevel level, BlockPos base, Direction facing, boolean open) {
+		Block frame = level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? ModBlocks.CHISELED_ABYSS_BRICKS : Blocks.CHISELED_DEEPSLATE;
 		BlockPos altar = altarBlock(base, facing);
 		if (level.getBlockState(altar).is(ModBlocks.DUNGEON_ALTAR)) {
 			level.setBlock(altar, ModBlocks.DUNGEON_ALTAR.defaultBlockState().setValue(DungeonAltarBlock.LIT, open), Block.UPDATE_ALL);
 		}
 		if (open) {
-			DungeonBuilder.gate(level, at(base, facing, 0, -2), facing.getClockWise(), Blocks.CHISELED_DEEPSLATE);
+			DungeonBuilder.gate(level, at(base, facing, 0, -2), facing.getClockWise(), frame);
 		} else {
 			for (int w = 0; w <= 1; w++) {
 				for (int h = 0; h < 3; h++) {
@@ -211,9 +212,5 @@ public final class DungeonAltars {
 				}
 			}
 		}
-	}
-
-	static ServerLevel caverns(ServerLevel any) {
-		return any.getServer().getLevel(ModDimensions.CRYSTAL_CAVERNS);
 	}
 }

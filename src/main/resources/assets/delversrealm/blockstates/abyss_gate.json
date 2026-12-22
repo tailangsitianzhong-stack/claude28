@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"axis=x": {
+			"model": "delversrealm:block/abyss_gate_ns"
+		},
+		"axis=z": {
+			"model": "delversrealm:block/abyss_gate_ew"
+		}
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"ASA",
+		"STS",
+		"ASA"
+	],
+	"key": {
+		"S": "delversrealm:royal_seal",
+		"A": "delversrealm:ancient_shard",
+		"T": "delversrealm:forgotten_tablet"
+	},
+	"result": {
+		"id": "delversrealm:abyss_key"
+	}
+}

@@ -9,6 +9,17 @@
 		"delversrealm:amber_cluster",
 		"delversrealm:mana_crystal_ore",
 		"delversrealm:mana_crystal_block",
-		"delversrealm:ancient_ore"
+		"delversrealm:ancient_ore",
+		"delversrealm:abyss_ore",
+		"delversrealm:abyss_crystal",
+		"delversrealm:abyss_cluster",
+		"delversrealm:abyss_bricks",
+		"delversrealm:cracked_abyss_bricks",
+		"delversrealm:chiseled_abyss_bricks",
+		"delversrealm:abyss_tiles",
+		"delversrealm:abyss_lamp",
+		"delversrealm:abyss_brick_stairs",
+		"delversrealm:abyss_brick_slab",
+		"delversrealm:abyss_brick_wall"
 	]
 }
