@@ -6,9 +6,11 @@ import java.util.List;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -16,20 +18,103 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 
-/** The monsters made for this mod, and their spawn eggs. Which dungeon role each fills is set by the entity type tags. */
+/**
+ * The monsters made for this mod, and their spawn eggs. Which dungeon role each fills is set by the entity type tags.
+ * The three themes share what each role does; they differ in looks, sounds, the timing of their animations and where
+ * their animations show the blow landing.
+ */
 public final class ModEnemies {
 	private static final List<Item> EGGS = new ArrayList<>();
 
-	public static final EntityType<RuinSoldier> RUIN_SOLDIER = register("ruin_soldier", RuinSoldier::new, 0.7f, 1.3f, RuinSoldier.attributes());
-	public static final EntityType<RuinArcher> RUIN_ARCHER = register("ruin_archer", RuinArcher::new, 0.6f, 1.3f, RuinArcher.attributes());
-	public static final EntityType<RuinGolem> RUIN_GOLEM = register("ruin_golem", RuinGolem::new, 1.1f, 1.5f, RuinGolem.attributes());
-	public static final EntityType<RuinAcolyte> RUIN_ACOLYTE = register("ruin_acolyte", RuinAcolyte::new, 0.7f, 1.5f, RuinAcolyte.attributes());
-	public static final EntityType<RuinSeraph> RUIN_SERAPH = register("ruin_seraph", RuinSeraph::new, 1.2f, 3.0f, RuinSeraph.attributes());
-	public static final EntityType<RuinKnightLord> RUIN_KNIGHT_LORD = register("ruin_knight_lord", RuinKnightLord::new, 2.4f, 5.8f, RuinKnightLord.attributes());
+	// ---- mossy ruins ----
+	public static final EntityType<Brawler> RUIN_SOLDIER = brawler("ruin_soldier", 0.7f, 1.3f, Brawler.soldier(),
+			new Look(SoundEvents.DEEPSLATE_BRICKS_HIT, SoundEvents.DEEPSLATE_BRICKS_BREAK),
+			new Brawler.Swing(14, 7, 24, 1.8, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.2f));
+	public static final EntityType<Archer> RUIN_ARCHER = archer("ruin_archer", 0.6f, 1.3f,
+			new Look(SoundEvents.MOSS_HIT, SoundEvents.MOSS_BREAK), new Archer.Bow(18, 13, false));
+	public static final EntityType<Brawler> RUIN_GOLEM = brawler("ruin_golem", 1.1f, 1.5f, Brawler.golem(),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Brawler.Swing(19, 11, 36, 2.2, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.6f));
+	public static final EntityType<Acolyte> RUIN_ACOLYTE = acolyte("ruin_acolyte", 0.7f, 1.5f,
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK));
+	public static final EntityType<Seraph> RUIN_SERAPH = seraph("ruin_seraph", 1.2f, 3.0f,
+			new Look(SoundEvents.DEEPSLATE_TILES_HIT, SoundEvents.BEACON_DEACTIVATE),
+			new Seraph.Blade(18, 9, 2.8, 80, 26, 16, 0.0, 2.5, ParticleTypes.HAPPY_VILLAGER, ParticleTypes.END_ROD));
+	public static final EntityType<Boss> RUIN_KNIGHT_LORD = boss("ruin_knight_lord", 2.4f, 5.8f,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(40, 16, 4.0, 100),
+					new Boss.Slam(52, 20, 0.0, 6.0, false, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.POOF),
+					new Boss.Call(52, 45, 2.5, 0.75, () -> ModEnemies.RUIN_SOLDIER, () -> ModEnemies.RUIN_ACOLYTE, ParticleTypes.SOUL_FIRE_FLAME),
+					SoundEvents.BEACON_AMBIENT, 0.6f));
+
+	// ---- crystal mausoleum ----
+	public static final EntityType<Brawler> CRYSTAL_SOLDIER = brawler("crystal_soldier", 0.7f, 1.4f, Brawler.soldier(),
+			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK),
+			new Brawler.Swing(14, 7, 24, 1.8, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f));
+	public static final EntityType<Archer> CRYSTAL_ARCHER = archer("crystal_archer", 0.6f, 1.35f,
+			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK), new Archer.Bow(26, 19, false));
+	public static final EntityType<Brawler> CRYSTAL_GOLEM = brawler("crystal_golem", 1.1f, 1.6f, Brawler.golem(),
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.IRON_GOLEM_DEATH),
+			new Brawler.Swing(19, 10, 36, 2.2, 55, 0.9, 0.25, true, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2f, 0.5f));
+	public static final EntityType<Acolyte> CRYSTAL_ACOLYTE = acolyte("crystal_mausoleum_acolyte", 0.7f, 1.6f,
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK));
+	public static final EntityType<Seraph> CRYSTAL_SERAPH = seraph("crystal_mausoleum_seraph", 1.4f, 3.8f,
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.BEACON_DEACTIVATE),
+			new Seraph.Blade(18, 8, 2.6, 80, 28, 17, 3.0, 2.0, ParticleTypes.WITCH, ParticleTypes.END_ROD));
+	public static final EntityType<Boss> CRYSTAL_COLOSSUS = boss("mausoleum_crystal_golem", 2.6f, 5.8f,
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(40, 16, 3.8, 100),
+					new Boss.Slam(52, 20, 4.5, 2.6, false, ParticleTypes.WITCH, ParticleTypes.END_ROD),
+					new Boss.Call(52, 21, 3.8, 1.0, () -> ModEnemies.CRYSTAL_SOLDIER, () -> ModEnemies.CRYSTAL_ACOLYTE, ParticleTypes.WITCH),
+					SoundEvents.AMETHYST_BLOCK_CHIME, 0.5f));
+
+	// ---- ember fortress ----
+	public static final EntityType<Brawler> EMBER_SOLDIER = brawler("ember_soldier", 0.7f, 1.55f, Brawler.soldier(),
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH, 1.8),
+			new Brawler.Swing(16, 8, 24, 1.8, 60, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.9f));
+	public static final EntityType<Archer> EMBER_ARCHER = archer("ember_archer", 0.6f, 1.3f,
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH), new Archer.Bow(32, 15, true));
+	public static final EntityType<Brawler> EMBER_GOLEM = brawler("ember_golem", 1.1f, 1.7f, Brawler.golem(),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH, 1.85),
+			new Brawler.Swing(22, 11, 36, 2.2, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.5f));
+	public static final EntityType<Acolyte> EMBER_ACOLYTE = acolyte("ember_acolyte", 0.7f, 1.6f,
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH, 1.8));
+	public static final EntityType<SiegeBeast> EMBER_SIEGE_BEAST = register("ember_siege_beast",
+			(type, level) -> new SiegeBeast(type, level, new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH, 3.2)),
+			2.8f, 3.2f, SiegeBeast.attributes());
+	public static final EntityType<Boss> EMBER_FORGE_MASTER = boss("ember_forge_master", 2.6f, 5.9f,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH, 6.1),
+			new Boss.Style(new Boss.Sweep(44, 18, 3.6, 100),
+					new Boss.Slam(56, 22, 4.5, 2.6, true, ParticleTypes.FLAME, ParticleTypes.LAVA),
+					new Boss.Call(56, 22, 3.9, 1.0, () -> ModEnemies.EMBER_SOLDIER, () -> ModEnemies.EMBER_ACOLYTE, ParticleTypes.FLAME),
+					SoundEvents.BLAZE_AMBIENT, 0.5f));
+
+	public static final EntityType<EmberShell> EMBER_SHELL = shell();
 
 	private ModEnemies() {}
 
-	private static <T extends RuinMonster> EntityType<T> register(String name, EntityType.EntityFactory<T> factory, float width, float height,
+	private static EntityType<Brawler> brawler(String name, float width, float height, AttributeSupplier.Builder attributes, Look look,
+			Brawler.Swing swing) {
+		return register(name, (type, level) -> new Brawler(type, level, look, swing), width, height, attributes);
+	}
+
+	private static EntityType<Archer> archer(String name, float width, float height, Look look, Archer.Bow bow) {
+		return register(name, (type, level) -> new Archer(type, level, look, bow), width, height, Archer.attributes());
+	}
+
+	private static EntityType<Acolyte> acolyte(String name, float width, float height, Look look) {
+		return register(name, (type, level) -> new Acolyte(type, level, look), width, height, Acolyte.attributes());
+	}
+
+	private static EntityType<Seraph> seraph(String name, float width, float height, Look look, Seraph.Blade blade) {
+		return register(name, (type, level) -> new Seraph(type, level, look, blade), width, height, Seraph.attributes());
+	}
+
+	private static EntityType<Boss> boss(String name, float width, float height, Look look, Boss.Style style) {
+		return register(name, (type, level) -> new Boss(type, level, look, style), width, height, Boss.attributes());
+	}
+
+	private static <T extends DungeonMonster> EntityType<T> register(String name, EntityType.EntityFactory<T> factory, float width, float height,
 			AttributeSupplier.Builder attributes) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, DelversRealm.id(name));
 		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
@@ -38,6 +123,12 @@ public final class ModEnemies {
 		ResourceKey<Item> egg = ResourceKey.create(Registries.ITEM, DelversRealm.id(name + "_spawn_egg"));
 		EGGS.add(Registry.register(BuiltInRegistries.ITEM, egg, new SpawnEggItem(new Item.Properties().setId(egg).spawnEgg(type))));
 		return type;
+	}
+
+	private static EntityType<EmberShell> shell() {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, DelversRealm.id("ember_shell"));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
+				EntityType.Builder.<EmberShell>of(EmberShell::new, MobCategory.MISC).sized(0.6f, 0.6f).clientTrackingRange(8).updateInterval(2).build(key));
 	}
 
 	public static void init() {

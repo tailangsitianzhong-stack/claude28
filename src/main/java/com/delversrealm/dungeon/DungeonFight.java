@@ -278,16 +278,11 @@ public class DungeonFight {
 
 	/** A free place on the floor, away from the players if possible. */
 	private Vec3 spot(EntityType<?> type, List<ServerPlayer> players, double distance) {
-		BlockPos centre = dungeon.origin().offset(room.floor());
 		RandomSource random = level.getRandom();
 		Vec3 fallback = null;
 		for (int i = 0; i < 80; i++) {
-			int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
-			int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
-			BlockPos pos = centre.offset(x, 0, z);
-			Vec3 at = Vec3.atBottomCenterOf(pos);
-			if (!room.contains(x, z) || !level.getBlockState(pos).isAir() || !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
-					|| !level.noCollision(type.getSpawnAABB(at.x, at.y, at.z).inflate(0.2, 0.0, 0.2))) {
+			Vec3 at = free(type, random.nextInt(room.hx() * 2 + 1) - room.hx(), random.nextInt(room.hz() * 2 + 1) - room.hz());
+			if (at == null) {
 				continue;
 			}
 			if (players.stream().allMatch(p -> p.position().distanceTo(at) >= distance)) {
@@ -295,6 +290,20 @@ public class DungeonFight {
 			}
 			fallback = at;
 		}
+		// A broad monster has few places to stand: rather than leave it out, look at all of them.
+		for (int x = -room.hx(); fallback == null && x <= room.hx(); x++) {
+			for (int z = -room.hz(); fallback == null && z <= room.hz(); z++) {
+				fallback = free(type, x, z);
+			}
+		}
 		return fallback;
+	}
+
+	/** Where a monster of that type can stand at these coordinates of the room, or null. */
+	private Vec3 free(EntityType<?> type, int x, int z) {
+		BlockPos pos = dungeon.origin().offset(room.floor()).offset(x, 0, z);
+		Vec3 at = Vec3.atBottomCenterOf(pos);
+		return room.contains(x, z) && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+				&& level.noCollision(type.getSpawnAABB(at.x, at.y, at.z).inflate(0.2, 0.0, 0.2)) ? at : null;
 	}
 }

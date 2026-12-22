@@ -2,9 +2,7 @@ package com.delversrealm.enemy;
 
 import java.util.EnumSet;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -21,14 +19,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Keeps its distance and shoots. */
-public class RuinArcher extends RuinMonster {
+public class Archer extends DungeonMonster {
 	private static final double TOO_CLOSE = 5.0;
 	private static final double IN_RANGE = 14.0;
-	private static final int RELOAD = 30;
 
-	public RuinArcher(EntityType<? extends RuinArcher> type, Level level) {
-		super(type, level);
+	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
+	public record Bow(int length, int loose, boolean burning) {}
+
+	private final Bow bow;
+
+	public Archer(EntityType<? extends Archer> type, Level level, Look look, Bow bow) {
+		super(type, level, look);
+		this.bow = bow;
 		this.xpReward = 5;
+		if (level instanceof ServerLevel) {
+			this.goalSelector.addGoal(2, new ShootGoal());
+		}
 	}
 
 	public static AttributeSupplier.Builder attributes() {
@@ -36,10 +42,8 @@ public class RuinArcher extends RuinMonster {
 				.add(Attributes.MOVEMENT_SPEED, 0.26);
 	}
 
-	@Override
-	protected void registerGoals() {
-		super.registerGoals();
-		this.goalSelector.addGoal(2, new ShootGoal());
+	public void draw() {
+		startAction(Action.SHOOT, bow.length(), bow.loose());
 	}
 
 	@Override
@@ -53,6 +57,9 @@ public class RuinArcher extends RuinMonster {
 	private void shoot(ServerLevel level, LivingEntity target) {
 		ItemStack ammunition = new ItemStack(Items.ARROW);
 		AbstractArrow arrow = ProjectileUtil.getMobArrow(this, ammunition, 1.0f, null);
+		if (bow.burning()) {
+			arrow.igniteForSeconds(100);
+		}
 		double x = target.getX() - this.getX();
 		double y = target.getY(0.33) - arrow.getY();
 		double z = target.getZ() - this.getZ();
@@ -61,18 +68,8 @@ public class RuinArcher extends RuinMonster {
 		this.playSound(SoundEvents.SKELETON_SHOOT, 1.0f, 1.1f);
 	}
 
-	@Override
-	protected SoundEvent getHurtSound(DamageSource source) {
-		return SoundEvents.MOSS_HIT;
-	}
-
-	@Override
-	protected SoundEvent getDeathSound() {
-		return SoundEvents.MOSS_BREAK;
-	}
-
 	private class ShootGoal extends Goal {
-		private int reload = RELOAD / 2;
+		private int reload = 15;
 
 		ShootGoal() {
 			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -103,12 +100,12 @@ public class RuinArcher extends RuinMonster {
 			double distance = distanceTo(target);
 			boolean sees = hasLineOfSight(target);
 			if (sees && reload <= 0 && distance <= IN_RANGE) {
-				reload = RELOAD;
-				startAction(Action.SHOOT, 18, 13);
+				reload = bow.length() + 12;
+				draw();
 			} else if (!sees || distance > IN_RANGE) {
 				getNavigation().moveTo(target, 1.0);
 			} else if (distance < TOO_CLOSE && getNavigation().isDone()) {
-				Vec3 away = DefaultRandomPos.getPosAway(RuinArcher.this, 10, 4, target.position());
+				Vec3 away = DefaultRandomPos.getPosAway(Archer.this, 10, 4, target.position());
 				if (away != null) {
 					getNavigation().moveTo(away.x, away.y, away.z, 1.1);
 				}

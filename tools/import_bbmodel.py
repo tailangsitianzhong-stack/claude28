@@ -35,7 +35,11 @@ JOBS = {
 }
 # Monsters are made for Blockbench as it is: rotations in its order, mirrored box UV, and texture coordinates from the
 # exact cube sizes (the companions' textures round them up to whole pixels).
-MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_seraph", "ruin_knight_lord"]
+# A monster may come with models/monsters/<name>_glow.png, the dots of its texture that shine in the dark.
+MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_seraph", "ruin_knight_lord",
+            "crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph",
+            "mausoleum_crystal_golem", "ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast",
+            "ember_forge_master"]
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
 # Keyframes per second when an animation has to be turned into another order, which only works point by point.
@@ -306,6 +310,9 @@ def run(job):
     png = ASSETS / f"textures/entity/{kind}/{job}.png"
     png.parent.mkdir(exist_ok=True)
     png.write_bytes(base64.b64decode(texture))
+    glow = ROOT / f"models/{kind}s/{job}_glow.png"
+    if glow.exists():
+        (png.parent / glow.name).write_bytes(glow.read_bytes())
     print(job, len(elements), "cubes,", len(grown), f"grown (up to {max(grown.values(), default=0):.2f}),", ", ".join(f"{n} {a['length']}s" for n, a in out["animations"].items()))
 
 

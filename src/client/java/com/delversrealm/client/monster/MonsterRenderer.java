@@ -2,14 +2,17 @@ package com.delversrealm.client.monster;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.CompanionGeometry;
-import com.delversrealm.enemy.RuinMonster;
+import com.delversrealm.enemy.DungeonMonster;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 
 /** Draws a monster with the model and texture of its name. */
-public class MonsterRenderer<E extends RuinMonster> extends MobRenderer<E, MonsterRenderState, MonsterModel> {
+public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, MonsterRenderState, MonsterModel> {
 	private final Identifier texture;
 	/** How far wings, swords and effects reach beyond the hitbox, in blocks. */
 	private final double overhang;
@@ -18,6 +21,12 @@ public class MonsterRenderer<E extends RuinMonster> extends MobRenderer<E, Monst
 		super(context, new MonsterModel(CompanionGeometry.monster(name)), shadow);
 		this.texture = DelversRealm.id("textures/entity/monster/" + name + ".png");
 		this.overhang = overhang;
+		Identifier glow = DelversRealm.id("textures/entity/monster/" + name + "_glow.png");
+		if (Minecraft.getInstance().getResourceManager().getResource(glow).isPresent()) {
+			// eyes, crystals and embers that shine in the dark
+			this.addLayer(new LivingEntityEmissiveLayer<>(this, state -> glow, (state, age) -> 1.0f, this.getModel(),
+					RenderTypes::entityTranslucentEmissive, false));
+		}
 	}
 
 	@Override

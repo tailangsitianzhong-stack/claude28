@@ -3,8 +3,9 @@ package com.delversrealm.client;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.monster.MonsterRenderer;
 import com.delversrealm.enemy.ModEnemies;
-import com.delversrealm.enemy.RuinMonster;
+import com.delversrealm.enemy.DungeonMonster;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMenu;
@@ -31,7 +32,7 @@ public class DelversRealmClient implements ClientModInitializer {
 
 	private static boolean veinMineEnabled = false;
 
-	private static <E extends RuinMonster> void monster(EntityType<E> type, String name, float shadow, double overhang) {
+	private static <E extends DungeonMonster> void monster(EntityType<E> type, String name, float shadow, double overhang) {
 		EntityRendererRegistry.register(type, context -> new MonsterRenderer<E>(context, name, shadow, overhang));
 	}
 
@@ -46,6 +47,19 @@ public class DelversRealmClient implements ClientModInitializer {
 		monster(ModEnemies.RUIN_ACOLYTE, "ruin_acolyte", 0.4f, 1.0);
 		monster(ModEnemies.RUIN_SERAPH, "ruin_seraph", 0.8f, 2.5);
 		monster(ModEnemies.RUIN_KNIGHT_LORD, "ruin_knight_lord", 1.6f, 7.0);
+		monster(ModEnemies.CRYSTAL_SOLDIER, "crystal_soldier", 0.4f, 1.0);
+		monster(ModEnemies.CRYSTAL_ARCHER, "crystal_archer", 0.35f, 1.0);
+		monster(ModEnemies.CRYSTAL_GOLEM, "crystal_golem", 0.6f, 1.0);
+		monster(ModEnemies.CRYSTAL_ACOLYTE, "crystal_mausoleum_acolyte", 0.4f, 1.0);
+		monster(ModEnemies.CRYSTAL_SERAPH, "crystal_mausoleum_seraph", 0.9f, 4.0);
+		monster(ModEnemies.CRYSTAL_COLOSSUS, "mausoleum_crystal_golem", 1.6f, 7.0);
+		monster(ModEnemies.EMBER_SOLDIER, "ember_soldier", 0.4f, 1.0);
+		monster(ModEnemies.EMBER_ARCHER, "ember_archer", 0.35f, 1.0);
+		monster(ModEnemies.EMBER_GOLEM, "ember_golem", 0.6f, 1.0);
+		monster(ModEnemies.EMBER_ACOLYTE, "ember_acolyte", 0.4f, 1.0);
+		monster(ModEnemies.EMBER_SIEGE_BEAST, "ember_siege_beast", 1.8f, 5.0);
+		monster(ModEnemies.EMBER_FORGE_MASTER, "ember_forge_master", 1.6f, 7.0);
+		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

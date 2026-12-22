@@ -9,11 +9,15 @@ import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.dungeon.DungeonFight;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.EnemyRole;
+import com.delversrealm.enemy.Archer;
+import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.EmberShell;
 import com.delversrealm.enemy.ModEnemies;
-import com.delversrealm.enemy.RuinKnightLord;
-import com.delversrealm.enemy.RuinMonster;
-import com.delversrealm.enemy.RuinMonster.Action;
-import com.delversrealm.enemy.RuinSeraph;
+import com.delversrealm.enemy.SiegeBeast;
+import com.delversrealm.enemy.Boss;
+import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.DungeonMonster.Action;
+import com.delversrealm.enemy.Seraph;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,10 +28,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
 
-/** The monsters of the mossy ruins: their blows come after a wind-up and can be stepped out of. */
+/** The monsters of the three dungeons: their blows come after a wind-up, land where the animation shows them and can be stepped out of. */
 public class MonsterTests {
 	/** A monster looking towards +z. Without AI it only does what the test tells it to. */
-	private static <T extends RuinMonster> T monster(GameTestHelper ctx, EntityType<T> type, double x, double z, boolean ai) {
+	private static <T extends DungeonMonster> T monster(GameTestHelper ctx, EntityType<T> type, double x, double z, boolean ai) {
 		T mob = type.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
 		Vec3 at = ctx.absoluteVec(new Vec3(x, 1.0, z));
 		mob.snapTo(at.x, at.y, at.z, 0.0f, 0.0f);
@@ -55,17 +59,187 @@ public class MonsterTests {
 	}
 
 	@GameTest
-	public void theRuinsAreFilledByTheirOwnMonsters(GameTestHelper ctx) {
-		EntityType<?>[] expected = {ModEnemies.RUIN_SOLDIER, ModEnemies.RUIN_ARCHER, ModEnemies.RUIN_GOLEM, ModEnemies.RUIN_ACOLYTE,
-				ModEnemies.RUIN_SERAPH, ModEnemies.RUIN_KNIGHT_LORD};
+	public void everyDungeonIsFilledByItsOwnMonsters(GameTestHelper ctx) {
+		EntityType<?>[][] expected = {
+				{ModEnemies.RUIN_SOLDIER, ModEnemies.RUIN_ARCHER, ModEnemies.RUIN_GOLEM, ModEnemies.RUIN_ACOLYTE,
+						ModEnemies.RUIN_SERAPH, ModEnemies.RUIN_KNIGHT_LORD},
+				{ModEnemies.CRYSTAL_SOLDIER, ModEnemies.CRYSTAL_ARCHER, ModEnemies.CRYSTAL_GOLEM, ModEnemies.CRYSTAL_ACOLYTE,
+						ModEnemies.CRYSTAL_SERAPH, ModEnemies.CRYSTAL_COLOSSUS},
+				{ModEnemies.EMBER_SOLDIER, ModEnemies.EMBER_ARCHER, ModEnemies.EMBER_GOLEM, ModEnemies.EMBER_ACOLYTE,
+						ModEnemies.EMBER_SIEGE_BEAST, ModEnemies.EMBER_FORGE_MASTER}};
+		DungeonTheme[] themes = {DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER};
 		EnemyRole[] roles = {EnemyRole.FRONT, EnemyRole.RANGED, EnemyRole.HEAVY, EnemyRole.SUPPORT, EnemyRole.GUARDIAN, EnemyRole.BOSS};
-		for (int i = 0; i < roles.length; i++) {
-			for (int n = 0; n < 8; n++) {
-				EntityType<?> picked = roles[i].pick(DungeonTheme.RUINS, ctx.getLevel().getRandom());
-				ctx.assertTrue(picked == expected[i], roles[i] + " is " + picked);
+		for (int t = 0; t < themes.length; t++) {
+			for (int i = 0; i < roles.length; i++) {
+				for (int n = 0; n < 8; n++) {
+					EntityType<?> picked = roles[i].pick(themes[t], ctx.getLevel().getRandom());
+					ctx.assertTrue(picked == expected[t][i], themes[t] + " " + roles[i] + " is " + picked);
+				}
 			}
 		}
 		ctx.succeed();
+	}
+
+	/** Each soldier and golem, one after the other: nothing before its blow, a hit at it. */
+	@GameTest(maxTicks = 200)
+	public void everySoldierAndGolemHitsAtItsOwnMoment(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 4.0);
+		var types = java.util.List.of(ModEnemies.RUIN_SOLDIER, ModEnemies.CRYSTAL_SOLDIER, ModEnemies.EMBER_SOLDIER,
+				ModEnemies.RUIN_GOLEM, ModEnemies.CRYSTAL_GOLEM, ModEnemies.EMBER_GOLEM);
+		int[] blows = {7, 7, 8, 11, 10, 11};
+		for (int i = 0; i < types.size(); i++) {
+			int n = i;
+			int start = 1 + i * 30;
+			Brawler[] mob = new Brawler[1];
+			ctx.runAfterDelay(start, () -> {
+				player.setHealth(player.getMaxHealth());
+				player.invulnerableTime = 0;
+				place(ctx, player, 3.5, 4.0);
+				mob[0] = monster(ctx, types.get(n), 3.5, n < 3 ? 2.8 : 2.2, false);
+				mob[0].attack();
+			});
+			ctx.runAfterDelay(start + blows[i] - 2, () -> ctx.assertTrue(!hurt(player), n + ": too early"));
+			ctx.runAfterDelay(start + blows[i] + 2, () -> {
+				ctx.assertTrue(hurt(player), n + ": no hit");
+				mob[0].discard();
+			});
+		}
+		ctx.runAfterDelay(190, ctx::succeed);
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theEmberArchersArrowsBurn(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 7.0);
+		Archer archer = monster(ctx, ModEnemies.EMBER_ARCHER, 3.5, 0.5, false);
+		archer.setTarget(player);
+		archer.draw();
+		ctx.runAfterDelay(13, () -> ctx.assertTrue(arrows(ctx, archer).isEmpty(), "still drawing"));
+		ctx.runAfterDelay(17, () -> {
+			var shot = arrows(ctx, archer);
+			ctx.assertTrue(shot.isEmpty() ? player.isOnFire() : shot.get(0).isOnFire(), "a burning arrow");
+			archer.discard();
+			ctx.succeed();
+		});
+	}
+
+	private static java.util.List<AbstractArrow> arrows(GameTestHelper ctx, DungeonMonster from) {
+		return ctx.getLevel().getEntitiesOfClass(AbstractArrow.class, from.getBoundingBox().inflate(12.0), a -> a.getOwner() == from);
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theColossusSlamBreaksOutInFront(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer front = player(ctx, 3.5, 6.0);
+		ServerPlayer beside = player(ctx, 6.8, 1.5);
+		Boss boss = monster(ctx, ModEnemies.CRYSTAL_COLOSSUS, 3.5, 1.5, false);
+		boss.slam();
+		ctx.runAfterDelay(18, () -> ctx.assertTrue(!hurt(front), "only marked so far"));
+		ctx.runAfterDelay(22, () -> {
+			ctx.assertTrue(hurt(front), "the crystals break out in front");
+			ctx.assertTrue(!hurt(beside), "but not beside it: " + beside.getHealth());
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theForgeMastersLavaBurns(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer front = player(ctx, 3.5, 6.0);
+		Boss boss = monster(ctx, ModEnemies.EMBER_FORGE_MASTER, 3.5, 1.5, false);
+		boss.slam();
+		ctx.runAfterDelay(24, () -> {
+			ctx.assertTrue(hurt(front) && front.isOnFire(), "hit and set alight");
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theMausoleumJudgmentFallsInFrontOfTheSeraph(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer front = player(ctx, 3.5, 6.0);
+		ServerPlayer behind = player(ctx, 3.5, 0.5);
+		Seraph seraph = monster(ctx, ModEnemies.CRYSTAL_SERAPH, 3.5, 3.0, false);
+		seraph.judge(front.position());
+		ctx.runAfterDelay(15, () -> ctx.assertTrue(!hurt(front), "only marked so far"));
+		ctx.runAfterDelay(19, () -> {
+			ctx.assertTrue(hurt(front), "judged");
+			ctx.assertTrue(!hurt(behind), "not behind it: " + behind.getHealth());
+			seraph.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theSiegeBeastGoresAndStamps(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 5.3);
+		SiegeBeast beast = monster(ctx, ModEnemies.EMBER_SIEGE_BEAST, 3.5, 2.0, false);
+		beast.gore();
+		ctx.runAfterDelay(14, () -> {
+			ctx.assertTrue(hurt(player), "gored");
+			player.setHealth(player.getMaxHealth());
+			player.invulnerableTime = 0;
+		});
+		ctx.runAfterDelay(30, () -> {
+			place(ctx, player, 3.5, 5.3);
+			beast.setYRot(0.0f);
+			beast.stomp();
+		});
+		ctx.runAfterDelay(46, () -> ctx.assertTrue(!hurt(player), "the foot is still up"));
+		ctx.runAfterDelay(50, () -> {
+			ctx.assertTrue(hurt(player) && player.isOnFire(), "lava from the floor");
+			beast.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void theCannonShellBurstsWhereItWasAimed(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer stays = player(ctx, 1.5, 7.0);
+		ServerPlayer runs = player(ctx, 6.5, 7.0);
+		SiegeBeast beast = monster(ctx, ModEnemies.EMBER_SIEGE_BEAST, 3.5, 1.5, false);
+		beast.fire(stays.position());
+		ctx.runAfterDelay(22, () -> {
+			ctx.assertTrue(!hurt(stays), "the shell is still flying");
+			ctx.assertTrue(!ctx.getLevel().getEntitiesOfClass(EmberShell.class, beast.getBoundingBox().inflate(8.0)).isEmpty(), "a shell");
+		});
+		ctx.runAfterDelay(50, () -> {
+			ctx.assertTrue(hurt(stays), "burst at the marked spot");
+			ctx.assertTrue(!hurt(runs), "five blocks away is safe: " + runs.getHealth());
+			ctx.assertBlockPresent(net.minecraft.world.level.block.Blocks.STONE, new BlockPos(1, 0, 7));
+			beast.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theOtherBossesCallSoldiersOfTheirOwn(GameTestHelper ctx) {
+		floor(ctx);
+		Boss colossus = monster(ctx, ModEnemies.CRYSTAL_COLOSSUS, 3.5, 2.0, false);
+		colossus.call();
+		var around = colossus.getBoundingBox().inflate(7.0);
+		ctx.runAfterDelay(25, () -> {
+			var called = ctx.getLevel().getEntitiesOfClass(DungeonMonster.class, around, m -> m != colossus);
+			ctx.assertTrue(called.size() == 2 && called.stream().allMatch(m -> m.getType() == ModEnemies.CRYSTAL_SOLDIER), "crystal soldiers: " + called);
+			called.forEach(DungeonMonster::discard);
+			colossus.discard();
+		});
+		ctx.runAfterDelay(30, () -> {
+			Boss forge = monster(ctx, ModEnemies.EMBER_FORGE_MASTER, 3.5, 2.0, false);
+			forge.call();
+			ctx.runAfterDelay(26, () -> {
+				var called = ctx.getLevel().getEntitiesOfClass(DungeonMonster.class, around, m -> m != forge);
+				ctx.assertTrue(called.size() == 2 && called.stream().allMatch(m -> m.getType() == ModEnemies.EMBER_SOLDIER), "ember soldiers: " + called);
+				called.forEach(DungeonMonster::discard);
+				forge.discard();
+				ctx.succeed();
+			});
+		});
 	}
 
 	@GameTest
@@ -154,7 +328,7 @@ public class MonsterTests {
 		floor(ctx);
 		ServerPlayer stays = player(ctx, 1.5, 6.0);
 		ServerPlayer runs = player(ctx, 2.0, 6.5);
-		RuinSeraph seraph = monster(ctx, ModEnemies.RUIN_SERAPH, 3.5, 1.5, false);
+		Seraph seraph = monster(ctx, ModEnemies.RUIN_SERAPH, 3.5, 1.5, false);
 		seraph.judge(stays.position());
 		ctx.runAfterDelay(8, () -> place(ctx, runs, 7.0, 6.5));
 		ctx.runAfterDelay(12, () -> ctx.assertTrue(!hurt(stays), "only marked so far"));
@@ -171,7 +345,7 @@ public class MonsterTests {
 		floor(ctx);
 		ServerPlayer standing = player(ctx, 2.0, 6.5);
 		ServerPlayer jumping = player(ctx, 5.0, 6.5);
-		RuinKnightLord king = monster(ctx, ModEnemies.RUIN_KNIGHT_LORD, 3.5, 2.5, false);
+		Boss king = monster(ctx, ModEnemies.RUIN_KNIGHT_LORD, 3.5, 2.5, false);
 		king.slam();
 		ctx.runAfterDelay(18, () -> {
 			ctx.assertTrue(!hurt(standing), "not yet");
@@ -188,17 +362,17 @@ public class MonsterTests {
 	@GameTest(maxTicks = 200)
 	public void theKingCallsSoldiersOfTheSameFight(GameTestHelper ctx) {
 		floor(ctx);
-		RuinKnightLord king = monster(ctx, ModEnemies.RUIN_KNIGHT_LORD, 3.5, 3.5, false);
+		Boss king = monster(ctx, ModEnemies.RUIN_KNIGHT_LORD, 3.5, 3.5, false);
 		king.addTag(DungeonFight.TAG);
 		king.call();
 		var around = king.getBoundingBox().inflate(6.0);
-		ctx.runAfterDelay(40, () -> ctx.assertTrue(ctx.getLevel().getEntitiesOfClass(RuinMonster.class, around, m -> m != king).isEmpty(),
+		ctx.runAfterDelay(40, () -> ctx.assertTrue(ctx.getLevel().getEntitiesOfClass(DungeonMonster.class, around, m -> m != king).isEmpty(),
 				"not before the call is done"));
 		ctx.runAfterDelay(50, () -> {
-			var called = ctx.getLevel().getEntitiesOfClass(RuinMonster.class, around, m -> m != king);
+			var called = ctx.getLevel().getEntitiesOfClass(DungeonMonster.class, around, m -> m != king);
 			ctx.assertTrue(called.size() == 2 && called.stream().allMatch(m -> m.getType() == ModEnemies.RUIN_SOLDIER
 					&& m.entityTags().contains(DungeonFight.TAG) && EnemyRole.FRONT.isRoleOf(m)), "two soldiers of the fight: " + called);
-			called.forEach(RuinMonster::discard);
+			called.forEach(DungeonMonster::discard);
 			king.discard();
 			ctx.succeed();
 		});

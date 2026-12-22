@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "delversrealm:item/crystal_mausoleum_acolyte_spawn_egg"
+	}
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the names and spawn egg pictures of the monsters of the mossy ruins. Their models are imported by
+"""Generates the names and spawn egg pictures of the monsters of the three dungeons. Their models are imported by
 tools/import_bbmodel.py from models/monsters/, and what they do is in com.delversrealm.enemy.
 
     python3 tools/gen_monsters.py
@@ -29,7 +29,19 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("ruin_golem", "苔石のゴーレム", "Mossstone Golem", "#6d6f66", "#e8a63a"),
             ("ruin_acolyte", "遺跡の侍祭", "Ruin Acolyte", "#2f4a45", "#66dca8"),
             ("ruin_seraph", "遺跡の守護天使", "Ruin Seraph", "#4d5248", "#3fe0a0"),
-            ("ruin_knight_lord", "城塞の王", "Lord of the Fortress", "#4c5358", "#d9a32e")]
+            ("ruin_knight_lord", "城塞の王", "Lord of the Fortress", "#4c5358", "#d9a32e"),
+            ("crystal_soldier", "晶石の兵士", "Crystal Soldier", "#4a4452", "#a06be0"),
+            ("crystal_archer", "晶石の射手", "Crystal Archer", "#2c3f44", "#c48cf0"),
+            ("crystal_golem", "晶石のゴーレム", "Crystal Golem", "#55515c", "#58d0e8"),
+            ("crystal_mausoleum_acolyte", "霊廟の侍祭", "Mausoleum Acolyte", "#3a2a4c", "#6fb0ff"),
+            ("crystal_mausoleum_seraph", "霊廟の守護天使", "Mausoleum Seraph", "#332c40", "#7fe6f0"),
+            ("mausoleum_crystal_golem", "霊廟の晶石巨像", "Crystal Colossus", "#5a5560", "#8b5fd8"),
+            ("ember_soldier", "熾火の兵士", "Ember Soldier", "#57504c", "#f08a1d"),
+            ("ember_archer", "熾火の射手", "Ember Archer", "#2b272b", "#e8701a"),
+            ("ember_golem", "熾火のゴーレム", "Ember Golem", "#6a625c", "#ffae2b"),
+            ("ember_acolyte", "熾火の侍祭", "Ember Acolyte", "#47242a", "#e0a83c"),
+            ("ember_siege_beast", "熾火の攻城獣", "Ember Siege Beast", "#4b4744", "#d8481c"),
+            ("ember_forge_master", "熾火の鍛冶王", "Forge Master", "#3f3b39", "#ff9d1c")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

@@ -1,0 +1,107 @@
+package com.delversrealm.enemy;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Guards the way to the boss: a wide cut with the great sword, and now and then a judgment, marked on the floor while
+ * the sword is raised. It falls either where the target stands or a fixed way in front of the seraph, whichever the
+ * model's animation shows.
+ */
+public class Seraph extends DungeonMonster {
+	private static final int JUDGMENT_EVERY = 140;
+
+	/**
+	 * @param ahead  0: the judgment falls on the target. Otherwise it breaks out this many blocks in front.
+	 * @param radius of the marked circle
+	 */
+	public record Blade(int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow,
+			double ahead, double radius, ParticleOptions mark, ParticleOptions burst) {}
+
+	private final Blade blade;
+	private int judgmentIn = 60;
+	private Vec3 judged;
+
+	public Seraph(EntityType<? extends Seraph> type, Level level, Look look, Blade blade) {
+		super(type, level, look);
+		this.blade = blade;
+		this.xpReward = 20;
+		if (level instanceof ServerLevel) {
+			this.goalSelector.addGoal(2, new SwingGoal(this, 1.0, 30, this::slash));
+		}
+	}
+
+	public static AttributeSupplier.Builder attributes() {
+		return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 80.0).add(Attributes.ATTACK_DAMAGE, 6.0)
+				.add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.ARMOR, 6.0).add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
+	}
+
+	public void slash() {
+		startAction(Action.SLASH, blade.slashLength(), blade.slashBlow());
+	}
+
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		LivingEntity target = this.getTarget();
+		if (this.level().isClientSide() || busy() || --judgmentIn > 0 || target == null || !target.isAlive()) {
+			return;
+		}
+		double range = blade.ahead() > 0 ? blade.ahead() + blade.radius() : 14.0;
+		if (this.distanceTo(target) <= range && this.hasLineOfSight(target)) {
+			judge(target.position());
+		}
+	}
+
+	/** Raises the sword to judge {@code target}. */
+	public void judge(Vec3 target) {
+		judgmentIn = JUDGMENT_EVERY;
+		if (blade.ahead() > 0) {
+			// it breaks out in front of the seraph, so it turns that way first
+			Vec3 way = target.subtract(this.position());
+			float yaw = (float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0);
+			this.setYRot(yaw);
+			this.setYBodyRot(yaw);
+			judged = before(blade.ahead(), 0.0);
+		} else {
+			judged = target;
+		}
+		startAction(Action.JUDGMENT, blade.judgmentLength(), blade.judgmentBlow());
+	}
+
+	@Override
+	protected void windUp(ServerLevel level, Action what, int ticks) {
+		if (what == Action.JUDGMENT) {
+			if (blade.ahead() > 0) {
+				judged = before(blade.ahead(), 0.0); // it still turns a little at first
+			}
+			if (ticks % 3 == 1) {
+				ring(level, blade.mark(), judged, blade.radius());
+			}
+		}
+	}
+
+	@Override
+	protected void blow(ServerLevel level, Action what) {
+		if (what == Action.SLASH) {
+			foesInFront(level, blade.reach(), blade.arc()).forEach(e -> strike(level, e, 1.0f, 0.5));
+			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f);
+			return;
+		}
+		foesAround(level, judged, blade.radius()).forEach(e -> strike(level, e, 1.3f, 0.4));
+		for (int i = 0; i < 8; i++) {
+			level.sendParticles(blade.burst(), judged.x, judged.y + i * 0.6, judged.z, 6, blade.radius() / 2.5, 0.2, blade.radius() / 2.5, 0.01);
+		}
+		level.playSound(null, BlockPos.containing(judged), SoundEvents.LIGHTNING_BOLT_IMPACT, this.getSoundSource(), 0.8f, 0.8f);
+	}
+}

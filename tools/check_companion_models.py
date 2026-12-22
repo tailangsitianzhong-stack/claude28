@@ -11,6 +11,7 @@ and compares corner positions and texture coordinates with the vertices written 
 """
 import json
 import math
+import multiprocessing
 import pathlib
 import sys
 
@@ -19,6 +20,8 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Pixels. The importer grows some cubes by a few hundredths to stop overlapping faces from flickering.
 TOLERANCE = 0.2
+# Monsters have more faces stacked in one plane (up to 8, grown by 0.16), and a turned cube's corner moves further.
+MONSTER_TOLERANCE = 0.3
 # The order the current files mean their rotations in (see "order" in import_bbmodel.py); Blockbench itself would be
 # "ZYX".
 ORDER = "XYZ"
@@ -134,6 +137,20 @@ def nearest(got, want):
     return np.array([min(np.abs(got[a:b] - w).max(1).min(), 1.0) if b > a else 1.0 for a, b, w in zip(first, last, want)])
 
 
+def compare(task):
+    """How far the game is off in one pose."""
+    model, monster, job, name, millis, rows = task
+    got = np.array(rows)
+    want = expected(model, name, millis / 1000, monster)
+    if len(got) != len(want):
+        raise ValueError(f"{job}: {len(got)} vertices in the game, {len(want)} in Blockbench")
+    if monster:
+        # the game writes texture coordinates from 0 to 1
+        got[:, 3:] *= [model["resolution"]["width"], model["resolution"]["height"]]
+    # the order differs: find for every expected corner the nearest one in the game (position and texture)
+    return job, name, nearest(got, want).max()
+
+
 def main():
     poses = {}
     for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
@@ -150,20 +167,19 @@ def main():
             monsters.add(job)
         models[job] = json.loads(path.read_text())
     worst = {}
-    for (job, name, millis), rows in poses.items():
-        got = np.array(rows)
-        want = expected(models[job], name, millis / 1000, job in monsters)
-        if job in monsters:
-            # the game writes texture coordinates from 0 to 1
-            got[:, 3:] *= [models[job]["resolution"]["width"], models[job]["resolution"]["height"]]
-        if len(got) != len(want):
-            sys.exit(f"{job}: {len(got)} vertices in the game, {len(want)} in Blockbench")
-        # the order differs: find for every expected corner the nearest one in the game (position and texture)
-        gap = nearest(got, want)
-        worst[job, name] = max(worst.get((job, name), 0), gap.max())
+    jobs = [(models[job], job in monsters, job, name, millis, rows) for (job, name, millis), rows in poses.items()]
+    # one pose at a time on every processor: there are a thousand of them
+    with multiprocessing.Pool() as pool:
+        for job, name, gap in pool.imap_unordered(compare, jobs, chunksize=4):
+            worst[job, name] = max(worst.get((job, name), 0), gap)
+    worst = {(job, name): worst[job, name] for job, name, _ in poses}
+
+    def limit(job):
+        return MONSTER_TOLERANCE if job in monsters else TOLERANCE
+
     for (job, name), gap in worst.items():
-        print(f"{job:16} {name:8} largest difference {gap:.4f} px", "" if gap < TOLERANCE else "  <-- DIFFERENT")
-    sys.exit(any(gap >= TOLERANCE for gap in worst.values()))
+        print(f"{job:16} {name:8} largest difference {gap:.4f} px", "" if gap < limit(job) else "  <-- DIFFERENT")
+    sys.exit(any(gap >= limit(job) for (job, _), gap in worst.items()))
 
 
 if __name__ == "__main__":

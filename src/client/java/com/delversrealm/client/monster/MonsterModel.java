@@ -1,7 +1,7 @@
 package com.delversrealm.client.monster;
 
 import com.delversrealm.client.CompanionGeometry;
-import com.delversrealm.enemy.RuinMonster;
+import com.delversrealm.enemy.DungeonMonster;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

@@ -2,10 +2,14 @@ package com.delversrealm.enemy;
 
 import com.delversrealm.companion.CompanionEntity;
 import java.util.List;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -19,17 +23,18 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A monster of the mossy ruins. Its attacks are actions with a wind-up: the animation starts, and only when the blow
+ * A monster of one of the dungeons. Its attacks are actions with a wind-up: the animation starts, and only when the blow
  * of the animation falls does it hurt, so that it can be stepped out of. It stands still while doing that and stops
  * turning shortly before the blow.
  */
-public abstract class RuinMonster extends Monster {
+public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -37,7 +42,7 @@ public abstract class RuinMonster extends Monster {
 	}
 
 	/** Which action started last: a running number times 16, plus the action. */
-	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(RuinMonster.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
 	/** Ticks before the blow during which the monster no longer turns after its target. */
 	private static final int COMMITTED = 4;
 
@@ -49,8 +54,21 @@ public abstract class RuinMonster extends Monster {
 	/** Client side: the tick at which the current action was first seen. */
 	private int actionSeenAt = -1000;
 
-	protected RuinMonster(EntityType<? extends RuinMonster> type, Level level) {
+	private final Look look;
+
+	protected DungeonMonster(EntityType<? extends DungeonMonster> type, Level level, Look look) {
 		super(type, level);
+		this.look = look;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return look.hurt();
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return look.death();
 	}
 
 	@Override
@@ -109,6 +127,11 @@ public abstract class RuinMonster extends Monster {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		if (look.smoke() > 0 && this.level().isClientSide() && this.isAlive() && this.random.nextInt(5) == 0) {
+			// chimneys and flames: the models leave the smoke to the game
+			this.level().addParticle(ParticleTypes.SMOKE, this.getX() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5,
+					this.getY() + look.smoke(), this.getZ() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5, 0.0, 0.03, 0.0);
+		}
 		if (action == null || !(this.level() instanceof ServerLevel level) || !this.isAlive()) {
 			return;
 		}
@@ -138,8 +161,8 @@ public abstract class RuinMonster extends Monster {
 	protected void blow(ServerLevel level, Action what) {}
 
 	/** Whether an attack of this monster should hurt it: players, companions and whoever it is after. */
-	protected boolean isFoe(LivingEntity e) {
-		if (e == this || !e.isAlive() || e instanceof RuinMonster) {
+	boolean isFoe(LivingEntity e) {
+		if (e == this || !e.isAlive() || e instanceof DungeonMonster) {
 			return false;
 		}
 		if (e instanceof Player player) {
@@ -166,6 +189,27 @@ public abstract class RuinMonster extends Monster {
 		});
 	}
 
+	/** A point {@code ahead} blocks in front of it and {@code side} blocks to its right, at its feet. */
+	protected Vec3 before(double ahead, double side) {
+		Vec3 facing = Vec3.directionFromRotation(0.0f, this.yBodyRot);
+		return this.position().add(facing.scale(ahead)).add(new Vec3(-facing.z, 0.0, facing.x).scale(side));
+	}
+
+	/** The foes standing within {@code radius} blocks of {@code centre}, on the ground there or a little above or below. */
+	protected List<LivingEntity> foesAround(ServerLevel level, Vec3 centre, double radius) {
+		return level.getEntitiesOfClass(LivingEntity.class, new AABB(centre, centre).inflate(radius + 1.0, 3.0, radius + 1.0),
+				e -> isFoe(e) && e.position().subtract(centre).horizontalDistance() <= radius && Math.abs(e.getY() - centre.y) < 2.5);
+	}
+
+	/** Marks a circle on the floor: something is about to happen there. */
+	protected static void ring(ServerLevel level, ParticleOptions particle, Vec3 centre, double radius) {
+		int points = (int) Math.round(radius * 8.0);
+		for (int i = 0; i < points; i++) {
+			double angle = Math.PI * 2.0 * i / points;
+			level.sendParticles(particle, centre.x + Math.cos(angle) * radius, centre.y + 0.15, centre.z + Math.sin(angle) * radius, 1, 0.0, 0.0, 0.0, 0.0);
+		}
+	}
+
 	/** One hit with {@code strength} times the attack damage that pushes by {@code push}. */
 	protected boolean strike(ServerLevel level, LivingEntity target, float strength, double push) {
 		float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * strength;
@@ -179,11 +223,11 @@ public abstract class RuinMonster extends Monster {
 
 	/** Walks up to the target like any melee monster, but starts an action instead of hitting at once. */
 	protected static class SwingGoal extends MeleeAttackGoal {
-		private final RuinMonster monster;
+		private final DungeonMonster monster;
 		private final Runnable swing;
 		private final int interval;
 
-		SwingGoal(RuinMonster monster, double speed, int interval, Runnable swing) {
+		SwingGoal(DungeonMonster monster, double speed, int interval, Runnable swing) {
 			super(monster, speed, true);
 			this.monster = monster;
 			this.swing = swing;
