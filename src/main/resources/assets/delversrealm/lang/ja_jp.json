@@ -200,5 +200,13 @@
 	"dungeon.delversrealm.castle_completed": "深淵の王、討伐！",
 	"dungeon.delversrealm.castle_completed.subtitle": "長き夜の主は倒れた。凱旋しよう",
 	"dungeon.delversrealm.king_defeated": "%s が深淵の王を討ち倒した！",
-	"dungeon.delversrealm.first_win.abyss": "%s を初めて踏破した！仲間の証と「深淵の王冠」を手に入れた"
+	"dungeon.delversrealm.first_win.abyss": "%s を初めて踏破した！仲間の証と「深淵の王冠」を手に入れた",
+	"item.delversrealm.revival_feather": "蘇生の羽",
+	"item.delversrealm.revival_feather.lore": "気絶した仲間に使うと目を覚ます",
+	"companion.delversrealm.downed": "%1$s が気絶した！ %2$s分以内に「蘇生の羽」を使おう（%3$s）",
+	"companion.delversrealm.downed_soon": "%1$s はあと%2$s秒しかもたない！",
+	"companion.delversrealm.downed_lost": "助けが間に合わず、%1$s は力尽きた",
+	"companion.delversrealm.downed_hint": "%1$s は気絶している。「蘇生の羽」が必要（残り %2$s）",
+	"companion.delversrealm.downed_tag": "　気絶中 %s",
+	"companion.delversrealm.revived": "%1$s が目を覚ました"
 }

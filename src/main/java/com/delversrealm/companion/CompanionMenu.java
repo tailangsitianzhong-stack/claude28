@@ -76,7 +76,7 @@ public class CompanionMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return companion.isAlive() && companion.isOwnedBy(player) && companion.distanceToSqr(player) < 64.0;
+		return companion.isAlive() && !companion.isDowned() && companion.isOwnedBy(player) && companion.distanceToSqr(player) < 64.0;
 	}
 
 	/** One equipment slot of the companion; only accepts items that belong there. */

@@ -27,7 +27,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 
 /** Phase 2-6: companion armour, off hand, backpack and the equipment screen. */
 public class EquipmentTests {
-	private static void floor(GameTestHelper ctx) {
+	static void floor(GameTestHelper ctx) {
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
 				ctx.setBlock(x, 0, z, Blocks.STONE);
@@ -35,7 +35,7 @@ public class EquipmentTests {
 		}
 	}
 
-	private static ServerPlayer owner(GameTestHelper ctx) {
+	static ServerPlayer owner(GameTestHelper ctx) {
 		ServerPlayer player = ctx.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 		BlockPos abs = ctx.absolutePos(new BlockPos(1, 1, 1));
@@ -43,7 +43,7 @@ public class EquipmentTests {
 		return player;
 	}
 
-	private static CompanionEntity companion(GameTestHelper ctx, ServerPlayer owner) {
+	static CompanionEntity companion(GameTestHelper ctx, ServerPlayer owner) {
 		CompanionEntity c = ModEntities.COMPANION.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
 		BlockPos abs = ctx.absolutePos(new BlockPos(3, 1, 3));
 		c.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
@@ -52,7 +52,7 @@ public class EquipmentTests {
 		return c;
 	}
 
-	private static void hold(ServerPlayer player, Item item) {
+	static void hold(ServerPlayer player, Item item) {
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
 	}
 

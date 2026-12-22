@@ -64,7 +64,7 @@ public final class CompanionContracts {
 
 	/** Seals {@code companion} into a sealed contract using one empty contract from {@code emptyStack}. */
 	public static boolean seal(ServerPlayer player, CompanionEntity companion, ItemStack emptyStack) {
-		if (!companion.isOwnedBy(player) || !companion.isAlive()) {
+		if (!companion.isOwnedBy(player) || !companion.isAlive() || companion.isDowned()) {
 			return false;
 		}
 		ItemStack sealed = new ItemStack(ModItems.SEALED_CONTRACT);

@@ -200,5 +200,13 @@
 	"dungeon.delversrealm.castle_completed": "The King Has Fallen!",
 	"dungeon.delversrealm.castle_completed.subtitle": "The lord of the long night is no more",
 	"dungeon.delversrealm.king_defeated": "%s defeated the King of the Abyss!",
-	"dungeon.delversrealm.first_win.abyss": "First victory in %s! You received a Party Charter and the Crown of the Abyss"
+	"dungeon.delversrealm.first_win.abyss": "First victory in %s! You received a Party Charter and the Crown of the Abyss",
+	"item.delversrealm.revival_feather": "Revival Feather",
+	"item.delversrealm.revival_feather.lore": "Use on a knocked out companion",
+	"companion.delversrealm.downed": "%1$s was knocked out! Use a Revival Feather within %2$s minutes (%3$s)",
+	"companion.delversrealm.downed_soon": "%1$s has only %2$s seconds left!",
+	"companion.delversrealm.downed_lost": "Help came too late: %1$s is gone",
+	"companion.delversrealm.downed_hint": "%1$s is knocked out and needs a Revival Feather (%2$s left)",
+	"companion.delversrealm.downed_tag": "  knocked out %s",
+	"companion.delversrealm.revived": "%1$s is back on her feet"
 }

@@ -22,6 +22,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -64,6 +69,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  *   <li>right-click with armour: wear it (a shield goes to the off hand)</li>
  *   <li>sneak + right-click with empty hand: open the equipment / backpack screen</li>
  * </ul>
+ * Instead of dying she is knocked out (see {@link #die}): a Revival Feather brings her back, waiting too long loses her.
  */
 public class CompanionEntity extends TamableAnimal {
 	/** Reserved for colour variants: every companion remembers one of these, but each job has a single look for now. */
@@ -92,6 +98,16 @@ public class CompanionEntity extends TamableAnimal {
 	/** A held button repeats the click every 4 ticks; petting goes on this long after the last one. */
 	private static final int PET_HOLD = 12;
 	private static final int HEART_INTERVAL = 8;
+	/** How long a knocked out companion can still be revived. Counts only while loaded and her owner is online. */
+	public static final int DOWNED_TICKS = 20 * 60 * 5;
+	/** After being revived nothing can hurt her for this long, so that she can get away. */
+	public static final int REVIVE_GRACE = 60;
+	/** Share of the maximum health she gets back. */
+	public static final float REVIVE_HEALTH = 0.5f;
+	/** Seconds of the time left to revive her; 0 while she is on her feet. */
+	private static final EntityDataAccessor<Integer> DATA_DOWNED =
+			SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+	private static final EntityDimensions DOWNED_SIZE = EntityDimensions.scalable(0.7f, 0.45f).withEyeHeight(0.3f);
 
 	/** Every companion is a girl. */
 	public static final String[] NAMES = {
@@ -111,6 +127,8 @@ public class CompanionEntity extends TamableAnimal {
 	/** Things from older versions she can no longer keep, waiting to go back to the owner. */
 	private final List<ItemStack> owed = new ArrayList<>();
 	private ItemStack tool;
+	private int downedTicks;
+	private int graceTicks;
 
 	public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
 		super(type, level);
@@ -210,6 +228,7 @@ public class CompanionEntity extends TamableAnimal {
 		builder.define(DATA_SKIN, 0);
 		builder.define(DATA_LEVEL, 1);
 		builder.define(DATA_JOB, CompanionJob.WARRIOR.ordinal());
+		builder.define(DATA_DOWNED, 0);
 	}
 
 	@Override
@@ -340,6 +359,7 @@ public class CompanionEntity extends TamableAnimal {
 		backpack.storeAsItemList(output.list("CompanionBackpack", ItemStack.OPTIONAL_CODEC));
 		ValueOutput.TypedOutputList<ItemStack> waiting = output.list("CompanionOwed", ItemStack.OPTIONAL_CODEC);
 		owed.forEach(waiting::add);
+		output.putInt("CompanionDowned", downedTicks);
 	}
 
 	@Override
@@ -371,6 +391,7 @@ public class CompanionEntity extends TamableAnimal {
 		}
 		this.entityData.set(DATA_MODE, mode.ordinal());
 		this.setOrderedToSit(mode == CompanionMode.STAY);
+		setDownedTicks(input.getIntOr("CompanionDowned", 0));
 		renameOldName();
 	}
 
@@ -404,17 +425,32 @@ public class CompanionEntity extends TamableAnimal {
 
 	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
+		if (hand != InteractionHand.MAIN_HAND) {
+			return InteractionResult.PASS; // handle each click once
+		}
+		// Anybody may revive her, not only her owner.
+		if (isDowned() && player.getItemInHand(hand).is(com.delversrealm.item.ModItems.REVIVAL_FEATHER)) {
+			if (!this.level().isClientSide()) {
+				player.getItemInHand(hand).consume(1, player);
+				revive();
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (!this.isOwnedBy(player)) {
 			return InteractionResult.PASS;
 		}
-		if (hand != InteractionHand.MAIN_HAND) {
-			return InteractionResult.PASS; // handle each click once
+		if (isDowned() && !this.level().isClientSide()) {
+			((ServerPlayer) player).sendSystemMessage(Component.translatable("companion.delversrealm.downed_hint",
+					this.getDisplayName(), clock(downedSeconds())), true);
 		}
 		if (this.level().isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
 		ItemStack held = player.getItemInHand(hand);
 		ServerPlayer owner = (ServerPlayer) player;
+		if (isDowned()) {
+			return InteractionResult.SUCCESS; // revived above; nothing else can be done with her
+		}
 
 		if (held.is(com.delversrealm.item.ModItems.EMPTY_CONTRACT)) {
 			CompanionContracts.seal(owner, this, held);
@@ -484,6 +520,146 @@ public class CompanionEntity extends TamableAnimal {
 		}
 	}
 
+	// ---------------------------------------------------------------- knocked out
+
+	public boolean isDowned() {
+		return this.entityData.get(DATA_DOWNED) > 0;
+	}
+
+	/** Seconds left to revive her, or 0. */
+	public int downedSeconds() {
+		return this.entityData.get(DATA_DOWNED);
+	}
+
+	public static String clock(int seconds) {
+		return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+	}
+
+	/** Sets how long she can still be revived; 0 or less puts her on her feet (server side). */
+	public void setDownedTicks(int ticks) {
+		downedTicks = Math.max(0, ticks);
+		this.entityData.set(DATA_DOWNED, (downedTicks + 19) / 20);
+		if (downedTicks > 0) {
+			this.setInSittingPose(false);
+		}
+	}
+
+	/**
+	 * A companion with an owner is knocked out instead of dying. The void and /kill still end her at once, and so does
+	 * the end of the time she can be revived in.
+	 */
+	@Override
+	public void die(DamageSource source) {
+		if (this.level() instanceof ServerLevel && !isDowned() && this.getOwnerReference() != null
+				&& !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			knockOut();
+			return;
+		}
+		super.die(source);
+	}
+
+	private void knockOut() {
+		this.setHealth(1.0f);
+		this.removeAllEffects();
+		this.clearFire();
+		this.stopRiding();
+		this.ejectPassengers();
+		this.getNavigation().stop();
+		this.setTarget(null);
+		petTicks = 0;
+		if (mineGoal != null) {
+			mineGoal.release();
+		}
+		setDownedTicks(DOWNED_TICKS);
+		this.setGlowingTag(true); // so that she is found, also behind walls
+		tellOwner(Component.translatable("companion.delversrealm.downed", this.getDisplayName(), DOWNED_TICKS / 1200,
+				this.getBlockX() + ", " + this.getBlockY() + ", " + this.getBlockZ()).withStyle(ChatFormatting.RED));
+	}
+
+	public void revive() {
+		setDownedTicks(0);
+		this.setGlowingTag(false);
+		this.setHealth(this.getMaxHealth() * REVIVE_HEALTH);
+		this.clearFire();
+		graceTicks = REVIVE_GRACE;
+		setMode(getMode()); // sit down again if she was waiting
+		if (this.level() instanceof ServerLevel level) {
+			level.playSound(null, this.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.4f, 1.4f);
+			level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 0.5, this.getZ(), 30, 0.4, 0.5, 0.4, 0.2);
+		}
+		tellOwner(Component.translatable("companion.delversrealm.revived", this.getDisplayName()));
+	}
+
+	private ServerPlayer onlineOwner() {
+		if (this.getOwnerReference() == null || !(this.level() instanceof ServerLevel level)) {
+			return null;
+		}
+		return level.getServer().getPlayerList().getPlayer(this.getOwnerReference().getUUID());
+	}
+
+	private void tellOwner(Component message) {
+		ServerPlayer owner = onlineOwner();
+		if (owner != null) {
+			owner.sendSystemMessage(message);
+		}
+	}
+
+	/** One tick of lying there, waiting for help. */
+	private void waitForHelp(ServerLevel level) {
+		this.clearFire(); // a burning arrow may have set her alight after she fell
+		if (onlineOwner() == null) {
+			return; // nobody is lost while their owner is away from the game
+		}
+		setDownedTicks(downedTicks - 1);
+		if (downedTicks == 20 * 60 || downedTicks == 20 * 10) {
+			tellOwner(Component.translatable("companion.delversrealm.downed_soon", this.getDisplayName(), downedTicks / 20)
+					.withStyle(ChatFormatting.RED));
+		} else if (downedTicks == 0) {
+			tellOwner(Component.translatable("companion.delversrealm.downed_lost", this.getDisplayName()).withStyle(ChatFormatting.DARK_RED));
+			this.kill(level);
+		}
+	}
+
+	@Override
+	protected boolean isImmobile() {
+		return isDowned() || super.isImmobile();
+	}
+
+	@Override
+	public boolean canBeSeenAsEnemy() {
+		return !isDowned() && super.canBeSeenAsEnemy();
+	}
+
+	@Override
+	public boolean isPushable() {
+		return !isDowned() && super.isPushable();
+	}
+
+	@Override
+	public boolean canBeAffected(MobEffectInstance effect) {
+		return !isDowned() && super.canBeAffected(effect);
+	}
+
+	@Override
+	public void heal(float amount) {
+		if (!isDowned()) {
+			super.heal(amount);
+		}
+	}
+
+	@Override
+	protected EntityDimensions getDefaultDimensions(Pose pose) {
+		return isDowned() ? DOWNED_SIZE : super.getDefaultDimensions(pose);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+		if (DATA_DOWNED.equals(accessor)) {
+			this.refreshDimensions();
+		}
+		super.onSyncedDataUpdated(accessor);
+	}
+
 	// ---------------------------------------------------------------- travelling
 
 	/** Whether the owner was within 32 blocks during the last {@code ticks} ticks. */
@@ -502,19 +678,27 @@ public class CompanionEntity extends TamableAnimal {
 	@Override
 	public void aiStep() {
 		super.aiStep();
-		if (!this.level().isClientSide() && this.isAlive()) {
+		if (graceTicks > 0) {
+			graceTicks--;
+		}
+		if (this.level() instanceof ServerLevel level && this.isAlive() && isDowned()) {
+			waitForHelp(level);
+		}
+		if (!this.level().isClientSide() && this.isAlive() && !isDowned()) {
 			AbyssCrown.encourage(this);
 		}
 		if (petTicks > 0) {
 			petTicks--;
 		}
 		if (!this.level().isClientSide() && this.isAlive() && this.tickCount % CompanionGear.INTERVAL == 0) {
-			CompanionGear.tick(this);
+			if (!isDowned()) {
+				CompanionGear.tick(this);
+			}
 			if (this.getOwner() instanceof Player owner && owner.level() == this.level() && owner.distanceToSqr(this) < 32 * 32) {
 				lastNearOwner = this.tickCount;
 			}
 		}
-		if (!this.level().isClientSide() && this.isAlive() && getJob() == CompanionJob.PRIEST
+		if (!this.level().isClientSide() && this.isAlive() && !isDowned() && getJob() == CompanionJob.PRIEST
 				&& this.tickCount % HEAL_INTERVAL == 0 && getMode() != CompanionMode.MINE) {
 			healAllies();
 		}
@@ -533,7 +717,8 @@ public class CompanionEntity extends TamableAnimal {
 		candidates.addAll(level.getEntitiesOfClass(CompanionEntity.class, this.getBoundingBox().inflate(HEAL_RANGE),
 				c -> c != this && c.isAlive() && isPartyMember(c)));
 		for (LivingEntity candidate : candidates) {
-			if (!candidate.isAlive() || candidate.distanceToSqr(this) > HEAL_RANGE * HEAL_RANGE) {
+			if (!candidate.isAlive() || candidate.distanceToSqr(this) > HEAL_RANGE * HEAL_RANGE
+					|| candidate instanceof CompanionEntity other && other.isDowned()) {
 				continue;
 			}
 			float ratio = candidate.getHealth() / candidate.getMaxHealth();
@@ -654,6 +839,9 @@ public class CompanionEntity extends TamableAnimal {
 		Entity attacker = source.getEntity();
 		if (attacker != null && (attacker == this.getOwner() || isPartyMember(attacker))) {
 			return false; // no friendly fire from the owner or other companions of the same party
+		}
+		if ((isDowned() || graceTicks > 0) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			return false;
 		}
 		boolean hurt = super.hurtServer(level, source, amount);
 		if (hurt) {

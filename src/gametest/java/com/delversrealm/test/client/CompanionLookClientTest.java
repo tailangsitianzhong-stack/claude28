@@ -59,6 +59,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 			moving(context, server, 0.27, "run");
 			following(context, server);
 			petting(context, server);
+			knockedOut(context, server);
 			screen(context, server);
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
@@ -213,6 +214,53 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 				throw new AssertionError("petting should have ended");
 			}
 		}));
+		remove(context, server);
+		server.runCommand("gamemode spectator @p");
+	}
+
+	/** A blow knocks each of them out; holding a feather and using it brings her back. */
+	private static void knockedOut(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @p");
+		server.runCommand("clear @p");
+		String owner = ",Owner:\"" + context.computeOnClient(client -> client.player.getStringUUID()) + "\"}";
+		for (int job = 0; job < JOBS; job++) {
+			server.runCommand("summon delversrealm:companion " + (-1.5 + job * 2) + " -60 4 {CompanionJob:" + job + ",CompanionMode:1,Rotation:[90f,0f],CustomNameVisible:1b,CustomName:\"" + new String[] {"Lina", "Sierra", "Mia"}[job] + "\"" + owner);
+		}
+		server.runCommand("tp @p 0.5 -59 0.5 0 30");
+		context.waitTicks(20);
+		server.runCommand("execute as @e[type=delversrealm:companion] run damage @s 1000 minecraft:generic");
+		context.waitTicks(220); // let the chat messages go
+		server.runCommand("gamemode spectator @p");
+		context.runOnClient(client -> client.options.hideGui = false);
+		server.runCommand("tp @p 0.5 -60 -1.2 0 9");
+		context.waitTicks(10);
+		context.takeScreenshot("knocked_out");
+		context.runOnClient(client -> client.options.hideGui = true);
+		server.runCommand("tp @p 0.5 -59.0 4.0 0 90");
+		context.waitTicks(10);
+		context.takeScreenshot("knocked_out_top");
+		context.runOnClient(client -> client.options.hideGui = false);
+		server.runCommand("gamemode creative @p");
+		context.runOnClient(client -> companions(client, c -> {
+			if (!c.isDowned()) {
+				throw new AssertionError("should be knocked out");
+			}
+		}));
+		server.runCommand("item replace entity @p weapon.mainhand with delversrealm:revival_feather");
+		server.runCommand("tp @p 0.5 -60 2.3 0 35");
+		context.waitTicks(20);
+		context.takeScreenshot("knocked_out_close");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(30);
+		context.takeScreenshot("revived");
+		context.runOnClient(client -> {
+			int[] standing = new int[1];
+			companions(client, c -> standing[0] += c.isDowned() ? 0 : 1);
+			if (standing[0] != 1) {
+				throw new AssertionError("the one in front should be back on her feet, standing " + standing[0]);
+			}
+			client.options.hideGui = true;
+		});
 		remove(context, server);
 		server.runCommand("gamemode spectator @p");
 	}

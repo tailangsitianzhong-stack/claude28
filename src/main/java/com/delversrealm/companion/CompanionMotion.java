@@ -99,7 +99,7 @@ public final class CompanionMotion {
 		keep(Move.WALK, moving && !running);
 		keep(Move.MINE, mineTicks > 0);
 		keep(Move.PETTED, petTicks > 0);
-		keep(Move.SIT, c.getMode() == CompanionMode.STAY && !moving && c.onGround());
+		keep(Move.SIT, c.getMode() == CompanionMode.STAY && !moving && c.onGround() && !c.isDowned());
 		mineTicks--;
 		petTicks--;
 

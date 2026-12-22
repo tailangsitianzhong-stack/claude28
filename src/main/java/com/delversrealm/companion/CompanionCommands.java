@@ -52,6 +52,9 @@ public final class CompanionCommands {
 		if (command == CompanionCommand.MINE) {
 			companions.removeIf(c -> c.getJob() != CompanionJob.MINER);
 		}
+		if (command == CompanionCommand.FOLLOW || command == CompanionCommand.STAY || command == CompanionCommand.MINE) {
+			companions.removeIf(CompanionEntity::isDowned); // no orders while knocked out; she can still be recalled
+		}
 		for (CompanionEntity c : companions) {
 			switch (command) {
 				case FOLLOW -> c.setMode(CompanionMode.FOLLOW);

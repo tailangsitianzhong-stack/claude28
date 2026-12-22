@@ -87,6 +87,9 @@ public final class ModItems {
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
+	/** Brings a knocked out companion back to her feet. */
+	public static final Item REVIVAL_FEATHER = register("revival_feather", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.revival_feather.lore")));
+
 	private ModItems() {}
 
 	/** A line under the name that says where the item comes from. */
@@ -118,6 +121,7 @@ public final class ModItems {
 			output.accept(ABYSS_KEY);
 			output.accept(RECALL_STONE);
 			output.accept(HEALING_INCENSE);
+			output.accept(REVIVAL_FEATHER);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(DRILL_CORE);

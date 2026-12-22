@@ -91,6 +91,11 @@ public class CompanionModel extends EntityModel<CompanionRenderState> implements
 	@Override
 	public void setupAnim(CompanionRenderState state) {
 		super.setupAnim(state); // back to the resting pose
+		if (state.downed) {
+			closedEyes.z = closedEyes.getInitialPose().z() - EYES_FORWARD;
+			closedEyes.visible = true;
+			return;
+		}
 
 		float walking = Math.max(weight(state, Move.WALK), weight(state, Move.RUN));
 		float acting = 0;
