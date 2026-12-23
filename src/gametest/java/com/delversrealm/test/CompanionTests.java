@@ -41,6 +41,7 @@ public class CompanionTests {
 	private static ServerPlayer owner(GameTestHelper ctx) {
 		ServerPlayer player = ctx.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
+		player.getInventory().clearContent(); // without the guide book of a new player, the hand is empty
 		BlockPos abs = ctx.absolutePos(new BlockPos(1, 1, 1));
 		player.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0.0f, 0.0f);
 		return player;

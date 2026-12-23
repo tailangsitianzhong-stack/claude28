@@ -135,6 +135,9 @@ public final class ModItems {
 	/** Brings a knocked out companion back to her feet. */
 	public static final Item REVIVAL_FEATHER = register("revival_feather", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.revival_feather.lore")));
 
+	/** What there is to know about the mod, to be read in the game. */
+	public static final Item GUIDE_BOOK = register("guide_book", props -> new GuideBookItem(lore(props.stacksTo(1), "item.delversrealm.guide_book.lore")));
+
 	private ModItems() {}
 
 	/** A line under the name that says where the item comes from. */
@@ -163,6 +166,7 @@ public final class ModItems {
 
 	public static void init() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+			output.accept(GUIDE_BOOK);
 			output.accept(DRILL_PICK_MK1);
 			output.accept(DRILL_PICK_MK2);
 			output.accept(DRILL_PICK_MK3);

@@ -31,6 +31,18 @@ public class WeaponPartsTests {
 	}
 
 	@GameTest
+	public void theGuideBookIsGivenOnceAndCanBeMadeAgain(GameTestHelper ctx) {
+		var player = ctx.makeMockServerPlayerInLevel();
+		player.getInventory().clearContent();
+		com.delversrealm.item.GuideBookItem.giveOnce(player);
+		ctx.assertTrue(!com.delversrealm.item.GuideBookItem.giveOnce(player), "only once");
+		ctx.assertTrue(player.getInventory().countItem(ModItems.GUIDE_BOOK) <= 1, "no second book");
+		ctx.assertTrue(craft(ctx, Items.BOOK, ModItems.MANA_CRYSTAL, null, null).is(ModItems.GUIDE_BOOK), "a book and a mana crystal make one");
+		player.discard();
+		ctx.succeed();
+	}
+
+	@GameTest
 	public void joiningPutsEveryRecipeOfTheModIntoTheBook(GameTestHelper ctx) {
 		var player = ctx.makeMockServerPlayerInLevel();
 		com.delversrealm.item.RecipeUnlock.all(player);

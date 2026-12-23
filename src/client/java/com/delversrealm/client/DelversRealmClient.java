@@ -1,5 +1,7 @@
 package com.delversrealm.client;
 
+import com.delversrealm.client.guide.GuideScreen;
+import com.delversrealm.item.GuideBookItem;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.monster.MonsterRenderer;
 import com.delversrealm.client.weapon.WeaponHud;
@@ -7,6 +9,7 @@ import com.delversrealm.client.weapon.WeaponEffects;
 import com.delversrealm.client.weapon.WeaponMotions;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.DungeonMonster;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import com.delversrealm.companion.CompanionCommands;
@@ -71,6 +74,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		WeaponMotions.init();
 		WeaponEffects.init();
 		WeaponHud.init();
+		GuideBookItem.open = () -> Minecraft.getInstance().setScreen(new GuideScreen());
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (TOGGLE_VEIN_MINE.consumeClick()) {

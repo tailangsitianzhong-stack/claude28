@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""The guide book: its picture, its recipe and everything written in it (Japanese and English)."""
+import json
+import os
+from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources")
+ASSETS = os.path.join(ROOT, "assets", "delversrealm")
+DATA = os.path.join(ROOT, "data", "delversrealm")
+
+
+def write(path, obj):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent="\t")
+        f.write("\n")
+
+
+ART = [
+    "................",
+    "...ooooooooooo..",
+    "..oBBBBBBBBBBBo.",
+    "..oBGBBBBBBBGBo.",
+    "..oBBBBBcBBBBBo.",
+    "..oBBBBcCcBBBBo.",
+    "..oBBBcCWCcBBBo.",
+    "..oBBBBcCcBBBBo.",
+    "..oBBBBBcBBBBBo.",
+    "..oBGBBBBBBBGBo.",
+    "..oBBBBBBBBBBBo.",
+    "..obbbbbbbbbbbo.",
+    "..opppppppppprb.",
+    "..obbbbbbbbbbrb.",
+    "...oooooooooor..",
+    "................",
+]
+COLORS = {".": (0, 0, 0, 0), "o": (38, 20, 14, 255), "B": (128, 58, 40, 255), "b": (92, 40, 28, 255),
+          "G": (236, 190, 72, 255), "c": (64, 150, 214, 255), "C": (130, 208, 250, 255), "W": (240, 252, 255, 255),
+          "p": (236, 224, 192, 255), "r": (196, 40, 48, 255)}
+assert len(ART) == 16 and all(len(row) == 16 for row in ART)
+image = Image.new("RGBA", (16, 16))
+image.putdata([COLORS[c] for row in ART for c in row])
+image.save(os.path.join(ASSETS, "textures/item/guide_book.png"))
+
+write(os.path.join(ASSETS, "models/item/guide_book.json"), {"parent": "minecraft:item/generated", "textures": {"layer0": "delversrealm:item/guide_book"}})
+write(os.path.join(ASSETS, "items/guide_book.json"), {"model": {"type": "minecraft:model", "model": "delversrealm:item/guide_book"}})
+write(os.path.join(DATA, "recipe/guide_book.json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
+      "ingredients": ["minecraft:book", "delversrealm:mana_crystal"], "result": {"id": "delversrealm:guide_book"}})
+
+# key -> (Japanese, English). "%1$s" in a text is a key of the keyboard, filled in by the screen.
+TEXT = {
+    "item.delversrealm.guide_book": ("冒険の手引き", "Delver's Guide"),
+    "item.delversrealm.guide_book.lore": ("右クリックで読む。本と魔水晶で作り直せる", "Right-click to read. A book and a mana crystal make another"),
+    "guide.delversrealm.contents": ("目次", "Contents"),
+    "guide.delversrealm.previous": ("前へ", "Back"),
+    "guide.delversrealm.next": ("次へ", "Next"),
+    "guide.delversrealm.chapter.journey": ("進め方", "The Journey"),
+    "guide.delversrealm.chapter.arms": ("武器と仲間", "Arms & Allies"),
+}
+
+
+def section(name, title, body):
+    TEXT[f"guide.delversrealm.{name}.title"] = (title[0], title[1])
+    TEXT[f"guide.delversrealm.{name}.body"] = (body[0], body[1])
+
+
+section("start", ("はじめに", "Start Here"), (
+    "掘るのは楽に、迷宮は手ごわく。道具と仲間をそろえて、奥へ進もう。\n\n"
+    "大まかな道のり:\n1. 掘る道具と仲間をそろえる\n2. 水晶の洞窟界へ\n3. 迷宮でボスを倒す\n4. 忘却の遺跡界へ\n5. 深淵の王国で王に挑む",
+    "Mining is easy here; dungeons are not. Gather tools and companions, then go deeper.\n\n"
+    "The road:\n1. Tools and companions\n2. The Crystal Caverns\n3. Beat the dungeon bosses\n4. The Forgotten Ruins\n5. Face the king of the Abyssal Kingdom"))
+section("mining", ("掘る道具", "Mining Tools"), (
+    "%1$sキー: ベインマイナー入切。鉱石や原木をまとめて壊す。\n\n"
+    "ドリルピック: Mk.Iは3x3。ツルハシ・斧・シャベル・クワを兼ねる。Mk.II(5x5)とMk.III(7x7)には迷宮のドリルコアが要る。\n\n"
+    "鉱石レーダー: 右クリックで周りの鉱石が光る。\n\n"
+    "ポータブル倉庫: 右クリックで開く。しゃがみ右クリックで素材を一括収納(ホットバー以外)。",
+    "%1$s: vein miner on/off (breaks connected ores and logs).\n\nDrill pick: Mk.I digs 3x3 and is pickaxe, axe, shovel and hoe in one. Mk.II (5x5) and Mk.III (7x7) need drill cores.\n\nOre radar: right-click; ores glow.\n\nPortable storage: right-click; sneak to stow materials."))
+section("caverns", ("水晶の洞窟界", "Crystal Caverns"), (
+    "水晶の鍵(アメジストの欠片3+ダイヤ+金インゴット)を作る。何度でも使える。\n\n"
+    "アメジストブロックで内側が横2×縦3の枠を作り(角は不要)、鍵を使うと門が開く。\n\n"
+    "鉱石は地上の何倍も多い。魔水晶鉱石(鉄のツルハシ以上)の魔水晶は迷宮の鍵の材料。雷晶もここで採れる。",
+    "Crystal Key: 3 amethyst shards, a diamond and a gold ingot. Never used up.\n\nBuild an amethyst block frame, 2 wide and 3 high inside, and use the key on it.\n\nOres are rich here. Mana crystals (iron pickaxe) make dungeon keys. Thunder crystals too."))
+section("dungeons", ("迷宮への入り方", "Entering Dungeons"), (
+    "洞窟界の「封印の祭壇」で迷宮の鍵(魔水晶5+アメジストの欠片+鉄インゴット)を使う。鍵は1回で無くなる。\n\n"
+    "鍵を空中で使うと、近くの祭壇の方向と距離がわかる。\n\n"
+    "行き先を選ぶには、迷宮の鍵に次のどれかを足して作る:\n・丸石: 苔むした遺跡(雷晶の剣)\n・石炭: 熾火の砦(陽鉄の大剣)\n・アメジストの欠片: 晶石の霊廟(冥晶の大鎌)\nそのまま使うとランダム。",
+    "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with:\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst shard: Mausoleum\nA plain key is random."))
+section("rules", ("迷宮のきまり", "Dungeon Rules"), (
+    "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"
+    "・倒れると、中で手に入れた物は消える。持ち込んだ物は残る。門から出れば確定\n・罠はしゃがめば作動しない。鉱夫がそばにいると罠が光る",
+    "- No breaking or placing blocks (pots break)\n- A full stomach does not heal\n- Healing: 60 in all (green gauge)\n- Rest campfire: full heal, once each\n- Fall and you lose what you found inside. Leave by the gate to keep it\n- Sneak past traps. A miner makes them glow"))
+section("rewards", ("ボスと報酬", "Bosses & Rewards"), (
+    "一番奥でボスが待つ。体力が減ると3段階に変わり、光った床は少し後に攻撃される。\n\n"
+    "勝つと宝箱が人数分出る:\n・ドリルコア(必ず)\n・忘却の石板(次の世界の鍵の材料)\n・仲間の証(たまに。種類ごとの初勝利では必ず)\n・武器のパーツの素材",
+    "A boss waits at the end. It has three phases; glowing floor is struck soon after.\n\nOne chest each:\n- Drill cores (always)\n- Forgotten tablets\n- A Party Charter (sometimes; surely on a first win)\n- A weapon material"))
+section("ruins", ("忘却の遺跡界", "Forgotten Ruins"), (
+    "忘却の鍵(忘却の石板2+魔水晶4+ダイヤ)を作る。水晶の洞窟界に模様入りの凝灰岩レンガの枠(内側2×3)を作って使う。\n\n"
+    "大遺跡で印の守り手を倒して「遺跡の印」を取り、宝物庫を開けると「王の印章」と古代片が手に入る。\n\n"
+    "鍵を空中で使うと、まだ見つけていない大遺跡を指す。陽鉄はここで採れる(ダイヤのツルハシ以上)。",
+    "Forgotten Key: 2 tablets, 4 mana crystals, a diamond. Frame of chiseled tuff bricks in the caverns.\n\nIn great ruins, beat the sigil guards and open the vault with the Ruin Sigil: Royal Seals and ancient shards.\n\nThe key, in the air, points to a new ruin. Sun iron (diamond pickaxe)."))
+section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
+    "深淵の鍵(王の印章4+古代片4+忘却の石板)を作る。忘却の遺跡界に模様入りの深層岩の枠(内側2×3)を作って使う。\n\n"
+    "明けない夜の世界。封印の塔の守り手を全滅させると「深淵の証」。3つまとめて王城の祭壇に捧げると、城の迷宮が開く。\n\n"
+    "最後に深淵の王が待つ。鍵を空中で使うと城と塔の方向がわかる。冥晶はここで採れる。",
+    "Abyss Key: 4 Royal Seals, 4 ancient shards, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
+section("parts", ("迷宮の武器", "Dungeon Weapons"), (
+    "パーツを3つ作り、作業台で縦に 刃・鍔(大鎌は継ぎ手)・柄の順に並べる。\n\n"
+    "・刃: 兵士と射手の素材8+鉱石の素材1\n・鍔: ボスの素材2+鉱石の素材4\n・柄: ゴーレムと侍祭の素材4+棒2\n\n"
+    "苔むした遺跡=雷晶の剣\n熾火の砦=陽鉄の大剣\n晶石の霊廟=冥晶の大鎌",
+    "Make three parts; stack them in a column: blade, guard (scythe: joint), grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Thunder Sword\nFortress: Sun Greatsword\nMausoleum: Umbral Scythe"))
+section("thunder", ("雷晶の剣", "Thunder Sword"), (
+    "速い片手剣。\n\n左クリック: 斬る(押し続けると連続)\n\n右クリック: 照準の相手(12マスまで)へ瞬間移動して斬り、元の場所へ戻る。4秒ごと。その間は傷を受けない。\n\n4回当てるごとに、周りの3体まで雷が飛ぶ。",
+    "A fast one-handed sword.\n\nLeft click: cut (hold to keep going)\n\nRight click: flash to the foe you aim at (up to 12 blocks), strike and return. Every 4 s; you cannot be hurt meanwhile.\n\nEvery 4th hit throws lightning at up to 3 foes nearby."))
+section("sun", ("陽鉄の大剣", "Sun Greatsword"), (
+    "重い両手剣。反対の手は使えない。\n\n左クリック: 横薙ぎと返し\n\n右クリック長押し: 振り上げ、離すと叩きつけ\n\n当てるとゲージが溜まる。満タンで%1$sキーを押すと8秒間炎をまとい、刃が伸びる。",
+    "A heavy two-handed sword; your other hand stays empty.\n\nLeft click: sweep and back again\n\nHold right click: raise it; let go to slam\n\nHits fill its gauge. When full, press %1$s for 8 s of flame and a longer blade."))
+section("scythe", ("冥晶の大鎌", "Umbral Scythe"), (
+    "長い両手の鎌。反対の手は使えない。\n\n左クリック: 広く薙ぎ払う\n\n右クリック: 狙った方向へ幅広の斬撃を飛ばす(24マスまで、1秒ごと)。上下も狙える。\n\n倒すたびに体力が2ハート戻る。",
+    "A long two-handed scythe; your other hand stays empty.\n\nLeft click: a wide reap\n\nRight click: send a broad cut where you aim, up or down (24 blocks, every 1 s)\n\nEach kill restores 2 hearts."))
+section("contracts", ("仲間を迎える", "Companions"), (
+    "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"
+    "空の契約書を自分の仲間に使うと、そのまま封印して持ち運べる。\n\n"
+    "最初は2人まで。仲間の証(空中で使う)で最大6人。",
+    "Use a Companion Contract on a block and someone joins you. Craft it with an iron sword, iron pickaxe or golden apple to choose the job.\n\n"
+    "Use an Empty Contract on your companion to seal them inside and carry them.\n\n"
+    "Two at first; each Party Charter (use it in the air) adds one, up to six."))
+section("jobs", ("仲間の職業", "Jobs"), (
+    "戦士: 打たれ強い前衛。主人を守って戦う。\n\n鉱夫: ただ一人、鉱石を掘れる。迷宮の罠を光らせる。掘れる新しい鉱石は雷晶だけ。\n\n"
+    "僧侶: 一番傷ついた人を回復する。\n\n敵を倒したりして経験値が入り、最大Lv20。Lv5・10・15・20で新しい力を覚える。",
+    "Warrior: a sturdy fighter who guards you.\n\nMiner: the only one who mines ores, and shows dungeon traps. Of the new ores, only thunder crystal.\n\n"
+    "Priest: heals whoever is hurt the most.\n\nThey gain experience up to Lv 20, learning something new at 5, 10, 15 and 20."))
+section("orders", ("指示と世話", "Orders & Care"), (
+    "%1$sキー: 指示の輪。追従・待機・採掘・集合・装備を返す。仲間を狙って開くと、その一人だけに命じる。\n\n"
+    "右クリック:\n・食べ物: 傷を治す\n・防具や盾: 身につける\n・その他の物: 持たせる\n・素手(押し続ける): 撫でる\n・しゃがんで素手: 装備の画面",
+    "%1$s: the order wheel (follow, wait, mine, gather, return gear). Aim at one companion to order only them.\n\n"
+    "Right click with:\n- Food: heals them\n- Armour or shield: they wear it\n- Other things: they carry it\n- Empty hand (hold): pat them\n- Sneaking, empty hand: their gear"))
+section("revival", ("気絶と蘇生", "Knocked Out"), (
+    "仲間は倒されると気絶する。5分以内に「蘇生の羽」(金インゴット4+羽)を使えば、体力半分で起き上がる。\n\n"
+    "間に合わないと失う(装備と持ち物はその場に落ちる)。\n\nあなたがゲームにいて、仲間のいる場所が読み込まれている間だけ時間が進む。",
+    "A felled companion is only knocked out. Use a Revival Feather (4 gold ingots and a feather) within 5 minutes and they rise at half health.\n\n"
+    "Too late and they are lost, leaving their gear behind.\n\nThe clock runs only while you are in the game and their surroundings are loaded."))
+
+for i, lang in enumerate(("ja_jp", "en_us")):
+    path = os.path.join(ASSETS, "lang", f"{lang}.json")
+    with open(path, encoding="utf-8") as f:
+        table = json.load(f)
+    table.update({key: value[i] for key, value in TEXT.items()})
+    write(path, table)
+print(len(TEXT), "guide texts written")

@@ -41,6 +41,7 @@
 			"com.delversrealm.test.client.CastleClientTest",
 			"com.delversrealm.test.client.MonsterClientTest",
 			"com.delversrealm.test.client.BossSceneClientTest",
+			"com.delversrealm.test.client.GuideClientTest",
 			"com.delversrealm.test.client.WeaponMotionClientTest"
 		]
 	},

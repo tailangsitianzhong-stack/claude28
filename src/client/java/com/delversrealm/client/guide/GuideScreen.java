@@ -1,0 +1,274 @@
+package com.delversrealm.client.guide;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * The guide book, open at two pages: the contents first, then each section from the top of a page, running over as many
+ * pages as it needs on a screen of this size. Arrows, the wheel and the two buttons turn the leaves; a line of the
+ * contents jumps to its section.
+ */
+public class GuideScreen extends Screen {
+	private static final int INK = 0xFF3A2A18;
+	private static final int LINK = 0xFF2D4F9E;
+	private static final int PAPER = 0xFFEADFC3;
+	private static final int COVER = 0xFF5A3420;
+	private static final int LINE = 10;
+	/** An empty line, between paragraphs. */
+	private static final int GAP = 5;
+	private static final int MARGIN = 9;
+	/** Room for the icon and name over the first page of a section. */
+	private static final int HEADING = 22;
+
+	/** Where the book was open when it was shut: a section, or the contents. */
+	private static String lastSection;
+
+	/** One side of a leaf. */
+	private sealed interface Page {}
+	private record Contents(GuideContents.Chapter chapter) implements Page {}
+	private record Text(GuideContents.Section section, List<String> lines, boolean first) implements Page {}
+
+	private final List<GuideContents.Chapter> chapters = GuideContents.chapters();
+	private final List<Page> pages = new ArrayList<>();
+	private int spread;
+	private int bookX;
+	private int bookY;
+	private int bookWidth;
+	private int bookHeight;
+	private Button back;
+	private Button forward;
+
+	public GuideScreen() {
+		super(Component.translatable("item.delversrealm.guide_book"));
+	}
+
+	@Override
+	protected void init() {
+		bookWidth = Math.min(312, this.width - 8);
+		bookHeight = Math.min(200, this.height - 34);
+		bookX = (this.width - bookWidth) / 2;
+		bookY = (this.height - bookHeight - 24) / 2;
+		layOut();
+		int y = bookY + bookHeight + 4;
+		back = this.addRenderableWidget(Button.builder(Component.translatable("guide.delversrealm.previous"), b -> turn(-1))
+				.bounds(bookX, y, 60, 20).build());
+		this.addRenderableWidget(Button.builder(Component.translatable("guide.delversrealm.contents"), b -> open(0))
+				.bounds(this.width / 2 - 40, y, 80, 20).build());
+		forward = this.addRenderableWidget(Button.builder(Component.translatable("guide.delversrealm.next"), b -> turn(1))
+				.bounds(bookX + bookWidth - 60, y, 60, 20).build());
+		open(lastSection == null ? 0 : firstPage(lastSection) / 2);
+	}
+
+	private int pageWidth() {
+		return bookWidth / 2 - MARGIN * 2;
+	}
+
+	private void layOut() {
+		pages.clear();
+		for (GuideContents.Chapter chapter : chapters) {
+			pages.add(new Contents(chapter));
+		}
+		int height = bookHeight - MARGIN * 2 - LINE; // the page number takes the bottom line
+		for (GuideContents.Chapter chapter : chapters) {
+			for (GuideContents.Section section : chapter.sections()) {
+				List<String> lines = Wrap.lines(this.font, section.body().getString(), pageWidth());
+				int from = 0;
+				do {
+					boolean first = from == 0;
+					int room = height - (first ? HEADING : 0);
+					int to = from;
+					for (int used = 0; to < lines.size(); to++) {
+						used += heightOf(lines.get(to));
+						if (used > room && to > from) {
+							break;
+						}
+					}
+					pages.add(new Text(section, lines.subList(from, to), first));
+					from = to;
+					while (from < lines.size() && lines.get(from).isEmpty()) {
+						from++; // no page begins with a gap
+					}
+				} while (from < lines.size());
+			}
+		}
+	}
+
+	private static int heightOf(String line) {
+		return line.isEmpty() ? GAP : LINE;
+	}
+
+	private int firstPage(String section) {
+		for (int i = 0; i < pages.size(); i++) {
+			if (pages.get(i) instanceof Text text && text.section().id().equals(section)) {
+				return i;
+			}
+		}
+		return 0;
+	}
+
+	public int spreads() {
+		return (pages.size() + 1) / 2;
+	}
+
+	public int spread() {
+		return spread;
+	}
+
+	private void open(int target) {
+		spread = Math.clamp(target, 0, spreads() - 1);
+		back.active = spread > 0;
+		forward.active = spread < spreads() - 1;
+		// remember the section on show; the contents are not one
+		lastSection = null;
+		for (int side = 1; side >= 0; side--) {
+			int i = spread * 2 + side;
+			if (i < pages.size() && pages.get(i) instanceof Text text) {
+				lastSection = text.section().id();
+			}
+		}
+	}
+
+	private void turn(int by) {
+		int before = spread;
+		open(spread + by);
+		if (spread != before) {
+			this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
+		}
+	}
+
+	/** The top left of a side's writing. */
+	private int pageX(int side) {
+		return bookX + side * (bookWidth / 2) + MARGIN;
+	}
+
+	/** The middle of the {@code n}th line of a contents page, for clicking. */
+	public int entryY(int n) {
+		return bookY + MARGIN + 18 + n * 13 + 4;
+	}
+
+	public int entryX(int side) {
+		return pageX(side) + 30;
+	}
+
+	/** The section of the contents under the mouse, or null. */
+	private GuideContents.Section entryAt(double x, double y) {
+		for (int side = 0; side < 2; side++) {
+			int i = spread * 2 + side;
+			if (i >= pages.size() || !(pages.get(i) instanceof Contents contents) || x < pageX(side) || x >= pageX(side) + pageWidth()) {
+				continue;
+			}
+			List<GuideContents.Section> sections = contents.chapter().sections();
+			for (int n = 0; n < sections.size(); n++) {
+				if (y >= entryY(n) - 6 && y < entryY(n) + 7) {
+					return sections.get(n);
+				}
+			}
+		}
+		return null;
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		int half = bookWidth / 2;
+		graphics.fill(bookX - 4, bookY - 4, bookX + bookWidth + 4, bookY + bookHeight + 2, COVER);
+		graphics.fill(bookX, bookY, bookX + bookWidth, bookY + bookHeight - 2, PAPER);
+		// the fold between the two pages
+		graphics.fill(bookX + half - 3, bookY, bookX + half + 3, bookY + bookHeight - 2, 0x18000000);
+		graphics.fill(bookX + half - 1, bookY, bookX + half + 1, bookY + bookHeight - 2, 0x40000000);
+		for (int side = 0; side < 2; side++) {
+			int i = spread * 2 + side;
+			if (i >= pages.size()) {
+				break;
+			}
+			int x = pageX(side);
+			int y = bookY + MARGIN;
+			switch (pages.get(i)) {
+				case Contents contents -> contents(graphics, contents.chapter(), x, y, mouseX, mouseY);
+				case Text text -> text(graphics, text, x, y);
+			}
+			String number = Integer.toString(i + 1);
+			graphics.text(this.font, number, x + (side == 0 ? 0 : pageWidth() - this.font.width(number)), bookY + bookHeight - 14, 0xFF8A7658, false);
+		}
+		super.extractRenderState(graphics, mouseX, mouseY, a);
+	}
+
+	private void contents(GuiGraphicsExtractor graphics, GuideContents.Chapter chapter, int x, int y, int mouseX, int mouseY) {
+		Component title = chapter.title().copy().withStyle(ChatFormatting.BOLD);
+		graphics.text(this.font, title, x + (pageWidth() - this.font.width(title)) / 2, y, INK, false);
+		graphics.fill(x, y + 11, x + pageWidth(), y + 12, 0x60000000);
+		GuideContents.Section hovered = entryAt(mouseX, mouseY);
+		List<GuideContents.Section> sections = chapter.sections();
+		for (int n = 0; n < sections.size(); n++) {
+			GuideContents.Section section = sections.get(n);
+			Component name = section == hovered ? section.title().copy().withStyle(ChatFormatting.UNDERLINE) : section.title();
+			graphics.text(this.font, "・", x, entryY(n) - 4, LINK, false);
+			graphics.text(this.font, name, x + 10, entryY(n) - 4, section == hovered ? 0xFFB0481C : LINK, false);
+		}
+	}
+
+	private void text(GuiGraphicsExtractor graphics, Text page, int x, int y) {
+		if (page.first()) {
+			graphics.item(new ItemStack(page.section().icon()), x, y - 2);
+			graphics.text(this.font, page.section().title().copy().withStyle(ChatFormatting.BOLD), x + 20, y + 2, INK, false);
+			graphics.fill(x, y + 17, x + pageWidth(), y + 18, 0x60000000);
+			y += HEADING;
+		}
+		for (String line : page.lines()) {
+			graphics.text(this.font, line, x, y, INK, false);
+			y += heightOf(line);
+		}
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		GuideContents.Section section = entryAt(event.x(), event.y());
+		if (section != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+			open(firstPage(section.id()) / 2);
+			this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (scrollY != 0) {
+			turn(scrollY < 0 ? 1 : -1);
+			return true;
+		}
+		return super.mouseScrolled(x, y, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (event.key() == GLFW.GLFW_KEY_LEFT || event.key() == GLFW.GLFW_KEY_PAGE_UP) {
+			turn(-1);
+			return true;
+		}
+		if (event.key() == GLFW.GLFW_KEY_RIGHT || event.key() == GLFW.GLFW_KEY_PAGE_DOWN) {
+			turn(1);
+			return true;
+		}
+		if (this.minecraft.options.keyInventory.matches(event)) {
+			this.onClose();
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}
