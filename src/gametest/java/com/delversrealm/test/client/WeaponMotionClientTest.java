@@ -89,7 +89,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				scytheOwn(context, server);
 				attacks(context, server, "poseidon_trident", WeaponSwings.Style.TRIDENT.pace);
 				tridentOwn(context, server);
-				attacks(context, server, "verdant_whip", WeaponSwings.Style.WHIP.pace);
+				whipAttacks(context, server);
 				whipOwn(context, server);
 			}
 		}
@@ -309,14 +309,27 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 	}
 
 	/** What holds for each of the weapons: swings at a steady pace however the key is used, through grass and at blocks, which break meanwhile. */
+	/** The held key plays the whip's three strokes in turn, the last with five blows; then once a lash at grass and at a block. */
+	private static void whipAttacks(ClientGameTestContext context, TestServerContext server) {
+		String weapon = "verdant_whip";
+		target(context, server, weapon);
+		int time = 0;
+		int blows = 0;
+		for (int i = 0; i < 4; i++) {
+			time += WeaponSwings.Style.WHIP.stroke(i).length();
+			blows += i < 3 ? WeaponSwings.Style.WHIP.stroke(i).blows().length : 0;
+		}
+		context.getInput().holdKey(options -> options.keyAttack);
+		int held = blows(context, server, time, 0);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(40);
+		check(held >= blows && held <= blows + 1, weapon + ": three strokes in turn, " + held + " blows in " + time + " ticks");
+		check(blows(context, server, 30, 0) == 0, weapon + ": and none after letting go");
+		obstacles(context, server, weapon, WeaponSwings.Style.WHIP.pace);
+	}
+
 	private static void attacks(ClientGameTestContext context, TestServerContext server, String weapon, int pace) {
-		server.runCommand("gamemode survival @p");
-		server.runCommand("clear @p");
-		server.runCommand("kill @e[type=!minecraft:player]");
-		server.runCommand("item replace entity @p hotbar.0 with delversrealm:" + weapon);
-		server.runCommand("tp @p 0.5 -60 -5.5 0 10");
-		server.runCommand("summon minecraft:husk 0.5 -60 -2.8 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
-		context.waitTicks(20);
+		target(context, server, weapon);
 		int time = 5 * pace;
 		context.getInput().holdKey(options -> options.keyAttack);
 		int held = blows(context, server, time, 0);
@@ -327,7 +340,21 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		int clicked = blows(context, server, time, 3);
 		context.waitTicks(2 * pace);
 		check(clicked >= 4 && clicked <= 5, weapon + ": clicking fast gives as many, " + clicked);
+		obstacles(context, server, weapon, pace);
+	}
 
+	/** A husk within reach, and the weapon in hand. */
+	private static void target(ClientGameTestContext context, TestServerContext server, String weapon) {
+		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:" + weapon);
+		server.runCommand("tp @p 0.5 -60 -5.5 0 10");
+		server.runCommand("summon minecraft:husk 0.5 -60 -2.8 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		context.waitTicks(20);
+	}
+
+	private static void obstacles(ClientGameTestContext context, TestServerContext server, String weapon, int pace) {
 		// grass in between, under the crosshair
 		server.runCommand("setblock 0 -61 -4 minecraft:grass_block");
 		server.runCommand("setblock 0 -60 -4 minecraft:short_grass");
@@ -648,21 +675,25 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.takeScreenshot("moves_whip_idle");
 		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.LASH));
 		context.waitTicks(1);
-		shots(context, "moves_whip_lash", 3, 5, 7, 10);
+		shots(context, "moves_whip_lash", 3, 5, 7, 11);
 		context.waitTicks(20);
-		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.LASH_BACK));
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.SWEEP));
 		context.waitTicks(1);
-		shots(context, "moves_whip_lash_back", 3, 5, 7);
+		shots(context, "moves_whip_sweep", 4, 6, 8);
+		context.waitTicks(20);
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.FLURRY));
+		context.waitTicks(1);
+		shots(context, "moves_whip_flurry", 5, 8, 12, 15, 20, 23);
 		context.waitTicks(20);
 		toOthers(server, i -> new WhipPayload(FIRST_ID + i, WhipPayload.PULL, new Vec3(5.0 - i * 3.3, -59.0, 0.0).add(Vec3.directionFromRotation(0.0f, yaws[i]).scale(6.0))));
 		context.waitTicks(1);
-		shots(context, "moves_whip_pull", 3, 5, 9);
+		shots(context, "moves_whip_pull", 5, 7, 10, 13);
 		context.waitTicks(20);
 		toOthers(server, i -> new WhipPayload(FIRST_ID + i, WhipPayload.BIND, Vec3.ZERO));
 		context.waitTicks(1);
-		shots(context, "moves_whip_bind", 4, 7, 9);
-		toOthers(server, i -> i == 3 ? new WhipPayload(FIRST_ID + i, WhipPayload.THORNS, new Vec3(-4.9, -60.0, 0.0)) : new WhipPayload(FIRST_ID + i, WhipPayload.FLY, Vec3.ZERO));
-		shots(context, "moves_whip_thorns", 4, 30);
+		shots(context, "moves_whip_bind", 5, 8, 10);
+		toOthers(server, i -> i == 3 ? new WhipPayload(FIRST_ID + i, WhipPayload.THORNS, new Vec3(-4.9, -60.0, 0.0), yaws[i]) : new WhipPayload(FIRST_ID + i, WhipPayload.FLY, Vec3.ZERO));
+		shots(context, "moves_whip_thorns", 4, 30, 66);
 		context.runOnClient(client -> {
 			for (int i = 0; i < 4; i++) {
 				client.level.removeEntity(FIRST_ID + i, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
@@ -681,17 +712,17 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		context.takeScreenshot("moves_whip_own_idle");
 		context.getInput().holdKey(options -> options.keyAttack);
-		shots(context, "moves_whip_own_lash", 3, 5, 7, 11, 16, 18, 20);
+		shots(context, "moves_whip_own_lash", 4, 6, 8, 12, 20, 22, 24, 38, 41, 45, 48, 56, 60);
 		context.getInput().releaseKey(options -> options.keyAttack);
 		context.waitTicks(30);
 		// a small one comes to the player
 		context.getInput().pressKey(options -> options.keyUse);
-		shots(context, "moves_whip_own_pull", 3, 5, 8, 11, 15);
+		shots(context, "moves_whip_own_pull", 6, 8, 11, 14, 17);
 		context.waitTicks(5);
 		double left = server.computeOnServer(s -> (double) husk(s).distanceTo(player(s)));
 		check(left < 2.5, "the husk is pulled close: " + left);
 		context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
-		shots(context, "moves_whip_own_bind", 4, 7, 9, 13, 30);
+		shots(context, "moves_whip_own_bind", 6, 9, 11, 15, 30, 78);
 		context.waitTicks(60);
 		// to a big one, up on a ledge, the player flies
 		for (CameraType view : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
@@ -702,7 +733,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 			server.runCommand("summon minecraft:iron_golem 0.5 -57 3.2 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
 			context.waitTicks(40);
 			context.getInput().pressKey(options -> options.keyUse);
-			shots(context, "moves_whip_" + (view.isFirstPerson() ? "own" : "behind") + "_fly", 5, 9, 12, 15, 18);
+			shots(context, "moves_whip_" + (view.isFirstPerson() ? "own" : "behind") + "_fly", 7, 11, 14, 17, 20);
 			context.waitTicks(15);
 			Vec3 end = server.computeOnServer(s -> player(s).position());
 			System.out.println("[moves] flew to " + end);

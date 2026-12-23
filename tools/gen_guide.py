@@ -104,8 +104,8 @@ section("caverns", ("水晶の洞窟界", "Crystal Caverns"), (
 section("dungeons", ("迷宮への入り方", "Entering Dungeons"), (
     "洞窟界の「封印の祭壇」で迷宮の鍵(魔水晶5+アメジストの欠片+鉄インゴット)を使う。鍵は1回で無くなる。\n\n"
     "鍵を空中で使うと、近くの祭壇の方向と距離がわかる。\n\n"
-    "行き先を選ぶには、迷宮の鍵に次のどれかを足して作る:\n・丸石: 苔むした遺跡(雷晶の剣)\n・石炭: 熾火の砦(陽鉄の大剣)\n・アメジストの欠片: 晶石の霊廟(冥晶の大鎌)\n・ラピスラズリ: 大海の雫(三叉槍)\nそのまま使うとランダム。",
-    "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with (else random):\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst shard: Mausoleum\n- Lapis: Ocean Droplet"))
+    "行き先を選ぶには、次を足して作る(足さなければランダム):\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジストの欠片: 晶石の霊廟(大鎌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)",
+    "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with (else random):\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst: Mausoleum\n- Lapis: Ocean Droplet\n- Copper: Violet Flash"))
 section("rules", ("迷宮のきまり", "Dungeon Rules"), (
     "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"
     "・倒れると、中で手に入れた物は消える。持ち込んだ物は残る。門から出れば確定\n・罠はしゃがめば作動しない。鉱夫がそばにいると罠が光る",
@@ -119,6 +119,13 @@ section("ocean", ("大海の雫の水", "Ocean Droplet"), (
     "- Currents push you where the arrows point. Sneak to hold on\n- Geysers throw you up\n"
     "- The tide rises and falls in a fight. It slows you, not them. The stands stay dry\n\n"
     "Its boss sends a great wave: stand on one of the two dark lanes or jump."))
+section("storm", ("紫電の一閃の雷", "Violet Flash"), (
+    "雷の満ちる城。敵はほかの迷宮より一段強く、宝箱の中身も多い。\n\n"
+    "・落雷の床: 光って1秒あまりで雷が落ちる。隣の床はいつも安全\n・放電柱: 2本の間を膝の高さの電流が走る。跳び越えるか、止むのを待つ。片方を壊せば止まる\n\n"
+    "敵が床に光る線を引いたら、横へ避ける。広がる電流の輪は跳ぶ。",
+    "A castle full of lightning. Its foes are stronger than elsewhere, its chests richer.\n\n"
+    "- Bolt plates glow, then lightning strikes. The next plate is always safe\n- Arc coils: a current at knee height. Jump it, wait, or break one coil\n\n"
+    "Step aside from a line of light on the floor. Jump the rings that spread."))
 section("rewards", ("ボスと報酬", "Bosses & Rewards"), (
     "一番奥でボスが待つ。体力が減ると3段階に変わり、光った床は少し後に攻撃される。\n\n"
     "勝つと宝箱が人数分出る:\n・ドリルコア(必ず)\n・忘却の石板(次の世界の鍵の材料)\n・仲間の証(たまに。種類ごとの初勝利では必ず)\n・武器のパーツの素材",
@@ -136,8 +143,8 @@ section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
 section("parts", ("迷宮の武器", "Dungeon Weapons"), (
     "パーツを3つ作り、作業台で縦に 刃・鍔(継ぎ手・口金)・柄の順に並べる。\n\n"
     "・刃: 兵士と射手の素材8+鉱石1\n・鍔: ボスの素材2+鉱石4\n・柄: ゴーレムと侍祭の素材4+棒2\n\n"
-    "苔むした遺跡=雷晶の剣\n熾火の砦=陽鉄の大剣\n晶石の霊廟=冥晶の大鎌\n大海の雫=ポセイドンの三叉槍(鉱石はダイヤ)",
-    "Make three parts; stack them in a column: blade, guard, grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Thunder Sword\nFortress: Sun Greatsword\nMausoleum: Umbral Scythe\nOcean: Poseidon's Trident (its ore: diamond)"))
+    "苔むした遺跡=緑王の鞭(鉱石はエメラルド)\n熾火の砦=陽鉄の大剣\n晶石の霊廟=冥晶の大鎌\n大海の雫=ポセイドンの三叉槍(鉱石はダイヤ)\n紫電の一閃=雷晶の剣",
+    "Make three parts and stack them: blade, guard, grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Whip (emeralds)\nFortress: Sun Greatsword\nMausoleum: Umbral Scythe\nOcean: Trident (diamonds)\nStorm: Thunder Sword"))
 section("thunder", ("雷晶の剣", "Thunder Sword"), (
     "速い片手剣。\n\n左クリック: 斬る(押し続けると連続)\n\n右クリック: 照準の相手(12マスまで)へ瞬間移動して斬り、元の場所へ戻る。4秒ごと。その間は傷を受けない。\n\n4回当てるごとに、周りの3体まで雷が飛ぶ。",
     "A fast one-handed sword.\n\nLeft click: cut (hold to keep going)\n\nRight click: flash to the foe you aim at (up to 12 blocks), strike and return. Every 4 s; you cannot be hurt meanwhile.\n\nEvery 4th hit throws lightning at up to 3 foes nearby."))
@@ -152,6 +159,11 @@ section("trident", ("ポセイドンの三叉槍", "Poseidon's Trident"), (
     "右クリック: 投げる(28マスまで、3秒ごと)。当たった所で水が弾け、手元へ戻る。\n\n%1$sキー: 水をまとって約9マス突進し、最後に水が弾ける。6秒ごと。",
     "A long spear; your other hand stays empty. Water does not slow you.\n\nLeft click: thrust through all in line\n\n"
     "Right click: throw it (28 blocks, every 3 s). Water bursts where it hits, and it returns.\n\n%1$s: rush about 9 blocks in a cloak of water that bursts at the end. Every 6 s."))
+section("whip", ("緑王の鞭", "Verdant Whip"), (
+    "6マス先まで届く片手の鞭。4マスより先は先端が当たり、1.4倍痛い。\n\n左クリック: 前打ち、薙ぎ払い、5連の乱れ打ちと続く\n\n"
+    "右クリック: 狙った敵(10マスまで)を引き寄せる。大きな敵へは自分が飛びつく。3秒ごと。\n\n%1$sキー: 地面を打ち、前6マスに茨を生やして敵を縛る。10秒ごと。",
+    "A one-handed whip that reaches 6 blocks. Beyond 4 its tip hits 1.4 times as hard.\n\nLeft click: a lash, a sweep, a flurry of five\n\n"
+    "Right click: pull a foe close (10 blocks), or fly to a big one. Every 3 s.\n\n%1$s: strike the ground; thorns hold all within 6 blocks ahead. Every 10 s."))
 section("contracts", ("仲間を迎える", "Companions"), (
     "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"
     "空の契約書を自分の仲間に使うと、そのまま封印して持ち運べる。\n\n"
@@ -177,6 +189,7 @@ section("revival", ("気絶と蘇生", "Knocked Out"), (
 
 for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き", "Judgment"), "gore": ("突き上げ", "Gore"), "stomp": ("踏みつけ", "Stomp"),
                       "cannon": ("大砲", "Cannon"), "thrust": ("突き", "Thrust"), "tide": ("水柱", "Tide"), "breath": ("水のブレス", "Water breath"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),
+                      "flurry": ("連続打ち", "Flurry"), "flash": ("一閃", "Flash"),
                       "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wrath": ("王の怒り", "The king's wrath")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
@@ -218,6 +231,16 @@ ATTACKS = {
         "breath": ("遠くの光る扇形を薙ぐ。足元か外へ。1/3からは2連続。", "Sweeps the glow. Get close. Twice at 1/3."),
         "call": ("2/3から兵士2体、1/3から侍祭も。侍祭を先に倒す。", "2 soldiers from 2/3, a healer from 1/3."),
         "floor": ("2/3から水柱、1/3から大波も。光らない床へ。大波は跳べる。", "Geysers at 2/3, a wave at 1/3. Avoid glow.")},
+    "storm_seraph": {
+        "thrust": ("槍で正面を遠くまで突く。幅は狭いので、横へ一歩よければ当たらない。", "Its spear reaches far, but only straight ahead. One step aside is enough."),
+        "judgment": ("7秒ごとに、正面の3つの輪へ雷が落ちる。すぐ足元へ入るか、後ろへ回る。", "Every 7 s lightning strikes three rings ahead of it. Go right up to it or behind it.")},
+    "storm_swordmaster": {
+        "sweep": ("鉄球で前を広く薙ぐ。離れる。", "Wide. Back off."),
+        "flurry": ("正面へ3回。最後は遠くまで。", "Three blows ahead."),
+        "slam": ("正面の輪に落とす。2/3からは広がる電流の輪を跳ぶ。", "The ring ahead. From 2/3 jump the current."),
+        "flash": ("光る2本の線を駆け抜ける。横へ避け、線に戻らない。", "Rushes down two lines. Get off them; bolts follow."),
+        "call": ("2/3から兵士、1/3から侍祭。", "Soldiers, then a healer."),
+        "floor": ("2/3から落雷。1/3からは床の半分ずつ。光らない床へ。", "Bolts. At 1/3 half the floor, then the rest.")},
     "abyss_king": {
         "sword": ("斬られると衰弱する。間合いを取り、盾で防ぐ。", "Its cuts wither you. Keep your distance and use a shield."),
         "floor": ("最初から来る。光った床から槍が出て、衰弱する。体力2/3からは輪の形、1/3からは帯の形も。間の光らない床へ。", "From the start: spikes that wither you. Rings from 2/3 health, strips from 1/3. Stand on the floor between."),

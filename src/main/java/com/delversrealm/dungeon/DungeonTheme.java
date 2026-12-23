@@ -75,7 +75,7 @@ public enum DungeonTheme {
 	}
 
 	/** How many times as much its monsters can take as those of the first dungeons. */
-	double toughness() {
+	public double toughness() {
 		return this == STORM ? 1.25 : 1.0;
 	}
 

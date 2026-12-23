@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"B",
+		"G",
+		"H"
+	],
+	"key": {
+		"B": "delversrealm:verdant_lash",
+		"G": "delversrealm:verdant_crown",
+		"H": "delversrealm:verdant_grip"
+	},
+	"result": {
+		"id": "delversrealm:verdant_whip"
+	}
+}

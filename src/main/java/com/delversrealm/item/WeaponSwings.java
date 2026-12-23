@@ -1,9 +1,12 @@
 package com.delversrealm.item;
 
+import com.delversrealm.DelversRealm;
 import com.delversrealm.mixin.LivingEntityAccessor;
 import com.delversrealm.network.WeaponMotionPayload;
 import com.delversrealm.network.WeaponSwingPayload;
+import com.delversrealm.network.WhipPayload;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -15,12 +18,14 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -47,27 +52,34 @@ public final class WeaponSwings {
 		SCYTHE(12, 5, 3.6, 75.0, 0.5f, WeaponMotionPayload.REAP, WeaponMotionPayload.REAP_BACK),
 		/** Far but narrow: through all that stand in line. */
 		TRIDENT(11, 4, 4.2, 22.0, 0.6f, WeaponMotionPayload.THRUST),
-		/** To and fro across everything in front, hardest at the tip. */
-		WHIP(13, 5, 6.0, 40.0, 0.7f, WeaponMotionPayload.LASH, WeaponMotionPayload.LASH_BACK);
+		/** Straight ahead, then all across, then a flurry with a last lash ahead; hardest at the tip. */
+		WHIP(0.7f, new Stroke(WeaponMotionPayload.LASH, 15, new Blow(7, 6.5, 22.0, 1.0f)),
+				new Stroke(WeaponMotionPayload.SWEEP, 17, new Blow(6, 5.0, 85.0, 1.0f)),
+				new Stroke(WeaponMotionPayload.FLURRY, 33, new Blow(5, 5.0, 45.0, 0.5f), new Blow(8, 5.0, 45.0, 0.5f), new Blow(12, 5.0, 45.0, 0.5f),
+						new Blow(15, 5.0, 45.0, 0.5f), new Blow(23, 6.5, 22.0, 1.0f)));
 
-		/** From one swing to the next and until the blade gets there, in ticks. */
+		/** From the first swing to the next and until its blade gets there, in ticks. */
 		public final int pace;
 		public final int blow;
-		private final double range;
-		/** To either side of where the player looks, in degrees. */
-		private final double halfAngle;
 		/** The part of the damage that everybody but the first one struck takes; Sweeping Edge adds to it. */
 		private final float share;
-		/** Its motions, taking turns. */
-		public final int[] motions;
+		/** Its strokes, taking turns. */
+		private final List<Stroke> strokes;
 
 		Style(int pace, int blow, double range, double halfAngle, float share, int... motions) {
-			this.pace = pace;
-			this.blow = blow;
-			this.range = range;
-			this.halfAngle = halfAngle;
+			this(share, Arrays.stream(motions).mapToObj(motion -> new Stroke(motion, pace, new Blow(blow, range, halfAngle, 1.0f))).toArray(Stroke[]::new));
+		}
+
+		Style(float share, Stroke... strokes) {
+			this.pace = strokes[0].length;
+			this.blow = strokes[0].blows[0].at;
 			this.share = share;
-			this.motions = motions;
+			this.strokes = List.of(strokes);
+		}
+
+		/** The one that comes {@code step} after the first. */
+		public Stroke stroke(int step) {
+			return strokes.get(Math.floorMod(step, strokes.size()));
 		}
 
 		/** Null for anything but the weapons of the realms. */
@@ -83,14 +95,34 @@ public final class WeaponSwings {
 		}
 	}
 
-	private record Swing(Style style, long start, int aimed) {}
+	/** When it strikes after the start of the stroke (in ticks), how far, how wide to either side (in degrees) and with what part of the damage. */
+	public record Blow(int at, double range, double halfAngle, float force) {}
+
+	/** A motion that takes so many ticks, with the blows in it. */
+	public record Stroke(int motion, int length, Blow... blows) {}
+
+	private static final class Swing {
+		final Style style;
+		final Stroke stroke;
+		final long start;
+		final int aimed;
+		/** The next of its blows. */
+		int next;
+
+		Swing(Style style, Stroke stroke, long start, int aimed) {
+			this.style = style;
+			this.stroke = stroke;
+			this.start = start;
+			this.aimed = aimed;
+		}
+	}
 
 	private interface ToFloatFunction<T> {
 		float applyAsFloat(T of);
 	}
 
 	private static final class State {
-		/** The swing under way, until it has struck. */
+		/** The swing under way, until it has struck for the last time. */
 		Swing swing;
 		/** From when on the next one may start. */
 		long free;
@@ -98,6 +130,7 @@ public final class WeaponSwings {
 		int[] next;
 	}
 
+	private static final Identifier LIGHT_BLOW = DelversRealm.id("light_blow");
 	private static final Map<UUID, State> STATES = new HashMap<>();
 
 	private WeaponSwings() {}
@@ -127,24 +160,33 @@ public final class WeaponSwings {
 			return false;
 		}
 		state.next = null;
-		state.swing = new Swing(style, now, aimed);
-		state.free = now + style.pace;
-		show(player, style.motions[Math.floorMod(step, style.motions.length)], false);
+		Stroke stroke = style.stroke(step);
+		state.swing = new Swing(style, stroke, now, aimed);
+		state.free = now + stroke.length;
+		show(player, stroke.motion, false);
 		return true;
 	}
 
-	/** No swing for so many ticks: the player does something else with the weapon. What has been swung still strikes. */
+	/** No swing for so many ticks: the player does something else with the weapon. What has been swung still strikes, but a flurry ends. */
 	static void occupy(ServerPlayer player, int ticks) {
-		STATES.computeIfAbsent(player.getUUID(), id -> new State()).free = player.level().getGameTime() + ticks;
+		State state = STATES.computeIfAbsent(player.getUUID(), id -> new State());
+		state.free = player.level().getGameTime() + ticks;
+		if (state.swing != null && state.swing.stroke.blows.length > 1) {
+			state.swing = null;
+		}
 	}
 
 	private static boolean tick(ServerPlayer player, State state) {
 		long now = player.level().getGameTime();
-		if (state.swing != null && now - state.swing.start >= state.swing.style.blow) {
+		if (state.swing != null && now - state.swing.start >= state.swing.stroke.blows[state.swing.next].at) {
 			Swing swing = state.swing;
-			state.swing = null;
-			if (Style.of(player.getMainHandItem()) == swing.style) {
-				strike(player, swing);
+			Blow blow = swing.stroke.blows[swing.next++];
+			boolean held = Style.of(player.getMainHandItem()) == swing.style;
+			if (!held || swing.next == swing.stroke.blows.length) {
+				state.swing = null;
+			}
+			if (held) {
+				strike(player, swing, blow);
 			}
 		}
 		if (state.next != null && now >= state.free) {
@@ -155,19 +197,34 @@ public final class WeaponSwings {
 		return state.swing != null || state.next != null || now < state.free;
 	}
 
-	private static void strike(ServerPlayer player, Swing swing) {
+	private static void strike(ServerPlayer player, Swing swing, Blow blow) {
 		Style style = swing.style;
 		ItemStack weapon = player.getMainHandItem();
 		boolean flaming = style == Style.SUN && SunCombo.flaming(weapon, player.level().getGameTime());
 		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
 				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : 1.3f);
-		List<LivingEntity> struck = hit(player, reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : style.range, style.halfAngle, swing.aimed), e -> force(player, style, e),
+		List<LivingEntity> struck = hit(player, reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : blow.range, blow.halfAngle, swing.aimed), e -> blow.force * force(player, style, e),
 				flaming ? 1.0f : style.share, 0.4);
 		if (style == Style.WHIP && struck.stream().anyMatch(e -> force(player, style, e) > 1.0f)) {
 			sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 0.5f, 1.8f);
 		}
+		if (style == Style.WHIP) {
+			snap(player, struck, swing.stroke.blows.length > 1 && blow.force < 1.0f || swing.stroke.motion == WeaponMotionPayload.SWEEP ? 0.0 : blow.range - 0.5);
+		}
 		if (style == Style.SUN) {
 			SunCombo.landed(player, weapon, struck);
+		}
+	}
+
+	/** Shows how the lash cracks on those it struck, or if there are none, so far ahead (0 for not at all). */
+	private static void snap(ServerPlayer player, List<LivingEntity> struck, double ahead) {
+		for (LivingEntity enemy : struck) {
+			send(player, new WhipPayload(player.getId(), WhipPayload.SNAP, enemy.position().add(0.0, enemy.getBbHeight() * 0.55, 0.0), player.getYRot()), true);
+		}
+		if (struck.isEmpty() && ahead > 0.0) {
+			Vec3 from = player.getEyePosition().add(0.0, -0.4, 0.0);
+			Vec3 tip = ScytheReap.clip(player, from, from.add(player.getLookAngle().scale(ahead)));
+			send(player, new WhipPayload(player.getId(), WhipPayload.SNAP, tip, player.getYRot()), true);
 		}
 	}
 
@@ -223,7 +280,12 @@ public final class WeaponSwings {
 			enemy.invulnerableTime = 0; // the pace of the weapon is all there is to wait for
 			if (i == 0) {
 				((LivingEntityAccessor) player).delversrealm$setAttackStrengthTicker(100);
+				var attribute = player.getAttribute(Attributes.ATTACK_DAMAGE);
+				if (force < 1.0f) {
+					attribute.addTransientModifier(new AttributeModifier(LIGHT_BLOW, force - 1.0f, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+				}
 				player.attack(enemy);
+				attribute.removeModifier(LIGHT_BLOW);
 				if (force > 1.0f && enemy.isAlive()) {
 					enemy.invulnerableTime = 0;
 					enemy.hurtServer(level, level.damageSources().playerAttack(player), damage * (1.0f - 1.0f / force));

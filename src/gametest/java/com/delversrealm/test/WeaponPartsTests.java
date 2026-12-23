@@ -58,12 +58,13 @@ public class WeaponPartsTests {
 	public void partsAreMadeFromWhatIsLeftAndOre(GameTestHelper ctx) {
 		// ore, shard, core, crest, blade, guard, hilt
 		Item[][] weapons = {
-				{ModItems.THUNDER_CRYSTAL, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
+				{ModItems.THUNDER_CRYSTAL, ModItems.STORM_SHARD, ModItems.STORM_CORE, ModItems.STORM_CREST, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
 				{ModItems.SUN_IRON, ModItems.EMBER_IRON, ModItems.EMBER_CORE, ModItems.FORGE_SPARK, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT},
 				{ModItems.UMBRAL_CRYSTAL, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT,
 						ModItems.UMBRAL_SHAFT},
 				{Items.DIAMOND, ModItems.OCEAN_SCALE, ModItems.TIDE_CORE, ModItems.LEVIATHAN_PEARL, ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR,
-						ModItems.TRIDENT_SHAFT}};
+						ModItems.TRIDENT_SHAFT},
+				{Items.EMERALD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP}};
 		for (Item[] w : weapons) {
 			Item o = w[0];
 			Item s = w[1];
@@ -135,6 +136,12 @@ public class WeaponPartsTests {
 	public void monstersOfTheMossyRuinsLeaveTheirs(GameTestHelper ctx) {
 		drops(ctx, ModEnemies.RUIN_SOLDIER, ModEnemies.RUIN_ARCHER, ModEnemies.RUIN_GOLEM, ModEnemies.RUIN_ACOLYTE, ModEnemies.RUIN_SERAPH,
 				ModEnemies.RUIN_KNIGHT_LORD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE);
+	}
+
+	@GameTest
+	public void monstersOfTheVioletFlashLeaveTheirs(GameTestHelper ctx) {
+		drops(ctx, ModEnemies.STORM_SOLDIER, ModEnemies.STORM_ARCHER, ModEnemies.STORM_GOLEM, ModEnemies.STORM_ACOLYTE, ModEnemies.STORM_SERAPH,
+				ModEnemies.STORM_SWORDMASTER, ModItems.STORM_SHARD, ModItems.STORM_CORE);
 	}
 
 	@GameTest

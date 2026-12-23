@@ -151,6 +151,12 @@ public final class ModItems {
 					.build())
 			.durability(1800).repairable(OCEAN_SCALE).rarity(Rarity.EPIC).fireResistant(), "poseidon_trident", 4)));
 
+	public static final Item STORM_SHARD = material("storm_shard", 64, Rarity.COMMON);
+	public static final Item STORM_CORE = material("storm_core", 64, Rarity.UNCOMMON);
+	public static final Item STORM_CREST = material("storm_crest", 16, Rarity.EPIC);
+	public static final Item VERDANT_LASH = material("verdant_lash", 16, Rarity.RARE);
+	public static final Item VERDANT_CROWN = material("verdant_crown", 16, Rarity.RARE);
+	public static final Item VERDANT_GRIP = material("verdant_grip", 16, Rarity.RARE);
 	/** Reaches six blocks, strongest at its tip. Attack 7, speed 1.5. */
 	public static final Item VERDANT_WHIP = register("verdant_whip", props -> new VerdantWhipItem(weapon(props.sword(ToolMaterial.NETHERITE, 2.0f, -2.5f)
 			.durability(1600).repairable(MOSSY_SHARD).rarity(Rarity.RARE).fireResistant(), "verdant_whip", 4)));
@@ -232,7 +238,8 @@ public final class ModItems {
 			output.accept(UMBRAL_CRYSTAL);
 			for (Item item : new Item[] {MOSSY_SHARD, MOSSY_CORE, CITADEL_CREST, EMBER_IRON, EMBER_CORE, FORGE_SPARK, MAUSOLEUM_SHARD, MAUSOLEUM_SOUL,
 					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT,
-					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT}) {
+					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT,
+					STORM_SHARD, STORM_CORE, STORM_CREST, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP}) {
 				output.accept(item);
 			}
 		});

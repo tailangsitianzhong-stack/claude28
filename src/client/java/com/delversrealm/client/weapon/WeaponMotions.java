@@ -80,8 +80,9 @@ public final class WeaponMotions {
 		REAP(Style.SCYTHE, "reap", ScytheReap.LENGTH, 4), REAP_BACK(Style.SCYTHE, "reap_back", ScytheReap.LENGTH, 4),
 		THRUST(Style.TRIDENT, "thrust", Style.TRIDENT.pace, 4), THROW(Style.TRIDENT, "throw", TridentThrow.THROW_TICKS, 0),
 		CATCH(Style.TRIDENT, "catch", TridentThrow.CATCH_TICKS, 0), RUSH(Style.TRIDENT, null, TridentRush.END, 0),
-		LASH(Style.WHIP, "lash1", Style.WHIP.pace, Style.WHIP.blow), LASH_BACK(Style.WHIP, "lash2", Style.WHIP.pace, Style.WHIP.blow),
-		PULL(Style.WHIP, "pull", WhipPull.LENGTH, WhipPull.GRIP), BIND(Style.WHIP, "bind", WhipThorns.LENGTH, 0);
+		LASH(Style.WHIP, "lash", Style.WHIP.stroke(0).length(), 0), SWEEP(Style.WHIP, "sweep", Style.WHIP.stroke(1).length(), 0),
+		FLURRY(Style.WHIP, "flurry", Style.WHIP.stroke(2).length(), 0),
+		PULL(Style.WHIP, "lash", WhipPull.LENGTH, WhipPull.GRIP), BIND(Style.WHIP, "slam", WhipThorns.LENGTH, 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -108,7 +109,8 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.THRUST -> THRUST;
 				case WeaponMotionPayload.THROW -> THROW;
 				case WeaponMotionPayload.LASH -> LASH;
-				case WeaponMotionPayload.LASH_BACK -> LASH_BACK;
+				case WeaponMotionPayload.SWEEP -> SWEEP;
+				case WeaponMotionPayload.FLURRY -> FLURRY;
 				default -> SWING1;
 			};
 		}
@@ -149,8 +151,9 @@ public final class WeaponMotions {
 	/** Where the vine draws the own player to, and until when at most; null when it does not. */
 	private static Vec3 flyTo;
 	private static int flyUntil;
-	/** The lash of the whip is this long, in blocks. */
-	private static final float LASH_LENGTH = 6.0f;
+	/** The lash of the whip reaches this far from the player's eyes when it is stretched out, and so much of that is lash, in blocks. */
+	private static final float LASH_REACH = 6.8f;
+	private static final float LASH_LENGTH = 5.5f;
 
 	private WeaponMotions() {}
 
@@ -299,10 +302,13 @@ public final class WeaponMotions {
 
 	private static void whip(Minecraft client, WhipPayload payload) {
 		if (payload.step() == WhipPayload.THORNS) {
-			WeaponEffects.Place place = (time, partialTick) -> payload.at();
-			WeaponEffects.follow("whip_thorns", "grow", place, 0.0f, 0, 6.0f);
-			WeaponEffects.follow("whip_thorns", "stay", place, 0.0f, 6, WhipThorns.LASTS - 14.0f);
-			WeaponEffects.follow("whip_thorns", "wither", place, 0.0f, WhipThorns.LASTS - 8, 8.0f);
+			for (int row = -1; row <= 1; row++) {
+				WeaponEffects.stay("whip_thorns", payload.at(), payload.yaw() + row * WhipThorns.ROWS, 4.0f, 9.0f, WhipThorns.LASTS);
+			}
+			return;
+		}
+		if (payload.step() == WhipPayload.SNAP) {
+			WeaponEffects.add("whip_snap", payload.at(), payload.yaw(), 0.0f, 0.0f, 1.0f);
 			return;
 		}
 		if (!(client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player)) {
@@ -363,7 +369,7 @@ public final class WeaponMotions {
 		if (motion.act == null) {
 			// the game's own swing, at things or while mining: only the look of one
 			if (swung(player) && (player != client.player || ticks >= free)) {
-				start(motion, Act.of(style.motions[0]));
+				start(motion, Act.of(style.stroke(0).motion()));
 				motion.start = ticks;
 			}
 			return;
@@ -410,15 +416,7 @@ public final class WeaponMotions {
 				Vec3 at = player.getEyePosition().add(0.0, -0.5, 0.0).add(Vec3.directionFromRotation(pitch, yaw).scale(2.6));
 				WeaponEffects.add("trident_pierce", at, yaw, pitch, 0.0f, 1.0f);
 			}
-			case LASH, LASH_BACK -> {
-				// where the tip gets to, unless there is a wall before
-				boolean own = player == client.player && client.options.getCameraType().isFirstPerson();
-				Vec3 from = player.getEyePosition().add(0.0, -0.4, 0.0);
-				Vec3 tip = from.add(Vec3.directionFromRotation(own ? player.getXRot() : 0.0f, yaw).scale(LASH_LENGTH - 0.6));
-				tip = client.level.clip(new ClipContext(from, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
-				WeaponEffects.add("whip_crack", tip, yaw, 0.0f, 0.0f, 1.0f);
-			}
-			case PULL -> WeaponEffects.add("whip_crack", motion.vineTo, yaw, 0.0f, 0.0f, 1.0f);
+			case PULL -> WeaponEffects.add("whip_snap", motion.vineTo, yaw, 0.0f, 0.0f, 1.0f);
 			case SLAM -> {
 				Vec3 at = player.position().add(ahead.scale(SunCombo.slamAhead(flaming)));
 				// on the ground there, a step up or down
@@ -456,8 +454,9 @@ public final class WeaponMotions {
 		// a little less time to follow on than there is for the eye
 		step = step >= 0 && ticks + 1 - free <= WeaponSwings.CHAIN ? step + 1 : 0;
 		Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
-		start(motion, Act.of(style.motions[step % style.motions.length]));
-		free = motion.start + style.pace;
+		WeaponSwings.Stroke stroke = style.stroke(step);
+		start(motion, Act.of(stroke.motion()));
+		free = motion.start + stroke.length();
 		int aimed = client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity ? hit.getEntity().getId() : -1;
 		ClientPlayNetworking.send(new WeaponSwingPayload(step, aimed));
 	}
@@ -539,9 +538,11 @@ public final class WeaponMotions {
 
 	// ------------------------------------------------------------------ how it looks
 
-	/** How the player holds {@code stack}, the weapon drawn with {@code rig}, just now. */
-	private static WeaponRig.Pose pose(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view) {
-		Motion motion = MOTIONS.get(player.getId());
+	/** One of the motions of a weapon, so many ticks in. */
+	private record Moment(String motion, float time) {}
+
+	/** What the player does with {@code stack}, the weapon drawn with {@code rig}, just now. */
+	private static Moment moment(WeaponRig rig, ItemStack stack, Motion motion, float partialTick) {
 		String name = "idle";
 		float time = motion == null ? 0.0f : now(partialTick) - motion.heldSince;
 		// A weapon has no motions but its own, and the one drawn need not be the one a motion began with: the mouse wheel
@@ -563,7 +564,15 @@ public final class WeaponMotions {
 				time = Math.min(acting, rig.length(name));
 			}
 		}
-		WeaponRig.Pose pose = rig.pose(name + view, time);
+		return new Moment(name, time);
+	}
+
+	/** How the player holds it just now. */
+	private static WeaponRig.Pose pose(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view) {
+		Motion motion = MOTIONS.get(player.getId());
+		Style style = Style.of(stack);
+		Moment moment = moment(rig, stack, motion, partialTick);
+		WeaponRig.Pose pose = rig.pose(moment.motion + view, moment.time);
 		// only from motions of the weapon now held: another one may have been taken up meanwhile
 		if (motion != null && motion.act == null && motion.ended != null && motion.ended.style == style && rig.has(motion.ended.motion)) {
 			float settled = (now(partialTick) - motion.endedAt) / SETTLING;
@@ -574,25 +583,24 @@ public final class WeaponMotions {
 		return player.getMainArm() == HumanoidArm.RIGHT ? pose : pose.mirrored();
 	}
 
-	/** The flames or the lash on that stack, or null. */
-	private static HeldWeapon.Attached attached(AbstractClientPlayer player, ItemStack stack, float partialTick) {
-		return stack.is(ModItems.VERDANT_WHIP) ? lash(player, partialTick) : flame(player, stack, partialTick);
-	}
-
-	/** The whip is wound up, except while it is used. */
-	private static HeldWeapon.Attached lash(AbstractClientPlayer player, float partialTick) {
-		Motion motion = MOTIONS.get(player.getId());
-		if (motion == null || motion.act == null || motion.act.style != Style.WHIP) {
+	/** The lash of the whip on that stack, or null for other weapons. It goes along with the pose. */
+	private static HeldWeapon.Lash lash(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view) {
+		if (!stack.is(ModItems.VERDANT_WHIP)) {
 			return null;
 		}
-		String name = motion.act.motion;
-		if (player.getMainArm() == HumanoidArm.LEFT && name.startsWith("lash")) {
-			name = name.equals("lash1") ? "lash2" : "lash1"; // to the other side
+		Motion motion = MOTIONS.get(player.getId());
+		Moment moment = moment(rig, stack, motion, partialTick);
+		float stretch = 1.0f;
+		if (motion != null && motion.act == Act.PULL) {
+			// as far as whoever it winds round, while it is out
+			float needed = Mth.clamp(1.0f + ((float) motion.vineTo.distanceTo(player.getEyePosition(partialTick)) - LASH_REACH) / LASH_LENGTH, 0.3f, 1.8f);
+			float out = Math.min((moment.time - 5.0f) / (WhipPull.GRIP - 5.0f), (WhipPull.TUG + 4.0f - moment.time) / 4.0f);
+			stretch = Mth.lerp(Mth.clamp(out, 0.0f, 1.0f), 1.0f, needed);
 		}
-		float length = motion.act == Act.PULL ? Mth.clamp((float) motion.vineTo.distanceTo(player.getEyePosition(partialTick)) / LASH_LENGTH, 0.2f, 2.0f) : 1.0f;
-		return new HeldWeapon.Attached("whip_lash", name, Math.max(0.0f, now(partialTick) - motion.start), length);
+		return new HeldWeapon.Lash(moment.motion + view, moment.time, stretch, player.getMainArm() == HumanoidArm.LEFT, stack.hasFoil());
 	}
 
+	/** The flames on that stack, or null. */
 	private static HeldWeapon.Attached flame(AbstractClientPlayer player, ItemStack stack, float partialTick) {
 		Long ignited = stack.get(ModComponents.SUN_IGNITED);
 		if (ignited == null || !stack.is(ModItems.SUN_GREATSWORD)) {
@@ -611,12 +619,13 @@ public final class WeaponMotions {
 				|| player.isSleeping() || state.isSpectator) {
 			return null;
 		}
+		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "");
 		ItemStackRenderState item = null;
-		if (!thrown(player)) {
+		if (lash == null && !thrown(player)) {
 			item = new ItemStackRenderState();
 			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
 		}
-		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, attached(player, stack, partialTick));
+		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, flame(player, stack, partialTick), lash);
 	}
 
 	/** Whether the player's other hand is on the weapon, so that nothing it holds is shown. */
@@ -649,13 +658,16 @@ public final class WeaponMotions {
 			}
 		}
 		poseStack.mulPose(WeaponRig.blocks(right ? pose.rightArm() : pose.leftArm()));
-		if (!thrown(player)) {
+		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "_fp");
+		if (lash != null) {
+			lash.submit(poseStack, collector, pose, light, 0);
+		} else if (!thrown(player)) {
 			poseStack.pushPose();
 			rig.toWeapon(poseStack, pose);
 			renderer.renderItem(player, stack, ItemDisplayContext.NONE, poseStack, collector, light);
 			poseStack.popPose();
 		}
-		HeldWeapon.Attached attached = attached(player, stack, partialTick);
+		HeldWeapon.Attached attached = flame(player, stack, partialTick);
 		if (attached != null) {
 			attached.submit(poseStack, collector, pose);
 		}

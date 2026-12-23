@@ -50,13 +50,51 @@ public class WhipTests {
 		ServerPlayer player = fighter(ctx);
 		Mob near = PerkTests.husk(ctx, 2, 3, 100);
 		Mob far = PerkTests.husk(ctx, 3, 6, 100);
-		Mob aside = PerkTests.husk(ctx, 6, 2, 100);
+		Mob aside = PerkTests.husk(ctx, 5, 3, 100);
 		ctx.assertTrue(WeaponSwings.swing(player, 0, far.getId()), "lashes");
 		ctx.runAfterDelay(WeaponSwings.Style.WHIP.blow - 2, () -> ctx.assertTrue(lost(far) == 0, "on its way"));
 		ctx.runAfterDelay(WeaponSwings.Style.WHIP.blow + 2, () -> {
 			ctx.assertTrue(lost(far) > 9 && lost(far) < 10.5, "attack 7, and 1.4 times that at the tip: " + lost(far));
 			ctx.assertTrue(lost(near) > 4.5 && lost(near) < 5.5, "seven tenths for those it passes: " + lost(near));
 			ctx.assertTrue(lost(aside) == 0, "nobody aside: " + lost(aside));
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void theWhipSweepsAndEndsInAFlurry(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		Mob ahead = PerkTests.husk(ctx, 2, 3, 100);
+		Mob aside = PerkTests.husk(ctx, 5, 3, 100);
+		WeaponSwings.Stroke sweep = WeaponSwings.Style.WHIP.stroke(1);
+		WeaponSwings.Stroke flurry = WeaponSwings.Style.WHIP.stroke(2);
+		ctx.assertTrue(WeaponSwings.swing(player, 1, ahead.getId()), "sweeps");
+		float[] swept = new float[1];
+		ctx.runAfterDelay(sweep.length(), () -> {
+			swept[0] = lost(ahead);
+			ctx.assertTrue(swept[0] > 6.5 && swept[0] < 7.5 && lost(aside) > 4.5 && lost(aside) < 5.5, "all across: " + swept[0] + ", " + lost(aside));
+			ctx.assertTrue(WeaponSwings.swing(player, 2, ahead.getId()), "goes on");
+		});
+		ctx.runAfterDelay(sweep.length() + flurry.blows()[1].at() + 2, () -> {
+			float two = lost(ahead) - swept[0];
+			ctx.assertTrue(two > 6.5 && two < 7.5, "two light blows are worth a full one: " + two);
+			ctx.assertTrue(!WeaponSwings.swing(player, 0, ahead.getId()), "still at it");
+		});
+		ctx.runAfterDelay(sweep.length() + flurry.length() + 1, () -> {
+			float all = lost(ahead) - swept[0];
+			ctx.assertTrue(all > 20 && all < 22, "four light blows and a full one: " + all);
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 80)
+	public void theVineEndsAFlurry(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		Mob husk = PerkTests.husk(ctx, 2, 3, 100);
+		WeaponSwings.swing(player, 2, husk.getId());
+		ctx.runAfterDelay(WeaponSwings.Style.WHIP.stroke(2).blows()[0].at() + 1, () -> ctx.assertTrue(WhipThorns.start(player), "strikes the ground instead"));
+		ctx.runAfterDelay(WeaponSwings.Style.WHIP.stroke(2).blows()[0].at() + WhipThorns.BLOW - 1, () -> {
+			ctx.assertTrue(lost(husk) > 3 && lost(husk) < 4, "only the first blow: " + lost(husk));
 			ctx.succeed();
 		});
 	}
@@ -107,18 +145,19 @@ public class WhipTests {
 	}
 
 	@GameTest(maxTicks = 140)
-	public void thornsHoldAllAround(GameTestHelper ctx) {
+	public void thornsHoldAllAhead(GameTestHelper ctx) {
 		ServerPlayer player = fighter(ctx);
 		Mob held = PerkTests.husk(ctx, 2, 3, 100);
 		held.setNoAi(false);
 		held.removeFreeWill();
-		Mob outside = PerkTests.husk(ctx, 5, 6, 100);
+		Mob outside = PerkTests.husk(ctx, 6, 2, 100);
+		Mob far = PerkTests.husk(ctx, 3, 6, 100);
 		CompanionEntity friend = PerkTests.companion(ctx, player, CompanionJob.PRIEST, 1, 3, 2);
 		double z = held.getZ();
 		ctx.assertTrue(WhipThorns.start(player), "strikes the ground");
 		ctx.assertTrue(!WhipThorns.start(player) && !WhipPull.start(player, held), "only one thing at a time");
 		ctx.runAfterDelay(WhipThorns.BLOW - 2, () -> ctx.assertTrue(lost(held) == 0, "not yet"));
-		ctx.runAfterDelay(WhipThorns.BLOW + 2, () -> ctx.assertTrue(lost(held) > 4.5 && lost(held) < 6.5, "caught: " + lost(held)));
+		ctx.runAfterDelay(WhipThorns.BLOW + 2, () -> ctx.assertTrue(lost(held) > 4.5 && lost(held) < 6.5 && lost(far) > 4.5, "caught: " + lost(held) + ", " + lost(far)));
 		ctx.onEachTick(() -> {
 			if (ctx.getTick() > WhipThorns.BLOW + 2) {
 				held.setDeltaMovement(0.0, held.getDeltaMovement().y, 0.25); // wants to get away

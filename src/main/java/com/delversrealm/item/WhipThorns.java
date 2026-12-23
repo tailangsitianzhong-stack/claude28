@@ -28,16 +28,22 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The thorns of the verdant whip: a blow on the ground, and around that spot they grow for a while. They hurt whoever is
- * or comes in there and hold them; those too big for that are only slowed. The start follows the motion "bind".
+ * The thorns of the verdant whip: a blow on the ground, from which they spread ahead in three rows and stay for a while.
+ * They hurt whoever is or comes in there and hold them; those too big for that are only slowed. The start follows the
+ * motion "slam".
  */
 public final class WhipThorns {
 	/** Ticks after the start: when they come out of the ground, and when the motion is over. */
-	public static final int BLOW = 9;
-	public static final int LENGTH = 18;
+	public static final int BLOW = 10;
+	public static final int LENGTH = 22;
 	/** How long they stay. */
 	public static final int LASTS = 70;
-	public static final double RADIUS = 3.5;
+	/** How far they grow, how far to either side (in degrees), and how close to the player that no longer matters. */
+	public static final double REACH = 6.5;
+	private static final double HALF_ANGLE = 36.0;
+	private static final double CLOSE = 1.4;
+	/** The angle between two rows. */
+	public static final float ROWS = 24.0f;
 	private static final double HEIGHT = 2.0;
 	public static final int COOLDOWN = 200;
 	/** Shares of the attack damage: when they catch somebody, and every second after that. */
@@ -57,18 +63,20 @@ public final class WhipThorns {
 		}
 	}
 
-	private static final class Ring {
+	private static final class Patch {
 		final ServerPlayer player;
 		final ServerLevel level;
-		final Vec3 centre;
+		final Vec3 from;
+		final float yaw;
 		final long end;
 		final float damage;
 		final Map<Integer, Caught> caught = new HashMap<>();
 
-		Ring(ServerPlayer player, Vec3 centre) {
+		Patch(ServerPlayer player, Vec3 from) {
 			this.player = player;
 			this.level = player.level();
-			this.centre = centre;
+			this.from = from;
+			this.yaw = player.getYRot();
 			this.end = level.getGameTime() + LASTS;
 			this.damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		}
@@ -76,7 +84,7 @@ public final class WhipThorns {
 
 	/** Blows on their way down: when they land. */
 	private static final Map<UUID, Long> BLOWS = new HashMap<>();
-	private static final List<Ring> RINGS = new ArrayList<>();
+	private static final List<Patch> PATCHES = new ArrayList<>();
 	/** Only there to ask the game how long the wait still is; it has one for the vine already. */
 	private static ItemStack timer;
 
@@ -97,11 +105,11 @@ public final class WhipThorns {
 				}
 				return true;
 			});
-			RINGS.removeIf(ring -> ring.player.isRemoved() || !ring.player.isAlive() || ring.player.level() != ring.level || !tick(ring));
+			PATCHES.removeIf(patch -> patch.player.isRemoved() || !patch.player.isAlive() || patch.player.level() != patch.level || !tick(patch));
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			BLOWS.clear();
-			RINGS.clear();
+			PATCHES.clear();
 		});
 	}
 
@@ -136,50 +144,52 @@ public final class WhipThorns {
 
 	private static void grow(ServerPlayer player) {
 		Vec3 above = player.position().add(0.0, 0.5, 0.0);
-		Ring ring = new Ring(player, ScytheReap.clip(player, above, above.add(0.0, -3.5, 0.0)));
-		RINGS.add(ring);
-		WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.THORNS, ring.centre), true);
+		Patch patch = new Patch(player, ScytheReap.clip(player, above, above.add(0.0, -3.5, 0.0)));
+		PATCHES.add(patch);
+		WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.THORNS, patch.from, patch.yaw), true);
 		WeaponSwings.sound(player, SoundEvents.ROOTED_DIRT_BREAK, 1.2f, 0.7f);
 		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.7f);
-		if (tick(ring) && !ring.caught.isEmpty()) {
+		if (tick(patch) && !patch.caught.isEmpty()) {
 			player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 		}
 	}
 
 	/** False when they wither. */
-	private static boolean tick(Ring ring) {
-		if (ring.level.getGameTime() >= ring.end) {
+	private static boolean tick(Patch patch) {
+		if (patch.level.getGameTime() >= patch.end) {
 			return false;
 		}
-		AABB area = new AABB(ring.centre, ring.centre).inflate(RADIUS + 2.0, HEIGHT, RADIUS + 2.0);
-		for (LivingEntity enemy : ring.level.getEntitiesOfClass(LivingEntity.class, area, e -> !ring.caught.containsKey(e.getId()) && Targets.mayHit(ring.player, e))) {
-			Vec3 from = ring.centre.add(0.0, 0.6, 0.0);
+		AABB area = new AABB(patch.from, patch.from).inflate(REACH + 2.0, HEIGHT, REACH + 2.0);
+		for (LivingEntity enemy : patch.level.getEntitiesOfClass(LivingEntity.class, area, e -> !patch.caught.containsKey(e.getId()) && Targets.mayHit(patch.player, e))) {
+			Vec3 from = patch.from.add(0.0, 0.6, 0.0);
 			Vec3 to = new Vec3(enemy.getX(), from.y, enemy.getZ());
-			if (within(ring, enemy) && ScytheReap.clip(ring.player, from, to).distanceToSqr(to) < 0.01) { // not through walls
-				ring.caught.put(enemy.getId(), new Caught(enemy));
+			if (within(patch, enemy) && ScytheReap.clip(patch.player, from, to).distanceToSqr(to) < 0.01) { // not through walls
+				patch.caught.put(enemy.getId(), new Caught(enemy));
 			}
 		}
-		ring.caught.values().forEach(caught -> hold(ring, caught));
+		patch.caught.values().forEach(caught -> hold(patch, caught));
 		return true;
 	}
 
-	private static boolean within(Ring ring, LivingEntity enemy) {
-		return WeaponSwings.flat(enemy.position().subtract(ring.centre)).length() <= RADIUS + enemy.getBbWidth() / 2.0;
+	private static boolean within(Patch patch, LivingEntity enemy) {
+		Vec3 to = WeaponSwings.flat(enemy.position().subtract(patch.from));
+		double away = to.length() - enemy.getBbWidth() / 2.0;
+		return away <= CLOSE || away <= REACH && to.normalize().dot(Vec3.directionFromRotation(0.0f, patch.yaw)) >= Math.cos(Math.toRadians(HALF_ANGLE));
 	}
 
-	private static void hold(Ring ring, Caught caught) {
+	private static void hold(Patch patch, Caught caught) {
 		LivingEntity enemy = caught.enemy;
-		if (!enemy.isAlive() || enemy.level() != ring.level || !within(ring, enemy)) {
+		if (!enemy.isAlive() || enemy.level() != patch.level || !within(patch, enemy)) {
 			return; // big ones may walk out, others vanish
 		}
 		if (caught.ticks % 20 == 0) {
 			enemy.invulnerableTime = 0;
-			enemy.hurtServer(ring.level, ring.level.damageSources().playerAttack(ring.player), ring.damage * (caught.ticks == 0 ? CATCH_SHARE : PRICK_SHARE));
+			enemy.hurtServer(patch.level, patch.level.damageSources().playerAttack(patch.player), patch.damage * (caught.ticks == 0 ? CATCH_SHARE : PRICK_SHARE));
 			enemy.invulnerableTime = 0; // takes nothing from the blows that follow
-			ring.level.sendParticles(ParticleTypes.HAPPY_VILLAGER, enemy.getX(), enemy.getY(0.4), enemy.getZ(), 6, enemy.getBbWidth() * 0.5, 0.3, enemy.getBbWidth() * 0.5, 0.0);
+			patch.level.sendParticles(ParticleTypes.HAPPY_VILLAGER, enemy.getX(), enemy.getY(0.4), enemy.getZ(), 6, enemy.getBbWidth() * 0.5, 0.3, enemy.getBbWidth() * 0.5, 0.0);
 		}
 		if (caught.ticks++ % 5 == 0) {
-			enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, caught.heavy ? 2 : 6), ring.player);
+			enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, caught.heavy ? 2 : 6), patch.player);
 		}
 		if (!caught.heavy) {
 			// also against leaps and pushes

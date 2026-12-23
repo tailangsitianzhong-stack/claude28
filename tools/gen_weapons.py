@@ -30,11 +30,8 @@ WEAPONS = {"thunder_sword": ("thunder_blade", "thunder_guard", "thunder_hilt"),
            "sun_greatsword": ("sun_blade", "sun_guard", "sun_hilt"),
            "umbral_scythe": ("umbral_blade", "umbral_joint", "umbral_shaft"),
            "poseidon_trident": ("trident_prongs", "trident_collar", "trident_shaft"),
-           "verdant_whip": None}  # its parts come with step 7-4
-for name, parts in WEAPONS.items():
-    if parts is None:
-        continue
-    blade, guard, hilt = parts
+           "verdant_whip": ("verdant_lash", "verdant_crown", "verdant_grip")}
+for name, (blade, guard, hilt) in WEAPONS.items():
     write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["B", "G", "H"],
           "key": {"B": mod(blade), "G": mod(guard), "H": mod(hilt)}, "result": {"id": mod(name)}})
 
@@ -66,10 +63,10 @@ NAMES = {
               "poseidon_trident.lore3": "%s キー: 水をまとって突進し、最後に水を弾けさせる（約9ブロック・6秒ごと）",
               "poseidon_trident.lore4": "持っている間は、水の中でも足が鈍らない",
               "verdant_whip": "緑王の鞭",
-              "verdant_whip.lore1": "左クリック: 前を広く打つ（6ブロックまで・押しっぱなしで連続）",
+              "verdant_whip.lore1": "左クリック: 前打ち、薙ぎ払い、5連の乱れ打ちと続く（6ブロックまで・押しっぱなしで連続）",
               "verdant_whip.lore2": "先端（4ブロックより先）で打つと威力1.4倍",
               "verdant_whip.lore3": "右クリック: 狙った敵を蔓で引き寄せる。大きな敵へは自分が飛びつく（10ブロックまで・3秒ごと）",
-              "verdant_whip.lore4": "%s キー: 周りに茨を生やし、触れた敵を縛る（3.5ブロック・10秒ごと）"},
+              "verdant_whip.lore4": "%s キー: 地面を打って前に茨を生やし、触れた敵を縛る（6ブロック・10秒ごと）"},
     "en_us": {"thunder_sword": "Thunder Sword",
               "thunder_sword.lore1": "Left click: slash (hold to go on)",
               "thunder_sword.lore2": "Right click: blink to whoever you aim at, strike and return (up to 12 blocks, every 4 s)",
@@ -89,10 +86,10 @@ NAMES = {
               "poseidon_trident.lore3": "%s key: rush ahead in a torrent that bursts at the end (about 9 blocks, every 6 s)",
               "poseidon_trident.lore4": "Water does not slow whoever holds it",
               "verdant_whip": "Whip of the Verdant King",
-              "verdant_whip.lore1": "Left click: lash across everything in front (up to 6 blocks, hold to go on)",
+              "verdant_whip.lore1": "Left click: a lash ahead, a sweep, then a flurry of five (up to 6 blocks, hold to go on)",
               "verdant_whip.lore2": "Its tip, from 4 blocks on, strikes 1.4 times as hard",
               "verdant_whip.lore3": "Right click: pull a foe close with a vine, or fly to a big one (up to 10 blocks, every 3 s)",
-              "verdant_whip.lore4": "%s key: thorns grow all around and hold foes (3.5 blocks, every 10 s)"},
+              "verdant_whip.lore4": "%s key: strike the ground; thorns spread ahead and hold foes (6 blocks, every 10 s)"},
 }
 # lines of text no longer in use
 OLD = [f"item.{MOD}.{w}.lore" for w in ("thunder_sword", "sun_greatsword", "umbral_scythe")]

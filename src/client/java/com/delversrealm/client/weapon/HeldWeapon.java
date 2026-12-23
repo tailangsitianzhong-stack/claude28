@@ -12,13 +12,13 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them. */
-public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, Attached attached) {
-	/** Something on the weapon, such as flames or the lash of a whip: which of its animations and how far in, in ticks; {@code length} stretches it to the front. */
-	public record Attached(String model, String motion, float time, float length) {
+/** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them, or if there is a {@code lash} instead. */
+public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, Attached attached, Lash lash) {
+	/** Flames on the weapon: which of their animations and how far in, in ticks. */
+	public record Attached(String model, String motion, float time) {
 		/** How the flames of the sun greatsword look so long after it was set alight: they grow, then burn on. */
 		static Attached flames(float ticks) {
-			return ticks < GROWING ? new Attached("sun_flame", "grow", ticks, 1.0f) : new Attached("sun_flame", "burn", ticks - GROWING, 1.0f);
+			return ticks < GROWING ? new Attached("sun_flame", "grow", ticks) : new Attached("sun_flame", "burn", ticks - GROWING);
 		}
 
 		private static final float GROWING = 16.0f;
@@ -27,8 +27,18 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		void submit(PoseStack poseStack, SubmitNodeCollector collector, WeaponRig.Pose pose) {
 			poseStack.pushPose();
 			poseStack.mulPose(WeaponRig.blocks(pose.weapon()));
-			poseStack.scale(1.0f, 1.0f, length);
 			WeaponEffects.submitOnWeapon(model, motion, time, poseStack, collector);
+			poseStack.popPose();
+		}
+	}
+
+	/** A whip bends, which no item can: a model in its place that moves along with the player. {@code stretch} is how much longer it is than it is made. */
+	public record Lash(String motion, float time, float stretch, boolean left, boolean glint) {
+		void submit(PoseStack poseStack, SubmitNodeCollector collector, WeaponRig.Pose pose, int light, int outline) {
+			poseStack.pushPose();
+			poseStack.mulPose(WeaponRig.blocks(pose.weapon()));
+			poseStack.scale(left ? -1.0f : 1.0f, 1.0f, stretch);
+			WeaponEffects.submitSolid("verdant_whip_body", motion, time, glint, poseStack, collector, light, outline);
 			poseStack.popPose();
 		}
 	}
@@ -75,6 +85,9 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 
 	/** Draws the weapon, starting from the leading arm. */
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
+		if (lash != null) {
+			lash.submit(poseStack, collector, pose, light, outline);
+		}
 		if (item == null) {
 			return;
 		}

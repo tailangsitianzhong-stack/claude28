@@ -68,7 +68,8 @@ public class WeaponTests {
 		// weapon, its ore, then the three parts it is put together from
 		Item[][] weapons = {{ModItems.THUNDER_SWORD, ModItems.THUNDER_CRYSTAL, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
 				{ModItems.SUN_GREATSWORD, ModItems.SUN_IRON, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT},
-				{ModItems.UMBRAL_SCYTHE, ModItems.UMBRAL_CRYSTAL, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT}};
+				{ModItems.UMBRAL_SCYTHE, ModItems.UMBRAL_CRYSTAL, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT},
+				{ModItems.VERDANT_WHIP, ModItems.MOSSY_SHARD, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP}};
 		for (Item[] w : weapons) {
 			Item m = w[1];
 			ctx.assertTrue(craft(ctx, null, w[2], null, null, w[3], null, null, w[4], null).is(w[0]), "recipe of " + w[0]);

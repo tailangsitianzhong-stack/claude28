@@ -25,13 +25,13 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The vine of the verdant whip: it winds round whoever the player aims at and pulls them close. Those too big or heavy
  * for that stay where they are, and the player flies to them instead; the player's own client does that moving. The
- * times follow the motion "pull".
+ * times follow the motion "lash".
  */
 public final class WhipPull {
 	/** Ticks after the start: the vine is round the target, the tug, over. */
-	public static final int GRIP = 5;
-	public static final int TUG = 8;
-	public static final int LENGTH = 16;
+	public static final int GRIP = 7;
+	public static final int TUG = 10;
+	public static final int LENGTH = 17;
 	/** How long a pulled one is on its way, and the player at most. */
 	private static final int DRAGGED = 6;
 	public static final int FLIGHT = 14;

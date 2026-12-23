@@ -4,7 +4,7 @@
     python3 tools/import_weapon_motions.py
 
 Reads  models/weapon_motions/<weapon>.bbmodel (the rig of tools/gen_anim_rigs.py with its animations; cubes are ignored)
-       models/weapon_effects/<name>.bbmodel (box UV, one embedded texture)
+       models/weapon_effects/<name>.bbmodel (box UV, one embedded texture), <name>_glow.png (what of it glows, for solid ones)
 Writes assets/delversrealm/weapon_motions/<weapon>.json, weapon_effects/<name>.json and textures/effect/<name>.png
 
 Coordinates. The rig has the right arm at -x with the front at -z and y up. Seen in Blockbench that is a left arm; the
@@ -114,3 +114,6 @@ if __name__ == "__main__":
         png = ASSETS / f"textures/effect/{path.stem}.png"
         png.parent.mkdir(exist_ok=True)
         png.write_bytes(base64.b64decode(model["textures"][0]["source"].split(",", 1)[1]))
+        glow = path.with_name(path.stem + "_glow.png")
+        if glow.exists():
+            png.with_name(glow.name).write_bytes(glow.read_bytes())

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates what the four weapons are put together from: what the monsters of each dungeon leave behind, the parts
+"""Generates what the five weapons are put together from: what the monsters of each dungeon leave behind, the parts
 crafted from that, the keys that lead to the dungeon of one theme, and the pictures of all of these.
 The last step, parts to weapon, is in gen_weapons.py; the crests of the bosses are in the reward chests (gen_dungeon.py).
 
@@ -271,6 +271,40 @@ o...............
 ..o4so..........
 ...oo...........
 ................""",
+    "lash": """
+................
+.....oooooo.....
+...oo122122oo...
+..o1221oo1221o..
+..o21o....o12o..
+.o12o..oo..o21o.
+.o21o.o12o.o12o.
+.o12o.o21oo122o.
+.o22o..o122221o.
+..o21o..oooooo..
+..o122o.........
+...o1221oo......
+....oo12221oo...
+......oo12331o..
+........oo343o..
+..........ooo...""",
+    "crown": """
+................
+................
+.o.....oo.....o.
+o2o...o33o...o2o
+o12o..o34o..o21o
+.o21oo1331oo12o.
+.o211o1331o112o.
+.o2111211211121o
+.o1121111112111o
+..o11111111111o.
+..o2222222222o..
+..o1331331331o..
+..o1341341341o..
+..osssssssssso..
+...oooooooooo...
+................""",
     "shaft": """
 ..............oo
 .............o2o
@@ -307,16 +341,19 @@ SUN = palette("#2a1408", "#a3521c", "#ffd36b", "#e87722", "#fff1b0", "#70320f")
 UMBRAL = palette("#120a10", "#37282f", "#77606a", "#b31637", "#ff5a72", "#22171d")
 OCEAN = palette("#0c1c2c", "#1f5f86", "#8fe6e8", "#2fb4c4", "#e6ffff", "#143f5c")
 TRIDENT = palette("#0b1a2e", "#1d3a6e", "#7fe0d8", "#c8963c", "#d8fbff", "#13254a")
+STORM = palette("#150f26", "#46406a", "#b9a8f2", "#8a4fe0", "#f0e4ff", "#2a2544")
+VERDANT = palette("#0f2214", "#2f7d43", "#7fd07a", "#35c98b", "#d8ffe8", "#1c4a2a")
+VERDANT_GOLD = palette("#241704", "#b8862f", "#f2cf68", "#2fbf83", "#d8ffe8", "#744f18")
 GOLD = palette("#2a1a08", "#b78a32", "#f1d479", "#57c8ea", "#f4feff", "#77551c")
 
 # name: (shape, palette, stack, Japanese name, Japanese lore, English name, English lore)
 ITEMS = {
-    "mossy_shard": ("shard", MOSSY, "苔むした石片", "苔むした遺跡の兵士と射手が落とす。雷晶の刃の材料",
-                    "Mossy Shard", "Left by the soldiers and archers of the Mossy Ruins. For the thunder blade"),
-    "mossy_core": ("core", MOSSY, "苔石の動力核", "苔むした遺跡のゴーレムと侍祭が落とす。雷晶の柄の材料",
-                   "Mossy Core", "Left by the golems and acolytes of the Mossy Ruins. For the thunder hilt"),
-    "citadel_crest": ("crest", MOSSY, "城塞の王の紋章", "城塞の王を倒すと宝箱に入っている。雷晶の鍔の材料",
-                      "Citadel Crest", "Found in the chest after the Citadel King falls. For the thunder guard"),
+    "mossy_shard": ("shard", MOSSY, "苔むした石片", "苔むした遺跡の兵士と射手が落とす。緑王の鞭ひもの材料",
+                    "Mossy Shard", "Left by the soldiers and archers of the Mossy Ruins. For the verdant lash"),
+    "mossy_core": ("core", MOSSY, "苔石の動力核", "苔むした遺跡のゴーレムと侍祭が落とす。緑王の柄の材料",
+                   "Mossy Core", "Left by the golems and acolytes of the Mossy Ruins. For the verdant grip"),
+    "citadel_crest": ("crest", MOSSY, "城塞の王の紋章", "城塞の王を倒すと宝箱に入っている。緑王の冠飾りの材料",
+                      "Citadel Crest", "Found in the chest after the Citadel King falls. For the verdant crown"),
     "ember_iron": ("shard", EMBER, "熾火の灰鉄", "熾火の砦の兵士と射手が落とす。陽鉄の刃の材料",
                    "Ember Iron", "Left by the soldiers and archers of the Ember Fortress. For the sun blade"),
     "ember_core": ("core", EMBER, "熾火の炉心", "熾火の砦のゴーレムと侍祭が落とす。陽鉄の柄の材料",
@@ -359,6 +396,18 @@ ITEMS = {
                        "Trident Collar", "A part of Poseidon's Trident. Goes between prongs and shaft"),
     "trident_shaft": ("shaft", TRIDENT, "三叉槍の長柄", "ポセイドンの三叉槍のパーツ。穂先・口金の下に置く",
                       "Trident Shaft", "A part of Poseidon's Trident. Goes below prongs and collar"),
+    "storm_shard": ("shard", STORM, "紫電の晶片", "紫電の一閃の兵士と射手が落とす。雷晶の刃の材料",
+                    "Storm Shard", "Left by the soldiers and archers of the Violet Flash. For the thunder blade"),
+    "storm_core": ("core", STORM, "紫電の雷核", "紫電の一閃のゴーレムと侍祭が落とす。雷晶の柄の材料",
+                   "Storm Core", "Left by the golems and acolytes of the Violet Flash. For the thunder hilt"),
+    "storm_crest": ("crest", STORM, "騎士王の雷紋", "紫電の騎士王を倒すと宝箱に入っている。雷晶の鍔の材料",
+                    "Storm Crest", "Found in the chest after the Lord of the Storm falls. For the thunder guard"),
+    "verdant_lash": ("lash", VERDANT, "緑王の鞭ひも", "緑王の鞭のパーツ。冠飾り・柄と縦に並べて完成",
+                     "Verdant Lash", "A part of the Whip of the Verdant King. Put it above the crown and the grip"),
+    "verdant_crown": ("crown", VERDANT_GOLD, "緑王の冠飾り", "緑王の鞭のパーツ。鞭ひもと柄の間に置く",
+                      "Verdant Crown", "A part of the Whip of the Verdant King. Goes between lash and grip"),
+    "verdant_grip": ("hilt", VERDANT_GOLD, "緑王の柄", "緑王の鞭のパーツ。鞭ひも・冠飾りの下に置く",
+                     "Verdant Grip", "A part of the Whip of the Verdant King. Goes below lash and crown"),
 }
 
 
@@ -410,11 +459,12 @@ def part(name, pattern, key):
 
 # weapon: (ore, shards, cores, crest, blade, guard, hilt)
 WEAPONS = {
-    "thunder_sword": ("thunder_crystal", "mossy_shard", "mossy_core", "citadel_crest", "thunder_blade", "thunder_guard", "thunder_hilt"),
+    "thunder_sword": ("thunder_crystal", "storm_shard", "storm_core", "storm_crest", "thunder_blade", "thunder_guard", "thunder_hilt"),
     "sun_greatsword": ("sun_iron", "ember_iron", "ember_core", "forge_spark", "sun_blade", "sun_guard", "sun_hilt"),
     "umbral_scythe": ("umbral_crystal", "mausoleum_shard", "mausoleum_soul", "colossus_heart", "umbral_blade", "umbral_joint", "umbral_shaft"),
     # no ore of its own: the dungeon has none, and diamonds are easy to come by
     "poseidon_trident": (mc("diamond"), "ocean_scale", "tide_core", "leviathan_pearl", "trident_prongs", "trident_collar", "trident_shaft"),
+    "verdant_whip": (mc("emerald"), "mossy_shard", "mossy_core", "citadel_crest", "verdant_lash", "verdant_crown", "verdant_grip"),
 }
 for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
     ore = ore if ":" in ore else mod(ore)
@@ -445,6 +495,7 @@ MONSTERS = {
     "crystal": (("crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph"),
                 ("mausoleum_shard", "mausoleum_soul")),
     "ocean": (("ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph"), ("ocean_scale", "tide_core")),
+    "storm": (("storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph"), ("storm_shard", "storm_core")),
 }
 for (soldier, archer, golem, acolyte, guardian), (shard, core) in MONSTERS.values():
     drops(soldier, pool(shard, chance=0.4))

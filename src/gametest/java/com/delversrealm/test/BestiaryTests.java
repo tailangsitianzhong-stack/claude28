@@ -51,7 +51,7 @@ public class BestiaryTests {
 				ctx.assertTrue(loot.stream().anyMatch(s -> s.is(drop.getItem()) && s.getCount() >= drop.getCount()), entry + " leaves " + drop);
 			}
 			if (entry != Bestiary.Entry.ABYSS_KING) {
-				ctx.assertTrue(DefaultAttributes.getSupplier(entry.type()).getBaseValue(Attributes.MAX_HEALTH) == entry.health, "health of " + entry);
+				ctx.assertTrue(DefaultAttributes.getSupplier(entry.type()).getBaseValue(Attributes.MAX_HEALTH) * entry.theme.toughness() == entry.health, "health of " + entry);
 			}
 		}
 		ctx.succeed();
