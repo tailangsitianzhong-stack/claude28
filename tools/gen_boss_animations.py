@@ -1,4 +1,4 @@
-"""Makes the animations "spawn" and "death" of the dungeon bosses.
+"""Makes the animations "spawn" and "death" of the dungeon bosses, and the rushes and quick cuts of the storm's monsters.
 
 The models and all their other animations come from Blockbench (tools/import_bbmodel.py) and are not touched: what is made here goes to
 assets/delversrealm/monster_animations/<name>.json, which the game adds to the model. Every 1/20 s the pose is worked out: a few curves say
@@ -868,16 +868,188 @@ class Leviathan(Actor):
         return out
 
 
+class StormLord(Colossus):
+    """
+    He comes and goes with lightning. His own attacks are what everything here is put together from: he lands with the blow of the slam and
+    greets with the call; the rush and the three quick cuts are his sweep played faster, to and fro, with more of the body in it.
+    """
+    CHAIN = [f"chain_{i}" for i in range(1, 8)]
+
+    def __init__(self):
+        Actor.__init__(self, "storm_swordmaster")
+
+    def bolts(self, pose, t, plan):
+        """Lightning: effect: (when, how long, to its right, ahead, size). It stands there at once and gets thin."""
+        for n, strikes in plan.items():
+            pose.set(n, "scale", GONE)
+            for start, lasts, side, ahead, size in strikes:
+                if start <= t < start + lasts:
+                    wide = size * (1 - smooth((t - start - lasts * 0.4) / (lasts * 0.6)))
+                    effect(pose, n, [-side, FLOOR, -ahead], [wide, size, wide] if wide > 0.05 else 0.0, [0, 70 * start * 10, 0])
+
+    def spawn(self):
+        land, up, call = 0.9, 1.7, 2.6
+        length = call + 2.8
+
+        def at(t):
+            if t < land + 0.05:
+                pose = self.rig.played("slam", 1.05)
+            elif t < up:
+                pose = self.rig.played("slam", 1.1 + 0.25 * smooth((t - land) / 0.5))
+            elif t < call:
+                pose = self.rig.played("slam", float(curve(t, (up, 1.35), (call - 0.05, 2.5))))
+            else:
+                pose = self.rig.played("summon", t - call)
+            if t < land + 0.5:
+                shift(pose, self.BODY, [0, float(curve(t, (0.55, -230), (land, 0, "in"))), 0])
+            for n in self.BODY:
+                pose.set(n, "scale", GONE if t < 0.6 else ZERO)
+            if t < call:
+                for n in ("fx_gate_r", "fx_gate_l", *(("fx_burst_a", "fx_burst_b") if t < land or t > up else ())):
+                    pose.set(n, "scale", GONE)
+            if t < land - 0.01:
+                self.bolts(pose, t, {"fx_gate_r": [(0.10, 0.25, 40, 10, 4.0), (0.50, 0.30, 22, 44, 4.5)], "fx_gate_l": [(0.30, 0.25, -42, 4, 4.0), (0.70, 0.15, -14, -6, 4.5)]})
+            elif t < up:
+                self.bolts(pose, t, {"fx_burst_a": [(land, 0.35, 0, 0, 5.0)], "fx_burst_b": [(land, 0.45, 4, 86, 4.0)]})
+            return pose
+
+        out = record(self, length, at, backwards=True)
+        out["glow"] = [[0, 0.3], [land - 0.05, 0.4], [land, 1.0], [1.3, 0.35], [1.6, 0.2], [2.3, 0.5], [2.5, 0.25], [call + 1.2, 1.0]]
+        return out
+
+    def chained(self, pose, ball):
+        """The ball lies at a place whatever the hand does, and the chain hangs between them without going through the floor."""
+        def wanted(p):
+            m = p.world("ball")
+            off = [((m @ [0, 11.0, 0, 1])[:3] - ball)]
+            links = [p.world(n)[1, 3] for n in (*self.CHAIN[1:], "ball")]
+            off.append([max(0.0, y - (FLOOR - 1.5)) * 0.8 for y in links])
+            return np.concatenate(off)
+
+        pose.solve([(n, (0, 2)) for n in (*self.CHAIN, "ball")], wanted, self.last, keep=0.05, rounds=5)
+
+    def death(self):
+        flash, end = 4.2, 5.0
+        roots = ("body", "right_leg", "left_leg")
+
+        def at(t):
+            pose = self.begin()
+            down = float(curve(t, (0.5, 0), (1.1, 1, "in")))
+            jolt = math.exp(-6 * max(0, t - 1.1)) * math.sin(22 * max(0, t - 1.1))
+            hit = sum(math.exp(-9 * (t - s)) * math.cos(26 * (t - s)) for s in (2.8, 3.2, 3.55, 3.85) if t >= s)  # the lightning breaks out of him
+            lean = float(curve(t, (0, 0), (0.22, -14, "out"), (0.5, -9), (1.1, 16, "in"), (1.7, 8), (2.1, 0), (2.7, 20), (3.7, 12), (flash, -16))) + 4 * jolt + 5 * hit
+            self.body(pose, [0, 17 * down, 4 * down], [lean * 0.55, 0, float(curve(t, (0, 0), (0.25, -5), (0.8, 4), (1.2, 0)))])
+            self.foot(pose, "right", [0, -5 * down, 15 * down], 64 * down)
+            self.foot(pose, "left", [0, -5 * down, 13 * down], 60 * down)
+            pose.add("chest", "rotation", [lean * 0.45, 6 * hit, 0])
+            pose.set("head", "rotation", curve(t, (0, (0, 0, 0)), (0.2, (-24, -12, 0), "out"), (1.1, (24, 0, 0)), (1.7, (10, 6, 0)), (2.1, (-14, 6, 0)), (2.7, (32, 0, 5)), (3.6, (20, 0, 0)), (flash, (-34, 0, 0))))
+            pose.add("head", "rotation", [-8 * hit, 7 * hit, 0])
+            pose.add("cloth_front", "rotation", [-lean - 30 * down, 0, 0])
+            pose.add("cape", "rotation", [-lean * 0.5, 0, 0])
+            pose.add("cape_low", "rotation", [30 * down, 0, 0])
+            limp = float(curve(t, (0.4, 0), (1.3, 1)))
+            open_ = float(curve(t, (3.6, 0), (flash, 1)))
+            pose.add("right_arm", "rotation", [-lean * 0.8 * limp, 0, 6 * limp + 26 * open_])
+            pose.add("right_forearm", "rotation", [46 * limp, 0, 0])
+            pose.add("left_arm", "rotation", [-lean * 0.8 * limp, 0, -6 * limp - 30 * open_])
+            pose.add("left_forearm", "rotation", [14 * limp, 0, 0])
+            hanging = (self.rest.world("ball") @ [0, 11.0, 0, 1])[:3]
+            fallen = np.array([hanging[0] - 6, FLOOR - 9.0, hanging[2] + 4])
+            self.chained(pose, hanging * (1 - down) + fallen * down)
+            self.solved = pose.copy()
+            for n in self.rig.effects:
+                pose.set(n, "scale", GONE)
+            self.bolts(pose, t, {"fx_burst_a": [(2.8, 0.3, 24, 14, 2.6), (3.85, 0.3, -26, 16, 3.2), (flash, 0.5, 0, 0, 5.0)], "fx_burst_b": [(flash, 0.55, 0, 0, 5.0)],
+                                 "fx_gate_r": [(3.2, 0.3, -30, 4, 3.0)], "fx_gate_l": [(3.55, 0.3, 28, -8, 3.2)]})
+            if t > flash:  # and carries him off
+                s = (t - flash) / 0.3
+                thin = max(0.0, 1 - s) ** 1.5
+                for n in roots:
+                    pose.set(n, "scale", [thin - 1, (1 + 1.4 * min(1.0, s)) * (1 if s < 1 else 0) - 1, thin - 1])
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.12, 0.2], [0.3, 1.0], [0.9, 0.5], [1.1, 0.1], [1.7, 0.4], [2.1, 0.9], [2.65, 0.1], [2.8, 1.0], [3.0, 0.3], [3.2, 1.0], [3.4, 0.4], [3.55, 1.0], [end, 1.0]]
+        return out
+
+    def cuts(self, length, knots, body):
+        """His sweep, played from one of these moments (time, time in the sweep) to the next; {body}(pose, t) puts his weight into it."""
+        def at(t):
+            pose = self.rig.played("slash", float(curve(t, *((a, b, "linear") for a, b in knots))))
+            body(pose, t)
+            for n in self.rig.effects:
+                pose.set(n, "scale", GONE)
+            return pose
+
+        return record(self, length, at)
+
+    def stride(self, pose, step, low, lean):
+        """{step}: how far the feet are apart, the left one in front."""
+        self.body(pose, [0, low, 0], [lean * 0.5, 0, 0])
+        pose.add("chest", "rotation", [lean * 0.5, 0, 0])
+        pose.add("head", "rotation", [-lean * 0.8, 0, 0])
+        pose.add("cape", "rotation", [abs(lean) * 0.55, 0, 0])
+        self.foot(pose, "right", [0, -3.0 * step, 15.0 * step], 42.0 * step)
+        self.foot(pose, "left", [0, 0, -17.0 * step])
+
+    def dash(self):
+        """The blow, from which on he rushes, at 1.2; he stands at 1.4."""
+        def body(pose, t):
+            low = float(curve(t, (0, 0), (0.7, 8), (1.15, 10), (1.3, 7), (1.6, 7), (2.2, 0)))
+            self.stride(pose, float(curve(t, (0, 0), (0.6, 0.55), (1.15, 0.7), (1.3, 1.15), (1.6, 0.9), (2.2, 0))), low,
+                        float(curve(t, (0, 0), (0.8, 10), (1.15, 14), (1.25, 34), (1.4, 30), (1.7, 12), (2.2, 0))))
+
+        return self.cuts(2.2, [(0, 0), (0.75, 0.62), (1.15, 0.8), (1.2, 0.86), (1.28, 0.95), (1.4, 1.12), (1.65, 1.35), (2.2, 2.3)], body)
+
+    def flurry(self):
+        """Cuts at 0.8, 1.15 and 1.5; for the last he steps forward."""
+        def body(pose, t):
+            shift(pose, self.BODY, [0, 0, float(curve(t, (0.3, 0), (0.7, 7), (1.32, 9), (1.5, -9, "in"), (1.9, -7), (2.4, 0)))])
+            self.stride(pose, float(curve(t, (0, 0), (0.6, 0.5), (1.35, 0.5), (1.5, 0.95), (1.9, 0.7), (2.4, 0))), float(curve(t, (0, 0), (0.6, 5), (1.35, 5), (1.5, 8), (1.9, 6), (2.4, 0))),
+                        float(curve(t, (0, 0), (0.7, 4), (1.3, 0), (1.5, 20), (1.9, 12), (2.4, 0))))
+
+        return self.cuts(2.4, [(0, 0), (0.62, 0.74), (0.72, 0.84), (0.8, 0.96), (0.88, 1.08), (0.97, 1.2), (1.03, 1.2), (1.1, 1.06), (1.15, 0.96), (1.21, 0.86), (1.32, 0.74), (1.42, 0.84), (1.5, 0.96),
+                               (1.6, 1.1), (1.75, 1.3), (2.4, 2.3)], body)
+
+
+class StormSoldier:
+    """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
+
+    def __init__(self):
+        self.rig = Rig("storm_soldier")
+        self.rest = self.last = self.rig.played("idle", 0.0)
+
+    def dash(self):
+        def at(t):
+            pose = self.rig.played("attack", float(curve(t, (0, 0, "linear"), (0.38, 0.22, "linear"), (0.5, 0.29, "linear"), (0.6, 0.36, "linear"), (0.7, 0.42, "linear"), (0.85, 0.5, "linear"), (1.1, 0.8, "linear"))))
+            apart = float(curve(t, (0, 0), (0.3, 26), (0.5, 30), (0.56, 52), (0.72, 52), (0.9, 30), (1.1, 0)))
+            low = 8 * (1 - math.cos(math.radians(apart)))
+            lean = float(curve(t, (0, 0), (0.35, 14), (0.5, 18), (0.57, 40), (0.7, 36), (0.9, 14), (1.1, 0)))
+            legs = 1 - min(1.0, apart / 20)
+            for n, way in (("right_leg", 1), ("left_leg", -1)):
+                pose.set(n, "rotation", pose.get(n, "rotation") * legs + [way * apart, 0, 0])
+            shift(pose, ("body", "right_leg", "left_leg"), [0, low, 0])
+            pose.add("body", "rotation", [lean, 0, 0])
+            pose.add("head", "rotation", [-lean * 0.8, 0, 0])
+            for n in ("cloth_front", "cloth_back"):
+                pose.add(n, "rotation", [-lean if n == "cloth_front" else lean * 0.6, 0, 0])
+            return pose
+
+        return record(self, 1.1, at)
+
+
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue
-        animations = {"spawn": boss.spawn()}
-        boss.last = boss.rest.copy()
-        animations["death"] = boss.death()
+        animations = {}
+        for name in ("spawn", "death", "dash", "flurry"):
+            if hasattr(boss, name):
+                boss.last = boss.rest.copy()
+                animations[name] = getattr(boss, name)()
         path = f"{ASSETS}/monster_animations/{boss.rig.name}.json"
         with open(path, "w", encoding="utf-8") as f:
             json.dump({"animations": animations}, f, separators=(",", ":"))

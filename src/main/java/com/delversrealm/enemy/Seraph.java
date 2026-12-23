@@ -28,7 +28,7 @@ public class Seraph extends DungeonMonster {
 	 * @param crash  the sound of the judgment
 	 * @param ahead  0: the judgment falls on the target. Otherwise it breaks out this many blocks in front.
 	 * @param radius of the marked circle
-	 * @param bolts  whether it is lightning, which also falls to both sides of the target: only a way towards the seraph or back is safe
+	 * @param bolts  whether it is lightning, which also falls to both sides of there: only a way towards the seraph or back is safe
 	 */
 	public record Blade(Action cut, Action judge, SoundEvent crash, int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow,
 			double ahead, double radius, ParticleOptions mark, ParticleOptions burst, boolean bolts) {
@@ -84,22 +84,24 @@ public class Seraph extends DungeonMonster {
 			float yaw = (float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0);
 			this.setYRot(yaw);
 			this.setYBodyRot(yaw);
-			judged = List.of(before(blade.ahead(), 0.0));
-		} else if (blade.bolts()) {
-			Vec3 way = target.subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize().scale(blade.radius() * 2.0);
-			Vec3 side = new Vec3(-way.z, 0.0, way.x);
-			judged = List.of(target, target.add(side), target.subtract(side));
+			judged = ahead();
 		} else {
 			judged = List.of(target);
 		}
 		startAction(blade.judge(), blade.judgmentLength(), blade.judgmentBlow());
 	}
 
+	private List<Vec3> ahead() {
+		Vec3 middle = before(blade.ahead(), 0.0);
+		double side = blade.radius() * 2.0;
+		return blade.bolts() ? List.of(middle, before(blade.ahead(), side), before(blade.ahead(), -side)) : List.of(middle);
+	}
+
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
 		if (what == blade.judge()) {
 			if (blade.ahead() > 0) {
-				judged = List.of(before(blade.ahead(), 0.0)); // it still turns a little at first
+				judged = ahead(); // it still turns a little at first
 			}
 			if (ticks % 3 == 1) {
 				judged.forEach(at -> ring(level, blade.mark(), at, blade.radius()));

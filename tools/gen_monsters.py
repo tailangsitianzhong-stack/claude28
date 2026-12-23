@@ -53,7 +53,7 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("storm_golem", "紫電のゴーレム", "Storm Golem", "#54496e", "#e08a4c"),
             ("storm_acolyte", "紫電の侍祭", "Storm Acolyte", "#4a2f78", "#ffe98a"),
             ("storm_seraph", "紫電の守護天使", "Storm Seraph", "#3a3466", "#a86cff"),
-            ("storm_swordmaster", "紫電の剣聖", "Swordmaster of the Storm", "#231c3a", "#b47cff")]
+            ("storm_swordmaster", "紫電の騎士王", "Lord of the Storm", "#231c3a", "#b47cff")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

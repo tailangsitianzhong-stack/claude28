@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The boss of a dungeon. Three attacks: a sweep of its weapon across its front, a slam that breaks up the floor (who is
  * in the air when it does is not hurt), and from the second phase on a call that raises two soldiers of its theme at
- * its sides. Some have a fourth, a {@link Breath} for those who keep away; in the last phase it comes twice. The swordmaster has a {@link Flash} and a {@link Flurry} instead. How it appears and dies is its {@link BossScene}.
+ * its sides. Some have a fourth, a {@link Breath} for those who keep away; in the last phase it comes twice. The lord of the storm has a {@link Flash} and a {@link Flurry} instead. How it appears and dies is its {@link BossScene}.
  */
 public class Boss extends DungeonMonster implements DungeonBoss {
 	private static final int CALL_EVERY = 20 * 22;
@@ -49,7 +49,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	private static final int FLASHES = 3;
 	/** Ticks from the end of a rush until lightning follows it, and how far to the sides that reaches. */
 	private static final int FOLLOWS_AFTER = 16;
-	private static final double LANE = 1.3;
+	private static final double LANE = 1.6;
 	/** Blocks a tick the ring of water after a slam runs. */
 	private static final double RIPPLE_SPEED = 0.35;
 

@@ -95,7 +95,7 @@ public class MonsterTests {
 		ServerPlayer player = player(ctx, 3.5, 4.0);
 		java.util.List<EntityType<? extends Brawler>> types = java.util.List.of(ModEnemies.RUIN_SOLDIER, ModEnemies.CRYSTAL_SOLDIER, ModEnemies.EMBER_SOLDIER, ModEnemies.OCEAN_SOLDIER, ModEnemies.STORM_SOLDIER,
 				ModEnemies.RUIN_GOLEM, ModEnemies.CRYSTAL_GOLEM, ModEnemies.EMBER_GOLEM, ModEnemies.OCEAN_GOLEM, ModEnemies.STORM_GOLEM);
-		int[] blows = {7, 7, 8, 8, 7, 11, 10, 11, 11, 11};
+		int[] blows = {7, 7, 8, 8, 7, 11, 10, 11, 11, 12};
 		for (int i = 0; i < types.size(); i++) {
 			int n = i;
 			int start = 1 + i * 30;
@@ -203,7 +203,7 @@ public class MonsterTests {
 		ctx.runAfterDelay(22, () -> ctx.assertTrue(!hurt(near) && boss.getZ() == start, "only the lane so far"));
 		ctx.runAfterDelay(31, () -> {
 			ctx.assertTrue(hurt(near) && !hurt(beside), "cuts who is on the lane: " + near.getHealth() + ", " + beside.getHealth());
-			ctx.assertTrue(boss.getZ() - start > 4.0 && boss.getZ() - start < 4.8, "to the wall, not " + (boss.getZ() - start));
+			ctx.assertTrue(boss.getZ() - start > 3.4 && boss.getZ() - start < 4.6, "to the wall, not " + (boss.getZ() - start));
 			late[0] = player(ctx, 3.5, 2.5);
 		});
 		ctx.runAfterDelay(39, () -> ctx.assertTrue(!hurt(late[0]), "the lightning takes a moment"));
@@ -222,7 +222,7 @@ public class MonsterTests {
 		ServerPlayer player = player(ctx, 3.5, 4.0);
 		player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000.0);
 		player.setHealth(1000.0f);
-		Boss boss = monster(ctx, ModEnemies.STORM_SWORDMASTER, 3.5, 2.3, true);
+		Boss boss = monster(ctx, ModEnemies.STORM_SWORDMASTER, 3.5, 2.6, true);
 		boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
 		boss.setTarget(player);
 		boss.onDungeonPhase(3);
@@ -254,12 +254,12 @@ public class MonsterTests {
 	public void theSwordmastersFlurryEndsWithTheWidestCut(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer near = player(ctx, 3.5, 3.6);
-		ServerPlayer far = player(ctx, 3.5, 6.6);
+		ServerPlayer far = player(ctx, 3.5, 7.0);
 		for (ServerPlayer player : java.util.List.of(near, far)) {
 			player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000.0);
 			player.setHealth(1000.0f);
 		}
-		Boss boss = monster(ctx, ModEnemies.STORM_SWORDMASTER, 3.5, 1.0, false);
+		Boss boss = monster(ctx, ModEnemies.STORM_SWORDMASTER, 3.5, 0.3, false);
 		boss.flurry();
 		java.util.List<Float> health = new java.util.ArrayList<>();
 		for (int at : new int[] {14, 19, 26, 34}) {
@@ -368,19 +368,19 @@ public class MonsterTests {
 		});
 	}
 
-	/** Lightning falls on the target and to both sides of it, but not in front of or behind it. */
+	/** Lightning falls in front of the seraph and to both sides of there, but not right before it. */
 	@GameTest(maxTicks = 60)
 	public void theStormSeraphsLightningFallsOnBothSides(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer target = player(ctx, 3.5, 4.0);
 		ServerPlayer left = player(ctx, 7.0, 4.0);
-		ServerPlayer behind = player(ctx, 3.5, 7.0);
+		ServerPlayer close = player(ctx, 3.5, 2.2);
 		Seraph seraph = monster(ctx, ModEnemies.STORM_SERAPH, 3.5, 0.5, false);
 		seraph.judge(target.position());
 		ctx.runAfterDelay(16, () -> ctx.assertTrue(!hurt(target) && !hurt(left), "only marked so far"));
 		ctx.runAfterDelay(20, () -> {
 			ctx.assertTrue(hurt(target) && hurt(left), "both circles: " + target.getHealth() + ", " + left.getHealth());
-			ctx.assertTrue(!hurt(behind), "away from it is safe");
+			ctx.assertTrue(!hurt(close), "close to it is safe");
 			seraph.discard();
 			ctx.succeed();
 		});

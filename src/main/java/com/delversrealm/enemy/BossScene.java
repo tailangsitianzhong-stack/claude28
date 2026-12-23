@@ -259,16 +259,52 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
-	/** Lightning strikes where he comes and where he goes. The rest is that of the {@link #KING}, whose animations he borrows for now. */
-	static final BossScene SWORDMASTER = new BossScene(KING.spawnTicks, KING.deathTicks, (stage, t) -> {
-		KING.spawn.at(stage, t);
-		if (t == 15 || t == 80) {
-			stage.lightning();
+	/** Lightning strikes all around, and with the last of it he falls from the sky. In the end it breaks out of him and carries him off. */
+	static final BossScene STORM_LORD = new BossScene(108, 100, (stage, t) -> {
+		switch (t) {
+			case 1 -> stage.sound(SoundEvents.BEACON_ACTIVATE, 2.0f, 1.4f);
+			case 3 -> stage.crackle(2.5, 0.6);
+			case 7 -> stage.crackle(-2.6, 0.3);
+			case 11 -> stage.crackle(1.4, 2.8);
+			case 15 -> stage.crackle(-0.9, -0.4);
+			case 19 -> {
+				stage.lightning();
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.quake(4.5, ParticleTypes.ELECTRIC_SPARK);
+				stage.shove(6.5, 1.1);
+			}
+			case 62 -> stage.sound(SoundEvents.BEACON_AMBIENT, 2.0f, 1.4f);
+			case 77 -> {
+				stage.lightning();
+				stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.6f);
+				stage.shove(6.0, 1.0);
+			}
+			default -> {
+				if (t < 19 && t % 3 == 0) {
+					DungeonMonster.ring(stage.level, ParticleTypes.ELECTRIC_SPARK, stage.at(0, 0, 0), 4.0);
+				}
+			}
 		}
 	}, (stage, t) -> {
-		KING.death.at(stage, t);
-		if (t == 84) {
-			stage.lightning();
+		switch (t) {
+			case 2 -> stage.sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.0f, 0.6f);
+			case 23 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.dust(2.2, 24);
+			}
+			case 42 -> stage.sound(SoundEvents.BEACON_AMBIENT, 2.0f, 0.6f);
+			case 53 -> stage.sound(SoundEvents.BEACON_DEACTIVATE, 2.0f, 0.6f);
+			case 57 -> stage.crackle(1.5, 0.9);
+			case 65 -> stage.crackle(-1.9, 0.3);
+			case 72 -> stage.crackle(1.8, -0.5);
+			case 78 -> stage.crackle(-1.6, 1.0);
+			case 85 -> {
+				stage.lightning();
+				stage.sound(SoundEvents.GENERIC_EXPLODE.value(), 1.5f, 0.8f);
+				stage.sparks(ParticleTypes.ELECTRIC_SPARK, 2.0, 1.2, 1.8, 120, 0.6);
+				stage.sparks(Sparks.VIOLET, 2.0, 1.0, 2.0, 60, 0.1);
+			}
+			default -> {}
 		}
 	});
 
@@ -291,6 +327,12 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 			sound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.5f, 1.2f);
 			sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5f, 1.0f);
 			Sparks.bolt(level, boss.position().add(0.0, 11.0, 0.0), boss.position());
+		}
+
+		/** A small stroke of lightning beside him: the model shows it, here it is heard. */
+		void crackle(double side, double ahead) {
+			sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.0f, 1.5f);
+			Sparks.strike(level, at(side, 0.0, ahead));
 		}
 
 		void dust(double wide, int count) {

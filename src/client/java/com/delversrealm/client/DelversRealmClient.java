@@ -75,12 +75,12 @@ public class DelversRealmClient implements ClientModInitializer {
 		monster(ModEnemies.OCEAN_ACOLYTE, "ocean_acolyte", 0.5f, 1.0);
 		monster(ModEnemies.OCEAN_SERAPH, "ocean_seraph", 0.9f, 5.0);
 		monster(ModEnemies.OCEAN_LEVIATHAN, "ocean_leviathan", 1.8f, 8.0);
-		monster(ModEnemies.STORM_SOLDIER, "storm_soldier", 0.4f, 1.0);
-		monster(ModEnemies.STORM_ARCHER, "storm_archer", 0.35f, 1.0);
-		monster(ModEnemies.STORM_GOLEM, "storm_golem", 0.6f, 1.0);
-		monster(ModEnemies.STORM_ACOLYTE, "storm_acolyte", 0.4f, 1.0);
-		monster(ModEnemies.STORM_SERAPH, "storm_seraph", 0.8f, 2.5);
-		monster(ModEnemies.STORM_SWORDMASTER, "storm_swordmaster", 1.6f, 7.0);
+		monster(ModEnemies.STORM_SOLDIER, "storm_soldier", 0.4f, 1.5);
+		monster(ModEnemies.STORM_ARCHER, "storm_archer", 0.4f, 1.0);
+		monster(ModEnemies.STORM_GOLEM, "storm_golem", 0.8f, 2.5);
+		monster(ModEnemies.STORM_ACOLYTE, "storm_acolyte", 0.45f, 1.0);
+		monster(ModEnemies.STORM_SERAPH, "storm_seraph", 1.0f, 6.0);
+		monster(ModEnemies.STORM_SWORDMASTER, "storm_swordmaster", 1.7f, 9.0);
 		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));
 		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
