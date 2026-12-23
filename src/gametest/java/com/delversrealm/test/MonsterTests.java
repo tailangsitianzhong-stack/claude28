@@ -260,6 +260,62 @@ public class MonsterTests {
 		});
 	}
 
+	/** From the second phase on a ring of water runs outwards from where it slams: whoever is in the air lets it pass. */
+	@GameTest(maxTicks = 160)
+	public void theLeviathansSlamSendsARingOfWater(GameTestHelper ctx) {
+		floor(ctx);
+		// it looks along +z and slams 4.6 blocks ahead
+		ServerPlayer stands = player(ctx, 0.5, 3.0);
+		ServerPlayer jumps = player(ctx, 6.5, 3.0);
+		Boss boss = monster(ctx, ModEnemies.OCEAN_LEVIATHAN, 3.5, 1.0, false);
+		boss.slam();
+		ctx.runAfterDelay(47, () -> ctx.assertTrue(!hurt(stands) && !hurt(jumps), "in the first phase it only hits where it lands"));
+		ctx.runAfterDelay(50, () -> {
+			boss.onDungeonPhase(2);
+			boss.slam();
+		});
+		ctx.runAfterDelay(73, () -> {
+			ctx.assertTrue(!hurt(stands), "not there yet");
+			jumps.setOnGround(false);
+		});
+		for (int t = 74; t < 96; t++) {
+			ctx.runAfterDelay(t, () -> jumps.setOnGround(false));
+		}
+		ctx.runAfterDelay(96, () -> {
+			ctx.assertTrue(hurt(stands), "the ring arrives");
+			ctx.assertTrue(!hurt(jumps), "and passes under who jumps");
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 210)
+	public void inTheLastPhaseTheLeviathanBreathesTwiceButNeverIntoItsWave(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 7.5);
+		Boss boss = monster(ctx, ModEnemies.OCEAN_LEVIATHAN, 3.5, 1.5, true);
+		boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+		boss.setTarget(player);
+		boss.onWave(true);
+		ctx.onEachTick(() -> {
+			player.setHealth(player.getMaxHealth());
+			place(ctx, player, 3.5, 7.5);
+		});
+		ctx.runAfterDelay(95, () -> {
+			ctx.assertTrue(boss.shownAction() != Action.BREATH, "not while the wave is under way");
+			boss.onWave(false);
+			boss.onDungeonPhase(3);
+			boss.breathe(); // 48 ticks
+		});
+		ctx.runAfterDelay(97, () -> ctx.assertTrue(!boss.leavesRoomForWave(), "and the wave waits for it, too"));
+		ctx.runAfterDelay(170, () -> ctx.assertTrue(boss.shownAction() == Action.BREATH && !boss.leavesRoomForWave(), "a second one"));
+		ctx.runAfterDelay(196, () -> {
+			ctx.assertTrue(boss.leavesRoomForWave(), "but no third: " + boss.shownAction());
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
 	private static void entranceAndEnd(GameTestHelper ctx, EntityType<Boss> type) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 5.5);

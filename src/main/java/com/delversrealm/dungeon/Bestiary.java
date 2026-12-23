@@ -48,6 +48,10 @@ public final class Bestiary {
 				() -> guardian(ModItems.EMBER_IRON, ModItems.EMBER_CORE), Attacks.BEAST),
 		EMBER_FORGE_MASTER(DungeonTheme.EMBER, true, () -> ModEnemies.EMBER_FORGE_MASTER, 320,
 				() -> boss(ModItems.FORGE_SPARK), Attacks.BOSS),
+		OCEAN_SERAPH(DungeonTheme.OCEAN, false, () -> ModEnemies.OCEAN_SERAPH, 80,
+				() -> guardian(ModItems.OCEAN_SCALE, ModItems.TIDE_CORE), Attacks.OCEAN_SERAPH),
+		OCEAN_LEVIATHAN(DungeonTheme.OCEAN, true, () -> ModEnemies.OCEAN_LEVIATHAN, 320,
+				() -> boss(ModItems.LEVIATHAN_PEARL), Attacks.LEVIATHAN),
 		/** Only the one on the throne, which {@link BossFight} reports; a vanilla monster stands in for it. */
 		ABYSS_KING(DungeonTheme.ABYSS, true, () -> EntityType.WITHER_SKELETON, (int) BossFight.STAND_IN_KING_HEALTH,
 				() -> List.of(new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(Items.NETHERITE_INGOT), new ItemStack(ModItems.ABYSS_CROWN),
@@ -100,6 +104,9 @@ public final class Bestiary {
 		static final List<Attack> BEAST = List.of(new Attack("gore", Action.GORE), new Attack("stomp", Action.STOMP), new Attack("cannon", Action.CANNON));
 		static final List<Attack> BOSS = List.of(new Attack("sweep", Action.SLASH), new Attack("slam", Action.SLAM), new Attack("call", Action.SUMMON),
 				new Attack("floor", null));
+		static final List<Attack> OCEAN_SERAPH = List.of(new Attack("thrust", Action.THRUST), new Attack("tide", Action.TIDE));
+		static final List<Attack> LEVIATHAN = List.of(new Attack("sweep", Action.SLASH), new Attack("slam", Action.SLAM), new Attack("breath", Action.BREATH),
+				new Attack("call", Action.SUMMON), new Attack("floor", null));
 		static final List<Attack> KING = List.of(new Attack("sword", Action.ATTACK), new Attack("floor", null), new Attack("wrath", null));
 	}
 

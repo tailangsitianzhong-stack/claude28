@@ -151,6 +151,9 @@ final class BossFight extends DungeonFight {
 		}
 		if ((phase > 1 || king) && (!(boss instanceof DungeonBoss special) || special.usesRoomHazards())) {
 			hazards.tick(players, phase, boss);
+			if (boss instanceof DungeonBoss special) {
+				special.onWave(hazards.hasWave());
+			}
 		}
 		return Result.RUNNING;
 	}

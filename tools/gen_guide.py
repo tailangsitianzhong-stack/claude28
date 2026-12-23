@@ -104,12 +104,21 @@ section("caverns", ("水晶の洞窟界", "Crystal Caverns"), (
 section("dungeons", ("迷宮への入り方", "Entering Dungeons"), (
     "洞窟界の「封印の祭壇」で迷宮の鍵(魔水晶5+アメジストの欠片+鉄インゴット)を使う。鍵は1回で無くなる。\n\n"
     "鍵を空中で使うと、近くの祭壇の方向と距離がわかる。\n\n"
-    "行き先を選ぶには、迷宮の鍵に次のどれかを足して作る:\n・丸石: 苔むした遺跡(雷晶の剣)\n・石炭: 熾火の砦(陽鉄の大剣)\n・アメジストの欠片: 晶石の霊廟(冥晶の大鎌)\n・ラピスラズリ: 大海の雫\nそのまま使うとランダム。",
-    "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with:\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst shard: Mausoleum\n- Lapis lazuli: Ocean Droplet\nA plain key is random."))
+    "行き先を選ぶには、迷宮の鍵に次のどれかを足して作る:\n・丸石: 苔むした遺跡(雷晶の剣)\n・石炭: 熾火の砦(陽鉄の大剣)\n・アメジストの欠片: 晶石の霊廟(冥晶の大鎌)\n・ラピスラズリ: 大海の雫(三叉槍)\nそのまま使うとランダム。",
+    "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with (else random):\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst shard: Mausoleum\n- Lapis: Ocean Droplet"))
 section("rules", ("迷宮のきまり", "Dungeon Rules"), (
     "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"
     "・倒れると、中で手に入れた物は消える。持ち込んだ物は残る。門から出れば確定\n・罠はしゃがめば作動しない。鉱夫がそばにいると罠が光る",
     "- No breaking or placing blocks (pots break)\n- A full stomach does not heal\n- Healing: 60 in all (green gauge)\n- Rest campfire: full heal, once each\n- Fall and you lose what you found inside. Leave by the gate to keep it\n- Sneak past traps. A miner makes them glow"))
+section("ocean", ("大海の雫の水", "Ocean Droplet"), (
+    "海に沈んだ神殿。床の水が仕掛けになっている。\n\n"
+    "・水流の床: 矢印の方へ押し流される。しゃがむと踏ん張れる\n・間欠泉の床: 水柱で打ち上げられる\n"
+    "・潮: 戦いの間、水が満ち引きする。満ちると足が鈍るが、敵は鈍らない。足場の上は乾いている\n\n"
+    "ボスの最後の大波は、光らない2本の道に立つか、跳んでかわす。",
+    "A sunken temple whose water fights you.\n\n"
+    "- Currents push you where the arrows point. Sneak to hold on\n- Geysers throw you up\n"
+    "- The tide rises and falls in a fight. It slows you, not them. The stands stay dry\n\n"
+    "Its boss sends a great wave: stand on one of the two dark lanes or jump."))
 section("rewards", ("ボスと報酬", "Bosses & Rewards"), (
     "一番奥でボスが待つ。体力が減ると3段階に変わり、光った床は少し後に攻撃される。\n\n"
     "勝つと宝箱が人数分出る:\n・ドリルコア(必ず)\n・忘却の石板(次の世界の鍵の材料)\n・仲間の証(たまに。種類ごとの初勝利では必ず)\n・武器のパーツの素材",
@@ -125,10 +134,10 @@ section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
     "最後に深淵の王が待つ。鍵を空中で使うと城と塔の方向がわかる。冥晶はここで採れる。",
     "Abyss Key: 4 Royal Seals, 4 ancient shards, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
 section("parts", ("迷宮の武器", "Dungeon Weapons"), (
-    "パーツを3つ作り、作業台で縦に 刃・鍔(大鎌は継ぎ手)・柄の順に並べる。\n\n"
-    "・刃: 兵士と射手の素材8+鉱石の素材1\n・鍔: ボスの素材2+鉱石の素材4\n・柄: ゴーレムと侍祭の素材4+棒2\n\n"
-    "苔むした遺跡=雷晶の剣\n熾火の砦=陽鉄の大剣\n晶石の霊廟=冥晶の大鎌",
-    "Make three parts; stack them in a column: blade, guard (scythe: joint), grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Thunder Sword\nFortress: Sun Greatsword\nMausoleum: Umbral Scythe"))
+    "パーツを3つ作り、作業台で縦に 刃・鍔(継ぎ手・口金)・柄の順に並べる。\n\n"
+    "・刃: 兵士と射手の素材8+鉱石1\n・鍔: ボスの素材2+鉱石4\n・柄: ゴーレムと侍祭の素材4+棒2\n\n"
+    "苔むした遺跡=雷晶の剣\n熾火の砦=陽鉄の大剣\n晶石の霊廟=冥晶の大鎌\n大海の雫=ポセイドンの三叉槍(鉱石はダイヤ)",
+    "Make three parts; stack them in a column: blade, guard, grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Thunder Sword\nFortress: Sun Greatsword\nMausoleum: Umbral Scythe\nOcean: Poseidon's Trident (its ore: diamond)"))
 section("thunder", ("雷晶の剣", "Thunder Sword"), (
     "速い片手剣。\n\n左クリック: 斬る(押し続けると連続)\n\n右クリック: 照準の相手(12マスまで)へ瞬間移動して斬り、元の場所へ戻る。4秒ごと。その間は傷を受けない。\n\n4回当てるごとに、周りの3体まで雷が飛ぶ。",
     "A fast one-handed sword.\n\nLeft click: cut (hold to keep going)\n\nRight click: flash to the foe you aim at (up to 12 blocks), strike and return. Every 4 s; you cannot be hurt meanwhile.\n\nEvery 4th hit throws lightning at up to 3 foes nearby."))
@@ -138,6 +147,11 @@ section("sun", ("陽鉄の大剣", "Sun Greatsword"), (
 section("scythe", ("冥晶の大鎌", "Umbral Scythe"), (
     "長い両手の鎌。反対の手は使えない。\n\n左クリック: 広く薙ぎ払う\n\n右クリック: 狙った方向へ幅広の斬撃を飛ばす(24マスまで、1秒ごと)。上下も狙える。\n\n倒すたびに体力が2ハート戻る。",
     "A long two-handed scythe; your other hand stays empty.\n\nLeft click: a wide reap\n\nRight click: send a broad cut where you aim, up or down (24 blocks, every 1 s)\n\nEach kill restores 2 hearts."))
+section("trident", ("ポセイドンの三叉槍", "Poseidon's Trident"), (
+    "長い槍。反対の手は使えない。水の中でも足が鈍らない。\n\n左クリック: 突いて一直線に貫く\n\n"
+    "右クリック: 投げる(28マスまで、3秒ごと)。当たった所で水が弾け、手元へ戻る。\n\n%1$sキー: 水をまとって約9マス突進し、最後に水が弾ける。6秒ごと。",
+    "A long spear; your other hand stays empty. Water does not slow you.\n\nLeft click: thrust through all in line\n\n"
+    "Right click: throw it (28 blocks, every 3 s). Water bursts where it hits, and it returns.\n\n%1$s: rush about 9 blocks in a cloak of water that bursts at the end. Every 6 s."))
 section("contracts", ("仲間を迎える", "Companions"), (
     "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"
     "空の契約書を自分の仲間に使うと、そのまま封印して持ち運べる。\n\n"
@@ -162,7 +176,7 @@ section("revival", ("気絶と蘇生", "Knocked Out"), (
     "Too late and they are lost, leaving their gear behind.\n\nThe clock runs only while you are in the game and their surroundings are loaded."))
 
 for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き", "Judgment"), "gore": ("突き上げ", "Gore"), "stomp": ("踏みつけ", "Stomp"),
-                      "cannon": ("大砲", "Cannon"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),
+                      "cannon": ("大砲", "Cannon"), "thrust": ("突き", "Thrust"), "tide": ("水柱", "Tide"), "breath": ("水のブレス", "Water breath"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),
                       "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wrath": ("王の怒り", "The king's wrath")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
@@ -195,6 +209,15 @@ ATTACKS = {
         "slam": ("正面の輪に溶岩。当たると燃える。横か後ろへ回るか、跳ぶ。", "Lava in the ring before it sets you alight. Go to its side or jump."),
         "call": CALL,
         "floor": ("体力2/3から。光った床から炎が噴き出し、燃える。", "From 2/3 health. Flames where it glows; they burn.")},
+    "ocean_seraph": {
+        "thrust": ("槍で正面を遠くまで突く。幅は狭いので、横へ一歩よければ当たらない。", "Its spear reaches far, but only straight ahead. One step aside is enough."),
+        "tide": ("7秒ごとに、正面3マス先の光の輪から水柱が噴き出す。横か後ろへ回る。", "Every 7 s water bursts from a ring 3 blocks ahead of it. Go to its side or back.")},
+    "ocean_leviathan": {
+        "sweep": ("前を広く薙ぐ。2回続く。後ろへ回るか、離れる。", "Wide, twice in a row. Get behind it."),
+        "slam": ("正面の輪に水柱。2/3からは水の輪も広がる。跳んでかわす。", "A ring before it. From 2/3 jump the wave."),
+        "breath": ("遠くの光る扇形を薙ぐ。足元か外へ。1/3からは2連続。", "Sweeps the glow. Get close. Twice at 1/3."),
+        "call": ("2/3から兵士2体、1/3から侍祭も。侍祭を先に倒す。", "2 soldiers from 2/3, a healer from 1/3."),
+        "floor": ("2/3から水柱、1/3から大波も。光らない床へ。大波は跳べる。", "Geysers at 2/3, a wave at 1/3. Avoid glow.")},
     "abyss_king": {
         "sword": ("斬られると衰弱する。間合いを取り、盾で防ぐ。", "Its cuts wither you. Keep your distance and use a shield."),
         "floor": ("最初から来る。光った床から槍が出て、衰弱する。体力2/3からは輪の形、1/3からは帯の形も。間の光らない床へ。", "From the start: spikes that wither you. Rings from 2/3 health, strips from 1/3. Stand on the floor between."),

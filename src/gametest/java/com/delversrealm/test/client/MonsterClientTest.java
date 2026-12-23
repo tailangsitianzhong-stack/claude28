@@ -232,6 +232,22 @@ public class MonsterClientTest implements FabricClientGameTest {
 			context.waitTicks(9);
 			context.takeScreenshot(prefix + "boss_breath_left");
 			context.waitTicks(30);
+			// what somebody in front of it has to see in time: the fan before the breath, and the ring of water after a slam
+			server.runCommand("tp @p -5.0 -51.0 -1.0 -20 45");
+			act(server, m -> ((Boss) m).breathe());
+			context.waitTicks(15);
+			context.takeScreenshot(prefix + "boss_breath_fan");
+			context.waitTicks(45);
+			act(server, m -> {
+				((Boss) m).onDungeonPhase(2);
+				((Boss) m).slam();
+			});
+			context.waitTicks(29);
+			context.takeScreenshot(prefix + "boss_ripple");
+			context.waitTicks(8);
+			context.takeScreenshot(prefix + "boss_ripple_wide");
+			context.waitTicks(30);
+			server.runCommand("tp @p 0.0 -56.0 -6.0 0 8");
 		}
 		act(server, m -> ((Boss) m).call());
 		context.waitTicks(28);

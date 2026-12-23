@@ -110,7 +110,7 @@ public final class ModEnemies {
 	public static final EntityType<Boss> OCEAN_LEVIATHAN = boss("ocean_leviathan", 3.0f, 6.0f, swims(Boss.attributes()),
 			new Look(SoundEvents.ELDER_GUARDIAN_HURT_LAND, SoundEvents.ELDER_GUARDIAN_DEATH_LAND),
 			new Boss.Style(new Boss.Sweep(40, 18, 3.0, 100),
-					new Boss.Slam(48, 22, 4.6, 2.6, false, ParticleTypes.GLOW, ParticleTypes.SPLASH),
+					new Boss.Slam(48, 22, 4.6, 2.6, false, ParticleTypes.GLOW, ParticleTypes.SPLASH, 8.6),
 					new Boss.Call(52, 22, 4.1, 1.2, () -> ModEnemies.OCEAN_SOLDIER, () -> ModEnemies.OCEAN_ACOLYTE, ParticleTypes.GLOW),
 					new Boss.Breath(48, 21, 35, 28.0, 3.8, 8.6, 0.7), BossScene.LEVIATHAN, SoundEvents.ELDER_GUARDIAN_AMBIENT_LAND, 0.5f));
 

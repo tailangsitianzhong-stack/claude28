@@ -13,6 +13,14 @@ public interface DungeonBoss {
 		return true;
 	}
 
+	/** False while an attack of its own is under way that nobody could get away from together with a wave across the whole room. */
+	default boolean leavesRoomForWave() {
+		return true;
+	}
+
+	/** Called again and again: whether such a wave is announced or on its way. */
+	default void onWave(boolean coming) {}
+
 	/** False when the boss calls its own helpers. */
 	default boolean usesRoomHelpers() {
 		return true;

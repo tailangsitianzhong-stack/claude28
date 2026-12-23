@@ -67,6 +67,10 @@ final class BossHazards {
 				timer = PAUSE[phase];
 			}
 		} else if (floor.isEmpty()) {
+			boolean waveNext = theme == DungeonTheme.OCEAN && phase >= 3 && !lanes;
+			if (waveNext && boss instanceof DungeonBoss special && !special.leavesRoomForWave()) {
+				return; // asks again in a moment
+			}
 			warn(players, phase);
 			timer = WARNING;
 		} else if (!struck) {
@@ -76,6 +80,11 @@ final class BossHazards {
 			stop();
 			timer = PAUSE[phase];
 		}
+	}
+
+	/** Whether a great wave is announced or on its way. */
+	boolean hasWave() {
+		return wave != null;
 	}
 
 	private void warn(List<ServerPlayer> players, int phase) {
@@ -159,7 +168,7 @@ final class BossHazards {
 						pos.getX() + 0.5, pos.getY() + 1.7, pos.getZ() + 0.5, fire ? 8 : 2, 0.25, 0.6, 0.25, 0.02);
 			}
 		}
-		for (LivingEntity e : standing(boss)) {
+		for (LivingEntity e : standing(boss, 1.2)) {
 			BlockPos under = under(e);
 			if (!floor.containsKey(under) || !DungeonTrapBlock.isArmed(level.getBlockState(under))) {
 				continue;
@@ -189,9 +198,9 @@ final class BossHazards {
 		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
 	}
 
-	/** Everybody but the boss who is near the floor and has not jumped. */
-	private List<LivingEntity> standing(Entity boss) {
-		return level.getEntitiesOfClass(LivingEntity.class, room.inside(centre.subtract(room.floor())), e -> e.isAlive() && e != boss && e.getY() < centre.getY() + 1.2);
+	/** Everybody but the boss who is less than {@code height} blocks above the floor. */
+	private List<LivingEntity> standing(Entity boss, double height) {
+		return level.getEntitiesOfClass(LivingEntity.class, room.inside(centre.subtract(room.floor())), e -> e.isAlive() && e != boss && e.getY() < centre.getY() + height);
 	}
 
 	private BlockPos under(Entity e) {
@@ -202,6 +211,8 @@ final class BossHazards {
 	private final class Wave {
 		private static final int GAP = 4;
 		private static final int THICK = 2;
+		/** It passes below whoever is this high up: most of a jump. */
+		private static final double JUMPED = 0.4;
 		private final Direction to;
 		private final int reach;
 		private int row;
@@ -248,7 +259,7 @@ final class BossHazards {
 					DungeonTrapBlock.Geyser.column(level, Vec3.upFromBottomCenterOf(pos, 1.0));
 				}
 			}
-			for (LivingEntity e : standing(boss)) {
+			for (LivingEntity e : standing(boss, JUMPED)) {
 				BlockPos under = under(e);
 				if (floor.containsKey(under) && row(under) < row + THICK && DungeonTrapBlock.isArmed(level.getBlockState(under))) {
 					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);

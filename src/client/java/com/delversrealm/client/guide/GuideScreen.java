@@ -133,16 +133,26 @@ public class GuideScreen extends Screen {
 		startOnTheLeft();
 		BossPortrait picture = section.known() ? new BossPortrait(section.boss(), this.minecraft) : null;
 		pages.add(new Portrait(section, picture));
-		List<Move> moves = new ArrayList<>();
-		int y = 0;
-		if (picture != null) {
-			for (Bestiary.Attack attack : section.boss().attacks) {
-				List<String> lines = Wrap.lines(this.font, Component.translatable("guide.delversrealm.boss." + section.id() + "." + attack.id()).getString(), pageWidth());
-				moves.add(new Move(attack, Component.translatable("guide.delversrealm.attack." + attack.id()), lines, y));
-				y += NAME + lines.size() * LINE + GAP;
-			}
+		List<Move> moves = picture == null ? List.of() : moves(section, GAP);
+		if (!fits(moves)) { // somebody with many attacks
+			moves = moves(section, GAP / 2);
 		}
 		pages.add(new Attacks(section, picture, moves));
+	}
+
+	private List<Move> moves(GuideContents.Section section, int gap) {
+		List<Move> moves = new ArrayList<>();
+		int y = 0;
+		for (Bestiary.Attack attack : section.boss().attacks) {
+			List<String> lines = Wrap.lines(this.font, Component.translatable("guide.delversrealm.boss." + section.id() + "." + attack.id()).getString(), pageWidth());
+			moves.add(new Move(attack, Component.translatable("guide.delversrealm.attack." + attack.id()), lines, y));
+			y += NAME + lines.size() * LINE + gap;
+		}
+		return moves;
+	}
+
+	private boolean fits(List<Move> moves) {
+		return moves.isEmpty() || moves.getLast().y() + NAME + moves.getLast().lines().size() * LINE <= bookHeight - MARGIN * 2 - LINE;
 	}
 
 	private void words(GuideContents.Section section, int height) {
@@ -429,8 +439,7 @@ public class GuideScreen extends Screen {
 
 	/** Whether the attacks of every boss in the book fit on their page. */
 	public boolean attacksFit() {
-		return pages.stream().allMatch(p -> !(p instanceof Attacks page) || page.moves().isEmpty()
-				|| page.moves().getLast().y() + NAME + page.moves().getLast().lines().size() * LINE <= bookHeight - MARGIN * 2 - LINE);
+		return pages.stream().allMatch(p -> !(p instanceof Attacks page) || fits(page.moves()));
 	}
 
 	private void recipes(GuiGraphicsExtractor graphics, Recipes page, int x, int y) {

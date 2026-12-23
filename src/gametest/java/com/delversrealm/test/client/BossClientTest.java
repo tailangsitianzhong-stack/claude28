@@ -157,6 +157,27 @@ public class BossClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> check(dungeon(s).cleared(index) && wet(s, index) == 0, "dry after the fight: " + wet(s, index)));
 	}
 
+	/** Puts a pig {@code up} blocks above the first of the glowing blocks of the floor. */
+	private static BlockPos victim(MinecraftServer s, double up, String tag) {
+		BlockPos c = dungeon(s).origin().offset(last(s).floor());
+		for (BlockPos pos : BlockPos.betweenClosed(c.offset(-11, -1, -11), c.offset(11, -1, 11))) {
+			if (DungeonTrapBlock.isArmed(s.getLevel(Dungeons.DUNGEON).getBlockState(pos))) {
+				Mob pig = EntityType.PIG.create(s.getLevel(Dungeons.DUNGEON), EntitySpawnReason.TRIGGERED);
+				pig.snapTo(pos.getX() + 0.5, pos.getY() + 1.0 + up, pos.getZ() + 0.5);
+				pig.setNoAi(true);
+				pig.addTag(tag);
+				s.getLevel(Dungeons.DUNGEON).addFreshEntity(pig);
+				return pos.immutable();
+			}
+		}
+		throw new AssertionError("nothing glows");
+	}
+
+	private static long unhurt(MinecraftServer s, String tag) {
+		return s.getLevel(Dungeons.DUNGEON).getEntitiesOfClass(Mob.class, last(s).inside(dungeon(s).origin()),
+				m -> m.entityTags().contains(tag) && m.getHealth() == m.getMaxHealth()).size();
+	}
+
 	private static int wet(MinecraftServer s, int index) {
 		Room room = dungeon(s).layout().rooms.get(index);
 		BlockPos c = dungeon(s).origin().offset(room.floor());
@@ -214,20 +235,7 @@ public class BossClientTest implements FabricClientGameTest {
 
 		waitUntil(context, server, 300, "the floor lights up", s -> attacking(s, 1) > 0);
 		// somebody who stays where it glows
-		BlockPos glowing = server.computeOnServer(s -> {
-			BlockPos c = dungeon(s).origin().offset(last(s).floor());
-			for (BlockPos pos : BlockPos.betweenClosed(c.offset(-11, -1, -11), c.offset(11, -1, 11))) {
-				if (DungeonTrapBlock.isArmed(s.getLevel(Dungeons.DUNGEON).getBlockState(pos))) {
-					Mob pig = EntityType.PIG.create(s.getLevel(Dungeons.DUNGEON), EntitySpawnReason.TRIGGERED);
-					pig.snapTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
-					pig.setNoAi(true);
-					pig.addTag("victim");
-					s.getLevel(Dungeons.DUNGEON).addFreshEntity(pig);
-					return pos.immutable();
-				}
-			}
-			throw new AssertionError("nothing glows");
-		});
+		BlockPos glowing = server.computeOnServer(s -> victim(s, 0.0, "victim"));
 		context.waitTicks(4);
 		context.takeScreenshot("boss_" + theme.id + "_2_warning");
 		waitUntil(context, server, 60, "the floor attacks", s -> attacking(s, 2) > 0);
@@ -263,6 +271,10 @@ public class BossClientTest implements FabricClientGameTest {
 		context.waitTicks(4);
 		context.takeScreenshot("boss_" + theme.id + "_4_strips");
 		if (theme == DungeonTheme.OCEAN) {
+			server.runOnServer(s -> {
+				victim(s, 0.0, "stands");
+				victim(s, 0.6, "jumps");
+			});
 			waitUntil(context, server, 60, "the wave comes", s -> attacking(s, 2) > 0);
 			context.waitTicks(20);
 			int crest = server.computeOnServer(s -> attacking(s, 2));
@@ -278,6 +290,10 @@ public class BossClientTest implements FabricClientGameTest {
 			server.runCommand("gamemode survival @p");
 			server.runOnServer(s -> enterRoom(s, last(s)));
 			waitUntil(context, server, 100, "it has passed", s -> attacking(s, 0) == 0);
+			server.runOnServer(s -> {
+				check(unhurt(s, "stands") == 0, "it hits who stands in its way");
+				check(unhurt(s, "jumps") == 1, "and rolls away below who jumps");
+			});
 		}
 		waitUntil(context, server, 200, "a healer comes", s -> monsters(s).stream().anyMatch(EnemyRole.SUPPORT::isRoleOf));
 		server.runOnServer(s -> {

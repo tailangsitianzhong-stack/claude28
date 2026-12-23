@@ -63,6 +63,7 @@ public final class GuideContents {
 						new Section("caverns", ModItems.CRYSTAL_KEY),
 						new Section("dungeons", ModItems.DUNGEON_KEY),
 						new Section("rules", Items.CAMPFIRE),
+						new Section("ocean", ModItems.OCEAN_DUNGEON_KEY),
 						new Section("rewards", ModItems.DRILL_CORE),
 						new Section("ruins", ModItems.FORGOTTEN_KEY),
 						new Section("abyss", ModItems.ABYSS_KEY))),
@@ -71,6 +72,7 @@ public final class GuideContents {
 						new Section("thunder", ModItems.THUNDER_SWORD),
 						new Section("sun", ModItems.SUN_GREATSWORD, "key.delversrealm.weapon_skill"),
 						new Section("scythe", ModItems.UMBRAL_SCYTHE),
+						new Section("trident", ModItems.POSEIDON_TRIDENT, "key.delversrealm.weapon_skill"),
 						new Section("contracts", ModItems.COMPANION_CONTRACT),
 						new Section("jobs", ModItems.CONTRACT_MINER),
 						new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),
@@ -84,7 +86,8 @@ public final class GuideContents {
 								ModItems.CONTRACT_MINER, ModItems.CONTRACT_PRIEST, ModItems.REVIVAL_FEATHER, ModItems.HEALING_INCENSE),
 						Section.recipes("recipes_weapons", ModItems.SUN_BLADE, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT,
 								ModItems.THUNDER_SWORD, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT, ModItems.SUN_GREATSWORD,
-								ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT, ModItems.UMBRAL_SCYTHE),
+								ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT, ModItems.UMBRAL_SCYTHE,
+								ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR, ModItems.TRIDENT_SHAFT, ModItems.POSEIDON_TRIDENT),
 						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
 				new Chapter("bosses", Arrays.stream(Bestiary.Entry.values()).map(Section::boss).toList()));
 	}

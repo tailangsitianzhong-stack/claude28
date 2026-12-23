@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The boss of a dungeon. Three attacks: a sweep of its weapon across its front, a slam that breaks up the floor (who is
  * in the air when it does is not hurt), and from the second phase on a call that raises two soldiers of its theme at
- * its sides. Some have a fourth, a {@link Breath} for those who keep away. How it appears and dies is its {@link BossScene}.
+ * its sides. Some have a fourth, a {@link Breath} for those who keep away; in the last phase it comes twice. How it appears and dies is its {@link BossScene}.
  */
 public class Boss extends DungeonMonster implements DungeonBoss {
 	private static final int CALL_EVERY = 20 * 22;
@@ -43,6 +43,8 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	/** Between two slams thrown at somebody who keeps their distance. */
 	private static final int FAR_SLAM_EVERY = 180;
 	private static final int BREATH_EVERY = 170;
+	/** Blocks a tick the ring of water after a slam runs. */
+	private static final double RIPPLE_SPEED = 0.35;
 
 	/** The sweep: {@code reach} blocks beyond its body, within {@code arc} degrees. */
 	public record Sweep(int length, int blow, double reach, double arc) {}
@@ -50,8 +52,15 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	/**
 	 * The slam: it hits who stands within {@code radius} of the point {@code ahead} blocks in front (0: all around the
 	 * boss), and, if that is in front, also under the weapon on the way there.
+	 *
+	 * @param ripple from the second phase on a ring of water runs outwards from there until it is this wide; it passes
+	 *               under whoever jumps. 0: none
 	 */
-	public record Slam(int length, int blow, double ahead, double radius, boolean burns, ParticleOptions mark, ParticleOptions burst) {}
+	public record Slam(int length, int blow, double ahead, double radius, boolean burns, ParticleOptions mark, ParticleOptions burst, double ripple) {
+		public Slam(int length, int blow, double ahead, double radius, boolean burns, ParticleOptions mark, ParticleOptions burst) {
+			this(length, blow, ahead, radius, burns, mark, burst, 0.0);
+		}
+	}
 
 	/** The call: the helpers appear {@code side} blocks to its sides and {@code ahead} of it. */
 	public record Call(int length, int blow, double side, double ahead, Supplier<EntityType<? extends DungeonMonster>> soldier,
@@ -88,6 +97,12 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	private int breathIn = 80;
 	/** Whom the present breath has already hit. */
 	private final Set<UUID> drenched = new HashSet<>();
+	/** In the last phase a second breath follows the first. */
+	private boolean breathesAgain;
+	/** Whom the ring of water, or the slam before it, has already hit. */
+	private final Set<UUID> rippled = new HashSet<>();
+	/** Whether a wave crosses the room: it neither slams nor breathes then. */
+	private boolean wave;
 	private int swings;
 
 	public Boss(EntityType<? extends Boss> type, Level level, Look look, Style style) {
@@ -180,9 +195,19 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		return false;
 	}
 
+	@Override
+	public boolean leavesRoomForWave() {
+		return !isDoing(Action.BREATH) && !isDoing(Action.SLAM);
+	}
+
+	@Override
+	public void onWave(boolean coming) {
+		wave = coming;
+	}
+
 	/** The next swing when somebody is in reach: two sweeps, then a slam; the last phase has no pause between them. */
 	private void attack() {
-		if (++swings % 3 == 0) {
+		if (!wave && ++swings % 3 == 0) {
 			slam();
 		} else {
 			sweep();
@@ -199,6 +224,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	}
 
 	public void breathe() {
+		breathesAgain = phase >= 3 && !breathesAgain;
 		breathIn = BREATH_EVERY;
 		drenched.clear();
 		startAction(Action.BREATH, style.breath().length(), style.breath().from());
@@ -216,6 +242,13 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (!(this.level() instanceof ServerLevel level) || busy() || target == null || !this.isAlive()) {
 			return;
 		}
+		if (breathesAgain) {
+			if (canBreatheAt(target)) {
+				breathe();
+				return;
+			}
+			breathesAgain = false;
+		}
 		if (phase > 1 && --callIn <= 0) {
 			forgetTheFallen(level);
 			if (soldiers.size() < SOLDIERS || phase >= 3 && acolytes.isEmpty()) {
@@ -224,13 +257,13 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			}
 			callIn = 100;
 		}
+		if (wave) {
+			return;
+		}
 		Breath breath = style.breath();
-		if (breath != null && --breathIn <= 0) {
-			double distance = this.distanceTo(target);
-			if (distance > breath.near() && distance < breath.far() && this.hasLineOfSight(target)) {
-				breathe();
-				return;
-			}
+		if (breath != null && --breathIn <= 0 && canBreatheAt(target)) {
+			breathe();
+			return;
 		}
 		// A slam that reaches far in front is also thrown at somebody who stays away.
 		double ahead = style.slam().ahead();
@@ -240,6 +273,11 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 				slam();
 			}
 		}
+	}
+
+	private boolean canBreatheAt(LivingEntity target) {
+		double distance = this.distanceTo(target);
+		return !wave && distance > style.breath().near() && distance < style.breath().far() && this.hasLineOfSight(target);
 	}
 
 	private void forgetTheFallen(ServerLevel level) {
@@ -260,6 +298,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (what == Action.SLAM && ticks < slam.blow() && ticks % 4 == 1) {
 			ring(level, slam.mark(), before(slam.ahead(), 0.0), slam.radius());
 		}
+		if (what == Action.SLAM && ticks > slam.blow() && phase > 1) {
+			ripple(level, slam, slam.radius() + (ticks - slam.blow()) * RIPPLE_SPEED);
+		}
 		if (what == Action.BREATH) {
 			breath(level, style.breath(), ticks);
 		}
@@ -278,14 +319,51 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		}
 	}
 
-	/** First the edges of what the jet will sweep are marked, then it hits everybody it passes, once. */
+	/** The ring of water as wide as it is now: it hits whoever stands on the floor where it passes, once. */
+	private void ripple(ServerLevel level, Slam slam, double radius) {
+		if (radius > slam.ripple()) {
+			return;
+		}
+		Vec3 centre = before(slam.ahead(), 0.0);
+		for (LivingEntity e : foesAround(level, centre, radius + 0.3)) {
+			if (e.position().subtract(centre).horizontalDistance() >= radius - RIPPLE_SPEED - 0.3 && e.onGround() && rippled.add(e.getUUID())
+					&& this.hasLineOfSight(e) && strike(level, e, 0.6f, 0.7)) {
+				e.extinguishFire();
+			}
+		}
+		int points = (int) Math.round(radius * 5.0);
+		for (int i = 0; i < points; i++) {
+			double angle = Math.PI * 2.0 * i / points;
+			double x = centre.x + Math.cos(angle) * radius;
+			double z = centre.z + Math.sin(angle) * radius;
+			level.sendParticles(ParticleTypes.SPLASH, x, centre.y + 0.2, z, 4, 0.15, 0.1, 0.15, 0.1);
+			if (i % 3 == 0) {
+				level.sendParticles(ParticleTypes.CLOUD, x, centre.y + 0.2, z, 0, Math.cos(angle), 0.1, Math.sin(angle), 0.15);
+			}
+		}
+	}
+
+	/**
+	 * First all the jet will sweep is outlined, and a line runs across it the way the jet will; then it hits everybody it
+	 * passes, once.
+	 */
 	private void breath(ServerLevel level, Breath breath, int ticks) {
 		if (ticks < breath.from()) {
-			for (double away = breath.near(); ticks % 4 == 1 && away <= breath.far(); away += 0.5) {
-				for (int side = -1; side <= 1; side += 2) {
-					Vec3 at = inDirection(breath.yaw() * side, away, 0.0);
-					level.sendParticles(style.slam().mark(), at.x, at.y + 0.15, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+			ParticleOptions mark = style.slam().mark();
+			if (ticks % 4 == 1) {
+				for (double away = breath.near(); away <= breath.far(); away += 0.5) {
+					mark(level, mark, breath.yaw(), away);
+					mark(level, mark, -breath.yaw(), away);
 				}
+				for (double yaw = -breath.yaw(); yaw <= breath.yaw(); yaw += 4.0) {
+					mark(level, mark, yaw, breath.near());
+					mark(level, mark, yaw, breath.far());
+				}
+			}
+			double yaw = breath.yaw() * (1.0 - 2.0 * ticks / breath.from());
+			for (double away = breath.near(); ticks % 2 == 0 && away <= breath.far(); away += 0.8) {
+				mark(level, ParticleTypes.SPLASH, yaw, away);
+				mark(level, mark, yaw, away);
 			}
 			return;
 		}
@@ -321,6 +399,11 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		level.sendParticles(ParticleTypes.POOF, lands.x, lands.y + 0.2, lands.z, 2, 0.4, 0.1, 0.4, 0.02);
 	}
 
+	private void mark(ServerLevel level, ParticleOptions particle, double yaw, double away) {
+		Vec3 at = inDirection(yaw, away, 0.0);
+		level.sendParticles(particle, at.x, at.y + 0.15, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+	}
+
 	/** A point {@code away} blocks off, {@code yaw} degrees to the right of where it faces. */
 	private Vec3 inDirection(double yaw, double away, double up) {
 		return this.position().add(Vec3.directionFromRotation(0.0f, this.yBodyRot + (float) yaw).scale(away)).add(0.0, up, 0.0);
@@ -333,7 +416,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (slam.ahead() > 0) {
 			hit.addAll(foesInFront(level, slam.ahead() - this.getBbWidth() / 2.0, 20)); // under the weapon
 		}
+		rippled.clear();
 		for (LivingEntity e : hit) {
+			rippled.add(e.getUUID()); // whoever jumped over it need not jump again at once
 			if (e.onGround() && strike(level, e, 1.25f, 1.0)) {
 				e.push(0.0, 0.45, 0.0);
 				if (slam.burns()) {
