@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"B",
+		"G",
+		"H"
+	],
+	"key": {
+		"B": "delversrealm:trident_prongs",
+		"G": "delversrealm:trident_collar",
+		"H": "delversrealm:trident_shaft"
+	},
+	"result": {
+		"id": "delversrealm:poseidon_trident"
+	}
+}

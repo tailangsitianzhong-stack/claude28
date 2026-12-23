@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. */
+/** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them. */
 public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, Flame flame) {
 	/** Flames on the blade: which of their animations and how far in, in ticks. */
 	public record Flame(String motion, float time) {
@@ -74,6 +74,9 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 
 	/** Draws the weapon, starting from the leading arm. */
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
+		if (item == null) {
+			return;
+		}
 		poseStack.pushPose();
 		rig.toWeapon(poseStack, pose);
 		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);

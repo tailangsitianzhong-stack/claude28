@@ -292,6 +292,17 @@
 					"weight": 2
 				}
 			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:leviathan_pearl",
+					"weight": 1
+				}
+			]
 		}
 	]
 }

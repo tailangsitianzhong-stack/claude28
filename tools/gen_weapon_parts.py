@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates what the three weapons are put together from: what the monsters of each dungeon leave behind, the parts
+"""Generates what the four weapons are put together from: what the monsters of each dungeon leave behind, the parts
 crafted from that, the keys that lead to the dungeon of one theme, and the pictures of all of these.
 The last step, parts to weapon, is in gen_weapons.py; the crests of the bosses are in the reward chests (gen_dungeon.py).
 
@@ -84,6 +84,57 @@ SHAPES = {
 ......o11o......
 .......oo.......
 ................""",
+    "scale": """
+................
+......oooo......
+....oo2222oo....
+...o22222221o...
+..o2223333221o..
+..o2233443321o..
+..o2234444321o..
+..o1233443321o..
+..o1223333221o..
+..o1122332211o..
+...o11222211o...
+...os112211so...
+....os1111so....
+.....os11so.....
+......osso......
+.......oo.......""",
+    "pearl": """
+................
+.....oooooo.....
+...oo222222oo...
+..o2244433322o..
+..o2444333332o..
+.o244433333321o.
+.o244333333311o.
+.o243333333311o.
+.o233333333111o.
+.o233333331111o.
+.o223333311111o.
+..o2233111111o..
+..os11111111so..
+...oosssssso....
+.....oooooo.....
+................""",
+    "prongs": """
+.......oo.......
+..o...o24o...o..
+.o2o..o42o..o2o.
+.o4o..o24o..o4o.
+.o2o..o42o..o2o.
+.o4o..o24o..o4o.
+.o2o..o42o..o2o.
+.o4o..o24o..o4o.
+.o21o.o12o.o12o.
+..o31o1331o13o..
+..o3331443133o..
+...oo33443331o..
+.....o3333oo....
+......o11o......
+......o11o......
+.......oo.......""",
     "spark": """
 ................
 .......o........
@@ -254,6 +305,8 @@ MAUSOLEUM = palette("#1f1430", "#6b4a94", "#b594dd", "#d65fae", "#ffc2ee", "#473
 THUNDER = palette("#14222c", "#3f6f8c", "#cdf4ff", "#57c8ea", "#f4feff", "#2a4b63")
 SUN = palette("#2a1408", "#a3521c", "#ffd36b", "#e87722", "#fff1b0", "#70320f")
 UMBRAL = palette("#120a10", "#37282f", "#77606a", "#b31637", "#ff5a72", "#22171d")
+OCEAN = palette("#0c1c2c", "#1f5f86", "#8fe6e8", "#2fb4c4", "#e6ffff", "#143f5c")
+TRIDENT = palette("#0b1a2e", "#1d3a6e", "#7fe0d8", "#c8963c", "#d8fbff", "#13254a")
 GOLD = palette("#2a1a08", "#b78a32", "#f1d479", "#57c8ea", "#f4feff", "#77551c")
 
 # name: (shape, palette, stack, Japanese name, Japanese lore, English name, English lore)
@@ -294,6 +347,18 @@ ITEMS = {
                      "Umbral Joint", "A part of the Umbral Scythe. Goes between blade and shaft"),
     "umbral_shaft": ("shaft", UMBRAL, "冥晶の長柄", "冥晶の大鎌のパーツ。鎌刃・継ぎ手の下に置く",
                      "Umbral Shaft", "A part of the Umbral Scythe. Goes below blade and joint"),
+    "ocean_scale": ("scale", OCEAN, "大海の鱗片", "大海の雫の兵士と射手が落とす。三叉の穂先の材料",
+                    "Ocean Scale", "Left by the soldiers and archers of the Ocean Droplet. For the trident's prongs"),
+    "tide_core": ("core", OCEAN, "潮の核", "大海の雫のゴーレムと侍祭が落とす。三叉槍の長柄の材料",
+                  "Tide Core", "Left by the golems and acolytes of the Ocean Droplet. For the trident's shaft"),
+    "leviathan_pearl": ("pearl", OCEAN, "海竜の宝珠", "大海のリヴァイアサンを倒すと宝箱に入っている。三叉槍の口金の材料",
+                        "Leviathan Pearl", "Found in the chest after the Leviathan falls. For the trident's collar"),
+    "trident_prongs": ("prongs", TRIDENT, "三叉の穂先", "ポセイドンの三叉槍のパーツ。口金・長柄と縦に並べて完成",
+                       "Trident Prongs", "A part of Poseidon's Trident. Put them above the collar and the shaft"),
+    "trident_collar": ("guard", TRIDENT, "三叉槍の口金", "ポセイドンの三叉槍のパーツ。穂先と長柄の間に置く",
+                       "Trident Collar", "A part of Poseidon's Trident. Goes between prongs and shaft"),
+    "trident_shaft": ("shaft", TRIDENT, "三叉槍の長柄", "ポセイドンの三叉槍のパーツ。穂先・口金の下に置く",
+                      "Trident Shaft", "A part of Poseidon's Trident. Goes below prongs and collar"),
 }
 
 
@@ -346,10 +411,13 @@ WEAPONS = {
     "thunder_sword": ("thunder_crystal", "mossy_shard", "mossy_core", "citadel_crest", "thunder_blade", "thunder_guard", "thunder_hilt"),
     "sun_greatsword": ("sun_iron", "ember_iron", "ember_core", "forge_spark", "sun_blade", "sun_guard", "sun_hilt"),
     "umbral_scythe": ("umbral_crystal", "mausoleum_shard", "mausoleum_soul", "colossus_heart", "umbral_blade", "umbral_joint", "umbral_shaft"),
+    # no ore of its own: the dungeon has none, and diamonds are easy to come by
+    "poseidon_trident": (mc("diamond"), "ocean_scale", "tide_core", "leviathan_pearl", "trident_prongs", "trident_collar", "trident_shaft"),
 }
 for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
-    part(blade, ["SSS", "SOS", "SSS"], {"S": mod(shard), "O": mod(ore)})
-    part(guard, ["OBO", "OBO"], {"O": mod(ore), "B": mod(crest)})
+    ore = ore if ":" in ore else mod(ore)
+    part(blade, ["SSS", "SOS", "SSS"], {"S": mod(shard), "O": ore})
+    part(guard, ["OBO", "OBO"], {"O": ore, "B": mod(crest)})
     part(hilt, ["CSC", "CSC"], {"C": mod(core), "S": mc("stick")})
 
 
@@ -374,6 +442,7 @@ MONSTERS = {
     "ember": (("ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast"), ("ember_iron", "ember_core")),
     "crystal": (("crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph"),
                 ("mausoleum_shard", "mausoleum_soul")),
+    "ocean": (("ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph"), ("ocean_scale", "tide_core")),
 }
 for (soldier, archer, golem, acolyte, guardian), (shard, core) in MONSTERS.values():
     drops(soldier, pool(shard, chance=0.4))

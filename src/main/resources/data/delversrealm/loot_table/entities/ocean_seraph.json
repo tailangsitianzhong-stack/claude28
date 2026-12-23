@@ -1,0 +1,40 @@
+{
+	"type": "minecraft:entity",
+	"random_sequence": "delversrealm:entities/ocean_seraph",
+	"pools": [
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:ocean_scale",
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": 3,
+							"add": false
+						}
+					]
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:tide_core",
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": 2,
+							"add": false
+						}
+					]
+				}
+			]
+		}
+	]
+}

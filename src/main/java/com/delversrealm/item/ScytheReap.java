@@ -111,7 +111,7 @@ public final class ScytheReap {
 		cut.player = player;
 		cut.level = player.level();
 		cut.from = player.getEyePosition().add(0.0, -0.35, 0.0);
-		cut.way = way(player, cut.from);
+		cut.way = way(player, cut.from, RANGE);
 		cut.side = Vec3.directionFromRotation(0.0f, player.getYRot() + 90.0f);
 		cut.up = cut.side.cross(cut.way);
 		cut.weapon = player.getMainHandItem();
@@ -129,14 +129,14 @@ public final class ScytheReap {
 	}
 
 	/** From there to the spot under the crosshair. */
-	private static Vec3 way(ServerPlayer player, Vec3 from) {
+	static Vec3 way(ServerPlayer player, Vec3 from, double range) {
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getViewVector(1.0f);
-		Vec3 spot = clip(player, eye, eye.add(look.scale(RANGE)));
+		Vec3 spot = clip(player, eye, eye.add(look.scale(range)));
 		return spot.distanceTo(eye) < 2.0 ? look : spot.subtract(from).normalize();
 	}
 
-	private static Vec3 clip(ServerPlayer player, Vec3 from, Vec3 to) {
+	static Vec3 clip(ServerPlayer player, Vec3 from, Vec3 to) {
 		HitResult wall = player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		return wall.getLocation();
 	}

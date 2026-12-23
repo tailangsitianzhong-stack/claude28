@@ -24,6 +24,7 @@
 			"com.delversrealm.test.AbyssTests",
 			"com.delversrealm.test.OreTests",
 			"com.delversrealm.test.WeaponTests",
+			"com.delversrealm.test.TridentTests",
 			"com.delversrealm.test.ThunderDashTests",
 			"com.delversrealm.test.SunComboTests",
 			"com.delversrealm.test.WeaponPartsTests",

@@ -6,6 +6,7 @@ import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.Targets;
 import com.delversrealm.item.ThunderDash;
+import com.delversrealm.item.TridentRush;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.WeaponSkillPayload;
 import java.util.List;
@@ -21,8 +22,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Under the crosshair while one of the three weapons is held: how to use it, for a while after it was taken up, and a bar:
- * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword.
+ * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
+ * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident has two,
+ * for the throw and for the rush.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -41,6 +43,11 @@ public final class WeaponHud {
 	private static final int SUN_DIM = 0xFF4A1006;
 	private static final int UMBRAL = 0xFFB98CFF;
 	private static final int UMBRAL_DIM = 0xFF5B3A8C;
+
+	private static final int OCEAN = 0xFF7DF0E6;
+	private static final int OCEAN_DIM = 0xFF2A6F86;
+	private static final int RUSH = 0xFF5AA8FF;
+	private static final int RUSH_DIM = 0xFF27487A;
 
 	private static Style held;
 	private static int since;
@@ -61,10 +68,17 @@ public final class WeaponHud {
 		});
 	}
 
-	/** The key that releases the flames: asks the server for it, or says why nothing happens. */
+	/** The key for the skill of the greatsword or the trident: asks the server for it, or says why nothing happens. */
 	public static void skill(Minecraft client) {
 		LocalPlayer player = client.player;
-		if (player == null || client.screen != null || !player.getMainHandItem().is(ModItems.SUN_GREATSWORD) || !ClientPlayNetworking.canSend(WeaponSkillPayload.TYPE)) {
+		if (player == null || client.screen != null || !ClientPlayNetworking.canSend(WeaponSkillPayload.TYPE)) {
+			return;
+		}
+		if (player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT)) {
+			ClientPlayNetworking.send(new WeaponSkillPayload()); // the bar shows whether it is time
+			return;
+		}
+		if (!player.getMainHandItem().is(ModItems.SUN_GREATSWORD)) {
 			return;
 		}
 		ItemStack sword = player.getMainHandItem();
@@ -88,12 +102,17 @@ public final class WeaponHud {
 		}
 		int left = graphics.guiWidth() / 2 - WIDTH / 2;
 		int top = graphics.guiHeight() / 2 + TOP;
-		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + 4, DARK);
+		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT ? 8 : 4), DARK);
 		float ready = 1.0f - player.getCooldowns().getCooldownPercent(stack, delta.getGameTimeDeltaPartialTick(false));
 		switch (style) {
 			// bright when a click would do something
 			case THUNDER -> bar(graphics, left, top, ready, ready >= 1.0f && aimed ? THUNDER : THUNDER_DIM);
 			case SCYTHE -> bar(graphics, left, top, ready, ready >= 1.0f ? UMBRAL : UMBRAL_DIM);
+			case TRIDENT -> {
+				bar(graphics, left, top, ready, ready >= 1.0f ? OCEAN : OCEAN_DIM);
+				float rush = 1.0f - TridentRush.waiting(player, delta.getGameTimeDeltaPartialTick(false));
+				bar(graphics, left, top + 4, rush, rush >= 1.0f ? RUSH : RUSH_DIM);
+			}
 			case SUN -> sun(client, player, stack, graphics, left, top);
 		}
 		int age = WeaponMotions.ticks() - since;
@@ -112,7 +131,7 @@ public final class WeaponHud {
 		Component use = options.keyUse.getTranslatedKeyMessage();
 		String key = "hud.delversrealm.controls." + style.name().toLowerCase(java.util.Locale.ROOT);
 		Component swings = Component.translatable("hud.delversrealm.controls.attack", attack);
-		return style == Style.SUN
+		return style == Style.SUN || style == Style.TRIDENT
 				? List.of(swings, Component.translatable(key, use), Component.translatable(key + ".skill", DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage()))
 				: List.of(swings, Component.translatable(key, use));
 	}

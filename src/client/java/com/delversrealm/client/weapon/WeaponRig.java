@@ -99,6 +99,11 @@ public final class WeaponRig {
 	/** From the leading arm to where an item drawn without a display transform is the weapon: blade forward, one edge down. */
 	public void toWeapon(PoseStack poseStack, Pose pose) {
 		poseStack.mulPose(blocks(pose.weapon()));
+		placeItem(poseStack);
+	}
+
+	/** The same from where it is held, with the front at -z and y down. */
+	void placeItem(PoseStack poseStack) {
 		poseStack.mulPose(Axis.XP.rotationDegrees(-90.0f));
 		poseStack.mulPose(Axis.YP.rotationDegrees(90.0f));
 		poseStack.scale(size, size, size);

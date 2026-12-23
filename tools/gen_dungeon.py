@@ -97,9 +97,8 @@ REWARD = [(4, 6, [item("diamond", 20, 2, 5), item("emerald", 14, 4, 10), item("g
           (1, 1, [item(mod("forgotten_tablet"), 1)]),  # two make the key to the Forgotten Ruins
           (1, 1, [item(mod("party_charter"), 1), {"type": mc("empty"), "weight": 4}]),
           (1, 1, [item(mod("companion_contract"), 3), item(mod("contract_warrior"), 2), item(mod("contract_priest"), 2), item(mod("contract_miner"), 2)])]
-for theme, crest in (("ruins", "citadel_crest"), ("crystal", "colossus_heart"), ("ember", "forge_spark")):
+for theme, crest in (("ruins", "citadel_crest"), ("crystal", "colossus_heart"), ("ember", "forge_spark"), ("ocean", "leviathan_pearl")):
     chest(f"dungeon_reward_{theme}", *REWARD, (1, 1, [item(mod(crest), 1)]))
-chest("dungeon_reward_ocean", *REWARD)  # its weapon is still to come
 
 # ------------------------------------------------------------------ models
 write(f"{ASSETS}/blockstates/dungeon_gate.json", {"variants": {"axis=x": {"model": mod("block/dungeon_gate_ns")}, "axis=z": {"model": mod("block/dungeon_gate_ew")}}})

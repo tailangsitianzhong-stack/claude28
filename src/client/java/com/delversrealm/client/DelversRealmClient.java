@@ -36,7 +36,7 @@ public class DelversRealmClient implements ClientModInitializer {
 	private static final KeyMapping OPEN_COMPANION_WHEEL =
 			new KeyMapping("key.delversrealm.companion_wheel", GLFW.GLFW_KEY_G, CATEGORY);
 
-	/** Releases what a weapon has gathered: the flames of the sun greatsword. */
+	/** The second skill of a weapon: the flames of the sun greatsword, the rush of the trident. */
 	public static final KeyMapping WEAPON_SKILL = new KeyMapping("key.delversrealm.weapon_skill", GLFW.GLFW_KEY_R, CATEGORY);
 
 	private static boolean veinMineEnabled = false;

@@ -61,7 +61,9 @@ public class WeaponPartsTests {
 				{ModItems.THUNDER_CRYSTAL, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
 				{ModItems.SUN_IRON, ModItems.EMBER_IRON, ModItems.EMBER_CORE, ModItems.FORGE_SPARK, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT},
 				{ModItems.UMBRAL_CRYSTAL, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT,
-						ModItems.UMBRAL_SHAFT}};
+						ModItems.UMBRAL_SHAFT},
+				{Items.DIAMOND, ModItems.OCEAN_SCALE, ModItems.TIDE_CORE, ModItems.LEVIATHAN_PEARL, ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR,
+						ModItems.TRIDENT_SHAFT}};
 		for (Item[] w : weapons) {
 			Item o = w[0];
 			Item s = w[1];
@@ -132,6 +134,12 @@ public class WeaponPartsTests {
 	public void monstersOfTheMossyRuinsLeaveTheirs(GameTestHelper ctx) {
 		drops(ctx, ModEnemies.RUIN_SOLDIER, ModEnemies.RUIN_ARCHER, ModEnemies.RUIN_GOLEM, ModEnemies.RUIN_ACOLYTE, ModEnemies.RUIN_SERAPH,
 				ModEnemies.RUIN_KNIGHT_LORD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE);
+	}
+
+	@GameTest
+	public void monstersOfTheOceanDropletLeaveTheirs(GameTestHelper ctx) {
+		drops(ctx, ModEnemies.OCEAN_SOLDIER, ModEnemies.OCEAN_ARCHER, ModEnemies.OCEAN_GOLEM, ModEnemies.OCEAN_ACOLYTE, ModEnemies.OCEAN_SERAPH,
+				ModEnemies.OCEAN_LEVIATHAN, ModItems.OCEAN_SCALE, ModItems.TIDE_CORE);
 	}
 
 	@GameTest

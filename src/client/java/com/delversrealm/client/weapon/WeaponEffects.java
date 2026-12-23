@@ -43,8 +43,13 @@ public final class WeaponEffects {
 		}
 	}
 
-	/** Starts at {@code start}, is shown for {@code life} ticks and moves by {@code way} each of them. */
-	private record Effect(EffectModel model, Vec3 at, Vec3 way, float yaw, float pitch, float roll, float size, float stretch, int start, float life) {}
+	/** Where an effect is so long after its start, in ticks. */
+	interface Place {
+		Vec3 after(float time, float partialTick);
+	}
+
+	/** Starts at {@code start} and is shown for {@code life} ticks. */
+	private record Effect(EffectModel model, Place place, float yaw, float pitch, float roll, float size, float stretch, int start, float life) {}
 
 	private static final Map<String, EffectModel> MODELS = new HashMap<>();
 	private static final List<Effect> EFFECTS = new ArrayList<>();
@@ -68,7 +73,7 @@ public final class WeaponEffects {
 
 	static void add(String name, String motion, Vec3 at, float yaw, float pitch, float roll, float size, float stretch) {
 		EffectModel model = model(name, motion);
-		EFFECTS.add(new Effect(model, at, Vec3.ZERO, yaw, pitch, roll, size, stretch, WeaponMotions.ticks(), model.length));
+		EFFECTS.add(new Effect(model, (time, partialTick) -> at, yaw, pitch, roll, size, stretch, WeaponMotions.ticks(), model.length));
 	}
 
 	/** Shows an effect that flies from {@code from} to {@code to} at {@code speed} blocks a tick, and fades there with the motion {@code fade}. */
@@ -77,10 +82,15 @@ public final class WeaponEffects {
 		float ticks = (float) (way.length() / speed);
 		int now = WeaponMotions.ticks();
 		if (ticks > 0.0f) {
-			EFFECTS.add(new Effect(model(name, motion), from, way.scale(1.0 / ticks), yaw, pitch, 0.0f, size, 1.0f, now, ticks));
+			EFFECTS.add(new Effect(model(name, motion), (time, partialTick) -> from.add(way.scale(time / ticks)), yaw, pitch, 0.0f, size, 1.0f, now, ticks));
 		}
 		EffectModel fading = model(name, fade);
-		EFFECTS.add(new Effect(fading, to, Vec3.ZERO, yaw, pitch, 0.0f, size, 1.0f, now + Math.round(ticks), fading.length));
+		EFFECTS.add(new Effect(fading, (time, partialTick) -> to, yaw, pitch, 0.0f, size, 1.0f, now + Math.round(ticks), fading.length));
+	}
+
+	/** Shows an effect that goes along with something for {@code life} ticks, turned that way all the while; it starts in {@code delay} ticks. */
+	static void follow(String name, String motion, Place place, float yaw, int delay, float life) {
+		EFFECTS.add(new Effect(model(name, motion), place, yaw, 0.0f, 0.0f, 1.0f, 1.0f, WeaponMotions.ticks() + delay, life));
 	}
 
 	/** The model {@code name} playing {@code motion}, or its only one. */
@@ -106,13 +116,14 @@ public final class WeaponEffects {
 		}
 		PoseStack poseStack = context.poseStack();
 		Vec3 camera = context.levelState().cameraRenderState.pos;
-		float now = WeaponMotions.now(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+		float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		float now = WeaponMotions.now(partialTick);
 		for (Effect effect : EFFECTS) {
 			float time = now - effect.start;
 			if (time < 0.0f || time >= effect.life) {
 				continue;
 			}
-			Vec3 at = effect.at.add(effect.way.scale(time));
+			Vec3 at = effect.place.after(time, partialTick);
 			poseStack.pushPose();
 			poseStack.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
 			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - effect.yaw));

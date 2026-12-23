@@ -56,7 +56,13 @@ public final class SunCombo {
 
 	public static void init() {
 		PayloadTypeRegistry.serverboundPlay().register(WeaponSkillPayload.TYPE, WeaponSkillPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(WeaponSkillPayload.TYPE, (payload, context) -> ignite(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(WeaponSkillPayload.TYPE, (payload, context) -> {
+			if (context.player().getMainHandItem().is(ModItems.POSEIDON_TRIDENT)) {
+				TridentRush.start(context.player());
+			} else {
+				ignite(context.player());
+			}
+		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> PENDING.entrySet().removeIf(entry -> {
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			Pending pending = entry.getValue();

@@ -6,6 +6,7 @@ import com.delversrealm.item.ThunderDash;
 import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.ScytheSlashPayload;
+import com.delversrealm.network.TridentPayload;
 import com.delversrealm.network.WeaponMotionPayload;
 import com.delversrealm.storage.ModComponents;
 import com.mojang.authlib.GameProfile;
@@ -74,6 +75,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				own(context, server);
 				greatswordOthers(context, server);
 				scytheOthers(context, server);
+				tridentOthers(context, server);
 			}
 			if (controls) {
 				attacks(context, server, "thunder_sword", WeaponSwings.Style.THUNDER.pace);
@@ -82,6 +84,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				greatswordOwn(context, server);
 				attacks(context, server, "umbral_scythe", WeaponSwings.Style.SCYTHE.pace);
 				scytheOwn(context, server);
+				attacks(context, server, "poseidon_trident", WeaponSwings.Style.TRIDENT.pace);
+				tridentOwn(context, server);
 			}
 		}
 	}
@@ -335,7 +339,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		// a block under the crosshair: held, it is mined while the swings go on
 		block(server, "minecraft:oak_leaves[persistent=true]");
 		server.runCommand("tp @p 0.5 -60 -5.5 30 10");
-		server.runCommand("tp @e[type=minecraft:husk] 1.9 -60 -3.6");
+		server.runCommand("tp @e[type=minecraft:husk] " + (weapon.equals("poseidon_trident") ? "1.55 -60 -2.7" : "1.9 -60 -3.6")); // the thrust is narrow
 		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
 		context.waitTicks(10);
 		context.getInput().holdKey(options -> options.keyAttack);
@@ -547,6 +551,155 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		check(health(server) < down - 3.0f, "and up: " + down + " -> " + health(server));
 		server.runCommand("kill @e[type=minecraft:husk]");
+		server.runCommand("clear @p");
+	}
+
+	// ------------------------------------------------------------------ the trident
+
+	private static void toOthers(TestServerContext server, java.util.function.IntFunction<net.minecraft.network.protocol.common.custom.CustomPacketPayload> payload) {
+		server.runOnServer(s -> {
+			for (int i = 0; i < 4; i++) {
+				ServerPlayNetworking.send(player(s), payload.apply(i));
+			}
+		});
+	}
+
+	private static void shots(ClientGameTestContext context, String name, int... times) {
+		int now = 0;
+		for (int time : times) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot(name + "_" + (time < 10 ? "0" : "") + time);
+		}
+	}
+
+	private static void tridentOthers(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p 0.0 -60 -7.2 0 12");
+		float[] yaws = {180.0f, 90.0f, -90.0f, 0.0f};
+		context.runOnClient(client -> {
+			client.options.hideGui = true;
+			for (int i = 0; i < yaws.length; i++) {
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "other" + i));
+				other.setId(FIRST_ID + i);
+				other.snapTo(5.0 - i * 3.3, -60.0, 0.0, yaws[i], 0.0f);
+				other.setYBodyRot(yaws[i]);
+				other.setYHeadRot(yaws[i]);
+				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.POSEIDON_TRIDENT));
+				client.level.addEntity(other);
+			}
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("moves_trident_idle");
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.THRUST));
+		context.waitTicks(1);
+		shots(context, "moves_trident_thrust", 2, 4, 5, 7);
+		context.waitTicks(20);
+		// thrown, away, and caught again
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.THROW));
+		context.waitTicks(1);
+		shots(context, "moves_trident_throw", 4, 7);
+		context.waitTicks(1);
+		toOthers(server, i -> {
+			Vec3 from = new Vec3(5.0 - i * 3.3, -58.7, 0.0).add(Vec3.directionFromRotation(0.0f, yaws[i]).scale(1.3));
+			return new TridentPayload(FIRST_ID + i, TridentPayload.THROWN, from, from.add(Vec3.directionFromRotation(0.0f, yaws[i]).scale(26.0)), 0);
+		});
+		shots(context, "moves_trident_away", 1, 2);
+		toOthers(server, i -> new TridentPayload(FIRST_ID + i, TridentPayload.STRUCK,
+				new Vec3(5.0 - i * 3.3, -58.7, 0.0).add(Vec3.directionFromRotation(0.0f, yaws[i]).scale(3.6)), Vec3.ZERO, 9));
+		context.waitTicks(1);
+		shots(context, "moves_trident_back", 2, 5, 8, 10, 12, 15);
+		context.waitTicks(20);
+		toOthers(server, i -> new TridentPayload(FIRST_ID + i, TridentPayload.RUSH, Vec3.ZERO, Vec3.directionFromRotation(0.0f, yaws[i]), 0));
+		context.waitTicks(1);
+		shots(context, "moves_trident_rush", 3, 7, 9, 13);
+		context.waitTicks(20);
+		context.runOnClient(client -> {
+			for (int i = 0; i < 4; i++) {
+				client.level.removeEntity(FIRST_ID + i, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+			}
+			client.options.hideGui = false;
+		});
+		context.waitTicks(10);
+	}
+
+	private static void tridentOwn(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @p");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:poseidon_trident");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 2");
+		server.runCommand("summon minecraft:husk 0.5 -60 9.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		context.waitTicks(30);
+		context.takeScreenshot("moves_trident_own_idle");
+		context.getInput().pressKey(options -> options.keyAttack);
+		shots(context, "moves_trident_own_thrust", 2, 4, 6);
+		context.waitTicks(20);
+		for (CameraType view : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
+			context.runOnClient(client -> client.options.setCameraType(view));
+			context.waitTicks(5);
+			float before = health(server);
+			String name = "moves_trident_" + (view.isFirstPerson() ? "own" : "behind") + "_throw";
+			context.getInput().pressKey(options -> options.keyUse);
+			shots(context, name, 5, 9, 11, 14, 17, 20, 23, 26, 29, 32);
+			context.waitTicks(10);
+			float thrown = before - health(server);
+			check(thrown > 10.0f && thrown < 13.0f, "the trident strikes 15 blocks away: " + thrown);
+			check(server.computeOnServer(s -> !com.delversrealm.item.TridentThrow.isAway(player(s)) && player(s).getMainHandItem().is(ModItems.POSEIDON_TRIDENT)), "and is back");
+			context.waitTicks(30);
+		}
+		// a held attack key while it is away: no blows, but they go on by themselves once it is back
+		server.runCommand("tp @e[type=minecraft:husk] 0.5 -60 -2.8");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.getInput().holdKey(options -> options.keyAttack);
+		int blows = blows(context, server, 60, 0);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		check(blows >= 3 && blows <= 5, "the throw and the thrusts after it: " + blows);
+		context.waitTicks(20);
+
+		for (CameraType view : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
+			server.runCommand("tp @p 0.5 -60 -5.5 0 2");
+			server.runCommand("tp @e[type=minecraft:husk] 0.5 -60 0.5");
+			// a slab and a step up on the way
+			server.runCommand("fill -2 -60 -2 3 -60 -2 minecraft:smooth_stone_slab");
+			context.runOnClient(client -> client.options.setCameraType(view));
+			context.waitTicks(130);
+			if (!view.isFirstPerson()) {
+				server.runCommand("tp @e[type=minecraft:husk] 1.3 -60 0.5"); // not into the camera's way
+			}
+			context.waitTicks(3);
+			float before = health(server);
+			context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+			List<String> way = new ArrayList<>();
+			for (int i = 1; i < 22; i++) {
+				context.waitTicks(1);
+				way.add(String.format("%.2f", (double) context.<Double, RuntimeException>computeOnClient(client -> client.player.getZ())));
+				if (i % 3 == 0 || i == 13 || i == 14) {
+					context.takeScreenshot("moves_trident_" + (view.isFirstPerson() ? "own" : "behind") + "_rush_" + (i < 10 ? "0" : "") + i);
+				}
+			}
+			context.waitTicks(10);
+			double end = server.computeOnServer(s -> player(s).getZ());
+			System.out.println("[moves] rush z per tick: " + way + ", in the end " + end);
+			check(end > 1.5 && end < 5.0, "the rush goes about nine blocks: " + end);
+			float struck = before - health(server);
+			check(struck > 7.0f, "and strikes who is in the way: " + struck);
+			context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+			context.waitTicks(6);
+			check(!server.computeOnServer(s -> com.delversrealm.item.TridentRush.isRushing(player(s))), "not again at once");
+		}
+		server.runCommand("fill -2 -60 -2 3 -60 -2 minecraft:air");
+		// against a wall it just stops there
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runCommand("kill @e[type=minecraft:husk]");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 2");
+		server.runCommand("fill -2 -60 -2 3 -57 -2 minecraft:stone");
+		context.waitTicks(120);
+		context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+		context.waitTicks(30);
+		double stopped = server.computeOnServer(s -> player(s).getZ());
+		check(stopped > -3.0 && stopped < -2.0, "stops at the wall: " + stopped);
+		server.runCommand("fill -2 -60 -2 3 -57 -2 minecraft:air");
 		server.runCommand("clear @p");
 	}
 

@@ -15,6 +15,8 @@ public record WeaponMotionPayload(int player, int motion) implements CustomPacke
 	public static final int REAP = 4;
 	public static final int REAP_BACK = 5;
 	public static final int SLASH = 6;
+	public static final int THRUST = 7;
+	public static final int THROW = 8;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 

@@ -41,7 +41,9 @@ public final class WeaponSwings {
 	public enum Style {
 		THUNDER(11, 3, 3.0, 50.0, 0.3f, WeaponMotionPayload.SLASH),
 		SUN(18, 8, 3.2, 80.0, RealmWeapons.CLEAVE_SHARE, WeaponMotionPayload.SWING1, WeaponMotionPayload.SWING2),
-		SCYTHE(12, 5, 3.6, 75.0, 0.5f, WeaponMotionPayload.REAP, WeaponMotionPayload.REAP_BACK);
+		SCYTHE(12, 5, 3.6, 75.0, 0.5f, WeaponMotionPayload.REAP, WeaponMotionPayload.REAP_BACK),
+		/** Far but narrow: through all that stand in line. */
+		TRIDENT(11, 4, 4.2, 22.0, 0.6f, WeaponMotionPayload.THRUST);
 
 		/** From one swing to the next and until the blade gets there, in ticks. */
 		public final int pace;
@@ -63,10 +65,11 @@ public final class WeaponSwings {
 			this.motions = motions;
 		}
 
-		/** Null for anything but the three weapons. */
+		/** Null for anything but the weapons of the realms. */
 		public static Style of(ItemStack stack) {
 			Item item = stack.getItem();
-			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE : null;
+			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE
+					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : null;
 		}
 
 		/** Whether it takes both hands, so that the other one cannot do anything. */
@@ -104,7 +107,8 @@ public final class WeaponSwings {
 	/** Starts a swing with the weapon in the player's hand; false if it cannot start now (it does so by itself if that is soon). */
 	public static boolean swing(ServerPlayer player, int step, int aimed) {
 		Style style = Style.of(player.getMainHandItem());
-		if (style == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || ThunderDash.isDashing(player)) {
+		if (style == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || ThunderDash.isDashing(player)
+				|| style == Style.TRIDENT && TridentThrow.isAway(player)) {
 			return false;
 		}
 		State state = STATES.computeIfAbsent(player.getUUID(), id -> new State());
@@ -146,7 +150,8 @@ public final class WeaponSwings {
 		Style style = swing.style;
 		ItemStack weapon = player.getMainHandItem();
 		boolean flaming = style == Style.SUN && SunCombo.flaming(weapon, player.level().getGameTime());
-		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER ? 0.6f : 1.0f, style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : 1.3f);
+		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT ? 0.6f : 1.0f,
+				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : 1.3f);
 		List<LivingEntity> struck = hit(player, reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : style.range, style.halfAngle, swing.aimed), 1.0f,
 				flaming ? 1.0f : style.share, 0.4);
 		if (style == Style.SUN) {

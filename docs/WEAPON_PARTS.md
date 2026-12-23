@@ -5,7 +5,7 @@ Minecraft の MOD「Delvers' Realm」のアイテムの絵（インベントリ�
 ## 形式
 - PNG、**16×16ピクセル**、背景は透明
 - バニラのアイテムの絵に合わせ、暗い色の輪郭線を付ける
-- ファイル名は下の表のとおり。18枚（鍵の3枚は任意）
+- ファイル名は下の表のとおり。24枚（鍵の4枚は任意）
 
 ## 世界観と色
 | 迷宮 | 色の方向 | できる武器 |
@@ -13,6 +13,7 @@ Minecraft の MOD「Delvers' Realm」のアイテムの絵（インベントリ�
 | 苔むした遺跡（`mossy_*`、`citadel_crest`） | 苔の緑と石の灰色 | 雷晶の剣（水色の刃、金の鍔と柄） |
 | 熾火の砦（`ember_*`、`forge_spark`） | 焦げた黒と炎の橙 | 陽鉄の大剣（橙と金） |
 | 晶石の霊廟（`mausoleum_*`、`colossus_heart`） | 紫の水晶 | 冥晶の大鎌（黒い金属と深紅） |
+| 大海の雫（`ocean_scale`、`tide_core`、`leviathan_pearl`） | 深い青と青緑 | ポセイドンの三叉槍（青緑の穂先、金の飾り、紺の柄） |
 
 武器本体の見た目は `models/weapons/` の .bbmodel を参考にしてください。パーツの絵は、その武器の該当部分に見えるようにしてください。
 
@@ -37,6 +38,12 @@ Minecraft の MOD「Delvers' Realm」のアイテムの絵（インベントリ�
 | `umbral_blade.png` | 冥晶の鎌刃 | 冥晶の大鎌のパーツ。継ぎ手・長柄と縦に並べて完成 |
 | `umbral_joint.png` | 冥晶の継ぎ手 | 冥晶の大鎌のパーツ。鎌刃と長柄の間に置く |
 | `umbral_shaft.png` | 冥晶の長柄 | 冥晶の大鎌のパーツ。鎌刃・継ぎ手の下に置く |
+| `ocean_scale.png` | 大海の鱗片 | 大海の雫の兵士と射手が落とす。三叉の穂先の材料 |
+| `tide_core.png` | 潮の核 | 大海の雫のゴーレムと侍祭が落とす。三叉槍の長柄の材料 |
+| `leviathan_pearl.png` | 海竜の宝珠 | 大海のリヴァイアサンを倒すと宝箱に入っている。三叉槍の口金の材料 |
+| `trident_prongs.png` | 三叉の穂先 | ポセイドンの三叉槍のパーツ。口金・長柄と縦に並べて完成 |
+| `trident_collar.png` | 三叉槍の口金 | ポセイドンの三叉槍のパーツ。穂先と長柄の間に置く |
+| `trident_shaft.png` | 三叉槍の長柄 | ポセイドンの三叉槍のパーツ。穂先・口金の下に置く |
 
 ### 任意: テーマ別の鍵
 | ファイル名 | 名前 | 色 |
@@ -44,6 +51,7 @@ Minecraft の MOD「Delvers' Realm」のアイテムの絵（インベントリ�
 | `ruins_dungeon_key.png` | 遺跡の迷宮の鍵 | 緑 |
 | `ember_dungeon_key.png` | 砦の迷宮の鍵 | 橙 |
 | `crystal_dungeon_key.png` | 霊廟の迷宮の鍵 | 紫 |
+| `ocean_dungeon_key.png` | 大海の迷宮の鍵 | 青 |
 
 ## 納品
 PNG をまとめた ZIP を1つ。

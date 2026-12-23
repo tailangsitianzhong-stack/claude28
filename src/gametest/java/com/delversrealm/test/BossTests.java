@@ -23,7 +23,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 public class BossTests {
 	@GameTest
 	public void everyRewardChestHasDrillCores(GameTestHelper ctx) {
-		Object[][] themes = {{"ruins", ModItems.CITADEL_CREST}, {"crystal", ModItems.COLOSSUS_HEART}, {"ember", ModItems.FORGE_SPARK}};
+		Object[][] themes = {{"ruins", ModItems.CITADEL_CREST}, {"crystal", ModItems.COLOSSUS_HEART}, {"ember", ModItems.FORGE_SPARK}, {"ocean", ModItems.LEVIATHAN_PEARL}};
 		for (Object[] theme : themes) {
 			rewards(ctx, (String) theme[0], (Item) theme[1]);
 		}

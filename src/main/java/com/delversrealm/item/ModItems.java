@@ -20,6 +20,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.item.component.UseEffects;
@@ -109,7 +113,6 @@ public final class ModItems {
 			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.6f)), "sun_greatsword", 4)));
 	public static final Item UMBRAL_SCYTHE = register("umbral_scythe", props -> new UmbralScytheItem(weapon(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.4f)
 			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "umbral_scythe", 3)));
-	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	// the weapons are put together from three parts each, made of what the monsters of one dungeon leave (and of its ore)
 	public static final Item MOSSY_SHARD = material("mossy_shard", 64, Rarity.COMMON);
 	public static final Item MOSSY_CORE = material("mossy_core", 64, Rarity.UNCOMMON);
@@ -131,6 +134,23 @@ public final class ModItems {
 	public static final Item UMBRAL_JOINT = material("umbral_joint", 16, Rarity.RARE);
 	public static final Item UMBRAL_SHAFT = material("umbral_shaft", 16, Rarity.RARE);
 
+	public static final Item OCEAN_SCALE = material("ocean_scale", 64, Rarity.COMMON);
+	public static final Item TIDE_CORE = material("tide_core", 64, Rarity.UNCOMMON);
+	public static final Item LEVIATHAN_PEARL = material("leviathan_pearl", 16, Rarity.EPIC);
+	public static final Item TRIDENT_PRONGS = material("trident_prongs", 16, Rarity.RARE);
+	public static final Item TRIDENT_COLLAR = material("trident_collar", 16, Rarity.RARE);
+	public static final Item TRIDENT_SHAFT = material("trident_shaft", 16, Rarity.RARE);
+	/** Attack 8, speed 1.8; water does not slow whoever holds it. */
+	public static final Item POSEIDON_TRIDENT = register("poseidon_trident", props -> new PoseidonTridentItem(weapon(props.sword(ToolMaterial.NETHERITE, 3.0f, -2.2f)
+			.attributes(ItemAttributeModifiers.builder()
+					.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 7.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+					.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+					.add(Attributes.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(DelversRealm.id("poseidon_trident"), 1.0, AttributeModifier.Operation.ADD_VALUE),
+							EquipmentSlotGroup.MAINHAND, ItemAttributeModifiers.Display.hidden())
+					.build())
+			.durability(1800).repairable(OCEAN_SCALE).rarity(Rarity.EPIC).fireResistant(), "poseidon_trident", 4)));
+
+	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
 	/** Brings a knocked out companion back to her feet. */
@@ -205,7 +225,8 @@ public final class ModItems {
 			output.accept(SUN_IRON);
 			output.accept(UMBRAL_CRYSTAL);
 			for (Item item : new Item[] {MOSSY_SHARD, MOSSY_CORE, CITADEL_CREST, EMBER_IRON, EMBER_CORE, FORGE_SPARK, MAUSOLEUM_SHARD, MAUSOLEUM_SOUL,
-					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT}) {
+					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT,
+					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT}) {
 				output.accept(item);
 			}
 		});
@@ -213,6 +234,7 @@ public final class ModItems {
 			output.accept(THUNDER_SWORD);
 			output.accept(SUN_GREATSWORD);
 			output.accept(UMBRAL_SCYTHE);
+			output.accept(POSEIDON_TRIDENT);
 			output.accept(ABYSS_CROWN);
 		});
 	}

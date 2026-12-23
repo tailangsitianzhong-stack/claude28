@@ -4,10 +4,13 @@ import com.delversrealm.item.ModItems;
 import com.delversrealm.item.ScytheReap;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.ThunderDash;
+import com.delversrealm.item.TridentRush;
+import com.delversrealm.item.TridentThrow;
 import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.ScytheSlashPayload;
+import com.delversrealm.network.TridentPayload;
 import com.delversrealm.network.WeaponMotionPayload;
 import com.delversrealm.network.WeaponSwingPayload;
 import com.delversrealm.storage.ModComponents;
@@ -46,12 +49,15 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Weapons that players hold and swing in their own way: the client's part of the swings ({@link WeaponSwings}) and
- * how they and the techniques of the thunder sword, the sun greatsword and the umbral scythe look.
+ * how they and the techniques of the thunder sword, the sun greatsword, the umbral scythe and the trident look.
  */
 public final class WeaponMotions {
 	/** The motions of the dash, one after the other, with the ticks they start at. */
 	private static final String[] DASH = {"dash_out", "dash_slash", "dash_return"};
 	private static final int[] DASH_STARTS = {0, ThunderDash.BLINK, ThunderDash.BACK, ThunderDash.END};
+	/** The same for the rush with the trident. */
+	private static final String[] RUSH = {"dash_start", "dash_loop", "dash_end"};
+	private static final int[] RUSH_STARTS = {0, TridentRush.LOOP, TridentRush.STOP, TridentRush.END};
 	/** The camera takes this long to follow a blink, so that it is a rush and no cut. */
 	private static final float GLIDE = 1.6f;
 
@@ -68,7 +74,9 @@ public final class WeaponMotions {
 		SLASH(Style.THUNDER, "slash", Style.THUNDER.pace, 3), DASH(Style.THUNDER, null, ThunderDash.END, 0),
 		SWING1(Style.SUN, "swing1", Style.SUN.pace, 7), SWING2(Style.SUN, "swing2", Style.SUN.pace, 7),
 		RAISE(Style.SUN, "slam", 0, 0), SLAM(Style.SUN, "slam", SunCombo.SLAM_TICKS, SunCombo.SLAM_BLOW), IGNITE(Style.SUN, "ignite", SunCombo.IGNITE_TICKS, 0),
-		REAP(Style.SCYTHE, "reap", ScytheReap.LENGTH, 4), REAP_BACK(Style.SCYTHE, "reap_back", ScytheReap.LENGTH, 4);
+		REAP(Style.SCYTHE, "reap", ScytheReap.LENGTH, 4), REAP_BACK(Style.SCYTHE, "reap_back", ScytheReap.LENGTH, 4),
+		THRUST(Style.TRIDENT, "thrust", Style.TRIDENT.pace, 4), THROW(Style.TRIDENT, "throw", TridentThrow.THROW_TICKS, 0),
+		CATCH(Style.TRIDENT, "catch", TridentThrow.CATCH_TICKS, 0), RUSH(Style.TRIDENT, null, TridentRush.END, 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -92,6 +100,8 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.REAP -> REAP;
 				case WeaponMotionPayload.REAP_BACK -> REAP_BACK;
 				case WeaponMotionPayload.SLASH -> SLASH;
+				case WeaponMotionPayload.THRUST -> THRUST;
+				case WeaponMotionPayload.THROW -> THROW;
 				default -> SWING1;
 			};
 		}
@@ -123,6 +133,9 @@ public final class WeaponMotions {
 	private static boolean queued;
 	/** Until when the own player hangs beside the enemy; over earlier with the blink back. */
 	private static int awayUntil;
+	/** The own player's rush: when it started and where to; null when there is none. */
+	private static int rushStart;
+	private static Vec3 rushWay;
 
 	private WeaponMotions() {}
 
@@ -132,9 +145,12 @@ public final class WeaponMotions {
 			if (ticks < awayUntil && client.player != null) {
 				client.player.setDeltaMovement(Vec3.ZERO); // no falling or running off in the few ticks beside the enemy
 			}
+			rush(client);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(WeaponMotions::tick);
 		ClientPlayNetworking.registerGlobalReceiver(DashPayload.TYPE, (payload, context) -> dash(context.client(), payload));
+		ClientPlayNetworking.registerGlobalReceiver(TridentPayload.TYPE, (payload, context) -> trident(context.client(), payload));
+		ThrownTridents.init();
 		ClientPlayNetworking.registerGlobalReceiver(WeaponMotionPayload.TYPE, (payload, context) -> {
 			Act act = Act.of(payload.motion());
 			Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
@@ -157,6 +173,8 @@ public final class WeaponMotions {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			MOTIONS.clear();
 			awayUntil = 0;
+			rushWay = null;
+			ThrownTridents.clear();
 			glideTo = null;
 			step = -1;
 			free = 0;
@@ -176,9 +194,15 @@ public final class WeaponMotions {
 		if (rigs == null) {
 			rigs = Map.of(ModItems.THUNDER_SWORD, new WeaponRig("thunder_sword", 0.56f, -6.1f, false),
 					ModItems.SUN_GREATSWORD, new WeaponRig("sun_greatsword", 0.88f, -4.55f, true),
-					ModItems.UMBRAL_SCYTHE, new WeaponRig("umbral_scythe", 0.9f, 0.3f, true));
+					ModItems.UMBRAL_SCYTHE, new WeaponRig("umbral_scythe", 0.9f, 0.3f, true),
+					ModItems.POSEIDON_TRIDENT, new WeaponRig("poseidon_trident", 0.85f, -1.9f, true));
 		}
 		return rigs.get(stack.getItem());
+	}
+
+	/** For drawing a trident that is in nobody's hand. */
+	static WeaponRig trident() {
+		return rig(new ItemStack(ModItems.POSEIDON_TRIDENT));
 	}
 
 	// ------------------------------------------------------------------ what players do
@@ -196,11 +220,64 @@ public final class WeaponMotions {
 			}
 			tick(client, player, MOTIONS.computeIfAbsent(player.getId(), id -> held()));
 		}
-		if (queued && client.player != null && ticks + 1 >= free) {
+		ThrownTridents.tick(client, player -> {
+			if (Style.of(player.getMainHandItem()) != Style.TRIDENT) {
+				return;
+			}
+			Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
+			start(motion, Act.CATCH);
+			if (player == client.player) {
+				free = motion.start + TridentThrow.CATCH_TICKS;
+			}
+		});
+		if (queued && client.player != null && ticks + 1 >= free && !thrown(client.player)) {
 			queued = false;
 			if (Style.of(client.player.getMainHandItem()) != null && !busy(client.player)) {
 				swing(client, client.player);
 			}
+		}
+	}
+
+	/** Whether the player's trident is in the air, so that there is nothing to thrust with. */
+	private static boolean thrown(AbstractClientPlayer player) {
+		return ThrownTridents.away(player.getId()) && player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT);
+	}
+
+	/** Carries the own player along in a rush; walls, steps and ledges are left to the game. */
+	private static void rush(Minecraft client) {
+		if (rushWay == null || client.player == null || client.isPaused()) {
+			return;
+		}
+		int age = ticks - rushStart;
+		if (age > TridentRush.STOP || !client.player.isAlive() || client.player.isPassenger() || !client.player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT)) {
+			client.player.setDeltaMovement(client.player.getDeltaMovement().multiply(0.3, 1.0, 0.3));
+			rushWay = null;
+		} else if (age >= TridentRush.LEAP) {
+			// onto the ground while there is some, so that steps are climbed, and straight on over gaps
+			client.player.setDeltaMovement(rushWay.x * TridentRush.SPEED, client.player.onGround() ? -0.08 : 0.0, rushWay.z * TridentRush.SPEED);
+		}
+	}
+
+	private static void trident(Minecraft client, TridentPayload payload) {
+		switch (payload.step()) {
+			case TridentPayload.RUSH -> {
+				if (!(client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player)) {
+					return;
+				}
+				Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
+				start(motion, Act.RUSH);
+				float yaw = ThrownTridents.yaw(payload.to());
+				WeaponEffects.Place place = (time, partialTick) -> player.getPosition(partialTick).add(0.0, 1.0, 0.0);
+				WeaponEffects.follow("trident_rush", "rush", place, yaw, 1 + TridentRush.LOOP, TridentRush.STOP - TridentRush.LOOP);
+				WeaponEffects.follow("trident_rush", "fade", place, yaw, 1 + TridentRush.STOP, 4.0f);
+				if (player == client.player) {
+					free = motion.start + TridentRush.END;
+					rushStart = ticks;
+					rushWay = payload.to();
+				}
+			}
+			case TridentPayload.BURST -> WeaponEffects.add("trident_burst", payload.at(), 0.0f, 0.0f, 0.0f, 1.0f);
+			default -> ThrownTridents.on(payload);
 		}
 	}
 
@@ -261,6 +338,13 @@ public final class WeaponMotions {
 			case SLASH -> WeaponEffects.add("thunder_arc", player.position().add(ahead.scale(1.6)).add(0.0, 1.2, 0.0), yaw, 0.0f, right ? 0.0f : 180.0f, 1.0f);
 			case SWING1, SWING2 -> WeaponEffects.add("sun_arc", null, player.position().add(0.0, 0.7, 0.0), yaw, 0.0f, over, flaming ? 1.5f : 1.0f, 1.0f);
 			case REAP, REAP_BACK -> WeaponEffects.add("umbral_arc", null, player.position().add(0.0, 0.75, 0.0), yaw, 0.0f, over, 1.0f, 1.0f);
+			case THRUST -> {
+				// others see it level, like the arm; in the own view arm and trident go where the player looks
+				boolean own = player == client.player && client.options.getCameraType().isFirstPerson();
+				float pitch = own ? player.getXRot() : 0.0f;
+				Vec3 at = player.getEyePosition().add(0.0, -0.5, 0.0).add(Vec3.directionFromRotation(pitch, yaw).scale(2.6));
+				WeaponEffects.add("trident_pierce", at, yaw, pitch, 0.0f, 1.0f);
+			}
 			case SLAM -> {
 				Vec3 at = player.position().add(ahead.scale(SunCombo.slamAhead(flaming)));
 				// on the ground there, a step up or down
@@ -315,7 +399,7 @@ public final class WeaponMotions {
 		if (client.hitResult instanceof EntityHitResult hit && (!(hit.getEntity() instanceof LivingEntity) || hit.getEntity() instanceof ArmorStand)) {
 			return false; // boats, paintings, armour stands: as with any other item
 		}
-		if (ticks + 1 >= free) {
+		if (ticks + 1 >= free && !thrown(player)) {
 			queued = false;
 			swing(client, player);
 		} else {
@@ -387,11 +471,12 @@ public final class WeaponMotions {
 		float time = motion == null ? 0.0f : now(partialTick) - motion.heldSince;
 		if (motion != null && motion.act != null) {
 			float acting = Math.max(0.0f, now(partialTick) - motion.start);
-			if (motion.act == Act.DASH) {
-				acting = Math.min(acting, ThunderDash.END - 0.01f);
-				int step = acting < DASH_STARTS[1] ? 0 : acting < DASH_STARTS[2] ? 1 : 2;
-				name = DASH[step];
-				time = acting - DASH_STARTS[step];
+			if (motion.act == Act.DASH || motion.act == Act.RUSH) {
+				int[] starts = motion.act == Act.DASH ? DASH_STARTS : RUSH_STARTS;
+				acting = Math.min(acting, starts[3] - 0.01f);
+				int step = acting < starts[1] ? 0 : acting < starts[2] ? 1 : 2;
+				name = (motion.act == Act.DASH ? DASH : RUSH)[step];
+				time = acting - starts[step];
 			} else if (motion.act == Act.RAISE) {
 				name = motion.act.motion;
 				time = Math.min(acting, SunCombo.SLAM_RAISED);
@@ -430,8 +515,11 @@ public final class WeaponMotions {
 				|| player.isSleeping() || state.isSpectator) {
 			return null;
 		}
-		ItemStackRenderState item = new ItemStackRenderState();
-		Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
+		ItemStackRenderState item = null;
+		if (!thrown(player)) {
+			item = new ItemStackRenderState();
+			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
+		}
 		return new HeldWeapon(rig, pose(rig, player, partialTick, ""), item, flame(player, stack, partialTick));
 	}
 
@@ -465,10 +553,12 @@ public final class WeaponMotions {
 			}
 		}
 		poseStack.mulPose(WeaponRig.blocks(right ? pose.rightArm() : pose.leftArm()));
-		poseStack.pushPose();
-		rig.toWeapon(poseStack, pose);
-		renderer.renderItem(player, stack, ItemDisplayContext.NONE, poseStack, collector, light);
-		poseStack.popPose();
+		if (!thrown(player)) {
+			poseStack.pushPose();
+			rig.toWeapon(poseStack, pose);
+			renderer.renderItem(player, stack, ItemDisplayContext.NONE, poseStack, collector, light);
+			poseStack.popPose();
+		}
 		HeldWeapon.Flame flame = flame(player, stack, partialTick);
 		if (flame != null) {
 			flame.submit(poseStack, collector, pose);
