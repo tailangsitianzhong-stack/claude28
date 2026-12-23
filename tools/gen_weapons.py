@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""Generates the data of the three weapons of the realms (Phase 4-2): recipes, tags, names and stand-in pictures.
-What the weapons do is in com.delversrealm.item.RealmWeapons.
-
-The models are made by somebody else (docs/WEAPON_MODELS.md). When one arrives, put its .json and .png in place of the
-stand-in (the source goes to models/weapons/) and take the weapon out of STAND_INS below, so that running this again does
-not overwrite it. The two swords have their models; the scythe is still a stand-in.
+"""Generates the data of the three weapons of the realms (Phase 4-2): recipes, tags and names.
+What the weapons do is in com.delversrealm.item.RealmWeapons. Their models and pictures are made by somebody else
+(docs/WEAPON_MODELS.md); the sources are in models/weapons/.
 
     python3 tools/gen_weapons.py
 """
 import json, os
-from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources")
 MOD = "delversrealm"
@@ -47,58 +43,11 @@ write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WE
 NAMES = {
     "ja_jp": {"thunder_sword": "雷晶の剣", "thunder_sword.lore": "離れた敵を狙って攻撃すると、瞬間移動して斬り、元の場所へ戻る（4秒ごと）。4回当てるごとに、周りの敵3体まで雷が飛ぶ",
               "sun_greatsword": "陽鉄の大剣", "sun_greatsword.lore": "左クリックを続けると横薙ぎ・返し・叩きつけ。当てるとゲージが溜まり、満タンで右クリックすると8秒間、刃が炎で伸びる",
-              "umbral_scythe": "冥晶の大鎌", "umbral_scythe.lore": "敵を倒すと体力が2ハート回復する"},
+              "umbral_scythe": "冥晶の大鎌", "umbral_scythe.lore": "力を溜め切って攻撃すると、斬撃が前へ飛ぶ。敵を倒すと体力が2ハート回復する"},
     "en_us": {"thunder_sword": "Thunder Sword", "thunder_sword.lore": "Attack a distant enemy to blink there, strike and return (every 4 s). Every 4th hit sends lightning into up to 3 enemies nearby",
               "sun_greatsword": "Sun Greatsword", "sun_greatsword.lore": "Keep attacking to swing, swing back and slam. Hits fill a gauge; right click when full to lengthen the blade with fire for 8 s",
-              "umbral_scythe": "Umbral Scythe", "umbral_scythe.lore": "Each kill restores 2 hearts"},
+              "umbral_scythe": "Umbral Scythe", "umbral_scythe.lore": "A fully charged attack sends a cut flying ahead. Each kill restores 2 hearts"},
 }
 for lang, names in NAMES.items():
     path = f"{ASSETS}/lang/{lang}.json"
     write(path, {**json.load(open(os.path.join(ROOT, path), encoding="utf-8")), **{f"item.{MOD}.{k}": v for k, v in names.items()}})
-
-
-# ------------------------------------------------------------------ stand-in pictures
-def rgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
-
-
-def line(px, a, b, colour):
-    n = max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1)
-    for i in range(n + 1):
-        px[(round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n))] = colour
-
-
-def outline(px, colour):
-    for x, y in list(px):
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            if (x + dx, y + dy) not in px: px[(x + dx, y + dy)] = colour
-
-
-def grip(px, dark, light):
-    line(px, (1, 13), (4, 10), light)
-    line(px, (1, 14), (5, 10), dark)
-
-
-def scythe():
-    px = {}
-    for i, (x, y) in enumerate(((2, 6), (3, 5), (4, 4), (5, 3), (6, 2), (7, 2), (8, 2), (9, 2), (10, 2), (11, 3))):
-        px[(x, y)] = "#ff9cac"
-        px[(x, y + 1)] = "#d81f45" if i else "#ff9cac"
-        if 3 < i < 9: px[(x, y + 2)] = "#8c0f2c"
-    outline(px, "#2a040e")
-    line(px, (3, 14), (13, 4), "#4a4656")
-    line(px, (3, 13), (12, 4), "#2b2834")
-    return px
-
-
-STAND_INS = {"umbral_scythe": (scythe, 1.45)}
-for name, (draw, size) in STAND_INS.items():
-    img = Image.new("RGBA", (16, 16))
-    for (x, y), c in draw().items():
-        if 0 <= x < 16 and 0 <= y < 16: img.putpixel((x, y), rgb(c) + (255,))
-    img.save(os.path.join(ROOT, ASSETS, "textures/item", f"{name}.png"))
-    model = {"parent": mc("item/handheld"), "textures": {"layer0": mod(f"item/{name}")}}
-    # the big ones look bigger to others, but do not block the view of who holds them
-    third = {"translation": [0, 4.0 * size, 0.5], "scale": [round(0.85 * size, 3)] * 3}
-    model["display"] = {"thirdperson_righthand": {"rotation": [0, -90, 55], **third}, "thirdperson_lefthand": {"rotation": [0, 90, -55], **third}}
-    write(f"{ASSETS}/models/item/{name}.json", model)
-    write(f"{ASSETS}/items/{name}.json", {"model": {"type": mc("model"), "model": mod(f"item/{name}")}})

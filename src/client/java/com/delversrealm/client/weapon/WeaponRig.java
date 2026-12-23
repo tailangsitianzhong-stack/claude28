@@ -73,6 +73,10 @@ public final class WeaponRig {
 		return twoHanded;
 	}
 
+	public boolean has(String motion) {
+		return motions.containsKey(motion);
+	}
+
 	/** Length of a motion in ticks. */
 	public float length(String motion) {
 		return geometry.length(motion) * 20.0f;

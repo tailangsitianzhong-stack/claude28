@@ -375,7 +375,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 				check(!sealed(s, room, child.fromParent()), "the way on is open");
 			}
 			System.out.println("[dungeon] room " + index + " " + room.type() + " " + room.shape() + " " + room.feature() + " depth " + room.depth() + ": biggest wave " + biggest);
-			check(companions(s.getLevel(Dungeons.DUNGEON)).size() == 2, "companions are still here");
+			check(companions(s.getLevel(Dungeons.DUNGEON)).size() == 2, "companions are still here, found " + companions(s.getLevel(Dungeons.DUNGEON)).size());
 		});
 	}
 

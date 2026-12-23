@@ -43,7 +43,8 @@ public final class WeaponEffects {
 		}
 	}
 
-	private record Effect(EffectModel model, Vec3 at, float yaw, float pitch, float roll, float size, float stretch, int start) {}
+	/** Starts at {@code start}, is shown for {@code life} ticks and moves by {@code way} each of them. */
+	private record Effect(EffectModel model, Vec3 at, Vec3 way, float yaw, float pitch, float roll, float size, float stretch, int start, float life) {}
 
 	private static final Map<String, EffectModel> MODELS = new HashMap<>();
 	private static final List<Effect> EFFECTS = new ArrayList<>();
@@ -55,7 +56,7 @@ public final class WeaponEffects {
 			if (client.level == null) {
 				EFFECTS.clear();
 			}
-			EFFECTS.removeIf(e -> WeaponMotions.ticks() - e.start >= e.model.length);
+			EFFECTS.removeIf(e -> WeaponMotions.ticks() - e.start >= e.life);
 		});
 		LevelRenderEvents.COLLECT_SUBMITS.register(WeaponEffects::draw);
 	}
@@ -66,7 +67,20 @@ public final class WeaponEffects {
 	}
 
 	static void add(String name, String motion, Vec3 at, float yaw, float pitch, float roll, float size, float stretch) {
-		EFFECTS.add(new Effect(model(name, motion), at, yaw, pitch, roll, size, stretch, WeaponMotions.ticks()));
+		EffectModel model = model(name, motion);
+		EFFECTS.add(new Effect(model, at, Vec3.ZERO, yaw, pitch, roll, size, stretch, WeaponMotions.ticks(), model.length));
+	}
+
+	/** Shows an effect that flies from {@code from} to {@code to} at {@code speed} blocks a tick, and fades there with the motion {@code fade}. */
+	static void fly(String name, String motion, String fade, Vec3 from, Vec3 to, double speed, float yaw, float pitch) {
+		Vec3 way = to.subtract(from);
+		float ticks = (float) (way.length() / speed);
+		int now = WeaponMotions.ticks();
+		if (ticks > 0.0f) {
+			EFFECTS.add(new Effect(model(name, motion), from, way.scale(1.0 / ticks), yaw, pitch, 0.0f, 1.0f, 1.0f, now, ticks));
+		}
+		EffectModel fading = model(name, fade);
+		EFFECTS.add(new Effect(fading, to, Vec3.ZERO, yaw, pitch, 0.0f, 1.0f, 1.0f, now + Math.round(ticks), fading.length));
 	}
 
 	/** The model {@code name} playing {@code motion}, or its only one. */
@@ -95,11 +109,12 @@ public final class WeaponEffects {
 		float now = WeaponMotions.now(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 		for (Effect effect : EFFECTS) {
 			float time = now - effect.start;
-			if (time >= effect.model.length) {
+			if (time < 0.0f || time >= effect.life) {
 				continue;
 			}
+			Vec3 at = effect.at.add(effect.way.scale(time));
 			poseStack.pushPose();
-			poseStack.translate(effect.at.x - camera.x, effect.at.y - camera.y, effect.at.z - camera.z);
+			poseStack.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
 			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - effect.yaw));
 			poseStack.mulPose(Axis.XP.rotationDegrees(-effect.pitch));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f + effect.roll)); // the models are y down

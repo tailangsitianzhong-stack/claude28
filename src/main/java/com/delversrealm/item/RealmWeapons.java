@@ -32,7 +32,7 @@ public final class RealmWeapons {
 	/** Sun greatsword ({@link SunCombo}): share of the damage that those take who are not aimed at, and how long all burn. */
 	public static final float CLEAVE_SHARE = 0.6f;
 	public static final float BURN_SECONDS = 4.0f;
-	/** Umbral scythe: health for each kill. In dungeons it comes out of the limited healing like any other. */
+	/** Umbral scythe ({@link ScytheReap} sends its cuts flying): health for each kill. In dungeons it comes out of the limited healing like any other. */
 	public static final float REAP_HEALING = 4.0f;
 
 	/** Hits since the last lightning. */
@@ -43,6 +43,7 @@ public final class RealmWeapons {
 	public static void init() {
 		ThunderDash.init();
 		SunCombo.init();
+		ScytheReap.init();
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof Enemy && source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player
 					&& player.isAlive() && player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE)) {
@@ -59,6 +60,8 @@ public final class RealmWeapons {
 		ItemStack weapon = player.getMainHandItem();
 		if (weapon.is(ModItems.THUNDER_SWORD)) {
 			charge(player, target);
+		} else if (weapon.is(ModItems.UMBRAL_SCYTHE)) {
+			ScytheReap.struck(player, target);
 		}
 	}
 

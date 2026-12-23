@@ -260,7 +260,7 @@
 	"item.delversrealm.sun_greatsword": "陽鉄の大剣",
 	"item.delversrealm.sun_greatsword.lore": "左クリックを続けると横薙ぎ・返し・叩きつけ。当てるとゲージが溜まり、満タンで右クリックすると8秒間、刃が炎で伸びる",
 	"item.delversrealm.umbral_scythe": "冥晶の大鎌",
-	"item.delversrealm.umbral_scythe.lore": "敵を倒すと体力が2ハート回復する",
+	"item.delversrealm.umbral_scythe.lore": "力を溜め切って攻撃すると、斬撃が前へ飛ぶ。敵を倒すと体力が2ハート回復する",
 	"entity.delversrealm.ruin_soldier": "苔石の兵士",
 	"item.delversrealm.ruin_soldier_spawn_egg": "苔石の兵士のスポーンエッグ",
 	"entity.delversrealm.ruin_archer": "苔石の射手",

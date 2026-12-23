@@ -10,17 +10,23 @@ import numpy as np
 
 from import_bbmodel import ASSETS, axis_turn, sample
 
-# for each weapon: how far in front of the hand the points after the hand are, then motion, seconds, hand, those points
+# for each weapon: the points after the hand as (towards the cutting side, ahead of the hand), then motion, seconds, hand,
+# those points
 EXPECTED = {
-    "thunder_sword": ((20.6,), [
+    "thunder_sword": (((0, 20.6),), [
         ("slash", 0.15, (2.7, 18.6, -15.9), (-11.1, 19.3, -31.2)),
         ("dash_slash", 0.10, (-12.4, 17.4, -15.0), (-30.8, 18.5, -5.9)),
     ]),
-    "sun_greatsword": ((31.5, 61.0), [  # the tip of the blade and of the flames
+    "sun_greatsword": (((0, 31.5), (0, 61.0)), [  # the tip of the blade and of the flames
         ("swing1", 0.40, (5.7, 12.6, -12.9), (0.2, 11.0, -43.8), (-4.9, 9.4, -72.8)),
         ("swing2", 0.40, (-5.5, 13.1, -12.3), (0.0, 11.4, -43.3), (5.1, 9.9, -72.3)),
         ("slam", 0.55, (2.5, 5.7, -15.1), (2.5, -1.1, -45.8), (2.5, -7.4, -74.6)),
         ("ignite", 0.40, (-1.2, 30.4, -2.4), (-1.2, 61.8, -4.5), (-1.2, 91.2, -6.5)),
+    ]),
+    "umbral_scythe": (((0, 21.7), (18.5, 9.5)), [  # where the blade is fixed to the shaft, and its tip
+        ("idle", 0.0, (-6.7, 10.0, -4.0), (-24.2, 10.7, 8.8), (-24.3, 2.2, -11.7)),
+        ("reap", 0.25, (2.5, 9.6, -14.7), (-10.8, 7.3, -31.7), (11.3, 8.0, -33.5)),
+        ("reap_back", 0.25, (-4.2, 11.6, -13.9), (8.4, 9.4, -31.4), (-13.7, 10.0, -32.4)),
     ]),
 }
 
@@ -37,7 +43,7 @@ def points(rig, motion, t, ahead):
         local[:3, :3] = axis_turn("Z", rot[2]) @ axis_turn("Y", rot[1]) @ axis_turn("X", rot[0])
         local[:3, 3] = at
         m, parts = m @ local, node["children"]
-    for p in [(0, 0, 0, 1)] + [(0, 0, -z, 1) for z in ahead]:
+    for p in [(0, 0, 0, 1)] + [(0, down, -z, 1) for down, z in ahead]:
         x, y, z = (m @ np.array(p))[:3]
         yield np.array([x, 24 - y, z])  # back into the rig's coordinates
 

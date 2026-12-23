@@ -4,6 +4,7 @@ import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.ThunderDash;
 import com.delversrealm.network.DashPayload;
+import com.delversrealm.network.ScytheSlashPayload;
 import com.delversrealm.network.WeaponMotionPayload;
 import com.delversrealm.storage.ModComponents;
 import com.mojang.authlib.GameProfile;
@@ -69,6 +70,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 			dash(context, server);
 			greatswordOthers(context, server);
 			greatswordOwn(context, server);
+			scytheOthers(context, server);
+			scytheOwn(context, server);
 		}
 	}
 
@@ -318,6 +321,112 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		server.runCommand("setblock 0 -59 -4 minecraft:slime_block"); // breaks at one click
 		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
 		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(5);
+		check(server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(0, -59, -4)).isAir()), "blocks can still be broken");
+		server.runCommand("clear @p");
+	}
+
+	// ------------------------------------------------------------------ the umbral scythe
+
+	private static void scytheOthers(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p 0.0 -60 -6.2 0 12");
+		context.runOnClient(client -> {
+			client.options.hideGui = true;
+			float[] yaws = {180.0f, 90.0f, -90.0f, 0.0f};
+			for (int i = 0; i < yaws.length; i++) {
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "other" + i));
+				other.setId(FIRST_ID + i);
+				other.snapTo(4.5 - i * 3.0, -60.0, 0.0, yaws[i], 0.0f);
+				other.setYBodyRot(yaws[i]);
+				other.setYHeadRot(yaws[i]);
+				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.UMBRAL_SCYTHE));
+				client.level.addEntity(other);
+			}
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("moves_scythe_idle");
+		int[] shots = {2, 4, 5, 7, 10};
+		for (int motion : new int[] {WeaponMotionPayload.REAP, WeaponMotionPayload.REAP_BACK}) {
+			server.runOnServer(s -> {
+				for (int i = 0; i < 4; i++) {
+					ServerPlayNetworking.send(player(s), new WeaponMotionPayload(FIRST_ID + i, motion));
+				}
+			});
+			context.waitTicks(1);
+			int now = 0;
+			for (int time : shots) {
+				context.waitTicks(time - now);
+				now = time;
+				context.takeScreenshot("moves_scythe_" + (motion == WeaponMotionPayload.REAP ? "reap_" : "back_") + time);
+			}
+			context.waitTicks(20);
+		}
+		// the flying cut, seen from the side and coming
+		server.runOnServer(s -> {
+			ServerPlayNetworking.send(player(s), new ScytheSlashPayload(new Vec3(-5.0, -59.0, 2.0), new Vec3(5.0, -59.0, 2.0)));
+			ServerPlayNetworking.send(player(s), new ScytheSlashPayload(new Vec3(0.0, -59.0, 8.0), new Vec3(0.0, -59.0, -2.0)));
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("moves_scythe_flying");
+		context.waitTicks(9);
+		context.takeScreenshot("moves_scythe_fading");
+		context.runOnClient(client -> {
+			for (int i = 0; i < 4; i++) {
+				client.level.removeEntity(FIRST_ID + i, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+			}
+			client.options.hideGui = false;
+		});
+		context.waitTicks(10);
+	}
+
+	/** A click at full strength sends a cut flying at an enemy far away; hasty clicks, animals and blocks do not. */
+	private static void scytheOwn(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:umbral_scythe");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 5");
+		server.runCommand("summon minecraft:husk 0.5 -60 1.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		context.waitTicks(30);
+		context.takeScreenshot("moves_scythe_own_idle");
+		context.getInput().pressKey(options -> options.keyAttack);
+		int now = 0;
+		for (int time : new int[] {2, 4, 6, 8, 11}) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_scythe_own_" + (time < 10 ? "0" : "") + time);
+		}
+		context.waitTicks(20);
+		float once = server.computeOnServer(s -> husk(s).getHealth());
+		check(once < 1021.0f && once > 1016.0f, "the cut reaches an enemy out of reach: " + once);
+
+		// wound up again: the sweep back, seen from behind; a second click right after it sends nothing
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(7);
+		context.takeScreenshot("moves_scythe_behind");
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(30);
+		float twice = server.computeOnServer(s -> husk(s).getHealth());
+		check(once - twice > 3.0f && once - twice < 8.0f, "one cut for the full click, none for the hasty one: " + once + " -> " + twice);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runCommand("kill @e[type=minecraft:husk]");
+		context.waitTicks(20);
+
+		// no cut when striking a cow, and a block is still broken
+		server.runCommand("summon minecraft:cow 0.5 -60 -3.5 {NoAI:1b}");
+		server.runCommand("summon minecraft:husk 0.5 -60 1.5 {NoAI:1b,Silent:1b,attributes:[{id:\"minecraft:max_health\",base:1024}],Health:1024f}");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
+		context.waitTicks(20);
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(20);
+		check(server.computeOnServer(s -> husk(s).getHealth()) == 1024.0f, "the cow takes the blow and nothing flies on");
+		server.runCommand("kill @e[type=minecraft:cow]");
+		server.runCommand("kill @e[type=minecraft:husk]");
+		context.waitTicks(20);
+		server.runCommand("setblock 0 -59 -4 minecraft:slime_block");
+		context.waitTicks(20);
 		context.getInput().pressKey(options -> options.keyAttack);
 		context.waitTicks(5);
 		check(server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(0, -59, -4)).isAir()), "blocks can still be broken");
