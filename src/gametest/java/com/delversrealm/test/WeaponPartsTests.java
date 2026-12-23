@@ -31,6 +31,18 @@ public class WeaponPartsTests {
 	}
 
 	@GameTest
+	public void joiningPutsEveryRecipeOfTheModIntoTheBook(GameTestHelper ctx) {
+		var player = ctx.makeMockServerPlayerInLevel();
+		com.delversrealm.item.RecipeUnlock.all(player);
+		var ours = ctx.getLevel().getServer().getRecipeManager().getRecipes().stream()
+				.filter(r -> r.id().identifier().getNamespace().equals("delversrealm")).toList();
+		ctx.assertTrue(ours.size() > 40, "recipes: " + ours.size());
+		ctx.assertTrue(ours.stream().allMatch(r -> player.getRecipeBook().contains(r.id())), "all of them are in the book");
+		player.discard();
+		ctx.succeed();
+	}
+
+	@GameTest
 	public void partsAreMadeFromWhatIsLeftAndOre(GameTestHelper ctx) {
 		// ore, shard, core, crest, blade, guard, hilt
 		Item[][] weapons = {

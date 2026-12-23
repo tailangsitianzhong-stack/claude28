@@ -74,6 +74,8 @@
 	"block.delversrealm.amber_crystal": "琥珀水晶",
 	"block.delversrealm.amber_cluster": "琥珀水晶の塊",
 	"item.delversrealm.dungeon_key": "迷宮の鍵",
+	"item.delversrealm.dungeon_key.lore": "そのまま使うと、どの迷宮になるかはランダム",
+	"item.delversrealm.dungeon_key.lore2": "行き先を選ぶには: 丸石=遺跡／アメジストの欠片=霊廟／石炭=砦 を足して作る",
 	"item.delversrealm.dungeon_key.points": "%1$s 封印の祭壇まで 約%2$sブロック %3$s",
 	"item.delversrealm.dungeon_key.none": "近くに祭壇の気配はない",
 	"item.delversrealm.dungeon_key.wrong_dimension": "水晶の洞窟界にある「封印の祭壇」で使う鍵だ",

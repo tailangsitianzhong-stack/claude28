@@ -26,6 +26,7 @@ import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.IntStream;
@@ -67,7 +68,8 @@ public final class ModItems {
 	public static final Item MANA_CRYSTAL = register("mana_crystal", Item::new);
 
 	/** Opens a dungeon at a sealed altar in the Crystal Caverns; used in the air it points to the nearest one. */
-	public static final Item DUNGEON_KEY = register("dungeon_key", props -> new DungeonKeyItem(null, props.stacksTo(16).rarity(Rarity.RARE)));
+	public static final Item DUNGEON_KEY = register("dungeon_key", props -> new DungeonKeyItem(null, lore(props.stacksTo(16).rarity(Rarity.RARE),
+			"item.delversrealm.dungeon_key.lore", "item.delversrealm.dungeon_key.lore2")));
 	// keys that lead to the dungeon of one theme
 	public static final Item RUINS_DUNGEON_KEY = themeKey(DungeonTheme.RUINS);
 	public static final Item CRYSTAL_DUNGEON_KEY = themeKey(DungeonTheme.CRYSTAL);
@@ -154,8 +156,9 @@ public final class ModItems {
 		return props.component(DataComponents.TOOL, tool).component(DataComponents.LORE, new ItemLore(lore));
 	}
 
-	private static Item.Properties lore(Item.Properties props, String key) {
-		return props.component(DataComponents.LORE, new ItemLore(List.of(Component.translatable(key).withStyle(ChatFormatting.GRAY))));
+	private static Item.Properties lore(Item.Properties props, String... keys) {
+		return props.component(DataComponents.LORE, new ItemLore(Arrays.stream(keys)
+				.map(key -> (Component) Component.translatable(key).withStyle(ChatFormatting.GRAY)).toList()));
 	}
 
 	public static void init() {

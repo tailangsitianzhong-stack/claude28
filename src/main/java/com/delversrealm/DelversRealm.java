@@ -10,6 +10,7 @@ import com.delversrealm.companion.PartyLimit;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.RealmWeapons;
+import com.delversrealm.item.RecipeUnlock;
 import com.delversrealm.mining.AutoPickup;
 import com.delversrealm.mining.DrillMiner;
 import com.delversrealm.mining.VeinMiner;
@@ -32,6 +33,7 @@ public class DelversRealm implements ModInitializer {
 		ModBlocks.init();
 		ModItems.init();
 		RealmWeapons.init();
+		RecipeUnlock.init();
 		ModEntities.init();
 		ModEnemies.init();
 		CompanionMenu.init();

@@ -66,6 +66,14 @@ public class CavernsClientTest implements FabricClientGameTest {
 			for (String cmd : new String[] {"gamerule spawn_mobs false", "time set noon", "gamemode creative @p", "difficulty normal"}) {
 				server.runCommand(cmd);
 			}
+			// joining alone is enough to find the mod's recipes in the recipe book
+			server.runOnServer(s -> {
+				var book = s.getPlayerList().getPlayers().get(0).getRecipeBook();
+				if (!s.getRecipeManager().getRecipes().stream().filter(r -> r.id().identifier().getNamespace().equals("delversrealm"))
+						.allMatch(r -> book.contains(r.id()))) {
+					throw new AssertionError("the recipes of the mod are not in the recipe book");
+				}
+			});
 			oreDisplay(context, server);
 			journey(context, world, server);
 			server.runOnServer(s -> {

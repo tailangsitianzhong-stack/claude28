@@ -74,6 +74,8 @@
 	"block.delversrealm.amber_crystal": "Amber Crystal",
 	"block.delversrealm.amber_cluster": "Amber Crystal Cluster",
 	"item.delversrealm.dungeon_key": "Dungeon Key",
+	"item.delversrealm.dungeon_key.lore": "As it is, it opens any of the three dungeons",
+	"item.delversrealm.dungeon_key.lore2": "To choose: add cobblestone (Ruins), an amethyst shard (Mausoleum) or coal (Fortress)",
 	"item.delversrealm.dungeon_key.points": "%1$s Sealed altar in about %2$s blocks %3$s",
 	"item.delversrealm.dungeon_key.none": "No altar can be felt nearby",
 	"item.delversrealm.dungeon_key.wrong_dimension": "This key belongs to the sealed altars of the Crystal Caverns",
