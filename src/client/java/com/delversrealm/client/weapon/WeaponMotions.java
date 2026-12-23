@@ -7,6 +7,9 @@ import com.delversrealm.item.ThunderDash;
 import com.delversrealm.item.TridentRush;
 import com.delversrealm.item.TridentThrow;
 import com.delversrealm.item.WeaponSwings;
+import com.delversrealm.item.WhipPull;
+import com.delversrealm.item.WhipThorns;
+import com.delversrealm.network.WhipPayload;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.ScytheSlashPayload;
@@ -76,7 +79,9 @@ public final class WeaponMotions {
 		RAISE(Style.SUN, "slam", 0, 0), SLAM(Style.SUN, "slam", SunCombo.SLAM_TICKS, SunCombo.SLAM_BLOW), IGNITE(Style.SUN, "ignite", SunCombo.IGNITE_TICKS, 0),
 		REAP(Style.SCYTHE, "reap", ScytheReap.LENGTH, 4), REAP_BACK(Style.SCYTHE, "reap_back", ScytheReap.LENGTH, 4),
 		THRUST(Style.TRIDENT, "thrust", Style.TRIDENT.pace, 4), THROW(Style.TRIDENT, "throw", TridentThrow.THROW_TICKS, 0),
-		CATCH(Style.TRIDENT, "catch", TridentThrow.CATCH_TICKS, 0), RUSH(Style.TRIDENT, null, TridentRush.END, 0);
+		CATCH(Style.TRIDENT, "catch", TridentThrow.CATCH_TICKS, 0), RUSH(Style.TRIDENT, null, TridentRush.END, 0),
+		LASH(Style.WHIP, "lash1", Style.WHIP.pace, Style.WHIP.blow), LASH_BACK(Style.WHIP, "lash2", Style.WHIP.pace, Style.WHIP.blow),
+		PULL(Style.WHIP, "pull", WhipPull.LENGTH, WhipPull.GRIP), BIND(Style.WHIP, "bind", WhipThorns.LENGTH, 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -102,6 +107,8 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.SLASH -> SLASH;
 				case WeaponMotionPayload.THRUST -> THRUST;
 				case WeaponMotionPayload.THROW -> THROW;
+				case WeaponMotionPayload.LASH -> LASH;
+				case WeaponMotionPayload.LASH_BACK -> LASH_BACK;
 				default -> SWING1;
 			};
 		}
@@ -114,6 +121,8 @@ public final class WeaponMotions {
 		boolean arcShown;
 		/** How long the sword was raised before the slam. */
 		int raised;
+		/** Where the vine of the whip goes to. */
+		Vec3 vineTo;
 		/** The motion that just ended and is to ease into the stance, and when. */
 		Act ended;
 		int endedAt;
@@ -137,6 +146,12 @@ public final class WeaponMotions {
 	private static int rushStart;
 	private static Vec3 rushWay;
 
+	/** Where the vine draws the own player to, and until when at most; null when it does not. */
+	private static Vec3 flyTo;
+	private static int flyUntil;
+	/** The lash of the whip is this long, in blocks. */
+	private static final float LASH_LENGTH = 6.0f;
+
 	private WeaponMotions() {}
 
 	public static void init() {
@@ -146,10 +161,12 @@ public final class WeaponMotions {
 				client.player.setDeltaMovement(Vec3.ZERO); // no falling or running off in the few ticks beside the enemy
 			}
 			rush(client);
+			fly(client);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(WeaponMotions::tick);
 		ClientPlayNetworking.registerGlobalReceiver(DashPayload.TYPE, (payload, context) -> dash(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(TridentPayload.TYPE, (payload, context) -> trident(context.client(), payload));
+		ClientPlayNetworking.registerGlobalReceiver(WhipPayload.TYPE, (payload, context) -> whip(context.client(), payload));
 		ThrownTridents.init();
 		ClientPlayNetworking.registerGlobalReceiver(WeaponMotionPayload.TYPE, (payload, context) -> {
 			Act act = Act.of(payload.motion());
@@ -174,6 +191,7 @@ public final class WeaponMotions {
 			MOTIONS.clear();
 			awayUntil = 0;
 			rushWay = null;
+			flyTo = null;
 			ThrownTridents.clear();
 			glideTo = null;
 			step = -1;
@@ -195,7 +213,8 @@ public final class WeaponMotions {
 			rigs = Map.of(ModItems.THUNDER_SWORD, new WeaponRig("thunder_sword", 0.56f, -6.1f, false),
 					ModItems.SUN_GREATSWORD, new WeaponRig("sun_greatsword", 0.88f, -4.55f, true),
 					ModItems.UMBRAL_SCYTHE, new WeaponRig("umbral_scythe", 0.9f, 0.3f, true),
-					ModItems.POSEIDON_TRIDENT, new WeaponRig("poseidon_trident", 0.85f, -1.9f, true));
+					ModItems.POSEIDON_TRIDENT, new WeaponRig("poseidon_trident", 0.85f, -1.9f, true),
+					ModItems.VERDANT_WHIP, new WeaponRig("verdant_whip", 0.6f, 0.0f, false));
 		}
 		return rigs.get(stack.getItem());
 	}
@@ -255,6 +274,52 @@ public final class WeaponMotions {
 		} else if (age >= TridentRush.LEAP) {
 			// onto the ground while there is some, so that steps are climbed, and straight on over gaps
 			client.player.setDeltaMovement(rushWay.x * TridentRush.SPEED, client.player.onGround() ? -0.08 : 0.0, rushWay.z * TridentRush.SPEED);
+		}
+	}
+
+	/** Carries the own player along the vine until it is there, it takes too long or something is in the way. */
+	private static void fly(Minecraft client) {
+		LocalPlayer player = client.player;
+		if (flyTo == null || player == null || client.isPaused()) {
+			return;
+		}
+		Vec3 way = flyTo.subtract(player.position());
+		if (ticks >= flyUntil || way.length() < 0.15 || !player.isAlive() || player.isPassenger() || player.isShiftKeyDown()) {
+			player.setDeltaMovement(way.length() < 0.15 ? Vec3.ZERO : player.getDeltaMovement().scale(0.3));
+			flyTo = null;
+			return;
+		}
+		if (way.horizontalDistance() > 0.6) {
+			way = way.add(0.0, 0.7, 0.0); // comes from above, so that no edge stops it
+		}
+		Vec3 speed = way.normalize().scale(Math.min(WhipPull.SPEED, way.length()));
+		player.setDeltaMovement(speed.x, speed.y, speed.z);
+		player.fallDistance = 0.0;
+	}
+
+	private static void whip(Minecraft client, WhipPayload payload) {
+		if (payload.step() == WhipPayload.THORNS) {
+			WeaponEffects.Place place = (time, partialTick) -> payload.at();
+			WeaponEffects.follow("whip_thorns", "grow", place, 0.0f, 0, 6.0f);
+			WeaponEffects.follow("whip_thorns", "stay", place, 0.0f, 6, WhipThorns.LASTS - 14.0f);
+			WeaponEffects.follow("whip_thorns", "wither", place, 0.0f, WhipThorns.LASTS - 8, 8.0f);
+			return;
+		}
+		if (!(client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player)) {
+			return;
+		}
+		if (payload.step() == WhipPayload.FLY) {
+			if (player == client.player) {
+				flyTo = payload.at();
+				flyUntil = ticks + WhipPull.FLIGHT;
+			}
+			return;
+		}
+		Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
+		start(motion, payload.step() == WhipPayload.PULL ? Act.PULL : Act.BIND);
+		motion.vineTo = payload.at();
+		if (player == client.player) {
+			free = motion.start + motion.act.length;
 		}
 	}
 
@@ -345,6 +410,15 @@ public final class WeaponMotions {
 				Vec3 at = player.getEyePosition().add(0.0, -0.5, 0.0).add(Vec3.directionFromRotation(pitch, yaw).scale(2.6));
 				WeaponEffects.add("trident_pierce", at, yaw, pitch, 0.0f, 1.0f);
 			}
+			case LASH, LASH_BACK -> {
+				// where the tip gets to, unless there is a wall before
+				boolean own = player == client.player && client.options.getCameraType().isFirstPerson();
+				Vec3 from = player.getEyePosition().add(0.0, -0.4, 0.0);
+				Vec3 tip = from.add(Vec3.directionFromRotation(own ? player.getXRot() : 0.0f, yaw).scale(LASH_LENGTH - 0.6));
+				tip = client.level.clip(new ClipContext(from, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+				WeaponEffects.add("whip_crack", tip, yaw, 0.0f, 0.0f, 1.0f);
+			}
+			case PULL -> WeaponEffects.add("whip_crack", motion.vineTo, yaw, 0.0f, 0.0f, 1.0f);
 			case SLAM -> {
 				Vec3 at = player.position().add(ahead.scale(SunCombo.slamAhead(flaming)));
 				// on the ground there, a step up or down
@@ -500,15 +574,33 @@ public final class WeaponMotions {
 		return player.getMainArm() == HumanoidArm.RIGHT ? pose : pose.mirrored();
 	}
 
-	/** The flames on the blade of that stack, or null. */
-	private static HeldWeapon.Flame flame(AbstractClientPlayer player, ItemStack stack, float partialTick) {
+	/** The flames or the lash on that stack, or null. */
+	private static HeldWeapon.Attached attached(AbstractClientPlayer player, ItemStack stack, float partialTick) {
+		return stack.is(ModItems.VERDANT_WHIP) ? lash(player, partialTick) : flame(player, stack, partialTick);
+	}
+
+	/** The whip is wound up, except while it is used. */
+	private static HeldWeapon.Attached lash(AbstractClientPlayer player, float partialTick) {
+		Motion motion = MOTIONS.get(player.getId());
+		if (motion == null || motion.act == null || motion.act.style != Style.WHIP) {
+			return null;
+		}
+		String name = motion.act.motion;
+		if (player.getMainArm() == HumanoidArm.LEFT && name.startsWith("lash")) {
+			name = name.equals("lash1") ? "lash2" : "lash1"; // to the other side
+		}
+		float length = motion.act == Act.PULL ? Mth.clamp((float) motion.vineTo.distanceTo(player.getEyePosition(partialTick)) / LASH_LENGTH, 0.2f, 2.0f) : 1.0f;
+		return new HeldWeapon.Attached("whip_lash", name, Math.max(0.0f, now(partialTick) - motion.start), length);
+	}
+
+	private static HeldWeapon.Attached flame(AbstractClientPlayer player, ItemStack stack, float partialTick) {
 		Long ignited = stack.get(ModComponents.SUN_IGNITED);
 		if (ignited == null || !stack.is(ModItems.SUN_GREATSWORD)) {
 			return null;
 		}
 		long since = player.level().getGameTime() - ignited;
 		// the client's time may be a few ticks behind the server's
-		return since >= -10 && since < SunCombo.FLAME_AT + SunCombo.FLAME_TICKS ? HeldWeapon.Flame.after(Math.max(0.0f, since + partialTick)) : null;
+		return since >= -10 && since < SunCombo.FLAME_AT + SunCombo.FLAME_TICKS ? HeldWeapon.Attached.flames(Math.max(0.0f, since + partialTick)) : null;
 	}
 
 	/** For the renderer of players: how this one holds its weapon, or null if in the game's own way. */
@@ -524,7 +616,7 @@ public final class WeaponMotions {
 			item = new ItemStackRenderState();
 			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
 		}
-		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, flame(player, stack, partialTick));
+		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, attached(player, stack, partialTick));
 	}
 
 	/** Whether the player's other hand is on the weapon, so that nothing it holds is shown. */
@@ -563,9 +655,9 @@ public final class WeaponMotions {
 			renderer.renderItem(player, stack, ItemDisplayContext.NONE, poseStack, collector, light);
 			poseStack.popPose();
 		}
-		HeldWeapon.Flame flame = flame(player, stack, partialTick);
-		if (flame != null) {
-			flame.submit(poseStack, collector, pose);
+		HeldWeapon.Attached attached = attached(player, stack, partialTick);
+		if (attached != null) {
+			attached.submit(poseStack, collector, pose);
 		}
 		poseStack.popPose();
 		return true;

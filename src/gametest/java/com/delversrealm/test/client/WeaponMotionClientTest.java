@@ -7,6 +7,7 @@ import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.ScytheSlashPayload;
 import com.delversrealm.network.TridentPayload;
+import com.delversrealm.network.WhipPayload;
 import com.delversrealm.network.WeaponMotionPayload;
 import com.delversrealm.storage.ModComponents;
 import com.mojang.authlib.GameProfile;
@@ -76,6 +77,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				greatswordOthers(context, server);
 				scytheOthers(context, server);
 				tridentOthers(context, server);
+				whipOthers(context, server);
 			}
 			if (controls) {
 				switching(context, server);
@@ -87,6 +89,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				scytheOwn(context, server);
 				attacks(context, server, "poseidon_trident", WeaponSwings.Style.TRIDENT.pace);
 				tridentOwn(context, server);
+				attacks(context, server, "verdant_whip", WeaponSwings.Style.WHIP.pace);
+				whipOwn(context, server);
 			}
 		}
 	}
@@ -621,6 +625,94 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 			}
 			client.options.hideGui = false;
 		});
+		context.waitTicks(10);
+	}
+
+	private static void whipOthers(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p 0.0 -58 -9.5 0 16");
+		float[] yaws = {180.0f, 90.0f, -90.0f, 0.0f};
+		context.runOnClient(client -> {
+			client.options.hideGui = true;
+			for (int i = 0; i < yaws.length; i++) {
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "other" + i));
+				other.setId(FIRST_ID + i);
+				other.snapTo(5.0 - i * 3.3, -60.0, 0.0, yaws[i], 0.0f);
+				other.setYBodyRot(yaws[i]);
+				other.setYHeadRot(yaws[i]);
+				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.VERDANT_WHIP));
+				client.level.addEntity(other);
+			}
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("moves_whip_idle");
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.LASH));
+		context.waitTicks(1);
+		shots(context, "moves_whip_lash", 3, 5, 7, 10);
+		context.waitTicks(20);
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.LASH_BACK));
+		context.waitTicks(1);
+		shots(context, "moves_whip_lash_back", 3, 5, 7);
+		context.waitTicks(20);
+		toOthers(server, i -> new WhipPayload(FIRST_ID + i, WhipPayload.PULL, new Vec3(5.0 - i * 3.3, -59.0, 0.0).add(Vec3.directionFromRotation(0.0f, yaws[i]).scale(6.0))));
+		context.waitTicks(1);
+		shots(context, "moves_whip_pull", 3, 5, 9);
+		context.waitTicks(20);
+		toOthers(server, i -> new WhipPayload(FIRST_ID + i, WhipPayload.BIND, Vec3.ZERO));
+		context.waitTicks(1);
+		shots(context, "moves_whip_bind", 4, 7, 9);
+		toOthers(server, i -> i == 3 ? new WhipPayload(FIRST_ID + i, WhipPayload.THORNS, new Vec3(-4.9, -60.0, 0.0)) : new WhipPayload(FIRST_ID + i, WhipPayload.FLY, Vec3.ZERO));
+		shots(context, "moves_whip_thorns", 4, 30);
+		context.runOnClient(client -> {
+			for (int i = 0; i < 4; i++) {
+				client.level.removeEntity(FIRST_ID + i, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+			}
+			client.options.hideGui = false;
+		});
+		context.waitTicks(50);
+	}
+
+	private static void whipOwn(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @p");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:verdant_whip");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 5");
+		server.runCommand("summon minecraft:husk 0.5 -60 3.0 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024}],Health:1024f}");
+		context.waitTicks(30);
+		context.takeScreenshot("moves_whip_own_idle");
+		context.getInput().holdKey(options -> options.keyAttack);
+		shots(context, "moves_whip_own_lash", 3, 5, 7, 11, 16, 18, 20);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(30);
+		// a small one comes to the player
+		context.getInput().pressKey(options -> options.keyUse);
+		shots(context, "moves_whip_own_pull", 3, 5, 8, 11, 15);
+		context.waitTicks(5);
+		double left = server.computeOnServer(s -> (double) husk(s).distanceTo(player(s)));
+		check(left < 2.5, "the husk is pulled close: " + left);
+		context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+		shots(context, "moves_whip_own_bind", 4, 7, 9, 13, 30);
+		context.waitTicks(60);
+		// to a big one, up on a ledge, the player flies
+		for (CameraType view : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
+			context.runOnClient(client -> client.options.setCameraType(view));
+			server.runCommand("kill @e[type=!minecraft:player]");
+			server.runCommand("fill -2 -60 2 3 -58 6 minecraft:stone");
+			server.runCommand("tp @p 0.5 -60 -5.5 0 -10");
+			server.runCommand("summon minecraft:iron_golem 0.5 -57 3.2 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+			context.waitTicks(40);
+			context.getInput().pressKey(options -> options.keyUse);
+			shots(context, "moves_whip_" + (view.isFirstPerson() ? "own" : "behind") + "_fly", 5, 9, 12, 15, 18);
+			context.waitTicks(15);
+			Vec3 end = server.computeOnServer(s -> player(s).position());
+			System.out.println("[moves] flew to " + end);
+			check(end.y > -57.1 && end.z > 0.5, "up to the golem on the ledge: " + end);
+			check(server.computeOnServer(s -> player(s).getHealth() == player(s).getMaxHealth()), "unhurt");
+			context.waitTicks(30);
+		}
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("fill -2 -60 2 3 -58 6 minecraft:air");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 		context.waitTicks(10);
 	}
 

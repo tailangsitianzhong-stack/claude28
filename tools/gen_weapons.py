@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the data of the four weapons of the realms (Phases 4-2 and 6-3): recipes, tags and names.
+"""Generates the data of the five weapons of the realms (Phases 4-2, 6-3 and 7-3): recipes, tags and names.
 What the weapons do is in com.delversrealm.item.RealmWeapons. Their models and pictures are made by somebody else
 (docs/WEAPON_MODELS.md); the sources are in models/weapons/.
 
@@ -29,14 +29,18 @@ def mc(name): return f"minecraft:{name}"
 WEAPONS = {"thunder_sword": ("thunder_blade", "thunder_guard", "thunder_hilt"),
            "sun_greatsword": ("sun_blade", "sun_guard", "sun_hilt"),
            "umbral_scythe": ("umbral_blade", "umbral_joint", "umbral_shaft"),
-           "poseidon_trident": ("trident_prongs", "trident_collar", "trident_shaft")}
-for name, (blade, guard, hilt) in WEAPONS.items():
+           "poseidon_trident": ("trident_prongs", "trident_collar", "trident_shaft"),
+           "verdant_whip": None}  # its parts come with step 7-4
+for name, parts in WEAPONS.items():
+    if parts is None:
+        continue
+    blade, guard, hilt = parts
     write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["B", "G", "H"],
           "key": {"B": mod(blade), "G": mod(guard), "H": mod(hilt)}, "result": {"id": mod(name)}})
 
 # ------------------------------------------------------------------ tags
 # The greatsword cuts all around by itself, so it is no "sword" (those sweep), but takes the same enchantments.
-write("data/minecraft/tags/item/swords.json", {"values": [mod("thunder_sword"), mod("umbral_scythe"), mod("poseidon_trident")]})
+write("data/minecraft/tags/item/swords.json", {"values": [mod("thunder_sword"), mod("umbral_scythe"), mod("poseidon_trident"), mod("verdant_whip")]})
 write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword")]})
 write("data/minecraft/tags/item/enchantable/durability.json", {"values": [mod("sun_greatsword")]})
 write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WEAPONS]})
@@ -60,7 +64,12 @@ NAMES = {
               "poseidon_trident.lore1": "左クリック: 突く（一直線に貫く・押しっぱなしで連続）",
               "poseidon_trident.lore2": "右クリック: 投げる。当たった所で水が弾け、手元へ戻る（28ブロックまで・3秒ごと）",
               "poseidon_trident.lore3": "%s キー: 水をまとって突進し、最後に水を弾けさせる（約9ブロック・6秒ごと）",
-              "poseidon_trident.lore4": "持っている間は、水の中でも足が鈍らない"},
+              "poseidon_trident.lore4": "持っている間は、水の中でも足が鈍らない",
+              "verdant_whip": "緑王の鞭",
+              "verdant_whip.lore1": "左クリック: 前を広く打つ（6ブロックまで・押しっぱなしで連続）",
+              "verdant_whip.lore2": "先端（4ブロックより先）で打つと威力1.4倍",
+              "verdant_whip.lore3": "右クリック: 狙った敵を蔓で引き寄せる。大きな敵へは自分が飛びつく（10ブロックまで・3秒ごと）",
+              "verdant_whip.lore4": "%s キー: 周りに茨を生やし、触れた敵を縛る（3.5ブロック・10秒ごと）"},
     "en_us": {"thunder_sword": "Thunder Sword",
               "thunder_sword.lore1": "Left click: slash (hold to go on)",
               "thunder_sword.lore2": "Right click: blink to whoever you aim at, strike and return (up to 12 blocks, every 4 s)",
@@ -78,7 +87,12 @@ NAMES = {
               "poseidon_trident.lore1": "Left click: thrust through all in line (hold to go on)",
               "poseidon_trident.lore2": "Right click: throw it; it bursts where it strikes and returns (up to 28 blocks, every 3 s)",
               "poseidon_trident.lore3": "%s key: rush ahead in a torrent that bursts at the end (about 9 blocks, every 6 s)",
-              "poseidon_trident.lore4": "Water does not slow whoever holds it"},
+              "poseidon_trident.lore4": "Water does not slow whoever holds it",
+              "verdant_whip": "Whip of the Verdant King",
+              "verdant_whip.lore1": "Left click: lash across everything in front (up to 6 blocks, hold to go on)",
+              "verdant_whip.lore2": "Its tip, from 4 blocks on, strikes 1.4 times as hard",
+              "verdant_whip.lore3": "Right click: pull a foe close with a vine, or fly to a big one (up to 10 blocks, every 3 s)",
+              "verdant_whip.lore4": "%s key: thorns grow all around and hold foes (3.5 blocks, every 10 s)"},
 }
 # lines of text no longer in use
 OLD = [f"item.{MOD}.{w}.lore" for w in ("thunder_sword", "sun_greatsword", "umbral_scythe")]

@@ -476,6 +476,8 @@
 	"item.delversrealm.ocean_dungeon_key.lore": "封印の祭壇で使うと、大海の雫の迷宮が開く",
 	"hud.delversrealm.controls.trident": "%s: 投げる（手元へ戻る）",
 	"hud.delversrealm.controls.trident.skill": "%s: 水をまとって突進",
+	"hud.delversrealm.controls.whip": "%s: 蔓で引き寄せる（大きな敵へは飛びつく）",
+	"hud.delversrealm.controls.whip.skill": "%s: 周りに茨を生やして縛る",
 	"item.delversrealm.ocean_scale": "大海の鱗片",
 	"item.delversrealm.ocean_scale.lore": "大海の雫の兵士と射手が落とす。三叉の穂先の材料",
 	"item.delversrealm.tide_core": "潮の核",
@@ -520,5 +522,10 @@
 	"entity.delversrealm.storm_swordmaster": "紫電の剣聖",
 	"item.delversrealm.storm_swordmaster_spawn_egg": "紫電の剣聖のスポーンエッグ",
 	"item.delversrealm.storm_dungeon_key": "紫電の迷宮の鍵",
-	"item.delversrealm.storm_dungeon_key.lore": "封印の祭壇で使うと、紫電の一閃の迷宮が開く"
+	"item.delversrealm.storm_dungeon_key.lore": "封印の祭壇で使うと、紫電の一閃の迷宮が開く",
+	"item.delversrealm.verdant_whip": "緑王の鞭",
+	"item.delversrealm.verdant_whip.lore1": "左クリック: 前を広く打つ（6ブロックまで・押しっぱなしで連続）",
+	"item.delversrealm.verdant_whip.lore2": "先端（4ブロックより先）で打つと威力1.4倍",
+	"item.delversrealm.verdant_whip.lore3": "右クリック: 狙った敵を蔓で引き寄せる。大きな敵へは自分が飛びつく（10ブロックまで・3秒ごと）",
+	"item.delversrealm.verdant_whip.lore4": "%s キー: 周りに茨を生やし、触れた敵を縛る（3.5ブロック・10秒ごと）"
 }

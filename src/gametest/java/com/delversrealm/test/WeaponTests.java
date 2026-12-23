@@ -182,7 +182,7 @@ public class WeaponTests {
 
 	@GameTest
 	public void blocksBreakInCreativeMode(GameTestHelper ctx) {
-		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT)) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP)) {
 			ServerPlayer player = fighter(ctx, weapon);
 			player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 			ctx.setBlock(4, 2, 6, Blocks.STONE);
@@ -193,11 +193,11 @@ public class WeaponTests {
 
 	@GameTest
 	public void theOtherHandIsBusyWithHeavyWeapons(GameTestHelper ctx) {
-		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT)) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP)) {
 			ServerPlayer player = fighter(ctx, weapon);
 			player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
 			player.gameMode.useItem(player, ctx.getLevel(), player.getOffhandItem(), InteractionHand.OFF_HAND);
-			ctx.assertTrue(player.isUsingItem() == (weapon == ModItems.THUNDER_SWORD), weapon + " with a shield: " + player.isUsingItem());
+			ctx.assertTrue(player.isUsingItem() == (weapon == ModItems.THUNDER_SWORD || weapon == ModItems.VERDANT_WHIP), weapon + " with a shield: " + player.isUsingItem());
 		}
 		ctx.succeed();
 	}

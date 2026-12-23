@@ -8,6 +8,8 @@ import com.delversrealm.item.Targets;
 import com.delversrealm.item.ThunderDash;
 import com.delversrealm.item.TridentRush;
 import com.delversrealm.item.WeaponSwings.Style;
+import com.delversrealm.item.WhipPull;
+import com.delversrealm.item.WhipThorns;
 import com.delversrealm.network.WeaponSkillPayload;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -23,8 +25,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
- * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident has two,
- * for the throw and for the rush.
+ * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident and the whip have
+ * two, one for each technique.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -49,6 +51,11 @@ public final class WeaponHud {
 	private static final int RUSH = 0xFF5AA8FF;
 	private static final int RUSH_DIM = 0xFF27487A;
 
+	private static final int WHIP = 0xFF8DE86A;
+	private static final int WHIP_DIM = 0xFF2F6B33;
+	private static final int THORNS = 0xFFE0C860;
+	private static final int THORNS_DIM = 0xFF6B5A24;
+
 	private static Style held;
 	private static int since;
 	/** Whether somebody is where the dash would go. */
@@ -64,17 +71,17 @@ public final class WeaponHud {
 				held = now;
 				since = WeaponMotions.ticks();
 			}
-			aimed = now == Style.THUNDER && Targets.aimedAt(client.player, ThunderDash.RANGE) != null;
+			aimed = (now == Style.THUNDER || now == Style.WHIP) && Targets.aimedAt(client.player, now == Style.WHIP ? WhipPull.RANGE : ThunderDash.RANGE) != null;
 		});
 	}
 
-	/** The key for the skill of the greatsword or the trident: asks the server for it, or says why nothing happens. */
+	/** The key for the skill of the greatsword, the trident or the whip: asks the server for it, or says why nothing happens. */
 	public static void skill(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.screen != null || !ClientPlayNetworking.canSend(WeaponSkillPayload.TYPE)) {
 			return;
 		}
-		if (player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT)) {
+		if (player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT) || player.getMainHandItem().is(ModItems.VERDANT_WHIP)) {
 			ClientPlayNetworking.send(new WeaponSkillPayload()); // the bar shows whether it is time
 			return;
 		}
@@ -102,7 +109,7 @@ public final class WeaponHud {
 		}
 		int left = graphics.guiWidth() / 2 - WIDTH / 2;
 		int top = graphics.guiHeight() / 2 + TOP;
-		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT ? 8 : 4), DARK);
+		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.WHIP ? 8 : 4), DARK);
 		float ready = 1.0f - player.getCooldowns().getCooldownPercent(stack, delta.getGameTimeDeltaPartialTick(false));
 		switch (style) {
 			// bright when a click would do something
@@ -112,6 +119,11 @@ public final class WeaponHud {
 				bar(graphics, left, top, ready, ready >= 1.0f ? OCEAN : OCEAN_DIM);
 				float rush = 1.0f - TridentRush.waiting(player, delta.getGameTimeDeltaPartialTick(false));
 				bar(graphics, left, top + 4, rush, rush >= 1.0f ? RUSH : RUSH_DIM);
+			}
+			case WHIP -> {
+				bar(graphics, left, top, ready, ready >= 1.0f && aimed ? WHIP : WHIP_DIM);
+				float thorns = 1.0f - WhipThorns.waiting(player, delta.getGameTimeDeltaPartialTick(false));
+				bar(graphics, left, top + 4, thorns, thorns >= 1.0f ? THORNS : THORNS_DIM);
 			}
 			case SUN -> sun(client, player, stack, graphics, left, top);
 		}
@@ -131,7 +143,7 @@ public final class WeaponHud {
 		Component use = options.keyUse.getTranslatedKeyMessage();
 		String key = "hud.delversrealm.controls." + style.name().toLowerCase(java.util.Locale.ROOT);
 		Component swings = Component.translatable("hud.delversrealm.controls.attack", attack);
-		return style == Style.SUN || style == Style.TRIDENT
+		return style == Style.SUN || style == Style.TRIDENT || style == Style.WHIP
 				? List.of(swings, Component.translatable(key, use), Component.translatable(key + ".skill", DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage()))
 				: List.of(swings, Component.translatable(key, use));
 	}

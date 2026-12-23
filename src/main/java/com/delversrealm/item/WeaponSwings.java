@@ -37,13 +37,18 @@ public final class WeaponSwings {
 	public static final int CHAIN = 10;
 	/** A swing may be asked for this much too early, as ticks of client and server are not in step. */
 	private static final int EARLY = 3;
+	/** From here on it is the tip of the whip that strikes, and how much harder. */
+	public static final double TIP_FROM = 4.0;
+	public static final float TIP_FORCE = 1.4f;
 
 	public enum Style {
 		THUNDER(11, 3, 3.0, 50.0, 0.3f, WeaponMotionPayload.SLASH),
 		SUN(18, 8, 3.2, 80.0, RealmWeapons.CLEAVE_SHARE, WeaponMotionPayload.SWING1, WeaponMotionPayload.SWING2),
 		SCYTHE(12, 5, 3.6, 75.0, 0.5f, WeaponMotionPayload.REAP, WeaponMotionPayload.REAP_BACK),
 		/** Far but narrow: through all that stand in line. */
-		TRIDENT(11, 4, 4.2, 22.0, 0.6f, WeaponMotionPayload.THRUST);
+		TRIDENT(11, 4, 4.2, 22.0, 0.6f, WeaponMotionPayload.THRUST),
+		/** To and fro across everything in front, hardest at the tip. */
+		WHIP(13, 5, 6.0, 40.0, 0.7f, WeaponMotionPayload.LASH, WeaponMotionPayload.LASH_BACK);
 
 		/** From one swing to the next and until the blade gets there, in ticks. */
 		public final int pace;
@@ -69,16 +74,20 @@ public final class WeaponSwings {
 		public static Style of(ItemStack stack) {
 			Item item = stack.getItem();
 			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE
-					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : null;
+					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : item == ModItems.VERDANT_WHIP ? WHIP : null;
 		}
 
 		/** Whether it takes both hands, so that the other one cannot do anything. */
 		public boolean twoHanded() {
-			return this != THUNDER;
+			return this != THUNDER && this != WHIP;
 		}
 	}
 
 	private record Swing(Style style, long start, int aimed) {}
+
+	private interface ToFloatFunction<T> {
+		float applyAsFloat(T of);
+	}
 
 	private static final class State {
 		/** The swing under way, until it has struck. */
@@ -150,13 +159,20 @@ public final class WeaponSwings {
 		Style style = swing.style;
 		ItemStack weapon = player.getMainHandItem();
 		boolean flaming = style == Style.SUN && SunCombo.flaming(weapon, player.level().getGameTime());
-		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT ? 0.6f : 1.0f,
-				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : 1.3f);
-		List<LivingEntity> struck = hit(player, reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : style.range, style.halfAngle, swing.aimed), 1.0f,
+		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
+				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : 1.3f);
+		List<LivingEntity> struck = hit(player, reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : style.range, style.halfAngle, swing.aimed), e -> force(player, style, e),
 				flaming ? 1.0f : style.share, 0.4);
+		if (style == Style.WHIP && struck.stream().anyMatch(e -> force(player, style, e) > 1.0f)) {
+			sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 0.5f, 1.8f);
+		}
 		if (style == Style.SUN) {
 			SunCombo.landed(player, weapon, struck);
 		}
+	}
+
+	private static float force(Player player, Style style, LivingEntity enemy) {
+		return style == Style.WHIP && flat(enemy.position().subtract(player.position())).length() - enemy.getBbWidth() / 2.0 >= TIP_FROM ? TIP_FORCE : 1.0f;
 	}
 
 	/** Those a swing reaches, the one aimed at (or else the one nearest to the middle of the view) first. */
@@ -192,12 +208,17 @@ public final class WeaponSwings {
 	 * with {@code share} of the damage. Returns those it hurt.
 	 */
 	static List<LivingEntity> hit(ServerPlayer player, List<LivingEntity> reached, float force, float share, double push) {
+		return hit(player, reached, e -> force, share, push);
+	}
+
+	private static List<LivingEntity> hit(ServerPlayer player, List<LivingEntity> reached, ToFloatFunction<LivingEntity> forces, float share, double push) {
 		ServerLevel level = player.level();
-		float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * force;
 		float others = Math.min(1.0f, share + (float) player.getAttributeValue(Attributes.SWEEPING_DAMAGE_RATIO));
 		List<LivingEntity> hurt = new ArrayList<>();
 		for (int i = 0; i < reached.size(); i++) {
 			LivingEntity enemy = reached.get(i);
+			float force = forces.applyAsFloat(enemy);
+			float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * force;
 			float before = enemy.getHealth() + enemy.getAbsorptionAmount();
 			enemy.invulnerableTime = 0; // the pace of the weapon is all there is to wait for
 			if (i == 0) {

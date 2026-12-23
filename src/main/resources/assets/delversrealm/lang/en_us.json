@@ -476,6 +476,8 @@
 	"item.delversrealm.ocean_dungeon_key.lore": "At a sealed altar it opens a dungeon of the Ocean Droplet",
 	"hud.delversrealm.controls.trident": "%s: throw it (it returns)",
 	"hud.delversrealm.controls.trident.skill": "%s: rush ahead in a torrent",
+	"hud.delversrealm.controls.whip": "%s: pull with a vine (flies to big foes)",
+	"hud.delversrealm.controls.whip.skill": "%s: thorns that hold all around",
 	"item.delversrealm.ocean_scale": "Ocean Scale",
 	"item.delversrealm.ocean_scale.lore": "Left by the soldiers and archers of the Ocean Droplet. For the trident's prongs",
 	"item.delversrealm.tide_core": "Tide Core",
@@ -520,5 +522,10 @@
 	"entity.delversrealm.storm_swordmaster": "Swordmaster of the Storm",
 	"item.delversrealm.storm_swordmaster_spawn_egg": "Swordmaster of the Storm Spawn Egg",
 	"item.delversrealm.storm_dungeon_key": "Storm Dungeon Key",
-	"item.delversrealm.storm_dungeon_key.lore": "At a sealed altar it opens a dungeon of the Violet Flash"
+	"item.delversrealm.storm_dungeon_key.lore": "At a sealed altar it opens a dungeon of the Violet Flash",
+	"item.delversrealm.verdant_whip": "Whip of the Verdant King",
+	"item.delversrealm.verdant_whip.lore1": "Left click: lash across everything in front (up to 6 blocks, hold to go on)",
+	"item.delversrealm.verdant_whip.lore2": "Its tip, from 4 blocks on, strikes 1.4 times as hard",
+	"item.delversrealm.verdant_whip.lore3": "Right click: pull a foe close with a vine, or fly to a big one (up to 10 blocks, every 3 s)",
+	"item.delversrealm.verdant_whip.lore4": "%s key: thorns grow all around and hold foes (3.5 blocks, every 10 s)"
 }

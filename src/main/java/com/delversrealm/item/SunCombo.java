@@ -59,6 +59,8 @@ public final class SunCombo {
 		ServerPlayNetworking.registerGlobalReceiver(WeaponSkillPayload.TYPE, (payload, context) -> {
 			if (context.player().getMainHandItem().is(ModItems.POSEIDON_TRIDENT)) {
 				TridentRush.start(context.player());
+			} else if (context.player().getMainHandItem().is(ModItems.VERDANT_WHIP)) {
+				WhipThorns.start(context.player());
 			} else {
 				ignite(context.player());
 			}

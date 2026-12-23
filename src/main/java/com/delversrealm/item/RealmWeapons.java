@@ -48,6 +48,8 @@ public final class RealmWeapons {
 		ScytheReap.init();
 		TridentThrow.init();
 		TridentRush.init();
+		WhipPull.init();
+		WhipThorns.init();
 		// a weapon that takes both hands leaves none for what is in the other: no torches placed while waiting for the next cut
 		UseItemCallback.EVENT.register((player, level, hand) -> handsFull(player, hand) ? InteractionResult.FAIL : InteractionResult.PASS);
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> handsFull(player, hand) ? InteractionResult.FAIL : InteractionResult.PASS);

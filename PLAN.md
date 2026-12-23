@@ -45,7 +45,7 @@
   - 技: 鞭＝6マスの横打ち / 蔓で引き寄せ（大きい敵には自分が飛ぶ） / R で茨の足止め。金槌＝重い叩き / 結晶の列を前へ走らせて打ち上げ / R で結晶の鎧（数秒間ダメージ半減）
   - 7-1 「紫電の一閃」の本体、敵6体、鍵（迷宮の鍵＋銅インゴット） ✅（0.42.0 で公開。敵の姿は仮。依頼書 `docs/STORM_MONSTERS.md`）
   - 7-2 紫電の仕掛け（落雷の床、柱の間の電流）と剣聖の技（一閃、連続斬り） ✅（0.42.0）
-  - 7-3 緑王の鞭（依頼書 `docs/anim/verdant_whip.md`、ひな形 `models/anim_rigs/rig_verdant_whip.bbmodel`）
+  - 7-3 緑王の鞭 ✅（0.43.0。見た目と動きは仮。依頼書 `docs/anim/verdant_whip.md`、ひな形 `models/anim_rigs/rig_verdant_whip.bbmodel`）
   - 7-4 素材の入れ替え、ボス図鑑、攻略本。ここまで雷晶の剣の作り方は変えない
   - 7-5〜7-8 「血晶の魂」（鍵はレッドストーン）と大晶の金槌を同じ順で
 
@@ -383,6 +383,13 @@ export JAVA_HOME=/path/to/jdk-25
     - 連続斬り（`Boss.Flurry`）: 正面へ3回。最後の1回だけ遠くまで届き、強い
     - 突き立て: 2段階目から電流の輪が9マスまで広がる。跳べば当たらない
 - 敵の姿は、ほかの迷宮のモデルを塗り替えた仮のもの（`tools/gen_storm_standins.py`）。`models/monsters/storm_*.bbmodel` が届いたら `import_bbmodel.py` の `MONSTERS` に足して取り込む。攻撃の長さと当たる瞬間は依頼書と同じ
+
+## 緑王の鞭（0.43.0）
+- `verdant_whip`。攻撃7、耐久1600、片手武器（盾や松明を反対の手で使える）。作り方は 7-4 で入れるので、今はクリエイティブのみ
+- 左クリック（`WeaponSwings.Style.WHIP`）: 0.65秒ごと、6マス、左右40度。狙った相手に全力、ほかは7割。4マスより先は先端で1.4倍
+- 右クリック（`WhipPull`）: 10マス以内の狙った敵を1.5マス前まで引き寄せる。3秒ごと。幅1.4より大きい・背が3.2より高い・ノックバック耐性0.8以上の敵とほかのプレイヤーは動かず、自分が飛びつく（しゃがむと途中でやめる）。飛ぶ動きは本人の画面側、落下ダメージなし
+- R（`WhipThorns`）: 足元から3.5マスに茨が3.5秒残る。触れた敵は動けなくなり、毎秒ダメージ。引き寄せの対象にならない大きな敵は遅くなるだけ。10秒ごと
+- 見た目と動きは仮のもの（`tools/gen_whip_standin.py`。動きは雷晶の剣の斬りを時間を変えて使い、`bind` だけ手作り）。届いたら `models/weapons/verdant_whip.bbmodel`、`models/weapon_motions/verdant_whip.bbmodel`、`models/weapon_effects/whip_*.bbmodel` に置いて `import_weapon_motions.py`。`WeaponMotions.rig` の大きさと握りの高さも合わせる。ひもは武器と同じ座標で表示する（`HeldWeapon.Attached`）
 
 ## テスト
 自動ゲームテスト（Fabric GameTest）でベインマイナー・ドリルの挙動を検証:

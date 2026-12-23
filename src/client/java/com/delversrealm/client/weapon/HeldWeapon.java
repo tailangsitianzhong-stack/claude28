@@ -13,12 +13,12 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them. */
-public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, Flame flame) {
-	/** Flames on the blade: which of their animations and how far in, in ticks. */
-	public record Flame(String motion, float time) {
+public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, Attached attached) {
+	/** Something on the weapon, such as flames or the lash of a whip: which of its animations and how far in, in ticks; {@code length} stretches it to the front. */
+	public record Attached(String model, String motion, float time, float length) {
 		/** How the flames of the sun greatsword look so long after it was set alight: they grow, then burn on. */
-		static Flame after(float ticks) {
-			return ticks < GROWING ? new Flame("grow", ticks) : new Flame("burn", ticks - GROWING);
+		static Attached flames(float ticks) {
+			return ticks < GROWING ? new Attached("sun_flame", "grow", ticks, 1.0f) : new Attached("sun_flame", "burn", ticks - GROWING, 1.0f);
 		}
 
 		private static final float GROWING = 16.0f;
@@ -27,7 +27,8 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		void submit(PoseStack poseStack, SubmitNodeCollector collector, WeaponRig.Pose pose) {
 			poseStack.pushPose();
 			poseStack.mulPose(WeaponRig.blocks(pose.weapon()));
-			WeaponEffects.submitOnWeapon("sun_flame", motion, time, poseStack, collector);
+			poseStack.scale(1.0f, 1.0f, length);
+			WeaponEffects.submitOnWeapon(model, motion, time, poseStack, collector);
 			poseStack.popPose();
 		}
 	}
@@ -81,8 +82,8 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		rig.toWeapon(poseStack, pose);
 		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);
 		poseStack.popPose();
-		if (flame != null) {
-			flame.submit(poseStack, collector, pose);
+		if (attached != null) {
+			attached.submit(poseStack, collector, pose);
 		}
 	}
 }
