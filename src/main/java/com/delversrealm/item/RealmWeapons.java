@@ -42,6 +42,7 @@ public final class RealmWeapons {
 	private RealmWeapons() {}
 
 	public static void init() {
+		ThunderDash.init();
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof Enemy && source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player
 					&& player.isAlive() && player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE)) {

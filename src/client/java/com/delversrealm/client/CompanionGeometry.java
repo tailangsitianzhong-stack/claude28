@@ -27,7 +27,8 @@ import org.joml.Vector3f;
 
 /**
  * A model with its animations, read from {@code assets/delversrealm/companion_models/<job>.json} or
- * {@code monster_models/<name>.json}, which tools/import_bbmodel.py makes from the Blockbench files.
+ * {@code monster_models/<name>.json}, which tools/import_bbmodel.py makes from the Blockbench files; those of weapons
+ * come from tools/import_weapon_motions.py.
  */
 public final class CompanionGeometry {
 	private final JsonObject json;
@@ -47,6 +48,11 @@ public final class CompanionGeometry {
 	/** The model of a monster: assets/delversrealm/monster_models/<name>.json. */
 	public static CompanionGeometry monster(String name) {
 		return read("/assets/delversrealm/monster_models/" + name + ".json");
+	}
+
+	/** The rig of how the player moves with a weapon, or the model of an effect that goes with it: {@code weapon_<kind>s/<name>.json}. */
+	public static CompanionGeometry weapon(String kind, String name) {
+		return read("/assets/delversrealm/weapon_" + kind + "s/" + name + ".json");
 	}
 
 	private static CompanionGeometry read(String resource) {

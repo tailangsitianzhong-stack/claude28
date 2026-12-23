@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "com.delversrealm.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AvatarRendererMixin",
+		"CameraMixin",
+		"HumanoidModelMixin",
+		"ItemInHandLayerMixin",
+		"ItemInHandRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

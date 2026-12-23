@@ -16,7 +16,11 @@
 		]
 	},
 	"mixins": [
-		"delversrealm.mixins.json"
+		"delversrealm.mixins.json",
+		{
+			"config": "delversrealm.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",

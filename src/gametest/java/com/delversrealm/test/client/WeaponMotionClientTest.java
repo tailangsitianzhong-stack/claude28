@@ -1,0 +1,244 @@
+package com.delversrealm.test.client;
+
+import com.delversrealm.item.ModItems;
+import com.delversrealm.item.ThunderDash;
+import com.delversrealm.network.DashPayload;
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * How players hold and swing the thunder sword, as others and as they themselves see it, and a dash from the click to the
+ * return, with screenshots.
+ *
+ *   DR_CLIENT_TEST=moves xvfb-run -a ./gradlew runClientGameTest
+ */
+public class WeaponMotionClientTest implements FabricClientGameTest {
+	private static final int FIRST_ID = 900_000;
+	/** Ticks into each motion that are worth a picture. */
+	private static final int[] SLASH = {1, 2, 3, 4, 6};
+	private static final int[] DASH = {1, 2, 4, 5, 6, 9};
+
+	private static void check(boolean ok, String message) {
+		if (!ok) {
+			throw new AssertionError(message);
+		}
+	}
+
+	private static ServerPlayer player(net.minecraft.server.MinecraftServer server) {
+		return server.getPlayerList().getPlayers().get(0);
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (!CavernsClientTest.enabled("moves")) {
+			return;
+		}
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			TestServerContext server = world.getServer();
+			world.getClientLevel().waitForChunksRender();
+			for (String cmd : new String[] {"gamerule spawn_mobs false", "time set noon", "gamerule advance_time false", "gamemode creative @p", "difficulty normal",
+					"fill -12 -61 -12 12 -61 12 minecraft:smooth_stone"}) {
+				server.runCommand(cmd);
+			}
+			others(context, server);
+			own(context, server);
+			dash(context, server);
+		}
+	}
+
+	// ------------------------------------------------------------------ as others see it
+
+	/** Players who exist on this client only: from the front, from their right and left, and from behind. */
+	private static void others(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("tp @p 0.0 -60 -5.2 0 8");
+		context.runOnClient(client -> client.options.hideGui = true);
+		float[] yaws = {180.0f, 90.0f, -90.0f, 0.0f};
+		context.runOnClient(client -> {
+			for (int i = 0; i < yaws.length; i++) {
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "other" + i));
+				other.setId(FIRST_ID + i);
+				double x = 3.3 - i * 2.2;
+				other.snapTo(x, -60.0, 0.0, yaws[i], 0.0f);
+				other.setYBodyRot(yaws[i]);
+				other.setYHeadRot(yaws[i]);
+				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.THUNDER_SWORD));
+				client.level.addEntity(other);
+			}
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("moves_idle");
+		play(context, server, "slash", SLASH);
+		play(context, server, "dash", DASH);
+		everyone(context, other -> {
+			for (var piece : new Object[][] {{EquipmentSlot.HEAD, Items.DIAMOND_HELMET}, {EquipmentSlot.CHEST, Items.DIAMOND_CHESTPLATE},
+					{EquipmentSlot.LEGS, Items.DIAMOND_LEGGINGS}, {EquipmentSlot.FEET, Items.DIAMOND_BOOTS}}) {
+				other.setItemSlot((EquipmentSlot) piece[0], new ItemStack((Item) piece[1]));
+			}
+		});
+		context.waitTicks(20);
+		play(context, server, "armour", new int[] {3});
+		context.waitTicks(20);
+		everyone(context, other -> {
+			other.setPose(Pose.CROUCHING);
+			other.setShiftKeyDown(true);
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("moves_crouching");
+		everyone(context, other -> {
+			other.setPose(Pose.STANDING);
+			other.setShiftKeyDown(false);
+			other.setMainArm(HumanoidArm.LEFT);
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("moves_left_handed");
+		play(context, server, "left_handed_slash", new int[] {3});
+		context.runOnClient(client -> {
+			for (int i = 0; i < yaws.length; i++) {
+				client.level.removeEntity(FIRST_ID + i, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+			}
+		});
+	}
+
+	private static void everyone(ClientGameTestContext context, java.util.function.Consumer<RemotePlayer> action) {
+		context.runOnClient(client -> client.level.players().stream().filter(RemotePlayer.class::isInstance).forEach(p -> action.accept((RemotePlayer) p)));
+	}
+
+	private static void play(ClientGameTestContext context, TestServerContext server, String name, int[] times) {
+		if (name.equals("dash")) {
+			server.runOnServer(s -> {
+				for (int i = 0; i < 4; i++) {
+					ServerPlayNetworking.send(player(s), new DashPayload(FIRST_ID + i, DashPayload.START, Vec3.ZERO, Vec3.ZERO));
+				}
+			});
+			context.waitTicks(1);
+		} else {
+			everyone(context, other -> other.swing(InteractionHand.MAIN_HAND));
+			context.waitTicks(1);
+		}
+		int now = 0;
+		for (int time : times) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_" + name + "_" + time);
+		}
+		context.waitTicks(15);
+	}
+
+	// ------------------------------------------------------------------ as the player sees it
+
+	private static void own(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:thunder_sword");
+		server.runCommand("tp @p 0.0 -60 -5.2 0 0");
+		context.runOnClient(client -> client.options.hideGui = false);
+		context.waitTicks(30);
+		context.takeScreenshot("moves_own_idle");
+		context.getInput().pressKey(options -> options.keyAttack);
+		int now = 0;
+		for (int time : SLASH) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_own_slash_" + time);
+		}
+		context.waitTicks(15);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(5);
+		context.takeScreenshot("moves_own_front");
+		server.runCommand("gamemode survival @p");
+		context.waitTicks(3);
+		context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player)));
+		context.waitTicks(5);
+		context.takeScreenshot("moves_own_inventory");
+		context.runOnClient(client -> {
+			client.setScreen(null);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			client.options.mainHand().set(HumanoidArm.LEFT);
+			client.options.broadcastOptions();
+		});
+		context.waitTicks(15);
+		context.takeScreenshot("moves_own_left_handed");
+		context.runOnClient(client -> {
+			client.options.mainHand().set(HumanoidArm.RIGHT);
+			client.options.broadcastOptions();
+		});
+		server.runCommand("item replace entity @p weapon.offhand with minecraft:shield");
+		context.waitTicks(15);
+		context.takeScreenshot("moves_own_with_shield");
+		server.runCommand("item replace entity @p weapon.offhand with minecraft:air");
+		context.waitTicks(10);
+	}
+
+	// ------------------------------------------------------------------ the dash
+
+	private static LivingEntity husk(net.minecraft.server.MinecraftServer server) {
+		return server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.monster.zombie.Husk.class), h -> true).get(0);
+	}
+
+	private static void dash(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("tp @p 0.5 -60 -4.5 0 5");
+		server.runCommand("summon minecraft:husk 0.5 -60 4.5 {NoAI:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:200}],Health:200f}");
+		context.waitTicks(20);
+		for (CameraType view : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
+			String name = "moves_real_dash_" + (view.isFirstPerson() ? "own" : "behind");
+			context.runOnClient(client -> client.options.setCameraType(view));
+			context.waitTicks(5);
+			Vec3 home = server.computeOnServer(s -> player(s).position());
+			float before = server.computeOnServer(s -> husk(s).getHealth());
+			context.getInput().pressKey(options -> options.keyAttack);
+			List<String> way = new ArrayList<>();
+			boolean arrived = false;
+			boolean dashing = false;
+			for (int i = 0; i < 16; i++) {
+				if (i > 0) {
+					context.waitTicks(1);
+				}
+				context.takeScreenshot(name + "_" + (i < 10 ? "0" : "") + i);
+				Vec3 here = context.computeOnClient(client -> client.player.position());
+				way.add(String.format("%.2f", here.z));
+				arrived |= here.z > home.z + 5.0;
+				dashing |= server.computeOnServer(s -> ThunderDash.isDashing(player(s)));
+			}
+			context.waitTicks(5);
+			System.out.println("[moves] " + name + " z per tick: " + way);
+			check(dashing && arrived, "the click sends the player to the enemy: " + way);
+			Vec3 end = context.computeOnClient(client -> client.player.position());
+			check(end.distanceTo(home) < 0.05, "and back, " + end + " instead of " + home);
+			check(server.computeOnServer(s -> player(s).position()).distanceTo(home) < 0.05, "for the server as well");
+			float after = server.computeOnServer(s -> husk(s).getHealth());
+			check(after < before - 6, "the enemy is hurt: " + before + " -> " + after);
+			// while waiting, a click only swings the sword
+			context.getInput().pressKey(options -> options.keyAttack);
+			context.waitTicks(4);
+			check(!server.computeOnServer(s -> ThunderDash.isDashing(player(s))), "not again at once");
+			context.waitTicks(ThunderDash.COOLDOWN);
+		}
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		// near enough for an ordinary blow: no dash
+		server.runCommand("tp @p 0.5 -60 2.3 0 5");
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(3);
+		check(!server.computeOnServer(s -> ThunderDash.isDashing(player(s))), "no dash at an enemy within reach");
+		server.runCommand("kill @e[type=minecraft:husk]");
+	}
+}

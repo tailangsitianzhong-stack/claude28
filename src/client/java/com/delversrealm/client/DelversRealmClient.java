@@ -2,6 +2,8 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.monster.MonsterRenderer;
+import com.delversrealm.client.weapon.WeaponEffects;
+import com.delversrealm.client.weapon.WeaponMotions;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.DungeonMonster;
 import net.minecraft.world.entity.EntityType;
@@ -61,6 +63,8 @@ public class DelversRealmClient implements ClientModInitializer {
 		monster(ModEnemies.EMBER_FORGE_MASTER, "ember_forge_master", 1.6f, 7.0);
 		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
+		WeaponMotions.init();
+		WeaponEffects.init();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (TOGGLE_VEIN_MINE.consumeClick()) {

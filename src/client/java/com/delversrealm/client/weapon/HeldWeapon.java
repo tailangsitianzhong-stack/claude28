@@ -1,0 +1,62 @@
+package com.delversrealm.client.weapon;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. */
+public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item) {
+	public static final RenderStateDataKey<HeldWeapon> KEY = RenderStateDataKey.create(() -> "delversrealm:held_weapon");
+
+	/** Puts the player's model (or armour, which is posed the same way) into the pose, after the game has posed it. */
+	public void apply(HumanoidModel<?> model, HumanoidRenderState state) {
+		Matrix4f bend = new Matrix4f();
+		if (state.isCrouching) {
+			bend.translate(0.0f, 3.2f, 0.0f).rotateX(0.5f);
+		}
+		set(model.body, new Matrix4f(bend).mul(pose.body()));
+		set(model.rightArm, new Matrix4f(bend).mul(pose.rightArm()));
+		set(model.leftArm, new Matrix4f(bend).mul(pose.leftArm()));
+
+		// the head goes along with the body, but goes on looking where the player looks
+		Matrix4f look = new Matrix4f().rotationZYX(model.head.zRot, model.head.yRot, model.head.xRot);
+		Vector3f neck = new Matrix4f(bend).mul(pose.head()).getTranslation(new Vector3f());
+		set(model.head, look.mul(new Matrix4f(pose.head()).setTranslation(0.0f, 0.0f, 0.0f)));
+		model.head.setPos(neck.x, neck.y + (state.isCrouching ? 1.0f : 0.0f), neck.z);
+
+		if (pose.legs() && !state.isPassenger && !state.isCrouching) {
+			// lunges, unless the legs are busy walking
+			float share = 1.0f - Mth.clamp(state.walkAnimationSpeed * 1.5f, 0.0f, 1.0f);
+			blend(model.rightLeg, pose.rightLeg(), share);
+			blend(model.leftLeg, pose.leftLeg(), share);
+		}
+	}
+
+	private static void set(ModelPart part, Matrix4f pose) {
+		Vector3f at = pose.getTranslation(new Vector3f());
+		Vector3f turn = pose.getEulerAnglesZYX(new Vector3f());
+		part.setPos(at.x, at.y, at.z);
+		part.setRotation(turn.x, turn.y, turn.z);
+	}
+
+	private static void blend(ModelPart part, Matrix4f pose, float share) {
+		Vector3f at = pose.getTranslation(new Vector3f());
+		Vector3f turn = pose.getEulerAnglesZYX(new Vector3f());
+		part.setPos(Mth.lerp(share, part.x, at.x), Mth.lerp(share, part.y, at.y), Mth.lerp(share, part.z, at.z));
+		part.setRotation(Mth.lerp(share, part.xRot, turn.x), Mth.lerp(share, part.yRot, turn.y), Mth.lerp(share, part.zRot, turn.z));
+	}
+
+	/** Draws the weapon, starting from the leading arm. */
+	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
+		rig.toWeapon(poseStack, pose);
+		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);
+	}
+}

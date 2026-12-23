@@ -45,10 +45,10 @@ write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WE
 
 # ------------------------------------------------------------------ names
 NAMES = {
-    "ja_jp": {"thunder_sword": "雷晶の剣", "thunder_sword.lore": "4回当てるごとに、周りの敵3体まで雷が飛ぶ",
+    "ja_jp": {"thunder_sword": "雷晶の剣", "thunder_sword.lore": "離れた敵を狙って攻撃すると、瞬間移動して斬り、元の場所へ戻る（4秒ごと）。4回当てるごとに、周りの敵3体まで雷が飛ぶ",
               "sun_greatsword": "陽鉄の大剣", "sun_greatsword.lore": "周りの敵をまとめて斬り、火をつける",
               "umbral_scythe": "冥晶の大鎌", "umbral_scythe.lore": "敵を倒すと体力が2ハート回復する"},
-    "en_us": {"thunder_sword": "Thunder Sword", "thunder_sword.lore": "Every 4th hit sends lightning into up to 3 enemies nearby",
+    "en_us": {"thunder_sword": "Thunder Sword", "thunder_sword.lore": "Attack a distant enemy to blink there, strike and return (every 4 s). Every 4th hit sends lightning into up to 3 enemies nearby",
               "sun_greatsword": "Sun Greatsword", "sun_greatsword.lore": "Cuts all enemies around you and sets them on fire",
               "umbral_scythe": "Umbral Scythe", "umbral_scythe.lore": "Each kill restores 2 hearts"},
 }
