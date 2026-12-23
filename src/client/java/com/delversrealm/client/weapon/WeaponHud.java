@@ -2,6 +2,8 @@ package com.delversrealm.client.weapon;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.DelversRealmClient;
+import com.delversrealm.item.HammerThrow;
+import com.delversrealm.item.HammerWave;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.Targets;
@@ -25,8 +27,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
- * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident and the whip have
- * two, one for each technique.
+ * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident, the whip and the
+ * hammer have two, one for each technique.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -56,6 +58,12 @@ public final class WeaponHud {
 	private static final int THORNS = 0xFFE0C860;
 	private static final int THORNS_DIM = 0xFF6B5A24;
 
+	private static final int PRISM = 0xFFC79BFF;
+	private static final int PRISM_BRIGHT = 0xFFFFC2EE;
+	private static final int PRISM_DIM = 0xFF5F4488;
+	private static final int THROW = 0xFFFF8FD0;
+	private static final int THROW_DIM = 0xFF7A3A63;
+
 	private static Style held;
 	private static int since;
 	/** Whether somebody is where the dash would go. */
@@ -75,13 +83,14 @@ public final class WeaponHud {
 		});
 	}
 
-	/** The key for the skill of the greatsword, the trident or the whip: asks the server for it, or says why nothing happens. */
+	/** The key for the skill of the greatsword, the trident, the whip or the hammer: asks the server for it, or says why nothing happens. */
 	public static void skill(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.screen != null || !ClientPlayNetworking.canSend(WeaponSkillPayload.TYPE)) {
 			return;
 		}
-		if (player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT) || player.getMainHandItem().is(ModItems.VERDANT_WHIP)) {
+		if (player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT) || player.getMainHandItem().is(ModItems.VERDANT_WHIP)
+				|| player.getMainHandItem().is(ModItems.PRISM_HAMMER)) {
 			ClientPlayNetworking.send(new WeaponSkillPayload()); // the bar shows whether it is time
 			return;
 		}
@@ -109,7 +118,7 @@ public final class WeaponHud {
 		}
 		int left = graphics.guiWidth() / 2 - WIDTH / 2;
 		int top = graphics.guiHeight() / 2 + TOP;
-		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.WHIP ? 8 : 4), DARK);
+		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.WHIP || style == Style.HAMMER ? 8 : 4), DARK);
 		float ready = 1.0f - player.getCooldowns().getCooldownPercent(stack, delta.getGameTimeDeltaPartialTick(false));
 		switch (style) {
 			// bright when a click would do something
@@ -124,6 +133,18 @@ public final class WeaponHud {
 				bar(graphics, left, top, ready, ready >= 1.0f && aimed ? WHIP : WHIP_DIM);
 				float thorns = 1.0f - WhipThorns.waiting(player, delta.getGameTimeDeltaPartialTick(false));
 				bar(graphics, left, top + 4, thorns, thorns >= 1.0f ? THORNS : THORNS_DIM);
+			}
+			case HAMMER -> {
+				int raised = WeaponMotions.raisedFor(player);
+				boolean full = raised >= HammerWave.FULL;
+				if (raised >= 0) {
+					bar(graphics, left, top, raised / (float) HammerWave.FULL, full ? PRISM_BRIGHT : PRISM);
+					centred(client, graphics, Component.translatable(full ? "hud.delversrealm.wave_full" : "hud.delversrealm.wave"), top + 11, PRISM_BRIGHT);
+				} else {
+					bar(graphics, left, top, ready, ready >= 1.0f ? PRISM : PRISM_DIM);
+				}
+				float away = 1.0f - HammerThrow.waiting(player, delta.getGameTimeDeltaPartialTick(false));
+				bar(graphics, left, top + 4, away, away >= 1.0f ? THROW : THROW_DIM);
 			}
 			case SUN -> sun(client, player, stack, graphics, left, top);
 		}
@@ -143,7 +164,7 @@ public final class WeaponHud {
 		Component use = options.keyUse.getTranslatedKeyMessage();
 		String key = "hud.delversrealm.controls." + style.name().toLowerCase(java.util.Locale.ROOT);
 		Component swings = Component.translatable("hud.delversrealm.controls.attack", attack);
-		return style == Style.SUN || style == Style.TRIDENT || style == Style.WHIP
+		return style == Style.SUN || style == Style.TRIDENT || style == Style.WHIP || style == Style.HAMMER
 				? List.of(swings, Component.translatable(key, use), Component.translatable(key + ".skill", DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage()))
 				: List.of(swings, Component.translatable(key, use));
 	}

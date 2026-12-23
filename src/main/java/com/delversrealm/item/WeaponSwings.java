@@ -45,6 +45,9 @@ public final class WeaponSwings {
 	/** From here on it is the tip of the whip that strikes, and how much harder. */
 	public static final double TIP_FROM = 4.0;
 	public static final float TIP_FORCE = 1.4f;
+	/** Where the great hammer comes down, and how far around that it is felt. */
+	public static final double SMASH_AHEAD = 2.1;
+	public static final double SMASH_RADIUS = 2.4;
 
 	public enum Style {
 		THUNDER(11, 3, 3.0, 50.0, 0.3f, WeaponMotionPayload.SLASH),
@@ -56,7 +59,10 @@ public final class WeaponSwings {
 		WHIP(0.7f, new Stroke(WeaponMotionPayload.LASH, 15, new Blow(7, 6.5, 22.0, 1.0f)),
 				new Stroke(WeaponMotionPayload.SWEEP, 17, new Blow(6, 5.0, 85.0, 1.0f)),
 				new Stroke(WeaponMotionPayload.FLURRY, 33, new Blow(5, 5.0, 45.0, 0.5f), new Blow(8, 5.0, 45.0, 0.5f), new Blow(12, 5.0, 45.0, 0.5f),
-						new Blow(15, 5.0, 45.0, 0.5f), new Blow(23, 6.5, 22.0, 1.0f)));
+						new Blow(15, 5.0, 45.0, 0.5f), new Blow(23, 6.5, 22.0, 1.0f))),
+		/** All across, then down on the ground, where it shakes everybody around. */
+		HAMMER(0.7f, new Stroke(WeaponMotionPayload.KNOCK, 19, new Blow(8, 3.5, 80.0, 1.0f)),
+				new Stroke(WeaponMotionPayload.SMASH, 25, new Blow(12, SMASH_AHEAD + SMASH_RADIUS, 45.0, 1.5f)));
 
 		/** From the first swing to the next and until its blade gets there, in ticks. */
 		public final int pace;
@@ -86,7 +92,8 @@ public final class WeaponSwings {
 		public static Style of(ItemStack stack) {
 			Item item = stack.getItem();
 			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE
-					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : item == ModItems.VERDANT_WHIP ? WHIP : null;
+					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : item == ModItems.VERDANT_WHIP ? WHIP
+					: item == ModItems.PRISM_HAMMER ? HAMMER : null;
 		}
 
 		/** Whether it takes both hands, so that the other one cannot do anything. */
@@ -150,7 +157,7 @@ public final class WeaponSwings {
 	public static boolean swing(ServerPlayer player, int step, int aimed) {
 		Style style = Style.of(player.getMainHandItem());
 		if (style == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || ThunderDash.isDashing(player)
-				|| style == Style.TRIDENT && TridentThrow.isAway(player)) {
+				|| style == Style.TRIDENT && TridentThrow.isAway(player) || style == Style.HAMMER && HammerThrow.isAway(player)) {
 			return false;
 		}
 		State state = STATES.computeIfAbsent(player.getUUID(), id -> new State());
@@ -202,8 +209,10 @@ public final class WeaponSwings {
 		ItemStack weapon = player.getMainHandItem();
 		boolean flaming = style == Style.SUN && SunCombo.flaming(weapon, player.level().getGameTime());
 		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
-				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : 1.3f);
-		List<LivingEntity> struck = hit(player, reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : blow.range, blow.halfAngle, swing.aimed), e -> blow.force * force(player, style, e),
+				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : 1.3f);
+		boolean smash = swing.stroke.motion == WeaponMotionPayload.SMASH;
+		List<LivingEntity> struck = hit(player, smash ? SunCombo.slammed(player, SMASH_AHEAD, SMASH_RADIUS)
+				: reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : blow.range, blow.halfAngle, swing.aimed), e -> blow.force * force(player, style, e),
 				flaming ? 1.0f : style.share, 0.4);
 		if (style == Style.WHIP && struck.stream().anyMatch(e -> force(player, style, e) > 1.0f)) {
 			sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 0.5f, 1.8f);
@@ -213,6 +222,27 @@ public final class WeaponSwings {
 		}
 		if (style == Style.SUN) {
 			SunCombo.landed(player, weapon, struck);
+		}
+		if (style == Style.HAMMER) {
+			heavy(player, struck, smash);
+		}
+	}
+
+	/** What the great hammer strikes flies: far away from a blow across, up from one on the ground. */
+	private static void heavy(ServerPlayer player, List<LivingEntity> struck, boolean smash) {
+		for (LivingEntity enemy : struck) {
+			enemy.knockback(smash ? 0.3 : 1.0, player.getX() - enemy.getX(), player.getZ() - enemy.getZ());
+			if (smash) {
+				HammerWave.throwUp(enemy, 0.5);
+			}
+		}
+		if (smash) {
+			Vec3 at = player.position().add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(SMASH_AHEAD));
+			HammerWave.splinters(player.level(), at, 30, 1.0);
+			sound(player, SoundEvents.MACE_SMASH_GROUND, 0.9f, 0.7f);
+			sound(player, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.2f, 0.6f);
+		} else if (!struck.isEmpty()) {
+			sound(player, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2f, 0.5f);
 		}
 	}
 

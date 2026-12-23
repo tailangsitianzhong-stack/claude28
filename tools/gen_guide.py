@@ -104,7 +104,7 @@ section("caverns", ("水晶の洞窟界", "Crystal Caverns"), (
 section("dungeons", ("迷宮への入り方", "Entering Dungeons"), (
     "洞窟界の「封印の祭壇」で迷宮の鍵(魔水晶5+アメジストの欠片+鉄インゴット)を使う。鍵は1回で無くなる。\n\n"
     "鍵を空中で使うと、近くの祭壇の方向と距離がわかる。\n\n"
-    "行き先を選ぶには、次を足して作る(足さなければランダム):\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジスト: 晶石の霊廟(大鎌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)\n・レッドストーン: 血晶の魂",
+    "行き先を選ぶには、次を足して作る(足さなければランダム):\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジスト: 晶石の霊廟(金槌・大鎌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)\n・レッドストーン: 血晶の魂",
     "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with (else random):\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst: Mausoleum\n- Lapis: Ocean Droplet\n- Copper: Violet Flash"))
 section("rules", ("迷宮のきまり", "Dungeon Rules"), (
     "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"
@@ -143,8 +143,8 @@ section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
 section("parts", ("迷宮の武器", "Dungeon Weapons"), (
     "パーツを3つ作り、作業台で縦に 刃・鍔(継ぎ手・口金)・柄の順に並べる。\n\n"
     "・刃: 兵士と射手の素材8+鉱石1\n・鍔: ボスの素材2+鉱石4\n・柄: ゴーレムと侍祭の素材4+棒2\n\n"
-    "苔むした遺跡=緑王の鞭(鉱石はエメラルド)\n熾火の砦=陽鉄の大剣\n晶石の霊廟=冥晶の大鎌\n大海の雫=ポセイドンの三叉槍(鉱石はダイヤ)\n紫電の一閃=雷晶の剣",
-    "Make three parts and stack them: blade, guard, grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Whip (emeralds)\nFortress: Sun Greatsword\nMausoleum: Umbral Scythe\nOcean: Trident (diamonds)\nStorm: Thunder Sword"))
+    "苔むした遺跡=緑王の鞭(鉱石はエメラルド)\n熾火の砦=陽鉄の大剣\n晶石の霊廟=大晶の金槌(鉱石はアメジストブロック)、冥晶の大鎌\n大海の雫=ポセイドンの三叉槍(鉱石はダイヤ)\n紫電の一閃=雷晶の剣",
+    "Make three parts and stack them: blade, guard, grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Whip (emeralds)\nFortress: Sun Greatsword\nMausoleum: Prism Hammer (amethyst blocks), Umbral Scythe\nOcean: Trident (diamonds)\nStorm: Thunder Sword"))
 section("thunder", ("雷晶の剣", "Thunder Sword"), (
     "速い片手剣。\n\n左クリック: 斬る(押し続けると連続)\n\n右クリック: 照準の相手(12マスまで)へ瞬間移動して斬り、元の場所へ戻る。4秒ごと。その間は傷を受けない。\n\n4回当てるごとに、周りの3体まで雷が飛ぶ。",
     "A fast one-handed sword.\n\nLeft click: cut (hold to keep going)\n\nRight click: flash to the foe you aim at (up to 12 blocks), strike and return. Every 4 s; you cannot be hurt meanwhile.\n\nEvery 4th hit throws lightning at up to 3 foes nearby."))
@@ -164,6 +164,11 @@ section("whip", ("緑王の鞭", "Verdant Whip"), (
     "右クリック: 狙った敵(10マスまで)を引き寄せる。大きな敵へは自分が飛びつく。3秒ごと。\n\n%1$sキー: 地面を打ち、前6マスに茨を生やして敵を縛る。10秒ごと。",
     "A one-handed whip that reaches 6 blocks. Beyond 4 its tip hits 1.4 times as hard.\n\nLeft click: a lash, a sweep, a flurry of five\n\n"
     "Right click: pull a foe close (10 blocks), or fly to a big one. Every 3 s.\n\n%1$s: strike the ground; thorns hold all within 6 blocks ahead. Every 10 s."))
+section("hammer", ("大晶の金槌", "Prism Hammer"), (
+    "一番遅くて一番重い両手の金槌。反対の手は使えない。\n\n左クリック: 横殴りで吹き飛ばし、次は叩きつけで打ち上げる\n\n"
+    "右クリック長押し: 溜めて離すと衝撃波。満タンなら結晶の列が敵を打ち上げる。溜め中は被ダメージ半分。\n\n%1$sキー: 投げる。弧を描いて戻り、行きと帰りに当たる。6秒ごと。",
+    "The slowest and heaviest; your other hand stays empty.\n\nLeft click: a blow across, then one on the ground that throws foes up\n\n"
+    "Hold right click: let go to send a wave; at full force crystals throw foes up. You take half damage while holding.\n\n%1$s: throw it out and back. Every 6 s."))
 section("contracts", ("仲間を迎える", "Companions"), (
     "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"
     "空の契約書を自分の仲間に使うと、そのまま封印して持ち運べる。\n\n"

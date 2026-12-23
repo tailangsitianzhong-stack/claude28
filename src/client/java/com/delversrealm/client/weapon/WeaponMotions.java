@@ -1,5 +1,7 @@
 package com.delversrealm.client.weapon;
 
+import com.delversrealm.item.HammerThrow;
+import com.delversrealm.item.HammerWave;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.ScytheReap;
 import com.delversrealm.item.SunCombo;
@@ -9,6 +11,7 @@ import com.delversrealm.item.TridentThrow;
 import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.item.WhipPull;
 import com.delversrealm.item.WhipThorns;
+import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.WhipPayload;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.DashPayload;
@@ -52,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Weapons that players hold and swing in their own way: the client's part of the swings ({@link WeaponSwings}) and
- * how they and the techniques of the thunder sword, the sun greatsword, the umbral scythe and the trident look.
+ * how they and the techniques of these weapons look.
  */
 public final class WeaponMotions {
 	/** The motions of the dash, one after the other, with the ticks they start at. */
@@ -67,8 +70,13 @@ public final class WeaponMotions {
 	/** A motion that nothing follows eases into the stance in so many ticks. */
 	private static final float SETTLING = 4.0f;
 
-	/** The sword stays raised this long after the key was let go, until the server says that it comes down. */
+	/** A weapon stays raised this long after the key was let go, until the server says that it comes down. */
 	private static final int RAISED_FOR = 10;
+	/** The signs of the force gathered in the hammer: from when on they show, and until when after it was let go, in ticks. */
+	private static final int GATHERS = 6;
+	private static final int GATHERED = 4;
+	/** The middle of the hammer's head from the grip, in blocks. */
+	private static final float HEAD = 14.0f / 16.0f;
 
 	/** The model of the flying cut is 3 blocks wide. */
 	private static final float SLASH_SIZE = (float) ScytheReap.WIDTH / 3.0f;
@@ -82,7 +90,10 @@ public final class WeaponMotions {
 		CATCH(Style.TRIDENT, "catch", TridentThrow.CATCH_TICKS, 0), RUSH(Style.TRIDENT, null, TridentRush.END, 0),
 		LASH(Style.WHIP, "lash", Style.WHIP.stroke(0).length(), 0), SWEEP(Style.WHIP, "sweep", Style.WHIP.stroke(1).length(), 0),
 		FLURRY(Style.WHIP, "flurry", Style.WHIP.stroke(2).length(), 0),
-		PULL(Style.WHIP, "lash", WhipPull.LENGTH, WhipPull.GRIP), BIND(Style.WHIP, "slam", WhipThorns.LENGTH, 0);
+		PULL(Style.WHIP, "lash", WhipPull.LENGTH, WhipPull.GRIP), BIND(Style.WHIP, "slam", WhipThorns.LENGTH, 0),
+		KNOCK(Style.HAMMER, "sweep", Style.HAMMER.stroke(0).length(), 7), SMASH(Style.HAMMER, "slam", Style.HAMMER.stroke(1).length(), 12),
+		CHARGE(Style.HAMMER, "charge", 0, 0), BLAST(Style.HAMMER, "charge_swing", HammerWave.LENGTH, 4),
+		HURL(Style.HAMMER, "throw", HammerThrow.THROW_TICKS, 0), CATCH_HAMMER(Style.HAMMER, "catch", HammerThrow.CATCH_TICKS, 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -98,6 +109,11 @@ public final class WeaponMotions {
 			this.arcAt = arcAt;
 		}
 
+		/** Whether it goes on for as long as the use key is held. */
+		boolean raising() {
+			return this == RAISE || this == CHARGE;
+		}
+
 		static Act of(int motion) {
 			return switch (motion) {
 				case WeaponMotionPayload.SWING2 -> SWING2;
@@ -111,6 +127,10 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.LASH -> LASH;
 				case WeaponMotionPayload.SWEEP -> SWEEP;
 				case WeaponMotionPayload.FLURRY -> FLURRY;
+				case WeaponMotionPayload.KNOCK -> KNOCK;
+				case WeaponMotionPayload.SMASH -> SMASH;
+				case WeaponMotionPayload.BLAST -> BLAST;
+				case WeaponMotionPayload.HURL -> HURL;
 				default -> SWING1;
 			};
 		}
@@ -121,7 +141,7 @@ public final class WeaponMotions {
 		Act act;
 		int start;
 		boolean arcShown;
-		/** How long the sword was raised before the slam. */
+		/** How long the weapon was raised before the blow; until then, when it was last seen raised. */
 		int raised;
 		/** Where the vine of the whip goes to. */
 		Vec3 vineTo;
@@ -170,15 +190,19 @@ public final class WeaponMotions {
 		ClientPlayNetworking.registerGlobalReceiver(DashPayload.TYPE, (payload, context) -> dash(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(TridentPayload.TYPE, (payload, context) -> trident(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(WhipPayload.TYPE, (payload, context) -> whip(context.client(), payload));
+		ClientPlayNetworking.registerGlobalReceiver(HammerPayload.TYPE, (payload, context) -> hammer(context.client(), payload));
 		ThrownTridents.init();
+		ThrownHammers.init();
 		ClientPlayNetworking.registerGlobalReceiver(WeaponMotionPayload.TYPE, (payload, context) -> {
 			Act act = Act.of(payload.motion());
 			Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
-			int raised = motion.act == Act.RAISE ? ticks - motion.start : 0;
+			int raised = motion.act == Act.RAISE ? ticks - motion.start : motion.act == Act.CHARGE ? motion.raised - motion.start : 0;
 			start(motion, act);
 			if (act == Act.SLAM) {
 				motion.raised = raised;
 				motion.start -= Math.min(raised, SunCombo.SLAM_RAISED); // goes on from where it is
+			} else if (act == Act.BLAST) {
+				motion.raised = raised;
 			}
 			if (context.client().player != null && context.client().player.getId() == payload.player()) {
 				free = motion.start + act.length;
@@ -196,6 +220,7 @@ public final class WeaponMotions {
 			rushWay = null;
 			flyTo = null;
 			ThrownTridents.clear();
+			ThrownHammers.clear();
 			glideTo = null;
 			step = -1;
 			free = 0;
@@ -217,7 +242,8 @@ public final class WeaponMotions {
 					ModItems.SUN_GREATSWORD, new WeaponRig("sun_greatsword", 0.88f, -4.55f, true),
 					ModItems.UMBRAL_SCYTHE, new WeaponRig("umbral_scythe", 0.9f, 0.3f, true),
 					ModItems.POSEIDON_TRIDENT, new WeaponRig("poseidon_trident", 0.85f, -1.9f, true),
-					ModItems.VERDANT_WHIP, new WeaponRig("verdant_whip", 0.6f, 0.0f, false));
+					ModItems.VERDANT_WHIP, new WeaponRig("verdant_whip", 0.6f, 0.0f, false),
+					ModItems.PRISM_HAMMER, new WeaponRig("prism_hammer", 0.85f, 2.1f, true));
 		}
 		return rigs.get(stack.getItem());
 	}
@@ -225,6 +251,11 @@ public final class WeaponMotions {
 	/** For drawing a trident that is in nobody's hand. */
 	static WeaponRig trident() {
 		return rig(new ItemStack(ModItems.POSEIDON_TRIDENT));
+	}
+
+	/** The same for a hammer. */
+	static WeaponRig hammer() {
+		return rig(new ItemStack(ModItems.PRISM_HAMMER));
 	}
 
 	// ------------------------------------------------------------------ what players do
@@ -252,6 +283,16 @@ public final class WeaponMotions {
 				free = motion.start + TridentThrow.CATCH_TICKS;
 			}
 		});
+		ThrownHammers.tick(client, player -> {
+			if (Style.of(player.getMainHandItem()) != Style.HAMMER) {
+				return;
+			}
+			Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
+			start(motion, Act.CATCH_HAMMER);
+			if (player == client.player) {
+				free = motion.start + HammerThrow.CATCH_TICKS;
+			}
+		});
 		if (queued && client.player != null && ticks + 1 >= free && !thrown(client.player)) {
 			queued = false;
 			if (Style.of(client.player.getMainHandItem()) != null && !busy(client.player)) {
@@ -260,9 +301,10 @@ public final class WeaponMotions {
 		}
 	}
 
-	/** Whether the player's trident is in the air, so that there is nothing to thrust with. */
+	/** Whether the player's trident or hammer is in the air, so that there is nothing to strike with. */
 	private static boolean thrown(AbstractClientPlayer player) {
-		return ThrownTridents.away(player.getId()) && player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT);
+		return ThrownTridents.away(player.getId()) && player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT)
+				|| ThrownHammers.away(player.getId()) && player.getMainHandItem().is(ModItems.PRISM_HAMMER);
 	}
 
 	/** Carries the own player along in a rush; walls, steps and ledges are left to the game. */
@@ -329,6 +371,15 @@ public final class WeaponMotions {
 		}
 	}
 
+	private static void hammer(Minecraft client, HammerPayload payload) {
+		if (payload.step() == HammerPayload.WAVE) {
+			Vec3 way = payload.way();
+			WeaponEffects.fly("hammer_shock", "wave", "fade", payload.from(), payload.from().add(way), HammerWave.SPEED, ThrownTridents.yaw(way), 0.0f, 1.0f);
+		} else if (client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
+			ThrownHammers.start(player, payload);
+		}
+	}
+
 	private static void trident(Minecraft client, TridentPayload payload) {
 		switch (payload.step()) {
 			case TridentPayload.RUSH -> {
@@ -359,11 +410,15 @@ public final class WeaponMotions {
 			motion.heldSince = ticks;
 		}
 		if (raising(player)) {
-			if (motion.act != Act.RAISE) {
-				start(motion, Act.RAISE);
+			Act act = style == Style.HAMMER ? Act.CHARGE : Act.RAISE;
+			if (motion.act != act) {
+				start(motion, act);
 				motion.start = ticks;
 			}
 			motion.raised = ticks;
+			if (act == Act.CHARGE && player == client.player) {
+				free = Math.max(ticks + 3, motion.start + HammerWave.RAISE + 3); // let go too early, it is raised all the way first
+			}
 			return;
 		}
 		if (motion.act == null) {
@@ -374,8 +429,11 @@ public final class WeaponMotions {
 			}
 			return;
 		}
-		if (motion.act == Act.RAISE ? ticks - motion.raised > RAISED_FOR : ticks - motion.start >= motion.act.length) {
-			motion.ended = motion.act == Act.RAISE ? null : motion.act;
+		if (motion.act == Act.HURL && ThrownHammers.away(player.getId())) {
+			return; // waits for it, hand outstretched
+		}
+		if (motion.act.raising() ? ticks - motion.raised > RAISED_FOR + (motion.act == Act.CHARGE ? HammerWave.RAISE : 0) : ticks - motion.start >= motion.act.length) {
+			motion.ended = motion.act.raising() ? null : motion.act;
 			motion.endedAt = ticks;
 			motion.act = null;
 			motion.heldSince = ticks;
@@ -387,15 +445,16 @@ public final class WeaponMotions {
 		}
 	}
 
-	/** Whether the player holds the greatsword up for a slam. */
+	/** Whether the player holds the greatsword up for a slam, or gathers force with the hammer. */
 	private static boolean raising(AbstractClientPlayer player) {
-		return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().is(ModItems.SUN_GREATSWORD);
+		return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND
+				&& (player.getMainHandItem().is(ModItems.SUN_GREATSWORD) || player.getMainHandItem().is(ModItems.PRISM_HAMMER));
 	}
 
-	/** For how long the player has been raising the greatsword, or -1. */
+	/** For how long the player has been raising the weapon, or -1. */
 	static int raisedFor(AbstractClientPlayer player) {
 		Motion motion = MOTIONS.get(player.getId());
-		return motion != null && motion.act == Act.RAISE && raising(player) ? ticks - motion.start : -1;
+		return motion != null && motion.act != null && motion.act.raising() && raising(player) ? ticks - motion.start : -1;
 	}
 
 	private static void arc(Minecraft client, AbstractClientPlayer player, Motion motion) {
@@ -416,20 +475,26 @@ public final class WeaponMotions {
 				Vec3 at = player.getEyePosition().add(0.0, -0.5, 0.0).add(Vec3.directionFromRotation(pitch, yaw).scale(2.6));
 				WeaponEffects.add("trident_pierce", at, yaw, pitch, 0.0f, 1.0f);
 			}
+			case KNOCK, BLAST -> WeaponEffects.add("hammer_sweep", null, player.position().add(0.0, (motion.act == Act.KNOCK ? 11.0 : 14.0) / 16.0, 0.0), yaw, 0.0f, over, 1.0f, 1.0f);
+			case SMASH -> {
+				Vec3 at = player.position().add(ahead.scale(WeaponSwings.SMASH_AHEAD)).add(Vec3.directionFromRotation(0.0f, yaw).yRot((float) (right ? Math.PI / 2.0 : -Math.PI / 2.0)).scale(0.125));
+				WeaponEffects.add("hammer_quake", onGround(client, player, at), yaw, 0.0f, 0.0f, 1.0f);
+			}
 			case PULL -> WeaponEffects.add("whip_snap", motion.vineTo, yaw, 0.0f, 0.0f, 1.0f);
 			case SLAM -> {
-				Vec3 at = player.position().add(ahead.scale(SunCombo.slamAhead(flaming)));
-				// on the ground there, a step up or down
-				var ground = client.level.clip(new ClipContext(at.add(0.0, 1.5, 0.0), at.add(0.0, -2.5, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-				if (ground.getType() == HitResult.Type.BLOCK) {
-					at = new Vec3(at.x, ground.getLocation().y, at.z);
-				}
+				Vec3 at = onGround(client, player, player.position().add(ahead.scale(SunCombo.slamAhead(flaming))));
 				float size = (float) (SunCombo.slamRadius(flaming, SunCombo.power(motion.raised)) / SunCombo.slamRadius(false, 0.0f));
 				WeaponEffects.add("sun_shockwave", null, at.add(0.0, 0.05, 0.0), yaw, 0.0f, 0.0f, size, 1.0f);
 			}
 			default -> {
 			}
 		}
+	}
+
+	/** On the ground there, a step up or down. */
+	private static Vec3 onGround(Minecraft client, AbstractClientPlayer player, Vec3 at) {
+		var ground = client.level.clip(new ClipContext(at.add(0.0, 1.5, 0.0), at.add(0.0, -2.5, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+		return ground.getType() == HitResult.Type.BLOCK ? new Vec3(at.x, ground.getLocation().y, at.z) : at;
 	}
 
 	private static boolean swung(AbstractClientPlayer player) {
@@ -559,6 +624,12 @@ public final class WeaponMotions {
 			} else if (motion.act == Act.RAISE) {
 				name = motion.act.motion;
 				time = Math.min(acting, SunCombo.SLAM_RAISED);
+			} else if (motion.act == Act.CHARGE && acting >= HammerWave.RAISE) {
+				name = "charge_loop";
+				time = acting - HammerWave.RAISE;
+			} else if (motion.act == Act.HURL && acting >= HammerThrow.THROW_TICKS) {
+				name = "throw_wait";
+				time = acting - HammerThrow.THROW_TICKS;
 			} else if (motion.act.motion != null) {
 				name = motion.act.motion;
 				time = Math.min(acting, rig.length(name));
@@ -611,6 +682,23 @@ public final class WeaponMotions {
 		return since >= -10 && since < SunCombo.FLAME_AT + SunCombo.FLAME_TICKS ? HeldWeapon.Attached.flames(Math.max(0.0f, since + partialTick)) : null;
 	}
 
+	/** What glows on the weapon just now, or null. */
+	private static HeldWeapon.Attached attached(AbstractClientPlayer player, ItemStack stack, float partialTick, float size) {
+		if (!stack.is(ModItems.PRISM_HAMMER)) {
+			return flame(player, stack, partialTick);
+		}
+		Motion motion = MOTIONS.get(player.getId());
+		if (motion == null || motion.act != Act.CHARGE && motion.act != Act.BLAST) {
+			return null;
+		}
+		float acting = Math.max(0.0f, now(partialTick) - motion.start);
+		float gathered = motion.act == Act.CHARGE ? Math.min(acting, motion.raised + 1 - motion.start) : motion.raised;
+		if (motion.act == Act.BLAST ? acting >= GATHERED || gathered < GATHERS : acting < GATHERS) {
+			return null;
+		}
+		return new HeldWeapon.Attached("hammer_charge", gathered >= HammerWave.FULL ? "full" : "gather", acting, HEAD, size);
+	}
+
 	/** For the renderer of players: how this one holds its weapon, or null if in the game's own way. */
 	public static HeldWeapon held(AbstractClientPlayer player, AvatarRenderState state, float partialTick) {
 		ItemStack stack = player.getMainHandItem();
@@ -625,7 +713,7 @@ public final class WeaponMotions {
 			item = new ItemStackRenderState();
 			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
 		}
-		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, flame(player, stack, partialTick), lash);
+		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, attached(player, stack, partialTick, 1.0f), lash);
 	}
 
 	/** Whether the player's other hand is on the weapon, so that nothing it holds is shown. */
@@ -667,7 +755,7 @@ public final class WeaponMotions {
 			renderer.renderItem(player, stack, ItemDisplayContext.NONE, poseStack, collector, light);
 			poseStack.popPose();
 		}
-		HeldWeapon.Attached attached = flame(player, stack, partialTick);
+		HeldWeapon.Attached attached = attached(player, stack, partialTick, stack.is(ModItems.PRISM_HAMMER) ? 0.45f : 1.0f);
 		if (attached != null) {
 			attached.submit(poseStack, collector, pose);
 		}

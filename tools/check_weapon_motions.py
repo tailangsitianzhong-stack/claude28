@@ -13,6 +13,13 @@ from import_bbmodel import ASSETS, axis_turn, sample
 # for each weapon: the points after the hand as (towards the cutting side, ahead of the hand), then motion, seconds, hand,
 # those points
 EXPECTED = {
+    "prism_hammer": (((0, 14),), [  # the middle of the head
+        ("sweep", 0.40, (4.2, 10.9, -13.8), (2.3, 10.9, -27.7)),
+        ("slam", 0.60, (2.5, 9.6, -20.1), (2.0, 10.4, -34.1)),
+        ("throw", 0.36, (2.3, 13.2, -17.6), (-1.4, 13.9, -31.0)),
+        ("catch", 0.12, (-2.9, 21.9, -14.2), (-4.4, 30.0, -25.5)),
+        ("charge_swing", 0.24, (4.8, 11.9, -16.2), (0.7, 13.4, -29.5)),
+    ]),
     "thunder_sword": (((0, 20.6),), [
         ("slash", 0.15, (2.7, 18.6, -15.9), (-11.1, 19.3, -31.2)),
         ("dash_slash", 0.10, (-12.4, 17.4, -15.0), (-30.8, 18.5, -5.9)),

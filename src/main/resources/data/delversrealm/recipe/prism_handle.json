@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"CC",
+		"SS",
+		"CC"
+	],
+	"key": {
+		"C": "delversrealm:mausoleum_soul",
+		"S": "minecraft:stick"
+	},
+	"result": {
+		"id": "delversrealm:prism_handle"
+	}
+}

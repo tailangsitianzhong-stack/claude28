@@ -161,6 +161,13 @@ public final class ModItems {
 	/** Reaches six blocks, strongest at its tip. Attack 7, speed 1.5. */
 	public static final Item VERDANT_WHIP = register("verdant_whip", props -> new VerdantWhipItem(weapon(props.sword(ToolMaterial.NETHERITE, 2.0f, -2.5f)
 			.durability(1600).repairable(MOSSY_SHARD).rarity(Rarity.RARE).fireResistant(), "verdant_whip", 4)));
+	public static final Item PRISM_HEAD = material("prism_head", 16, Rarity.RARE);
+	public static final Item PRISM_BAND = material("prism_band", 16, Rarity.RARE);
+	public static final Item PRISM_HANDLE = material("prism_handle", 16, Rarity.RARE);
+	/** The slowest and heaviest. Attack 11, speed 0.9. */
+	public static final Item PRISM_HAMMER = register("prism_hammer", props -> new PrismHammerItem(weapon(props.sword(ToolMaterial.NETHERITE, 6.0f, -3.1f)
+			.durability(2000).repairable(MAUSOLEUM_SHARD).rarity(Rarity.EPIC).fireResistant()
+			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5f)), "prism_hammer", 4)));
 
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
@@ -241,7 +248,7 @@ public final class ModItems {
 			for (Item item : new Item[] {MOSSY_SHARD, MOSSY_CORE, CITADEL_CREST, EMBER_IRON, EMBER_CORE, FORGE_SPARK, MAUSOLEUM_SHARD, MAUSOLEUM_SOUL,
 					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT,
 					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT,
-					STORM_SHARD, STORM_CORE, STORM_CREST, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP}) {
+					STORM_SHARD, STORM_CORE, STORM_CREST, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP, PRISM_HEAD, PRISM_BAND, PRISM_HANDLE}) {
 				output.accept(item);
 			}
 		});
@@ -251,6 +258,7 @@ public final class ModItems {
 			output.accept(UMBRAL_SCYTHE);
 			output.accept(POSEIDON_TRIDENT);
 			output.accept(VERDANT_WHIP);
+			output.accept(PRISM_HAMMER);
 			output.accept(ABYSS_CROWN);
 		});
 	}

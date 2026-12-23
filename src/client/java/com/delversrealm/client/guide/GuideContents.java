@@ -75,6 +75,7 @@ public final class GuideContents {
 						new Section("scythe", ModItems.UMBRAL_SCYTHE),
 						new Section("trident", ModItems.POSEIDON_TRIDENT, "key.delversrealm.weapon_skill"),
 						new Section("whip", ModItems.VERDANT_WHIP, "key.delversrealm.weapon_skill"),
+						new Section("hammer", ModItems.PRISM_HAMMER, "key.delversrealm.weapon_skill"),
 						new Section("contracts", ModItems.COMPANION_CONTRACT),
 						new Section("jobs", ModItems.CONTRACT_MINER),
 						new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),
@@ -91,7 +92,8 @@ public final class GuideContents {
 								ModItems.THUNDER_SWORD, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT, ModItems.SUN_GREATSWORD,
 								ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT, ModItems.UMBRAL_SCYTHE,
 								ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR, ModItems.TRIDENT_SHAFT, ModItems.POSEIDON_TRIDENT,
-								ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP, ModItems.VERDANT_WHIP),
+								ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP, ModItems.VERDANT_WHIP,
+								ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE, ModItems.PRISM_HAMMER),
 						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
 				new Chapter("bosses", Arrays.stream(Bestiary.Entry.values()).map(Section::boss).toList()));
 	}

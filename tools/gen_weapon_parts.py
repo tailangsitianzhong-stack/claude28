@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates what the five weapons are put together from: what the monsters of each dungeon leave behind, the parts
+"""Generates what the six weapons are put together from: what the monsters of each dungeon leave behind, the parts
 crafted from that, the keys that lead to the dungeon of one theme, and the pictures of all of these.
 The last step, parts to weapon, is in gen_weapons.py; the crests of the bosses are in the reward chests (gen_dungeon.py).
 
@@ -305,6 +305,40 @@ o12o..o34o..o21o
 ..osssssssssso..
 ...oooooooooo...
 ................""",
+    "hammer_head": """
+................
+.....oooooo.....
+...oo222222oo...
+..o4oo1111oo4o..
+.o44o233332o44o.
+.o4oo344443oo4o.
+.o43o344443o34o.
+.o33o344443o33o.
+.o33o344443o33o.
+.o3so344443os3o.
+.o3so133331os3o.
+..osoo1111ooso..
+...oossssssoo...
+.....oossoo.....
+......o11o......
+.......oo.......""",
+    "band": """
+................
+................
+.....oooooo.....
+...oo222222oo...
+..o2233443322o..
+.o213o4444o312o.
+.o21oo3443oo12o.
+.o12oooooooo21o.
+.o121oooooo121o.
+.o112222222211o.
+..o1131441311o..
+..os11311311so..
+...ooss11ssoo...
+.....oooooo.....
+................
+................""",
     "shaft": """
 ..............oo
 .............o2o
@@ -344,6 +378,8 @@ TRIDENT = palette("#0b1a2e", "#1d3a6e", "#7fe0d8", "#c8963c", "#d8fbff", "#13254
 STORM = palette("#150f26", "#46406a", "#b9a8f2", "#8a4fe0", "#f0e4ff", "#2a2544")
 VERDANT = palette("#0f2214", "#2f7d43", "#7fd07a", "#35c98b", "#d8ffe8", "#1c4a2a")
 VERDANT_GOLD = palette("#241704", "#b8862f", "#f2cf68", "#2fbf83", "#d8ffe8", "#744f18")
+PRISM = palette("#1c1033", "#5a3d8c", "#c9a6f5", "#e07fd0", "#fff0ff", "#3a2563")
+PRISM_GOLD = palette("#241606", "#a87a34", "#efcf78", "#c78bf0", "#fbe6ff", "#6b4a1a")
 GOLD = palette("#2a1a08", "#b78a32", "#f1d479", "#57c8ea", "#f4feff", "#77551c")
 
 # name: (shape, palette, stack, Japanese name, Japanese lore, English name, English lore)
@@ -360,12 +396,12 @@ ITEMS = {
                    "Ember Core", "Left by the golems and acolytes of the Ember Fortress. For the sun hilt"),
     "forge_spark": ("spark", EMBER, "鍛冶王の火種", "熾火の鍛冶王を倒すと宝箱に入っている。陽鉄の鍔の材料",
                     "Forge Spark", "Found in the chest after the Forge King falls. For the sun guard"),
-    "mausoleum_shard": ("shard", MAUSOLEUM, "霊廟の晶片", "晶石の霊廟の兵士と射手が落とす。冥晶の鎌刃の材料",
-                        "Mausoleum Shard", "Left by the soldiers and archers of the Crystal Mausoleum. For the scythe blade"),
-    "mausoleum_soul": ("core", MAUSOLEUM, "霊廟の魂晶", "晶石の霊廟のゴーレムと侍祭が落とす。冥晶の長柄の材料",
-                       "Mausoleum Soul", "Left by the golems and acolytes of the Crystal Mausoleum. For the scythe shaft"),
-    "colossus_heart": ("heart", MAUSOLEUM, "巨像の心晶", "霊廟の晶石巨像を倒すと宝箱に入っている。冥晶の継ぎ手の材料",
-                       "Colossus Heart", "Found in the chest after the Crystal Colossus falls. For the scythe joint"),
+    "mausoleum_shard": ("shard", MAUSOLEUM, "霊廟の晶片", "晶石の霊廟の兵士と射手が落とす。大晶の頭と冥晶の鎌刃の材料",
+                        "Mausoleum Shard", "Left by the soldiers and archers of the Crystal Mausoleum. For the hammer head and the scythe blade"),
+    "mausoleum_soul": ("core", MAUSOLEUM, "霊廟の魂晶", "晶石の霊廟のゴーレムと侍祭が落とす。大晶の柄と冥晶の長柄の材料",
+                       "Mausoleum Soul", "Left by the golems and acolytes of the Crystal Mausoleum. For the hammer handle and the scythe shaft"),
+    "colossus_heart": ("heart", MAUSOLEUM, "巨像の心晶", "霊廟の晶石巨像を倒すと宝箱に入っている。大晶の帯と冥晶の継ぎ手の材料",
+                       "Colossus Heart", "Found in the chest after the Crystal Colossus falls. For the hammer band and the scythe joint"),
     "thunder_blade": ("sword_blade", THUNDER, "雷晶の刃", "雷晶の剣のパーツ。鍔・柄と縦に並べて完成",
                       "Thunder Blade", "A part of the Thunder Sword. Put it above the guard and the hilt"),
     "thunder_guard": ("guard", GOLD, "雷晶の鍔", "雷晶の剣のパーツ。刃と柄の間に置く",
@@ -408,6 +444,12 @@ ITEMS = {
                       "Verdant Crown", "A part of the Whip of the Verdant King. Goes between lash and grip"),
     "verdant_grip": ("hilt", VERDANT_GOLD, "緑王の柄", "緑王の鞭のパーツ。鞭ひも・冠飾りの下に置く",
                      "Verdant Grip", "A part of the Whip of the Verdant King. Goes below lash and crown"),
+    "prism_head": ("hammer_head", PRISM, "大晶の頭", "大晶の金槌のパーツ。帯・柄と縦に並べて完成",
+                   "Prism Hammer Head", "A part of the Great Prism Hammer. Put it above the band and the handle"),
+    "prism_band": ("band", PRISM_GOLD, "大晶の帯", "大晶の金槌のパーツ。頭と柄の間に置く",
+                   "Prism Hammer Band", "A part of the Great Prism Hammer. Goes between head and handle"),
+    "prism_handle": ("shaft", PRISM_GOLD, "大晶の柄", "大晶の金槌のパーツ。頭・帯の下に置く",
+                     "Prism Hammer Handle", "A part of the Great Prism Hammer. Goes below head and band"),
 }
 
 
@@ -467,12 +509,14 @@ WEAPONS = {
     # no ore of its own: the dungeon has none, and diamonds are easy to come by
     "poseidon_trident": (mc("diamond"), "ocean_scale", "tide_core", "leviathan_pearl", "trident_prongs", "trident_collar", "trident_shaft"),
     "verdant_whip": (mc("emerald"), "mossy_shard", "mossy_core", "citadel_crest", "verdant_lash", "verdant_crown", "verdant_grip"),
+    "prism_hammer": (mc("amethyst_block"), "mausoleum_shard", "mausoleum_soul", "colossus_heart", "prism_head", "prism_band", "prism_handle"),
 }
 for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
     ore = ore if ":" in ore else mod(ore)
     part(blade, ["SSS", "SOS", "SSS"], {"S": mod(shard), "O": ore})
     part(guard, ["OBO", "OBO"], {"O": ore, "B": mod(crest)})
-    part(hilt, ["CSC", "CSC"], {"C": mod(core), "S": mc("stick")})
+    # the scythe's shaft is made of the same things as the hammer's handle: the sticks lie across there
+    part(hilt, ["CC", "SS", "CC"] if hilt == "prism_handle" else ["CSC", "CSC"], {"C": mod(core), "S": mc("stick")})
 
 
 # ------------------------------------------------------------------ what the monsters leave

@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"B",
+		"G",
+		"H"
+	],
+	"key": {
+		"B": "delversrealm:prism_head",
+		"G": "delversrealm:prism_band",
+		"H": "delversrealm:prism_handle"
+	},
+	"result": {
+		"id": "delversrealm:prism_hammer"
+	}
+}

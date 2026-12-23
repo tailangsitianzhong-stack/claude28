@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the data of the five weapons of the realms (Phases 4-2, 6-3 and 7-3): recipes, tags and names.
+"""Generates the data of the six weapons of the realms (Phases 4-2, 6-3, 7-3 and 7-7): recipes, tags and names.
 What the weapons do is in com.delversrealm.item.RealmWeapons. Their models and pictures are made by somebody else
 (docs/WEAPON_MODELS.md); the sources are in models/weapons/.
 
@@ -30,16 +30,17 @@ WEAPONS = {"thunder_sword": ("thunder_blade", "thunder_guard", "thunder_hilt"),
            "sun_greatsword": ("sun_blade", "sun_guard", "sun_hilt"),
            "umbral_scythe": ("umbral_blade", "umbral_joint", "umbral_shaft"),
            "poseidon_trident": ("trident_prongs", "trident_collar", "trident_shaft"),
-           "verdant_whip": ("verdant_lash", "verdant_crown", "verdant_grip")}
+           "verdant_whip": ("verdant_lash", "verdant_crown", "verdant_grip"),
+           "prism_hammer": ("prism_head", "prism_band", "prism_handle")}
 for name, (blade, guard, hilt) in WEAPONS.items():
     write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["B", "G", "H"],
           "key": {"B": mod(blade), "G": mod(guard), "H": mod(hilt)}, "result": {"id": mod(name)}})
 
 # ------------------------------------------------------------------ tags
-# The greatsword cuts all around by itself, so it is no "sword" (those sweep), but takes the same enchantments.
+# The greatsword and the hammer strike all around by themselves, so they are no "swords" (those sweep), but take the same enchantments.
 write("data/minecraft/tags/item/swords.json", {"values": [mod("thunder_sword"), mod("umbral_scythe"), mod("poseidon_trident"), mod("verdant_whip")]})
-write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword")]})
-write("data/minecraft/tags/item/enchantable/durability.json", {"values": [mod("sun_greatsword")]})
+write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer")]})
+write("data/minecraft/tags/item/enchantable/durability.json", {"values": [mod("sun_greatsword"), mod("prism_hammer")]})
 write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WEAPONS]})
 
 # ------------------------------------------------------------------ names
@@ -66,7 +67,12 @@ NAMES = {
               "verdant_whip.lore1": "左クリック: 前打ち、薙ぎ払い、5連の乱れ打ちと続く（6ブロックまで・押しっぱなしで連続）",
               "verdant_whip.lore2": "先端（4ブロックより先）で打つと威力1.4倍",
               "verdant_whip.lore3": "右クリック: 狙った敵を蔓で引き寄せる。大きな敵へは自分が飛びつく（10ブロックまで・3秒ごと）",
-              "verdant_whip.lore4": "%s キー: 地面を打って前に茨を生やし、触れた敵を縛る（6ブロック・10秒ごと）"},
+              "verdant_whip.lore4": "%s キー: 地面を打って前に茨を生やし、触れた敵を縛る（6ブロック・10秒ごと）",
+              "prism_hammer": "大晶の金槌",
+              "prism_hammer.lore1": "左クリック: 横殴りで吹き飛ばし、叩きつけで打ち上げる（押しっぱなしで連続）",
+              "prism_hammer.lore2": "右クリック長押し: 力を溜め、離すと衝撃波。最大まで溜めると結晶の列が走る（6〜14ブロック）",
+              "prism_hammer.lore3": "溜めている間は結晶に守られ、受けるダメージが半分",
+              "prism_hammer.lore4": "%s キー: 投げる。弧を描いて戻り、行きと帰りに当たる（約11ブロック・6秒ごと）"},
     "en_us": {"thunder_sword": "Thunder Sword",
               "thunder_sword.lore1": "Left click: slash (hold to go on)",
               "thunder_sword.lore2": "Right click: blink to whoever you aim at, strike and return (up to 12 blocks, every 4 s)",
@@ -89,7 +95,12 @@ NAMES = {
               "verdant_whip.lore1": "Left click: a lash ahead, a sweep, then a flurry of five (up to 6 blocks, hold to go on)",
               "verdant_whip.lore2": "Its tip, from 4 blocks on, strikes 1.4 times as hard",
               "verdant_whip.lore3": "Right click: pull a foe close with a vine, or fly to a big one (up to 10 blocks, every 3 s)",
-              "verdant_whip.lore4": "%s key: strike the ground; thorns spread ahead and hold foes (6 blocks, every 10 s)"},
+              "verdant_whip.lore4": "%s key: strike the ground; thorns spread ahead and hold foes (6 blocks, every 10 s)",
+              "prism_hammer": "Great Prism Hammer",
+              "prism_hammer.lore1": "Left click: a blow across, then one on the ground that throws foes up (hold to go on)",
+              "prism_hammer.lore2": "Hold right click: gather force; let go to send a wave, with rows of crystal at full force (6 to 14 blocks)",
+              "prism_hammer.lore3": "While gathering, crystal halves the damage you take",
+              "prism_hammer.lore4": "%s key: throw it; it strikes on its way out and back (about 11 blocks, every 6 s)"},
 }
 # lines of text no longer in use
 OLD = [f"item.{MOD}.{w}.lore" for w in ("thunder_sword", "sun_greatsword", "umbral_scythe")]

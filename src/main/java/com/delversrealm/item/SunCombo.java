@@ -61,6 +61,8 @@ public final class SunCombo {
 				TridentRush.start(context.player());
 			} else if (context.player().getMainHandItem().is(ModItems.VERDANT_WHIP)) {
 				WhipThorns.start(context.player());
+			} else if (context.player().getMainHandItem().is(ModItems.PRISM_HAMMER)) {
+				HammerThrow.start(context.player());
 			} else {
 				ignite(context.player());
 			}
@@ -155,14 +157,12 @@ public final class SunCombo {
 		boolean flaming = flaming(weapon, player.level().getGameTime());
 		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
 		WeaponSwings.sound(player, SoundEvents.GENERIC_EXPLODE.value(), (flaming ? 0.7f : 0.35f) + 0.3f * power, 1.3f - 0.4f * power);
-		landed(player, weapon, WeaponSwings.hit(player, slammed(player, flaming, power), 1.0f + SLAM_FORCE * power, 1.0f, 0.8 + 0.4 * power));
+		landed(player, weapon, WeaponSwings.hit(player, slammed(player, slamAhead(flaming), slamRadius(flaming, power)), 1.0f + SLAM_FORCE * power, 1.0f, 0.8 + 0.4 * power));
 	}
 
-	/** Those around where the blade comes down, or under it on its way there. */
-	private static List<LivingEntity> slammed(Player player, boolean flaming, float power) {
+	/** Those within {@code radius} of where a weapon comes down, {@code at} blocks ahead, or under it on its way there. */
+	static List<LivingEntity> slammed(Player player, double at, double radius) {
 		Vec3 ahead = Vec3.directionFromRotation(0.0f, player.getYRot());
-		double at = slamAhead(flaming);
-		double radius = slamRadius(flaming, power);
 		return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(at + radius + 2.0, 1.5, at + radius + 2.0), e -> {
 			AABB box = e.getBoundingBox();
 			Vec3 to = WeaponSwings.flat(e.position().subtract(player.position()));

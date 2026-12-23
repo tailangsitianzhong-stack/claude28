@@ -20,6 +20,10 @@ public record WeaponMotionPayload(int player, int motion) implements CustomPacke
 	public static final int LASH = 9;
 	public static final int SWEEP = 10;
 	public static final int FLURRY = 11;
+	public static final int KNOCK = 12;
+	public static final int SMASH = 13;
+	public static final int BLAST = 14;
+	public static final int HURL = 15;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 

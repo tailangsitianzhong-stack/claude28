@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"SSS",
+		"SOS",
+		"SSS"
+	],
+	"key": {
+		"S": "delversrealm:mausoleum_shard",
+		"O": "minecraft:amethyst_block"
+	},
+	"result": {
+		"id": "delversrealm:prism_head"
+	}
+}

@@ -69,7 +69,8 @@ public class WeaponTests {
 		Item[][] weapons = {{ModItems.THUNDER_SWORD, ModItems.THUNDER_CRYSTAL, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
 				{ModItems.SUN_GREATSWORD, ModItems.SUN_IRON, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT},
 				{ModItems.UMBRAL_SCYTHE, ModItems.UMBRAL_CRYSTAL, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT},
-				{ModItems.VERDANT_WHIP, ModItems.MOSSY_SHARD, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP}};
+				{ModItems.VERDANT_WHIP, ModItems.MOSSY_SHARD, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP},
+				{ModItems.PRISM_HAMMER, ModItems.MAUSOLEUM_SHARD, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE}};
 		for (Item[] w : weapons) {
 			Item m = w[1];
 			ctx.assertTrue(craft(ctx, null, w[2], null, null, w[3], null, null, w[4], null).is(w[0]), "recipe of " + w[0]);
@@ -183,7 +184,7 @@ public class WeaponTests {
 
 	@GameTest
 	public void blocksBreakInCreativeMode(GameTestHelper ctx) {
-		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP)) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP, ModItems.PRISM_HAMMER)) {
 			ServerPlayer player = fighter(ctx, weapon);
 			player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 			ctx.setBlock(4, 2, 6, Blocks.STONE);
@@ -194,7 +195,7 @@ public class WeaponTests {
 
 	@GameTest
 	public void theOtherHandIsBusyWithHeavyWeapons(GameTestHelper ctx) {
-		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP)) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP, ModItems.PRISM_HAMMER)) {
 			ServerPlayer player = fighter(ctx, weapon);
 			player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
 			player.gameMode.useItem(player, ctx.getLevel(), player.getOffhandItem(), InteractionHand.OFF_HAND);

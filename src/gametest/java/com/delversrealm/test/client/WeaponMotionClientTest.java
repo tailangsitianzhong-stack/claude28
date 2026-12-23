@@ -6,6 +6,7 @@ import com.delversrealm.item.ThunderDash;
 import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.ScytheSlashPayload;
+import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.TridentPayload;
 import com.delversrealm.network.WhipPayload;
 import com.delversrealm.network.WeaponMotionPayload;
@@ -78,6 +79,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				scytheOthers(context, server);
 				tridentOthers(context, server);
 				whipOthers(context, server);
+				hammerOthers(context, server);
 			}
 			if (controls) {
 				switching(context, server);
@@ -91,6 +93,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				tridentOwn(context, server);
 				whipAttacks(context, server);
 				whipOwn(context, server);
+				hammerAttacks(context, server);
+				hammerOwn(context, server);
 			}
 		}
 	}
@@ -747,6 +751,119 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
+	/** The two strokes in turn while the key is held; then once at grass and at a block. */
+	private static void hammerAttacks(ClientGameTestContext context, TestServerContext server) {
+		String weapon = "prism_hammer";
+		target(context, server, weapon);
+		int time = 2 * (WeaponSwings.Style.HAMMER.stroke(0).length() + WeaponSwings.Style.HAMMER.stroke(1).length());
+		context.getInput().holdKey(options -> options.keyAttack);
+		int held = blows(context, server, time, 0);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(50);
+		check(held >= 3 && held <= 5, weapon + ": two strokes in turn, " + held + " blows in " + time + " ticks");
+		check(blows(context, server, 40, 0) == 0, weapon + ": and none after letting go");
+		obstacles(context, server, weapon, WeaponSwings.Style.HAMMER.pace);
+	}
+
+	private static void hammerOthers(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p 0.0 -59 -8.5 0 14");
+		float[] yaws = {180.0f, 90.0f, -90.0f, 0.0f};
+		context.runOnClient(client -> {
+			client.options.hideGui = true;
+			for (int i = 0; i < yaws.length; i++) {
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "other" + i));
+				other.setId(FIRST_ID + i);
+				other.snapTo(6.0 - i * 4.0, -60.0, 0.0, yaws[i], 0.0f);
+				other.setYBodyRot(yaws[i]);
+				other.setYHeadRot(yaws[i]);
+				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PRISM_HAMMER));
+				client.level.addEntity(other);
+			}
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("moves_hammer_idle");
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.KNOCK));
+		context.waitTicks(1);
+		shots(context, "moves_hammer_sweep", 5, 7, 8, 10);
+		context.waitTicks(20);
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.SMASH));
+		context.waitTicks(1);
+		shots(context, "moves_hammer_slam", 6, 9, 12, 14, 20);
+		context.waitTicks(20);
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.BLAST));
+		context.waitTicks(1);
+		shots(context, "moves_hammer_blast", 2, 5);
+		toOthers(server, i -> {
+			Vec3 ahead = Vec3.directionFromRotation(0.0f, yaws[i]);
+			return new HammerPayload(FIRST_ID + i, HammerPayload.WAVE, new Vec3(6.0 - i * 4.0, -59.12, 0.0).add(ahead.scale(2.1)), ahead.scale(8.0), 0.0f, 0);
+		});
+		shots(context, "moves_hammer_wave", 2, 5, 9);
+		context.waitTicks(20);
+		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.HURL));
+		context.waitTicks(1);
+		shots(context, "moves_hammer_throw", 4, 6);
+		toOthers(server, i -> {
+			Vec3 ahead = Vec3.directionFromRotation(0.0f, yaws[i]);
+			return new HammerPayload(FIRST_ID + i, HammerPayload.THROWN, new Vec3(6.0 - i * 4.0, -59.15, 0.0).add(ahead.scale(1.65)), ahead.scale(5.0), 1.1f, 20);
+		});
+		context.waitTicks(1);
+		shots(context, "moves_hammer_away", 1, 2, 4, 7, 10, 14, 17, 18, 19, 20, 21, 24, 30);
+		context.waitTicks(20);
+		context.runOnClient(client -> {
+			for (int i = 0; i < 4; i++) {
+				client.level.removeEntity(FIRST_ID + i, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+			}
+			client.options.hideGui = false;
+		});
+		context.waitTicks(10);
+	}
+
+	private static void hammerOwn(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @p");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:prism_hammer");
+		server.runCommand("tp @p 0.5 -60 -9.5 0 4");
+		server.runCommand("summon minecraft:husk 0.5 -60 -2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		context.waitTicks(30);
+		context.takeScreenshot("moves_hammer_own_idle");
+		context.getInput().holdKey(options -> options.keyAttack);
+		shots(context, "moves_hammer_own_swing", 5, 7, 9, 12, 20, 28, 31, 33, 36);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(40);
+		for (CameraType view : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
+			String name = "moves_hammer_" + (view.isFirstPerson() ? "own" : "behind");
+			context.runOnClient(client -> client.options.setCameraType(view));
+			context.waitTicks(100);
+			// all the force: crystals run ahead
+			float before = health(server);
+			context.getInput().holdKey(options -> options.keyUse);
+			shots(context, name + "_charge", 5, 12, 20, 32);
+			context.getInput().releaseKey(options -> options.keyUse);
+			shots(context, name + "_blast", 2, 5, 7, 9, 12, 16, 22);
+			context.waitTicks(10);
+			float full = before - health(server);
+			check(full > 17.0f && full < 21.0f, "the full wave strikes 7 blocks away: " + full);
+			context.waitTicks(40);
+			// a tap: the hammer is raised all the way first, then a small wave, too short to get there
+			before = health(server);
+			context.getInput().pressKey(options -> options.keyUse);
+			shots(context, name + "_tap", 6, 11, 14, 17, 20);
+			context.waitTicks(30);
+			check(before == health(server), "a tap does not reach that far: " + (before - health(server)));
+			context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+			shots(context, name + "_throw", 4, 7, 9, 11, 14, 18, 23, 28, 32, 35, 37, 38, 39, 40, 41, 43, 48);
+			context.waitTicks(20);
+			float thrown = before - health(server);
+			check(thrown > 18.0f && thrown < 22.0f, "the thrown hammer strikes twice: " + thrown);
+			check(server.computeOnServer(s -> !com.delversrealm.item.HammerThrow.isAway(player(s)) && player(s).getMainHandItem().is(ModItems.PRISM_HAMMER)), "and is back");
+		}
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("clear @p");
+		context.waitTicks(10);
+	}
+
 	private static void tridentOwn(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("clear @p");
 		server.runCommand("item replace entity @p hotbar.0 with delversrealm:poseidon_trident");
@@ -833,7 +950,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 	 * the one before. None of this may crash.
 	 */
 	private static void switching(ClientGameTestContext context, TestServerContext server) {
-		String[] weapons = {"thunder_sword", "sun_greatsword", "umbral_scythe", "poseidon_trident"};
+		String[] weapons = {"thunder_sword", "sun_greatsword", "umbral_scythe", "poseidon_trident", "prism_hammer"};
 		server.runCommand("gamemode survival @p");
 		server.runCommand("clear @p");
 		for (int i = 0; i < weapons.length; i++) {
@@ -863,7 +980,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 					context.waitTicks(2);
 					// a few ticks on, so that answers of the server arrive with the next weapon in the hand already
 					for (int other = 1; other <= weapons.length; other++) {
-						int next = (from + other) % (weapons.length + 1); // the fifth slot is empty
+						int next = (from + other) % (weapons.length + 1); // the slot after the last is empty
 						context.runOnClient(client -> client.player.getInventory().setSelectedSlot(next));
 						context.takeScreenshot("moves_switch");
 						context.waitTicks(1);

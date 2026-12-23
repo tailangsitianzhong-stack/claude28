@@ -64,7 +64,8 @@ public class WeaponPartsTests {
 						ModItems.UMBRAL_SHAFT},
 				{Items.DIAMOND, ModItems.OCEAN_SCALE, ModItems.TIDE_CORE, ModItems.LEVIATHAN_PEARL, ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR,
 						ModItems.TRIDENT_SHAFT},
-				{Items.EMERALD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP}};
+				{Items.EMERALD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP},
+				{Items.AMETHYST_BLOCK, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE}};
 		for (Item[] w : weapons) {
 			Item o = w[0];
 			Item s = w[1];
@@ -72,7 +73,9 @@ public class WeaponPartsTests {
 			Item b = w[3];
 			ctx.assertTrue(craft(ctx, s, s, s, s, o, s, s, s, s).is(w[4]), "blade " + w[4]);
 			ctx.assertTrue(craft(ctx, o, b, o, o, b, o, null, null, null).is(w[5]), "guard " + w[5]);
-			ctx.assertTrue(craft(ctx, c, Items.STICK, c, c, Items.STICK, c, null, null, null).is(w[6]), "hilt " + w[6]);
+			ItemStack hilt = w[6] == ModItems.PRISM_HANDLE ? craft(ctx, c, c, null, Items.STICK, Items.STICK, null, c, c, null)
+					: craft(ctx, c, Items.STICK, c, c, Items.STICK, c, null, null, null);
+			ctx.assertTrue(hilt.is(w[6]), "hilt " + w[6]);
 		}
 		ctx.succeed();
 	}

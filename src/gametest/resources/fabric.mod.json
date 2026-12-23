@@ -26,6 +26,7 @@
 			"com.delversrealm.test.WeaponTests",
 			"com.delversrealm.test.TridentTests",
 			"com.delversrealm.test.WhipTests",
+			"com.delversrealm.test.HammerTests",
 			"com.delversrealm.test.ThunderDashTests",
 			"com.delversrealm.test.SunComboTests",
 			"com.delversrealm.test.WeaponPartsTests",
