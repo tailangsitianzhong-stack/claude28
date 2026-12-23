@@ -2,7 +2,6 @@ package com.delversrealm.item;
 
 import com.delversrealm.mixin.LivingEntityAccessor;
 import com.delversrealm.network.DashPayload;
-import com.delversrealm.network.ThunderDashPayload;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -19,13 +18,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -34,9 +30,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The dash of the thunder sword: attacking an enemy out of reach blinks the player next to it, strikes and blinks back.
+ * The dash of the thunder sword: the use key blinks the player next to whoever is aimed at, strikes and blinks back.
  * The times follow the player's motions "dash_out", "dash_slash" and "dash_return". The server moves the player; the
- * client only asks for it and shows it.
+ * client only shows it.
  */
 public final class ThunderDash {
 	public static final double RANGE = 12.0;
@@ -67,13 +63,7 @@ public final class ThunderDash {
 	private ThunderDash() {}
 
 	public static void init() {
-		PayloadTypeRegistry.serverboundPlay().register(ThunderDashPayload.TYPE, ThunderDashPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DashPayload.TYPE, DashPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(ThunderDashPayload.TYPE, (payload, context) -> {
-			if (context.player().level().getEntity(payload.target()) instanceof LivingEntity target) {
-				start(context.player(), target);
-			}
-		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (Iterator<Map.Entry<UUID, Dash>> it = DASHES.entrySet().iterator(); it.hasNext();) {
 				Map.Entry<UUID, Dash> entry = it.next();
@@ -99,14 +89,12 @@ public final class ThunderDash {
 		return DASHES.containsKey(player.getUUID());
 	}
 
-	/** Whether the player may dash at that entity as far as both sides can tell: an enemy, not too far, in plain sight. */
-	public static boolean canDash(Player player, Entity target, double range) {
+	/** Whether the player may dash at that entity as far as both sides can tell: not too far and in plain sight. */
+	public static boolean canDash(Player player, LivingEntity target, double range) {
 		ItemStack weapon = player.getMainHandItem();
 		return weapon.is(ModItems.THUNDER_SWORD) && !player.getCooldowns().isOnCooldown(weapon) && player.isAlive() && !player.isSpectator()
 				&& !player.isPassenger() && !player.isSleeping() && !player.isFallFlying()
-				&& target instanceof LivingEntity && target instanceof Enemy && target.isAlive() && target.isAttackable()
-				&& !(target instanceof NeutralMob neutral && !neutral.isAngry()) && !player.isAlliedTo(target)
-				&& target.getBoundingBox().distanceToSqr(player.getEyePosition()) <= range * range && player.hasLineOfSight(target);
+				&& Targets.mayHit(player, target) && target.getBoundingBox().distanceToSqr(player.getEyePosition()) <= range * range && player.hasLineOfSight(target);
 	}
 
 	public static boolean start(ServerPlayer player, LivingEntity target) {
@@ -116,6 +104,7 @@ public final class ThunderDash {
 		}
 		player.getCooldowns().addCooldown(player.getMainHandItem(), COOLDOWN);
 		DASHES.put(player.getUUID(), new Dash(player.level(), target));
+		WeaponSwings.occupy(player, END);
 		show(player, DashPayload.START, player.position(), target.position());
 		player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.PLAYERS, 0.5f, 1.8f);
 		return true;

@@ -42,13 +42,35 @@ write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WE
 
 # ------------------------------------------------------------------ names
 NAMES = {
-    "ja_jp": {"thunder_sword": "雷晶の剣", "thunder_sword.lore": "離れた敵を狙って攻撃すると、瞬間移動して斬り、元の場所へ戻る（4秒ごと）。4回当てるごとに、周りの敵3体まで雷が飛ぶ",
-              "sun_greatsword": "陽鉄の大剣", "sun_greatsword.lore": "左クリックを続けると横薙ぎ・返し・叩きつけ。当てるとゲージが溜まり、満タンで右クリックすると8秒間、刃が炎で伸びる",
-              "umbral_scythe": "冥晶の大鎌", "umbral_scythe.lore": "力を溜め切って攻撃すると、斬撃が前へ飛ぶ。敵を倒すと体力が2ハート回復する"},
-    "en_us": {"thunder_sword": "Thunder Sword", "thunder_sword.lore": "Attack a distant enemy to blink there, strike and return (every 4 s). Every 4th hit sends lightning into up to 3 enemies nearby",
-              "sun_greatsword": "Sun Greatsword", "sun_greatsword.lore": "Keep attacking to swing, swing back and slam. Hits fill a gauge; right click when full to lengthen the blade with fire for 8 s",
-              "umbral_scythe": "Umbral Scythe", "umbral_scythe.lore": "A fully charged attack sends a cut flying ahead. Each kill restores 2 hearts"},
+    "ja_jp": {"thunder_sword": "雷晶の剣",
+              "thunder_sword.lore1": "左クリック: 斬る（押しっぱなしで連続）",
+              "thunder_sword.lore2": "右クリック: 狙った相手へ瞬間移動して斬り、元の場所へ戻る（12ブロックまで・4秒ごと）",
+              "thunder_sword.lore3": "4回当てるごとに、周りの3体まで雷が飛ぶ",
+              "sun_greatsword": "陽鉄の大剣",
+              "sun_greatsword.lore1": "左クリック: 横薙ぎと返し（押しっぱなしで連続）",
+              "sun_greatsword.lore2": "右クリック長押し: 振り上げて力を溜め、離すと叩きつける",
+              "sun_greatsword.lore3": "%s キー: ゲージ満タンで炎を解放し、8秒間、刃が伸びる",
+              "sun_greatsword.lore4": "攻撃を当てるとゲージが溜まる",
+              "umbral_scythe": "冥晶の大鎌",
+              "umbral_scythe.lore1": "左クリック: 薙ぎ払う（押しっぱなしで連続）",
+              "umbral_scythe.lore2": "右クリック: 狙った方向へ幅広の斬撃を飛ばす（24ブロックまで・1秒ごと）",
+              "umbral_scythe.lore3": "倒すと体力が2ハート回復する"},
+    "en_us": {"thunder_sword": "Thunder Sword",
+              "thunder_sword.lore1": "Left click: slash (hold to go on)",
+              "thunder_sword.lore2": "Right click: blink to whoever you aim at, strike and return (up to 12 blocks, every 4 s)",
+              "thunder_sword.lore3": "Every 4th hit sends lightning into up to 3 others nearby",
+              "sun_greatsword": "Sun Greatsword",
+              "sun_greatsword.lore1": "Left click: swing to and fro (hold to go on)",
+              "sun_greatsword.lore2": "Hold right click: raise it to gather force; let go to slam it down",
+              "sun_greatsword.lore3": "%s key: with a full gauge, lengthen the blade with fire for 8 s",
+              "sun_greatsword.lore4": "Blows that land fill the gauge",
+              "umbral_scythe": "Umbral Scythe",
+              "umbral_scythe.lore1": "Left click: sweep (hold to go on)",
+              "umbral_scythe.lore2": "Right click: send a wide cut flying where you aim (up to 24 blocks, every second)",
+              "umbral_scythe.lore3": "Each kill restores 2 hearts"},
 }
+# lines of text no longer in use
+OLD = [f"item.{MOD}.{w}.lore" for w in ("thunder_sword", "sun_greatsword", "umbral_scythe")]
 for lang, names in NAMES.items():
     path = f"{ASSETS}/lang/{lang}.json"
-    write(path, {**json.load(open(os.path.join(ROOT, path), encoding="utf-8")), **{f"item.{MOD}.{k}": v for k, v in names.items()}})
+    write(path, {**{k: v for k, v in json.load(open(os.path.join(ROOT, path), encoding="utf-8")).items() if k not in OLD}, **{f"item.{MOD}.{k}": v for k, v in names.items()}})

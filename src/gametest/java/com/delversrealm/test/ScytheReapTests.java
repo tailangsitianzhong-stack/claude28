@@ -4,6 +4,9 @@ import static com.delversrealm.test.EquipmentTests.floor;
 
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
+import com.delversrealm.item.WeaponSwings;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.world.phys.Vec3;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.RealmWeapons;
 import com.delversrealm.item.ScytheReap;
@@ -17,7 +20,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 
-/** The cut that a full blow of the umbral scythe sends flying. */
+/** The cut that the umbral scythe sends flying. */
 public class ScytheReapTests {
 	/** How long after the start the cut has certainly passed the whole floor. */
 	private static final int PASSED = ScytheReap.RELEASE + (int) ScytheReap.RANGE + 2;
@@ -51,21 +54,22 @@ public class ScytheReapTests {
 	}
 
 	@GameTest(maxTicks = 100)
-	public void cutFliesThroughEnemiesAndSparesTheRest(GameTestHelper ctx) {
+	public void cutFliesThroughEverybodyButFriends(GameTestHelper ctx) {
 		ServerPlayer player = fighter(ctx);
 		Mob first = PerkTests.husk(ctx, 2, 3, 100);
 		Mob second = PerkTests.husk(ctx, 2, 6, 100);
-		Mob aside = PerkTests.husk(ctx, 6, 4, 100);
+		Mob aside = PerkTests.husk(ctx, 4, 4, 100);
+		Mob outside = PerkTests.husk(ctx, 6, 4, 100);
 		Mob cow = ctx.spawn(EntityType.COW, new BlockPos(2, 1, 4));
 		cow.setNoAi(true);
 		CompanionEntity friend = PerkTests.companion(ctx, player, CompanionJob.PRIEST, 1, 2, 5);
-		ctx.assertTrue(ScytheReap.reap(player, 0, -1), "reaps");
-		ctx.assertTrue(!ScytheReap.reap(player, 1, -1), "not again at once");
+		ctx.assertTrue(ScytheReap.reap(player), "reaps");
+		ctx.assertTrue(!ScytheReap.reap(player), "not again at once");
 		ctx.runAfterDelay(2, () -> ctx.assertTrue(lost(first) == 0, "nothing before the blade sweeps past"));
 		ctx.runAfterDelay(PASSED, () -> {
 			ctx.assertTrue(lost(first) > 4 && lost(second) > 4 && lost(first) < 8, "both in the way, with a share of the blow: " + lost(first) + " " + lost(second));
-			ctx.assertTrue(lost(aside) == 0, "not beside the way");
-			ctx.assertTrue(cow.getHealth() == cow.getMaxHealth() && friend.getHealth() == friend.getMaxHealth(), "friends and cattle are spared");
+			ctx.assertTrue(lost(aside) > 4 && lost(outside) == 0, "five blocks wide, no more: " + lost(aside) + " " + lost(outside));
+			ctx.assertTrue(cow.getHealth() < cow.getMaxHealth() && friend.getHealth() == friend.getMaxHealth(), "cattle too, but no friends");
 			ctx.assertTrue(player.getMainHandItem().getDamageValue() == 1, "wears by one: " + player.getMainHandItem().getDamageValue());
 			ctx.succeed();
 		});
@@ -81,7 +85,7 @@ public class ScytheReapTests {
 				ctx.setBlock(x, y, 5, Blocks.STONE);
 			}
 		}
-		ScytheReap.reap(player, 0, -1);
+		ScytheReap.reap(player);
 		ctx.runAfterDelay(PASSED, () -> {
 			ctx.assertTrue(lost(before) > 0 && lost(behind) == 0, "up to the wall: " + lost(before) + " " + lost(behind));
 			ctx.succeed();
@@ -89,29 +93,62 @@ public class ScytheReapTests {
 	}
 
 	@GameTest(maxTicks = 100)
-	public void theOneStruckIsNotCutAgain(GameTestHelper ctx) {
+	public void cutGoesWhereThePlayerAims(GameTestHelper ctx) {
 		ServerPlayer player = fighter(ctx);
-		Mob near = PerkTests.husk(ctx, 2, 3, 100);
-		Mob far = PerkTests.husk(ctx, 2, 6, 100);
-		ScytheReap.reap(player, 0, near.getId());
-		player.attack(near); // the blow itself, as the client sends it right after
-		float struck = lost(near);
+		Mob low = PerkTests.husk(ctx, 2, 6, 100);
+		Mob high = PerkTests.husk(ctx, 2, 6, 100);
+		Vec3 up = ctx.absoluteVec(new Vec3(2.5, 4.5, 6.5));
+		high.snapTo(up.x, up.y, up.z);
+		high.setNoGravity(true);
+		player.lookAt(EntityAnchorArgument.Anchor.EYES, high.getBoundingBox().getCenter());
+		ctx.assertTrue(ScytheReap.reap(player), "reaps");
 		ctx.runAfterDelay(PASSED, () -> {
-			ctx.assertTrue(struck > 7 && lost(near) == struck, "only the blow: " + struck + " then " + lost(near));
-			ctx.assertTrue(lost(far) > 4, "the cut goes on: " + lost(far));
+			ctx.assertTrue(lost(high) > 4 && lost(low) == 0, "up there and not below: " + lost(high) + " " + lost(low));
+			for (int i = 0; i < ScytheReap.COOLDOWN; i++) {
+				player.getCooldowns().tick();
+			}
+			high.discard();
+			Vec3 above = ctx.absoluteVec(new Vec3(2.5, 4.5, 1.5));
+			player.snapTo(above.x, above.y, above.z);
+			player.lookAt(EntityAnchorArgument.Anchor.EYES, low.getBoundingBox().getCenter());
+			ctx.assertTrue(ScytheReap.reap(player), "again");
+		});
+		ctx.runAfterDelay(2 * PASSED, () -> {
+			ctx.assertTrue(lost(low) > 4, "down from above: " + lost(low));
 			ctx.succeed();
 		});
 	}
 
 	@GameTest(maxTicks = 100)
-	public void onlyWithFullStrength(GameTestHelper ctx) {
+	public void oneCutASecondWithTheUseKey(GameTestHelper ctx) {
 		ServerPlayer player = fighter(ctx);
-		player.resetAttackStrengthTicker();
-		ctx.assertTrue(!ScytheReap.reap(player, 0, -1), "not without winding up");
-		windUp(player);
+		Mob target = PerkTests.husk(ctx, 2, 6, 100);
+		ctx.assertTrue(player.getMainHandItem().use(ctx.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "used");
+		ctx.assertTrue(player.getCooldowns().isOnCooldown(player.getMainHandItem()) && !ScytheReap.reap(player), "has to wait");
+		for (int i = 0; i < ScytheReap.COOLDOWN; i++) {
+			player.getCooldowns().tick();
+		}
+		ctx.assertTrue(!player.getCooldowns().isOnCooldown(player.getMainHandItem()), "for a second");
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.THUNDER_SWORD));
-		ctx.assertTrue(!ScytheReap.reap(player, 0, -1), "not with another weapon");
-		ctx.succeed();
+		ctx.assertTrue(!ScytheReap.reap(player), "not with another weapon");
+		ctx.runAfterDelay(PASSED, () -> {
+			ctx.assertTrue(lost(target) == 0, "nor when it is changed before the blade sweeps past");
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void sweepStrikesThoseInReach(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		Mob near = PerkTests.husk(ctx, 2, 4, 100);
+		Mob beside = PerkTests.husk(ctx, 4, 3, 100);
+		Mob far = PerkTests.husk(ctx, 2, 6, 100);
+		ctx.assertTrue(WeaponSwings.swing(player, 0, -1), "sweeps");
+		ctx.runAfterDelay(PASSED, () -> {
+			ctx.assertTrue(lost(near) > 7 && lost(beside) > 3, "both: " + lost(near) + " " + lost(beside));
+			ctx.assertTrue(lost(far) == 0, "nothing flies on: " + lost(far));
+			ctx.succeed();
+		});
 	}
 
 	@GameTest(maxTicks = 100)
@@ -120,7 +157,7 @@ public class ScytheReapTests {
 		player.getFoodData().setFoodLevel(10); // no natural healing
 		player.setHealth(10.0f);
 		Mob weak = PerkTests.husk(ctx, 2, 5, 3);
-		ScytheReap.reap(player, 0, -1);
+		ScytheReap.reap(player);
 		ctx.runAfterDelay(PASSED, () -> {
 			ctx.assertTrue(!weak.isAlive() && player.getHealth() == 10.0f + RealmWeapons.REAP_HEALING, "healed: " + player.getHealth());
 			ctx.succeed();

@@ -3,6 +3,7 @@ package com.delversrealm.test.client;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.ThunderDash;
+import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.ScytheSlashPayload;
 import com.delversrealm.network.WeaponMotionPayload;
@@ -35,7 +36,8 @@ import net.minecraft.world.phys.Vec3;
  * How players hold and swing the thunder sword, as others and as they themselves see it, and a dash from the click to the
  * return, with screenshots.
  *
- *   DR_CLIENT_TEST=moves xvfb-run -a ./gradlew runClientGameTest
+ *   DR_CLIENT_TEST=moves xvfb-run -a ./gradlew runClientGameTest     (how it looks)
+ *   DR_CLIENT_TEST=controls xvfb-run -a ./gradlew runClientGameTest  (what the keys do)
  */
 public class WeaponMotionClientTest implements FabricClientGameTest {
 	private static final int FIRST_ID = 900_000;
@@ -55,7 +57,9 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!CavernsClientTest.enabled("moves")) {
+		boolean looks = CavernsClientTest.enabled("moves");
+		boolean controls = CavernsClientTest.enabled("controls");
+		if (!looks && !controls) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -65,13 +69,20 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 					"fill -12 -61 -12 12 -61 12 minecraft:smooth_stone"}) {
 				server.runCommand(cmd);
 			}
-			others(context, server);
-			own(context, server);
-			dash(context, server);
-			greatswordOthers(context, server);
-			greatswordOwn(context, server);
-			scytheOthers(context, server);
-			scytheOwn(context, server);
+			if (looks) {
+				others(context, server);
+				own(context, server);
+				greatswordOthers(context, server);
+				scytheOthers(context, server);
+			}
+			if (controls) {
+				attacks(context, server, "thunder_sword", WeaponSwings.Style.THUNDER.pace);
+				dash(context, server);
+				attacks(context, server, "sun_greatsword", WeaponSwings.Style.SUN.pace);
+				greatswordOwn(context, server);
+				attacks(context, server, "umbral_scythe", WeaponSwings.Style.SCYTHE.pace);
+				scytheOwn(context, server);
+			}
 		}
 	}
 
@@ -250,9 +261,102 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		});
 	}
 
-	/** Holding the attack key runs the combo; a full gauge is set alight with the use key; animals and blocks stay as they were. */
-	private static void greatswordOwn(ClientGameTestContext context, TestServerContext server) {
+	private static long time(TestServerContext server) {
+		return server.computeOnServer(s -> s.overworld().getGameTime());
+	}
+
+	private static float health(TestServerContext server) {
+		return server.computeOnServer(s -> husk(s).getHealth());
+	}
+
+	/** Counts the blows that the husk takes in so many ticks (burning does not count), while clicking every {@code every} ticks (0: not at all). */
+	private static int blows(ClientGameTestContext context, TestServerContext server, int ticks, int every) {
+		float health = health(server);
+		int blows = 0;
+		long start = time(server);
+		long clicked = -every;
+		for (long tick = 0; tick < ticks; tick = time(server) - start) {
+			if (every > 0 && tick - clicked >= every) {
+				clicked = tick;
+				context.getInput().pressKey(options -> options.keyAttack); // takes a tick itself
+			} else {
+				context.waitTicks(1);
+			}
+			float now = health(server);
+			if (now < health - 3.0f) {
+				blows++;
+			}
+			health = now;
+		}
+		return blows;
+	}
+
+	private static void block(TestServerContext server, String block) {
+		server.runCommand("setblock 0 -59 -4 " + block);
+	}
+
+	private static boolean broken(TestServerContext server) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(0, -59, -4)).isAir());
+	}
+
+	/** What holds for each of the weapons: swings at a steady pace however the key is used, through grass and at blocks, which break meanwhile. */
+	private static void attacks(ClientGameTestContext context, TestServerContext server, String weapon, int pace) {
 		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:" + weapon);
+		server.runCommand("tp @p 0.5 -60 -5.5 0 10");
+		server.runCommand("summon minecraft:husk 0.5 -60 -2.8 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		context.waitTicks(20);
+		int time = 5 * pace;
+		context.getInput().holdKey(options -> options.keyAttack);
+		int held = blows(context, server, time, 0);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(2 * pace);
+		check(held >= 4 && held <= 5, weapon + ": the held key goes on at the weapon's pace, " + held + " blows in " + time + " ticks");
+		check(blows(context, server, 2 * pace, 0) == 0, weapon + ": and none after letting go");
+		int clicked = blows(context, server, time, 3);
+		context.waitTicks(2 * pace);
+		check(clicked >= 4 && clicked <= 5, weapon + ": clicking fast gives as many, " + clicked);
+
+		// grass in between, under the crosshair
+		server.runCommand("setblock 0 -61 -4 minecraft:grass_block");
+		server.runCommand("setblock 0 -60 -4 minecraft:short_grass");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 42");
+		context.waitTicks(10);
+		check(context.computeOnClient(client -> client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK),
+				"looks at the grass");
+		context.takeScreenshot("moves_" + weapon + "_grass");
+		int through = blows(context, server, pace, pace + 1);
+		check(through == 1, weapon + ": strikes while aiming at grass, " + through);
+		check(server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(0, -60, -4)).isAir()), weapon + ": and cuts the grass");
+		server.runCommand("setblock 0 -61 -4 minecraft:smooth_stone");
+
+		// a block under the crosshair: held, it is mined while the swings go on
+		block(server, "minecraft:oak_leaves[persistent=true]");
+		server.runCommand("tp @p 0.5 -60 -5.5 30 10");
+		server.runCommand("tp @e[type=minecraft:husk] 1.9 -60 -3.6");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
+		context.waitTicks(10);
+		context.getInput().holdKey(options -> options.keyAttack);
+		int mining = blows(context, server, 2 * pace, 0);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(pace);
+		check(mining >= 1, weapon + ": strikes while aiming at a block, " + mining);
+		check(broken(server), weapon + ": which breaks as well");
+		server.runCommand("gamemode creative @p");
+		block(server, "minecraft:stone");
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(5);
+		check(broken(server), weapon + ": blocks break in creative mode");
+		server.runCommand("gamemode survival @p");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		context.waitTicks(pace);
+		server.runCommand("kill @e[type=!minecraft:player]"); // what they dropped
+	}
+
+	private static void greatswordOwn(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("clear @p");
 		server.runCommand("item replace entity @p hotbar.0 with delversrealm:sun_greatsword");
 		server.runCommand("item replace entity @p weapon.offhand with minecraft:torch");
@@ -261,41 +365,61 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		context.takeScreenshot("moves_sun_own_idle");
 		context.getInput().holdKey(options -> options.keyAttack);
-		float health = 1024.0f;
-		int blows = 0;
-		// the key stays down until the third blow has landed
-		for (int tick = 1; tick <= 90 && blows < 3; tick++) {
-			context.waitTicks(1);
-			float now = server.computeOnServer(s -> husk(s).getHealth());
-			if (now < health - 3.0f) {
-				blows++;
-				context.takeScreenshot("moves_sun_own_blow_" + blows);
-			} else if (tick == 3 || tick == 14 || tick == 22 || tick == 32 || tick == 41 || tick == 46) {
-				context.takeScreenshot("moves_sun_own_" + (tick < 10 ? "0" : "") + tick);
-			}
-			health = now;
+		int now = 0;
+		for (int time : new int[] {3, 8, 14, 22, 27, 32}) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_sun_own_" + (time < 10 ? "0" : "") + time);
 		}
 		context.getInput().releaseKey(options -> options.keyAttack);
-		context.waitTicks(30);
-		check(blows == 3, "three blows one after the other while the key is held: " + blows);
-		check(server.computeOnServer(s -> husk(s).getHealth()) > health - 5.0f, "and none after letting go (the fire aside)");
-		check(server.computeOnServer(s -> SunCombo.charge(player(s).getMainHandItem())) == 3, "the gauge is half full");
+		context.waitTicks(110); // until the fire is out
 
-		// the rest of the gauge, then the flames
+		// raised for as long as the key is down, and down it comes
+		float before = health(server);
+		context.getInput().holdKey(options -> options.keyUse);
+		now = 0;
+		for (int time : new int[] {4, 9, 16, 30}) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_sun_own_raise_" + (time < 10 ? "0" : "") + time);
+		}
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(3);
+		context.takeScreenshot("moves_sun_front_raised");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		check(health(server) >= before - 1.0f, "nothing happens while it is raised");
+		context.getInput().releaseKey(options -> options.keyUse);
+		now = 0;
+		for (int time : new int[] {2, 4, 6, 10}) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_sun_own_slam_" + (time < 10 ? "0" : "") + time);
+		}
+		context.waitTicks(20);
+		float slam = before - health(server);
+		check(slam > 14.0f, "the slam strikes hard: " + slam);
+		check(server.computeOnServer(s -> !s.overworld().getBlockStates(new net.minecraft.world.phys.AABB(-6, -61, -10, 6, -55, 2))
+				.anyMatch(b -> b.is(net.minecraft.world.level.block.Blocks.TORCH))), "no torch is placed with the other hand");
+
+		// a full gauge, then the flames with their own key
+		context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+		context.waitTicks(3);
+		context.takeScreenshot("moves_sun_own_not_ready");
+		check(server.computeOnServer(s -> SunCombo.sinceIgnited(player(s).getMainHandItem(), s.overworld().getGameTime())) < 0, "not with an empty gauge");
 		server.runOnServer(s -> player(s).getMainHandItem().set(ModComponents.SUN_CHARGE, SunCombo.CHARGE_FULL));
 		context.waitTicks(10);
 		context.takeScreenshot("moves_sun_own_full");
-		context.getInput().pressKey(options -> options.keyUse);
-		int now = 0;
+		context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+		now = 0;
 		for (int time : new int[] {3, 7, 10, 20}) {
 			context.waitTicks(time - now);
 			now = time;
 			context.takeScreenshot("moves_sun_own_ignite_" + (time < 10 ? "0" : "") + time);
 		}
-		check(server.computeOnServer(s -> SunCombo.flaming(player(s).getMainHandItem(), s.overworld().getGameTime())), "set alight by the use key");
+		check(server.computeOnServer(s -> SunCombo.flaming(player(s).getMainHandItem(), s.overworld().getGameTime())), "set alight by its key");
 		context.getInput().holdKey(options -> options.keyAttack);
 		now = 0;
-		for (int time : new int[] {4, 9, 27, 49}) {
+		for (int time : new int[] {4, 9, 27}) {
 			context.waitTicks(time - now);
 			now = time;
 			context.takeScreenshot("moves_sun_own_flaming_" + (time < 10 ? "0" : "") + time);
@@ -307,23 +431,6 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.takeScreenshot("moves_sun_behind_flaming");
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 		server.runCommand("kill @e[type=minecraft:husk]");
-		context.waitTicks(20);
-
-		// a cow is struck as ever, and a block is still broken
-		server.runCommand("summon minecraft:cow 0.5 -60 -3.5 {NoAI:1b}");
-		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
-		context.waitTicks(10);
-		context.getInput().pressKey(options -> options.keyAttack);
-		context.waitTicks(3);
-		check(server.computeOnServer(s -> s.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.animal.cow.Cow.class), c -> true)
-				.stream().allMatch(c -> c.getHealth() < c.getMaxHealth() || !c.isAlive())), "the cow is hit at once");
-		server.runCommand("kill @e[type=minecraft:cow]");
-		server.runCommand("setblock 0 -59 -4 minecraft:slime_block"); // breaks at one click
-		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
-		context.waitTicks(10);
-		context.getInput().pressKey(options -> options.keyAttack);
-		context.waitTicks(5);
-		check(server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(0, -59, -4)).isAir()), "blocks can still be broken");
 		server.runCommand("clear @p");
 	}
 
@@ -381,16 +488,16 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	/** A click at full strength sends a cut flying at an enemy far away; hasty clicks, animals and blocks do not. */
+	/** The use key sends a cut flying to where the player aims, through whoever is there. */
 	private static void scytheOwn(ClientGameTestContext context, TestServerContext server) {
-		server.runCommand("gamemode survival @p");
 		server.runCommand("clear @p");
 		server.runCommand("item replace entity @p hotbar.0 with delversrealm:umbral_scythe");
-		server.runCommand("tp @p 0.5 -60 -5.5 0 5");
-		server.runCommand("summon minecraft:husk 0.5 -60 1.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 2");
+		server.runCommand("summon minecraft:husk 0.5 -60 11.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		server.runCommand("summon minecraft:cow 2.5 -60 5.5 {NoAI:1b,Silent:1b}");
 		context.waitTicks(30);
 		context.takeScreenshot("moves_scythe_own_idle");
-		context.getInput().pressKey(options -> options.keyAttack);
+		context.getInput().pressKey(options -> options.keyUse);
 		int now = 0;
 		for (int time : new int[] {2, 4, 6, 8, 11}) {
 			context.waitTicks(time - now);
@@ -398,39 +505,56 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 			context.takeScreenshot("moves_scythe_own_" + (time < 10 ? "0" : "") + time);
 		}
 		context.waitTicks(20);
-		float once = server.computeOnServer(s -> husk(s).getHealth());
-		check(once < 1021.0f && once > 1016.0f, "the cut reaches an enemy out of reach: " + once);
+		float once = health(server);
+		check(once < 1021.0f && once > 1016.0f, "the cut reaches an enemy 17 blocks away: " + once);
+		check(server.computeOnServer(s -> s.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.animal.cow.Cow.class), c -> true)
+				.stream().allMatch(c -> c.getHealth() < c.getMaxHealth())), "and strikes the cow two blocks beside its way");
 
-		// wound up again: the sweep back, seen from behind; a second click right after it sends nothing
+		// held, the key sends one each second
+		context.getInput().holdKey(options -> options.keyUse);
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-		context.getInput().pressKey(options -> options.keyAttack);
-		context.waitTicks(7);
+		context.waitTicks(8);
 		context.takeScreenshot("moves_scythe_behind");
-		context.getInput().pressKey(options -> options.keyAttack);
-		context.waitTicks(30);
-		float twice = server.computeOnServer(s -> husk(s).getHealth());
-		check(once - twice > 3.0f && once - twice < 8.0f, "one cut for the full click, none for the hasty one: " + once + " -> " + twice);
+		context.waitTicks(48);
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.waitTicks(25);
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
-		server.runCommand("kill @e[type=minecraft:husk]");
-		context.waitTicks(20);
+		float cuts = (once - health(server)) / (1024.0f - once);
+		check(cuts > 2.8f && cuts < 3.2f, "three cuts in three seconds: " + cuts);
 
-		// no cut when striking a cow, and a block is still broken
-		server.runCommand("summon minecraft:cow 0.5 -60 -3.5 {NoAI:1b}");
-		server.runCommand("summon minecraft:husk 0.5 -60 1.5 {NoAI:1b,Silent:1b,attributes:[{id:\"minecraft:max_health\",base:1024}],Health:1024f}");
-		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
+		// down from a tower at somebody on the ground, and up again
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("fill 0 -60 -6 0 -53 -6 minecraft:stone");
+		server.runCommand("tp @p 0.5 -52 -5.5 0 38");
+		server.runCommand("summon minecraft:husk 0.5 -60 5.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
 		context.waitTicks(20);
-		context.getInput().pressKey(options -> options.keyAttack);
+		aim(context, server);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(9);
+		context.takeScreenshot("moves_scythe_down");
 		context.waitTicks(20);
-		check(server.computeOnServer(s -> husk(s).getHealth()) == 1024.0f, "the cow takes the blow and nothing flies on");
-		server.runCommand("kill @e[type=minecraft:cow]");
+		float down = health(server);
+		check(down < 1021.0f, "the cut flies down to where the player aims: " + down);
+		server.runCommand("tp @p 0.5 -60 -5.5 0 0");
+		server.runCommand("tp @e[type=minecraft:husk] 0.5 -52 5.5");
+		server.runCommand("data merge entity @e[type=minecraft:husk,limit=1] {NoGravity:1b}");
+		server.runCommand("fill 0 -60 -6 0 -53 -6 minecraft:air");
+		context.waitTicks(10);
+		aim(context, server);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(9);
+		context.takeScreenshot("moves_scythe_up");
+		context.waitTicks(20);
+		check(health(server) < down - 3.0f, "and up: " + down + " -> " + health(server));
 		server.runCommand("kill @e[type=minecraft:husk]");
-		context.waitTicks(20);
-		server.runCommand("setblock 0 -59 -4 minecraft:slime_block");
-		context.waitTicks(20);
-		context.getInput().pressKey(options -> options.keyAttack);
-		context.waitTicks(5);
-		check(server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(0, -59, -4)).isAir()), "blocks can still be broken");
 		server.runCommand("clear @p");
+	}
+
+	/** Puts the crosshair on the husk. */
+	private static void aim(ClientGameTestContext context, TestServerContext server) {
+		Vec3 at = server.computeOnServer(s -> husk(s).getBoundingBox().getCenter());
+		context.runOnClient(client -> client.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at));
+		context.waitTicks(3);
 	}
 
 	// ------------------------------------------------------------------ the dash
@@ -440,6 +564,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 	}
 
 	private static void dash(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @p");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:thunder_sword");
 		server.runCommand("tp @p 0.5 -60 -4.5 0 5");
 		server.runCommand("summon minecraft:husk 0.5 -60 4.5 {NoAI:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:200}],Health:200f}");
 		context.waitTicks(20);
@@ -449,7 +575,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			Vec3 home = server.computeOnServer(s -> player(s).position());
 			float before = server.computeOnServer(s -> husk(s).getHealth());
-			context.getInput().pressKey(options -> options.keyAttack);
+			context.getInput().pressKey(options -> options.keyUse);
 			List<String> way = new ArrayList<>();
 			boolean arrived = false;
 			boolean dashing = false;
@@ -471,14 +597,14 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> player(s).position()).distanceTo(home) < 0.05, "for the server as well");
 			float after = server.computeOnServer(s -> husk(s).getHealth());
 			check(after < before - 6, "the enemy is hurt: " + before + " -> " + after);
-			// while waiting, a click only swings the sword
-			context.getInput().pressKey(options -> options.keyAttack);
+			// not again while waiting
+			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(4);
 			check(!server.computeOnServer(s -> ThunderDash.isDashing(player(s))), "not again at once");
 			context.waitTicks(ThunderDash.COOLDOWN);
 		}
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
-		// near enough for an ordinary blow: no dash
+		// the attack key only strikes
 		server.runCommand("tp @p 0.5 -60 2.3 0 5");
 		context.waitTicks(10);
 		context.getInput().pressKey(options -> options.keyAttack);

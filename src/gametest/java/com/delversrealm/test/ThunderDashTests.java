@@ -2,6 +2,9 @@ package com.delversrealm.test;
 
 import static com.delversrealm.test.EquipmentTests.floor;
 
+import com.delversrealm.companion.CompanionJob;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.ThunderDash;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -71,13 +74,12 @@ public class ThunderDashTests {
 	}
 
 	@GameTest
-	public void onlyAtEnemiesInSight(GameTestHelper ctx) {
+	public void onlyAtThoseInSight(GameTestHelper ctx) {
 		ServerPlayer player = fighter(ctx);
 		stand(ctx, player, 1, 1);
 		LivingEntity cow = ctx.spawn(EntityType.COW, new BlockPos(5, 1, 5));
-		ctx.assertTrue(!ThunderDash.start(player, cow), "not at animals");
-		LivingEntity golem = ctx.spawn(EntityType.ZOMBIFIED_PIGLIN, new BlockPos(5, 1, 4));
-		ctx.assertTrue(!ThunderDash.start(player, golem), "not at neutral ones that are calm");
+		ctx.assertTrue(ThunderDash.canDash(player, cow, ThunderDash.RANGE), "at animals as well");
+		ctx.assertTrue(!ThunderDash.start(player, PerkTests.companion(ctx, player, CompanionJob.MINER, 1, 5, 4)), "not at companions");
 		Mob husk = PerkTests.husk(ctx, 5, 1, 100);
 		for (int y = 1; y < 6; y++) {
 			for (int z = 1; z < 7; z++) {
@@ -96,6 +98,18 @@ public class ThunderDashTests {
 		ctx.assertTrue(!ThunderDash.start(player, husk), "not that far");
 		player.snapTo(here);
 		ctx.assertTrue(ThunderDash.start(player, husk), "in sight and near enough");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void theUseKeyDashesAtWhomeverIsAimedAt(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		stand(ctx, player, 1, 1);
+		ItemStack sword = player.getMainHandItem();
+		ctx.assertTrue(sword.use(ctx.getLevel(), player, InteractionHand.MAIN_HAND) == InteractionResult.PASS && !ThunderDash.isDashing(player), "nobody there");
+		Mob husk = PerkTests.husk(ctx, 5, 5, 100);
+		player.lookAt(EntityAnchorArgument.Anchor.EYES, husk.getBoundingBox().getCenter());
+		ctx.assertTrue(sword.use(ctx.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction() && ThunderDash.isDashing(player), "off to the one aimed at");
 		ctx.succeed();
 	}
 

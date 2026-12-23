@@ -6,14 +6,15 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/**
- * Server -> Client: a player starts a motion with the sun greatsword (the blows 0, 1 and 2, or setting it alight) or
- * with the umbral scythe (the two sweeps).
- */
+/** Server -> Client: a player starts a motion with one of the weapons of the realms. */
 public record WeaponMotionPayload(int player, int motion) implements CustomPacketPayload {
+	public static final int SWING1 = 0;
+	public static final int SWING2 = 1;
+	public static final int SLAM = 2;
 	public static final int IGNITE = 3;
 	public static final int REAP = 4;
 	public static final int REAP_BACK = 5;
+	public static final int SLASH = 6;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 

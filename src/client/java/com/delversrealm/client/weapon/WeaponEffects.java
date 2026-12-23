@@ -72,15 +72,15 @@ public final class WeaponEffects {
 	}
 
 	/** Shows an effect that flies from {@code from} to {@code to} at {@code speed} blocks a tick, and fades there with the motion {@code fade}. */
-	static void fly(String name, String motion, String fade, Vec3 from, Vec3 to, double speed, float yaw, float pitch) {
+	static void fly(String name, String motion, String fade, Vec3 from, Vec3 to, double speed, float yaw, float pitch, float size) {
 		Vec3 way = to.subtract(from);
 		float ticks = (float) (way.length() / speed);
 		int now = WeaponMotions.ticks();
 		if (ticks > 0.0f) {
-			EFFECTS.add(new Effect(model(name, motion), from, way.scale(1.0 / ticks), yaw, pitch, 0.0f, 1.0f, 1.0f, now, ticks));
+			EFFECTS.add(new Effect(model(name, motion), from, way.scale(1.0 / ticks), yaw, pitch, 0.0f, size, 1.0f, now, ticks));
 		}
 		EffectModel fading = model(name, fade);
-		EFFECTS.add(new Effect(fading, to, Vec3.ZERO, yaw, pitch, 0.0f, 1.0f, 1.0f, now + Math.round(ticks), fading.length));
+		EFFECTS.add(new Effect(fading, to, Vec3.ZERO, yaw, pitch, 0.0f, size, 1.0f, now + Math.round(ticks), fading.length));
 	}
 
 	/** The model {@code name} playing {@code motion}, or its only one. */

@@ -2,7 +2,7 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.monster.MonsterRenderer;
-import com.delversrealm.client.weapon.SunGauge;
+import com.delversrealm.client.weapon.WeaponHud;
 import com.delversrealm.client.weapon.WeaponEffects;
 import com.delversrealm.client.weapon.WeaponMotions;
 import com.delversrealm.enemy.ModEnemies;
@@ -33,6 +33,9 @@ public class DelversRealmClient implements ClientModInitializer {
 	private static final KeyMapping OPEN_COMPANION_WHEEL =
 			new KeyMapping("key.delversrealm.companion_wheel", GLFW.GLFW_KEY_G, CATEGORY);
 
+	/** Releases what a weapon has gathered: the flames of the sun greatsword. */
+	public static final KeyMapping WEAPON_SKILL = new KeyMapping("key.delversrealm.weapon_skill", GLFW.GLFW_KEY_R, CATEGORY);
+
 	private static boolean veinMineEnabled = false;
 
 	private static <E extends DungeonMonster> void monster(EntityType<E> type, String name, float shadow, double overhang) {
@@ -43,6 +46,7 @@ public class DelversRealmClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		KeyMappingHelper.registerKeyMapping(TOGGLE_VEIN_MINE);
 		KeyMappingHelper.registerKeyMapping(OPEN_COMPANION_WHEEL);
+		KeyMappingHelper.registerKeyMapping(WEAPON_SKILL);
 		EntityRendererRegistry.register(ModEntities.COMPANION, CompanionRenderer::new);
 		monster(ModEnemies.RUIN_SOLDIER, "ruin_soldier", 0.4f, 1.0);
 		monster(ModEnemies.RUIN_ARCHER, "ruin_archer", 0.35f, 1.0);
@@ -66,7 +70,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 		WeaponMotions.init();
 		WeaponEffects.init();
-		SunGauge.init();
+		WeaponHud.init();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (TOGGLE_VEIN_MINE.consumeClick()) {
@@ -75,6 +79,9 @@ public class DelversRealmClient implements ClientModInitializer {
 				}
 				veinMineEnabled = !veinMineEnabled;
 				ClientPlayNetworking.send(new ToggleVeinMinePayload(veinMineEnabled));
+			}
+			while (WEAPON_SKILL.consumeClick()) {
+				WeaponHud.skill(client);
 			}
 			while (OPEN_COMPANION_WHEEL.consumeClick()) {
 				if (client.player != null && client.screen == null) {

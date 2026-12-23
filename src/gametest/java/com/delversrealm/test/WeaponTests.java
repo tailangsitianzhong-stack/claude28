@@ -3,6 +3,8 @@ package com.delversrealm.test;
 import static com.delversrealm.test.EquipmentTests.floor;
 
 import com.delversrealm.companion.CompanionGear;
+import com.delversrealm.companion.CompanionJob;
+import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.RealmWeapons;
 import java.util.Arrays;
@@ -104,8 +106,7 @@ public class WeaponTests {
 		ServerPlayer player = fighter(ctx, ModItems.THUNDER_SWORD);
 		Mob target = PerkTests.husk(ctx, 4, 6, 200);
 		List<Mob> others = List.of(PerkTests.husk(ctx, 1, 6, 50), PerkTests.husk(ctx, 7, 6, 50), PerkTests.husk(ctx, 1, 5, 50), PerkTests.husk(ctx, 0, 3, 50));
-		Mob cow = ctx.spawn(EntityType.COW, new BlockPos(6, 1, 7));
-		cow.setNoAi(true);
+		CompanionEntity friend = PerkTests.companion(ctx, player, CompanionJob.PRIEST, 1, 5, 7);
 		for (int round = 1; round <= 2; round++) {
 			others.forEach(m -> m.invulnerableTime = 0);
 			for (int hit = 1; hit <= RealmWeapons.THUNDER_HITS; hit++) {
@@ -120,7 +121,7 @@ public class WeaponTests {
 			}
 		}
 		ctx.assertTrue(others.get(3).getHealth() == 50, "the farthest is spared");
-		ctx.assertTrue(cow.getHealth() == cow.getMaxHealth(), "the cow is spared");
+		ctx.assertTrue(friend.getHealth() == friend.getMaxHealth(), "the companion is spared");
 		ctx.succeed();
 	}
 
@@ -175,7 +176,29 @@ public class WeaponTests {
 		Mob cow = ctx.spawn(EntityType.COW, new BlockPos(4, 1, 6));
 		cow.setHealth(1.0f);
 		strike(player, cow);
-		ctx.assertTrue(!cow.isAlive() && player.getHealth() == 10.0f + RealmWeapons.REAP_HEALING, "not for cattle: " + player.getHealth());
+		ctx.assertTrue(!cow.isAlive() && player.getHealth() == 10.0f + 2 * RealmWeapons.REAP_HEALING, "whoever it was: " + player.getHealth());
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void blocksBreakInCreativeMode(GameTestHelper ctx) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE)) {
+			ServerPlayer player = fighter(ctx, weapon);
+			player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+			ctx.setBlock(4, 2, 6, Blocks.STONE);
+			ctx.assertTrue(player.gameMode.destroyBlock(ctx.absolutePos(new BlockPos(4, 2, 6))) && ctx.getBlockState(new BlockPos(4, 2, 6)).isAir(), weapon + " breaks stone");
+		}
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void theOtherHandIsBusyWithHeavyWeapons(GameTestHelper ctx) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE)) {
+			ServerPlayer player = fighter(ctx, weapon);
+			player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
+			player.gameMode.useItem(player, ctx.getLevel(), player.getOffhandItem(), InteractionHand.OFF_HAND);
+			ctx.assertTrue(player.isUsingItem() == (weapon == ModItems.THUNDER_SWORD), weapon + " with a shield: " + player.isUsingItem());
+		}
 		ctx.succeed();
 	}
 }

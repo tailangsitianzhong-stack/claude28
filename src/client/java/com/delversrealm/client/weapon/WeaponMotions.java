@@ -4,18 +4,17 @@ import com.delversrealm.item.ModItems;
 import com.delversrealm.item.ScytheReap;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.ThunderDash;
+import com.delversrealm.item.WeaponSwings;
+import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.DashPayload;
-import com.delversrealm.network.ScytheReapPayload;
 import com.delversrealm.network.ScytheSlashPayload;
-import com.delversrealm.network.SunSwingPayload;
-import com.delversrealm.network.ThunderDashPayload;
 import com.delversrealm.network.WeaponMotionPayload;
+import com.delversrealm.network.WeaponSwingPayload;
 import com.delversrealm.storage.ModComponents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -35,7 +34,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -46,64 +45,65 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Weapons that players hold and swing in their own way: the dash of the thunder sword, the three blows of the sun
- * greatsword and the sweeps of the umbral scythe as the client sees them.
+ * Weapons that players hold and swing in their own way: the client's part of the swings ({@link WeaponSwings}) and
+ * how they and the techniques of the thunder sword, the sun greatsword and the umbral scythe look.
  */
 public final class WeaponMotions {
 	/** The motions of the dash, one after the other, with the ticks they start at. */
 	private static final String[] DASH = {"dash_out", "dash_slash", "dash_return"};
 	private static final int[] DASH_STARTS = {0, ThunderDash.BLINK, ThunderDash.BACK, ThunderDash.END};
-	/** When the blade passes in front of the player in "slash", in ticks. */
-	private static final int SLASH_BLOW = 3;
-	/** A swing that is this far along gives way to the next one. */
-	private static final int SLASH_YIELDS = 5;
 	/** The camera takes this long to follow a blink, so that it is a rush and no cut. */
 	private static final float GLIDE = 1.6f;
 
-	/** When the arcs of the swings and the shock of the slam show, in ticks. */
-	private static final int ARC_AT = 7;
-	/** A motion with the greatsword that nothing follows eases into the stance in so many ticks. */
+	/** A motion that nothing follows eases into the stance in so many ticks. */
 	private static final float SETTLING = 4.0f;
 
-	/** When the arc of a sweep of the scythe shows, in ticks. */
-	private static final int REAP_ARC_AT = 4;
+	/** The sword stays raised this long after the key was let go, until the server says that it comes down. */
+	private static final int RAISED_FOR = 10;
+
+	/** The model of the flying cut is 3 blocks wide. */
+	private static final float SLASH_SIZE = (float) ScytheReap.WIDTH / 3.0f;
 
 	private enum Act {
-		SLASH(null, 0), DASH(null, 0), SWING1("swing1", SunCombo.LENGTHS[0]), SWING2("swing2", SunCombo.LENGTHS[1]), SLAM("slam", SunCombo.LENGTHS[2]),
-		IGNITE("ignite", SunCombo.IGNITE_TICKS), REAP("reap", ScytheReap.LENGTH), REAP_BACK("reap_back", ScytheReap.LENGTH);
+		SLASH(Style.THUNDER, "slash", Style.THUNDER.pace, 3), DASH(Style.THUNDER, null, ThunderDash.END, 0),
+		SWING1(Style.SUN, "swing1", Style.SUN.pace, 7), SWING2(Style.SUN, "swing2", Style.SUN.pace, 7),
+		RAISE(Style.SUN, "slam", 0, 0), SLAM(Style.SUN, "slam", SunCombo.SLAM_TICKS, SunCombo.SLAM_BLOW), IGNITE(Style.SUN, "ignite", SunCombo.IGNITE_TICKS, 0),
+		REAP(Style.SCYTHE, "reap", ScytheReap.LENGTH, 4), REAP_BACK(Style.SCYTHE, "reap_back", ScytheReap.LENGTH, 4);
 
-		/** The name and length in ticks of the motion, for those that are one motion from start to end. */
+		final Style style;
+		/** The name of the motion, unless it is made of several. */
 		final String motion;
+		/** How long it takes and when its arc shows (0 for none), in ticks. */
 		final int length;
+		final int arcAt;
 
-		Act(String motion, int length) {
+		Act(Style style, String motion, int length, int arcAt) {
+			this.style = style;
 			this.motion = motion;
 			this.length = length;
+			this.arcAt = arcAt;
 		}
 
-		boolean sun() {
-			return this == SWING1 || this == SWING2 || this == SLAM || this == IGNITE;
-		}
-
-		boolean reap() {
-			return this == REAP || this == REAP_BACK;
+		static Act of(int motion) {
+			return switch (motion) {
+				case WeaponMotionPayload.SWING2 -> SWING2;
+				case WeaponMotionPayload.SLAM -> SLAM;
+				case WeaponMotionPayload.IGNITE -> IGNITE;
+				case WeaponMotionPayload.REAP -> REAP;
+				case WeaponMotionPayload.REAP_BACK -> REAP_BACK;
+				case WeaponMotionPayload.SLASH -> SLASH;
+				default -> SWING1;
+			};
 		}
 	}
-
-	private static final Act[] BLOWS = {Act.SWING1, Act.SWING2, Act.SLAM};
-	private static final Act[] SWEEPS = {Act.REAP, Act.REAP_BACK};
 
 	private static final class Motion {
 		int heldSince;
 		Act act;
 		int start;
 		boolean arcShown;
-		/** The last blow of the greatsword or sweep of the scythe, when it ends, and whether the next one has been asked for already. */
-		int step = -1;
-		int stepEnd;
-		boolean queued;
-		/** Only the look of a swing the game made: it is no blow and stands in the way of none. */
-		boolean visual;
+		/** How long the sword was raised before the slam. */
+		int raised;
 		/** The motion that just ended and is to ease into the stance, and when. */
 		Act ended;
 		int endedAt;
@@ -117,6 +117,10 @@ public final class WeaponMotions {
 	private static Vec3 glideFrom;
 	private static Vec3 glideTo;
 	private static int glideStart;
+	/** The own player's swings: which one was the last, from when on the next one may start, and whether a click waits for that. */
+	private static int step = -1;
+	private static int free;
+	private static boolean queued;
 	/** Until when the own player hangs beside the enemy; over earlier with the blink back. */
 	private static int awayUntil;
 
@@ -132,24 +136,31 @@ public final class WeaponMotions {
 		ClientTickEvents.END_CLIENT_TICK.register(WeaponMotions::tick);
 		ClientPlayNetworking.registerGlobalReceiver(DashPayload.TYPE, (payload, context) -> dash(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(WeaponMotionPayload.TYPE, (payload, context) -> {
-			Act act = switch (payload.motion()) {
-				case WeaponMotionPayload.IGNITE -> Act.IGNITE;
-				case WeaponMotionPayload.REAP -> Act.REAP;
-				case WeaponMotionPayload.REAP_BACK -> Act.REAP_BACK;
-				default -> BLOWS[Math.floorMod(payload.motion(), BLOWS.length)];
-			};
-			start(MOTIONS.computeIfAbsent(payload.player(), id -> held()), act);
+			Act act = Act.of(payload.motion());
+			Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
+			int raised = motion.act == Act.RAISE ? ticks - motion.start : 0;
+			start(motion, act);
+			if (act == Act.SLAM) {
+				motion.raised = raised;
+				motion.start -= Math.min(raised, SunCombo.SLAM_RAISED); // goes on from where it is
+			}
+			if (context.client().player != null && context.client().player.getId() == payload.player()) {
+				free = motion.start + act.length;
+			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ScytheSlashPayload.TYPE, (payload, context) -> {
 			Vec3 way = payload.to().subtract(payload.from());
 			float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
 			float pitch = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
-			WeaponEffects.fly("umbral_slash", "fly", "fade", payload.from(), payload.to(), ScytheReap.SPEED, yaw, pitch);
+			WeaponEffects.fly("umbral_slash", "fly", "fade", payload.from(), payload.to(), ScytheReap.SPEED, yaw, pitch, SLASH_SIZE);
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			MOTIONS.clear();
 			awayUntil = 0;
 			glideTo = null;
+			step = -1;
+			free = 0;
+			queued = false;
 		}));
 	}
 
@@ -183,33 +194,84 @@ public final class WeaponMotions {
 				MOTIONS.remove(player.getId());
 				continue;
 			}
-			Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
-			if (player.getMainHandItem().is(ModItems.SUN_GREATSWORD)) {
-				greatsword(client, player, motion);
-				continue;
+			tick(client, player, MOTIONS.computeIfAbsent(player.getId(), id -> held()));
+		}
+		if (queued && client.player != null && ticks + 1 >= free) {
+			queued = false;
+			if (Style.of(client.player.getMainHandItem()) != null && !busy(client.player)) {
+				swing(client, client.player);
 			}
-			if (player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE)) {
-				scythe(client, player, motion);
-				continue;
-			}
-			int age = ticks - motion.start;
-			if (motion.act == Act.DASH && age >= ThunderDash.END || motion.act != null && motion.act.motion != null) {
-				motion.act = null;
-				motion.heldSince = ticks;
-			}
-			boolean swung = swung(player);
-			if (swung && (motion.act == null || motion.act == Act.SLASH && age >= SLASH_YIELDS)) {
-				motion.act = Act.SLASH;
+		}
+	}
+
+	private static void tick(Minecraft client, AbstractClientPlayer player, Motion motion) {
+		Style style = Style.of(player.getMainHandItem());
+		if (motion.act != null && motion.act.style != style) {
+			motion.act = null;
+			motion.heldSince = ticks;
+		}
+		if (raising(player)) {
+			if (motion.act != Act.RAISE) {
+				start(motion, Act.RAISE);
 				motion.start = ticks;
-				motion.arcShown = false;
-			} else if (motion.act == Act.SLASH && age >= SLASH_BLOW && !motion.arcShown) {
-				motion.arcShown = true;
-				Vec3 ahead = Vec3.directionFromRotation(0.0f, player.getYRot());
-				WeaponEffects.add("thunder_arc", player.position().add(ahead.scale(1.6)).add(0.0, 1.2, 0.0), player.getYRot(), 0.0f,
-						player.getMainArm() == HumanoidArm.RIGHT ? 0.0f : 180.0f, 1.0f);
-			} else if (motion.act == Act.SLASH && age >= 8) {
-				motion.act = null;
-				motion.heldSince = ticks;
+			}
+			motion.raised = ticks;
+			return;
+		}
+		if (motion.act == null) {
+			// the game's own swing, at things or while mining: only the look of one
+			if (swung(player) && (player != client.player || ticks >= free)) {
+				start(motion, Act.of(style.motions[0]));
+				motion.start = ticks;
+			}
+			return;
+		}
+		if (motion.act == Act.RAISE ? ticks - motion.raised > RAISED_FOR : ticks - motion.start >= motion.act.length) {
+			motion.ended = motion.act == Act.RAISE ? null : motion.act;
+			motion.endedAt = ticks;
+			motion.act = null;
+			motion.heldSince = ticks;
+			return;
+		}
+		if (motion.act.arcAt > 0 && !motion.arcShown && ticks - motion.start >= motion.act.arcAt) {
+			motion.arcShown = true;
+			arc(client, player, motion);
+		}
+	}
+
+	/** Whether the player holds the greatsword up for a slam. */
+	private static boolean raising(AbstractClientPlayer player) {
+		return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().is(ModItems.SUN_GREATSWORD);
+	}
+
+	/** For how long the player has been raising the greatsword, or -1. */
+	static int raisedFor(AbstractClientPlayer player) {
+		Motion motion = MOTIONS.get(player.getId());
+		return motion != null && motion.act == Act.RAISE && raising(player) ? ticks - motion.start : -1;
+	}
+
+	private static void arc(Minecraft client, AbstractClientPlayer player, Motion motion) {
+		boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+		float yaw = player.getYRot();
+		// those that come back come from the other side, and so does everything of a left-handed player
+		float over = (motion.act == Act.SWING2 || motion.act == Act.REAP_BACK) == right ? 180.0f : 0.0f;
+		boolean flaming = SunCombo.sinceIgnited(player.getMainHandItem(), client.level.getGameTime()) >= 0;
+		Vec3 ahead = Vec3.directionFromRotation(0.0f, yaw);
+		switch (motion.act) {
+			case SLASH -> WeaponEffects.add("thunder_arc", player.position().add(ahead.scale(1.6)).add(0.0, 1.2, 0.0), yaw, 0.0f, right ? 0.0f : 180.0f, 1.0f);
+			case SWING1, SWING2 -> WeaponEffects.add("sun_arc", null, player.position().add(0.0, 0.7, 0.0), yaw, 0.0f, over, flaming ? 1.5f : 1.0f, 1.0f);
+			case REAP, REAP_BACK -> WeaponEffects.add("umbral_arc", null, player.position().add(0.0, 0.75, 0.0), yaw, 0.0f, over, 1.0f, 1.0f);
+			case SLAM -> {
+				Vec3 at = player.position().add(ahead.scale(SunCombo.slamAhead(flaming)));
+				// on the ground there, a step up or down
+				var ground = client.level.clip(new ClipContext(at.add(0.0, 1.5, 0.0), at.add(0.0, -2.5, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+				if (ground.getType() == HitResult.Type.BLOCK) {
+					at = new Vec3(at.x, ground.getLocation().y, at.z);
+				}
+				float size = (float) (SunCombo.slamRadius(flaming, SunCombo.power(motion.raised)) / SunCombo.slamRadius(false, 0.0f));
+				WeaponEffects.add("sun_shockwave", null, at.add(0.0, 0.05, 0.0), yaw, 0.0f, 0.0f, size, 1.0f);
+			}
+			default -> {
 			}
 		}
 	}
@@ -222,163 +284,44 @@ public final class WeaponMotions {
 		motion.act = act;
 		motion.start = ticks + 1; // shown from the end of this tick on
 		motion.arcShown = false;
-		motion.visual = false;
 		motion.ended = null;
 	}
 
-	/** Ends a motion whose time is up, to ease from it into the stance. */
-	private static boolean ends(Motion motion) {
-		if (ticks - motion.start < motion.act.length) {
-			return false;
-		}
-		motion.ended = motion.act;
-		motion.endedAt = ticks;
-		motion.act = null;
-		motion.heldSince = ticks;
-		return true;
+	/** Whether the player cannot swing at all just now. */
+	private static boolean busy(LocalPlayer player) {
+		return player.isSpectator() || player.isUsingItem() || player.isHandsBusy() || !ClientPlayNetworking.canSend(WeaponSwingPayload.TYPE);
 	}
 
-	/** One tick of somebody holding the scythe. */
-	private static void scythe(Minecraft client, AbstractClientPlayer player, Motion motion) {
-		if (motion.act != null && !motion.act.reap()) {
-			motion.act = null;
-		}
-		if (motion.act != null && ends(motion)) {
-			return;
-		}
-		if (motion.act == null) {
-			if (swung(player)) { // a blow that sends nothing flying: the look of a sweep, nothing more
-				start(motion, Act.REAP);
-				motion.start = ticks;
-				motion.arcShown = true;
-				motion.visual = true;
-			}
-			return;
-		}
-		if (!motion.arcShown && ticks - motion.start >= REAP_ARC_AT) {
-			motion.arcShown = true;
-			// the sweep back comes from the other side, and so does everything of a left-handed player
-			boolean back = (motion.act == Act.REAP_BACK) == (player.getMainArm() == HumanoidArm.RIGHT);
-			WeaponEffects.add("umbral_arc", null, player.position().add(0.0, 0.75, 0.0), player.getYRot(), 0.0f, back ? 180.0f : 0.0f, 1.0f, 1.0f);
-		}
+	/** Starts the next swing on the player's own screen and asks the server for it. */
+	private static void swing(Minecraft client, LocalPlayer player) {
+		Style style = Style.of(player.getMainHandItem());
+		// a little less time to follow on than there is for the eye
+		step = step >= 0 && ticks + 1 - free <= WeaponSwings.CHAIN ? step + 1 : 0;
+		Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
+		start(motion, Act.of(style.motions[step % style.motions.length]));
+		free = motion.start + style.pace;
+		int aimed = client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity ? hit.getEntity().getId() : -1;
+		ClientPlayNetworking.send(new WeaponSwingPayload(step, aimed));
 	}
 
 	/**
-	 * A click with the scythe at full strength: tell the server to send a cut flying. The blow itself stays the game's
-	 * own, so this never takes the click away.
+	 * Left click with one of the weapons, held or not: one swing after the other at the weapon's pace, whatever is under the
+	 * crosshair; a click that comes too early waits. Blocks are mined at the same time, by the game. True keeps the game out.
 	 */
-	private static void reap(Minecraft client, LocalPlayer player) {
-		if (player.isSpectator() || player.getAttackStrengthScale(0.5f) <= 0.9f || !ClientPlayNetworking.canSend(ScytheReapPayload.TYPE)) {
-			return;
-		}
-		int aimed = -1;
-		if (client.hitResult instanceof EntityHitResult hit) {
-			if (!(hit.getEntity() instanceof Enemy)) {
-				return; // no cut through the herd when butchering, nor at things
-			}
-			aimed = hit.getEntity().getId();
-		} else {
-			Entity far = aimedAt(player, ScytheReap.RANGE, e -> e instanceof Enemy && e.isAlive() && player.hasLineOfSight(e));
-			if (far != null) {
-				aimed = far.getId();
-			} else if (client.hitResult != null && client.hitResult.getType() == HitResult.Type.BLOCK && !foeNear(player, ScytheReap.RANGE)) {
-				return; // mining
-			}
-		}
-		Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
-		if (motion.act != null && motion.act.reap() && !motion.visual && ticks + 1 - motion.start < motion.act.length - 2) {
-			return;
-		}
-		int step = motion.step >= 0 && ticks + 1 - motion.stepEnd <= SunCombo.CHAIN - 2 ? (motion.step + 1) % SWEEPS.length : 0;
-		start(motion, SWEEPS[step]);
-		motion.step = step;
-		motion.stepEnd = motion.start + SWEEPS[step].length;
-		ClientPlayNetworking.send(new ScytheReapPayload(step, aimed));
-	}
-
-	/** One tick of somebody holding the greatsword. */
-	private static void greatsword(Minecraft client, AbstractClientPlayer player, Motion motion) {
-		if (motion.act != null && !motion.act.sun()) {
-			motion.act = null;
-		}
-		int age = ticks - motion.start;
-		if (motion.act != null && ends(motion)) {
-			if (motion.queued && player == client.player) {
-				motion.queued = false;
-				blow(motion, -1);
-			}
-			return;
-		}
-		if (motion.act == null) {
-			if (swung(player)) { // the game's own swing, at animals or at blocks: the look of the first blow, nothing more
-				start(motion, Act.SWING1);
-				motion.start = ticks;
-				motion.arcShown = true;
-				motion.visual = true;
-			}
-			return;
-		}
-		int shows = motion.act == Act.SLAM ? SunCombo.BLOWS[2] : ARC_AT;
-		if (motion.act == Act.IGNITE || motion.arcShown || age < shows) {
-			return;
-		}
-		motion.arcShown = true;
-		boolean flaming = SunCombo.sinceIgnited(player.getMainHandItem(), client.level.getGameTime()) >= 0;
-		boolean right = player.getMainArm() == HumanoidArm.RIGHT;
-		if (motion.act == Act.SLAM) {
-			Vec3 ahead = Vec3.directionFromRotation(0.0f, player.getYRot());
-			Vec3 at = player.position().add(ahead.scale(flaming ? SunCombo.FLAME_SLAM_AHEAD : SunCombo.SLAM_AHEAD));
-			// on the ground there, a step up or down
-			var ground = client.level.clip(new ClipContext(at.add(0.0, 1.5, 0.0), at.add(0.0, -2.5, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-			if (ground.getType() == HitResult.Type.BLOCK) {
-				at = new Vec3(at.x, ground.getLocation().y, at.z);
-			}
-			WeaponEffects.add("sun_shockwave", null, at.add(0.0, 0.05, 0.0), player.getYRot(), 0.0f, 0.0f, flaming ? 1.25f : 1.0f, 1.0f);
-		} else {
-			boolean back = (motion.act == Act.SWING2) == right; // the second swing comes from the other side
-			WeaponEffects.add("sun_arc", null, player.position().add(0.0, 0.7, 0.0), player.getYRot(), 0.0f, back ? 180.0f : 0.0f, flaming ? 1.5f : 1.0f,
-					1.0f);
-		}
-	}
-
-	/** Starts the next of the three blows on the player's own screen and asks the server for it. */
-	private static void blow(Motion motion, int aimed) {
-		// a little less time to follow on than the server allows
-		int step = motion.step >= 0 && ticks + 1 - motion.stepEnd <= SunCombo.CHAIN - 2 ? (motion.step + 1) % BLOWS.length : 0;
-		start(motion, BLOWS[step]);
-		motion.step = step;
-		motion.stepEnd = motion.start + SunCombo.LENGTHS[step];
-		motion.queued = false;
-		ClientPlayNetworking.send(new SunSwingPayload(step, aimed));
-	}
-
-	/** Left click with the greatsword, held or not: one blow after the other, except at animals, things and blocks. */
-	private static boolean swingGreatsword(Minecraft client, LocalPlayer player, int clicks) {
-		if (player.isSpectator() || !ClientPlayNetworking.canSend(SunSwingPayload.TYPE)) {
+	private static boolean attack(Minecraft client, LocalPlayer player, int clicks) {
+		if (Style.of(player.getMainHandItem()) == null || busy(player)) {
 			return false;
 		}
-		int aimed = -1;
-		if (client.hitResult instanceof EntityHitResult hit) {
-			if (!(hit.getEntity() instanceof Enemy)) {
-				return false;
-			}
-			aimed = hit.getEntity().getId();
+		if (client.hitResult instanceof EntityHitResult hit && (!(hit.getEntity() instanceof LivingEntity) || hit.getEntity() instanceof ArmorStand)) {
+			return false; // boats, paintings, armour stands: as with any other item
 		}
-		Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
-		if (motion.act != null && motion.act.sun() && !motion.visual && ticks + 1 - motion.start < motion.act.length) {
-			motion.queued |= clicks > 0 && motion.act != Act.IGNITE;
-			return true;
+		if (ticks + 1 >= free) {
+			queued = false;
+			swing(client, player);
+		} else {
+			queued |= clicks > 0;
 		}
-		if (aimed < 0 && client.hitResult != null && client.hitResult.getType() == HitResult.Type.BLOCK && !foeNear(player, SunCombo.FLAME_SWING_RANGE)) {
-			return false; // mining
-		}
-		blow(motion, aimed);
-		return true;
-	}
-
-	private static boolean foeNear(LocalPlayer player, double range) {
-		return !player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
-				e -> e instanceof Enemy && e.isAlive()).isEmpty();
+		return client.hitResult == null || client.hitResult.getType() != HitResult.Type.BLOCK;
 	}
 
 	private static Motion held() {
@@ -387,61 +330,15 @@ public final class WeaponMotions {
 		return motion;
 	}
 
-	/** Left click with the thunder sword at an enemy out of reach: ask the server for a dash instead of hitting the air. */
-	private static boolean attack(Minecraft client, LocalPlayer player, int clicks) {
-		if (player.getMainHandItem().is(ModItems.SUN_GREATSWORD)) {
-			return swingGreatsword(client, player, clicks);
-		}
-		if (player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE)) {
-			if (clicks > 0) {
-				reap(client, player);
-			}
-			return false;
-		}
-		if (!player.getMainHandItem().is(ModItems.THUNDER_SWORD)) {
-			return false;
-		}
-		Motion motion = MOTIONS.get(player.getId());
-		if (motion != null && motion.act == Act.DASH && ticks - motion.start < ThunderDash.END) {
-			return true;
-		}
-		if (clicks == 0 || client.hitResult instanceof EntityHitResult || !ClientPlayNetworking.canSend(ThunderDashPayload.TYPE)) {
-			return false;
-		}
-		Entity target = aimedAt(player, ThunderDash.RANGE, e -> ThunderDash.canDash(player, e, ThunderDash.RANGE));
-		if (target == null) {
-			return false;
-		}
-		ClientPlayNetworking.send(new ThunderDashPayload(target.getId()));
-		return true;
-	}
-
-	/** The nearest of those wanted within range under the crosshair or, the farther away the more, next to it. */
-	private static Entity aimedAt(LocalPlayer player, double range, Predicate<LivingEntity> wanted) {
-		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getViewVector(1.0f);
-		Vec3 end = player.level().clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
-				.getLocation();
-		Entity best = null;
-		double nearest = Double.MAX_VALUE;
-		for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range + 2.0), wanted::test)) {
-			double margin = 0.2 + 0.03 * entity.distanceTo(player);
-			var hit = entity.getBoundingBox().inflate(margin).clip(eye, end);
-			if (hit.isPresent() && hit.get().distanceToSqr(eye) < nearest) {
-				nearest = hit.get().distanceToSqr(eye);
-				best = entity;
-			}
-		}
-		return best;
-	}
-
 	private static void dash(Minecraft client, DashPayload payload) {
 		boolean own = client.player != null && client.player.getId() == payload.player();
 		switch (payload.step()) {
 			case DashPayload.START -> {
 				Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
-				motion.act = Act.DASH;
-				motion.start = ticks + 1; // shown from the end of this tick on
+				start(motion, Act.DASH);
+				if (own) {
+					free = motion.start + ThunderDash.END;
+				}
 			}
 			case DashPayload.BLINK -> {
 				Vec3 from = payload.from().add(0.0, 1.0, 0.0);
@@ -490,18 +387,17 @@ public final class WeaponMotions {
 		float time = motion == null ? 0.0f : now(partialTick) - motion.heldSince;
 		if (motion != null && motion.act != null) {
 			float acting = Math.max(0.0f, now(partialTick) - motion.start);
-			if (motion.act == Act.SLASH && acting < rig.length("slash")) {
-				name = "slash";
-				time = acting;
-			} else if (motion.act == Act.DASH && acting < ThunderDash.END) {
+			if (motion.act == Act.DASH) {
+				acting = Math.min(acting, ThunderDash.END - 0.01f);
 				int step = acting < DASH_STARTS[1] ? 0 : acting < DASH_STARTS[2] ? 1 : 2;
 				name = DASH[step];
 				time = acting - DASH_STARTS[step];
+			} else if (motion.act == Act.RAISE) {
+				name = motion.act.motion;
+				time = Math.min(acting, SunCombo.SLAM_RAISED);
 			} else if (motion.act.motion != null) {
 				name = motion.act.motion;
 				time = Math.min(acting, rig.length(name));
-			} else {
-				time = 0.0f;
 			}
 		}
 		WeaponRig.Pose pose = rig.pose(name + view, time);
@@ -530,7 +426,7 @@ public final class WeaponMotions {
 	public static HeldWeapon held(AbstractClientPlayer player, AvatarRenderState state, float partialTick) {
 		ItemStack stack = player.getMainHandItem();
 		WeaponRig rig = rig(stack);
-		if (rig == null || state.isFallFlying || state.isAutoSpinAttack || state.isUsingItem || state.swimAmount > 0.0f || state.deathTime > 0.0f
+		if (rig == null || state.isFallFlying || state.isAutoSpinAttack || state.isUsingItem && !raising(player) || state.swimAmount > 0.0f || state.deathTime > 0.0f
 				|| player.isSleeping() || state.isSpectator) {
 			return null;
 		}
@@ -542,14 +438,14 @@ public final class WeaponMotions {
 	/** Whether the player's other hand is on the weapon, so that nothing it holds is shown. */
 	public static boolean hidesOffHand(AbstractClientPlayer player) {
 		WeaponRig rig = rig(player.getMainHandItem());
-		return rig != null && rig.twoHanded() && !player.isUsingItem();
+		return rig != null && rig.twoHanded();
 	}
 
 	/** Draws the main hand in the player's own view; false to leave it to the game. */
 	public static boolean drawOwn(ItemInHandRenderer renderer, AbstractClientPlayer player, float partialTick, ItemStack stack, float lowered,
 			PoseStack poseStack, SubmitNodeCollector collector, int light) {
 		WeaponRig rig = rig(stack);
-		if (rig == null || player.isUsingItem()) {
+		if (rig == null || player.isUsingItem() && !raising(player)) {
 			return false;
 		}
 		WeaponRig.Pose pose = pose(rig, player, partialTick, "_fp");

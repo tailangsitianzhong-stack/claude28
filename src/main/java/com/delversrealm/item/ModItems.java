@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.world.RealmGate;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,10 +22,13 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.List;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 
 public final class ModItems {
 	/** Craftable. 3x3, diamond-level. */
@@ -95,12 +99,13 @@ public final class ModItems {
 	public static final Item SUN_IRON = register("sun_iron", Item::new);
 	public static final Item UMBRAL_CRYSTAL = register("umbral_crystal", Item::new);
 	/** The weapons made of them; {@link RealmWeapons} says what they do. Attack 7, 10 and 9, speed 1.8, 1.1 and 1.6. */
-	public static final Item THUNDER_SWORD = register("thunder_sword", props -> new Item(lore(props.sword(ToolMaterial.DIAMOND, 3.0f, -2.2f)
-			.durability(1400).enchantable(14).repairable(THUNDER_CRYSTAL).rarity(Rarity.UNCOMMON), "item.delversrealm.thunder_sword.lore")));
-	public static final Item SUN_GREATSWORD = register("sun_greatsword", props -> new SunGreatswordItem(lore(props.sword(ToolMaterial.NETHERITE, 5.0f, -2.9f)
-			.durability(1900).repairable(SUN_IRON).rarity(Rarity.RARE).fireResistant(), "item.delversrealm.sun_greatsword.lore")));
-	public static final Item UMBRAL_SCYTHE = register("umbral_scythe", props -> new Item(lore(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.4f)
-			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.umbral_scythe.lore")));
+	public static final Item THUNDER_SWORD = register("thunder_sword", props -> new ThunderSwordItem(weapon(props.sword(ToolMaterial.DIAMOND, 3.0f, -2.2f)
+			.durability(1400).enchantable(14).repairable(THUNDER_CRYSTAL).rarity(Rarity.UNCOMMON), "thunder_sword", 3)));
+	public static final Item SUN_GREATSWORD = register("sun_greatsword", props -> new SunGreatswordItem(weapon(props.sword(ToolMaterial.NETHERITE, 5.0f, -2.9f)
+			.durability(1900).repairable(SUN_IRON).rarity(Rarity.RARE).fireResistant()
+			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.6f)), "sun_greatsword", 4)));
+	public static final Item UMBRAL_SCYTHE = register("umbral_scythe", props -> new UmbralScytheItem(weapon(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.4f)
+			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "umbral_scythe", 3)));
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	// the weapons are put together from three parts each, made of what the monsters of one dungeon leave (and of its ore)
 	public static final Item MOSSY_SHARD = material("mossy_shard", 64, Rarity.COMMON);
@@ -133,6 +138,20 @@ public final class ModItems {
 	/** A line under the name that says where the item comes from. */
 	private static Item.Properties fromBosses(Item.Properties props) {
 		return lore(props, "item.delversrealm.from_bosses");
+	}
+
+	/** One of the weapons with controls of their own: a line about each of them, and blocks break in creative mode as well. */
+	private static Item.Properties weapon(Item.Properties props, String name, int lines) {
+		var blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
+		// what swords are good at, except that those are no use in creative mode
+		Tool tool = new Tool(List.of(
+				Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0f),
+				Tool.Rule.overrideSpeed(blocks.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+				Tool.Rule.overrideSpeed(blocks.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5f)
+		), 1.0f, 2, true);
+		List<Component> lore = IntStream.rangeClosed(1, lines)
+				.<Component>mapToObj(i -> Component.translatable("item.delversrealm." + name + ".lore" + i, Component.keybind("key.delversrealm.weapon_skill")).withStyle(ChatFormatting.GRAY)).toList();
+		return props.component(DataComponents.TOOL, tool).component(DataComponents.LORE, new ItemLore(lore));
 	}
 
 	private static Item.Properties lore(Item.Properties props, String key) {
