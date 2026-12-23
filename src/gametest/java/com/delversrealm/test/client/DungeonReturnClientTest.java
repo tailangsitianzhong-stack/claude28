@@ -10,6 +10,7 @@ import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.sealed;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
+import com.delversrealm.item.ModItems;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.companion.CompanionMode;
@@ -87,6 +88,7 @@ public class DungeonReturnClientTest implements FabricClientGameTest {
 				ServerPlayer p = player(s);
 				check(p.getInventory().countItem(Items.BREAD) == 5 && p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE), "what was brought is kept");
 				check(p.getInventory().countItem(Items.DIAMOND) == 0, "loot is lost");
+				check(p.getInventory().countItem(ModItems.GUIDE_BOOK) == 1, "the guide book stays with its reader");
 				check(s.getLevel(Dungeons.DUNGEON).getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Items.BREAD) || e.getItem().is(Items.DIAMOND)).isEmpty(), "nothing was dropped twice");
 				check(p.getHealth() == p.getMaxHealth(), "full health after respawning");
 				p.setHealth(10.0f);
@@ -112,7 +114,7 @@ public class DungeonReturnClientTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s);
-				check(DungeonClientTest.left(p) == 53.0f && DungeonRun.of(p).orElseThrow().brought().size() == 2, "the run was saved");
+				check(DungeonClientTest.left(p) == 53.0f && DungeonRun.of(p).orElseThrow().brought().size() == 3, "the run was saved"); // bread, chestplate, guide book
 				check(p.level().dimension() == Dungeons.DUNGEON, "still in the dungeon, in " + p.level().dimension());
 				check(DungeonData.get(s).altars().size() >= 1 && dungeon(s) != null && dungeon(s).phase() == DungeonData.Phase.OPEN, "the dungeon was saved");
 			});
