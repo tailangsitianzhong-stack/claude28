@@ -37,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
 public class DungeonFight {
 	/** Marks every monster that belongs to a fight. */
 	public static final String TAG = "delversrealm.dungeon";
+	/** What the monsters of one and the same fight have in common. */
+	private static final String FIGHT = "delversrealm.fight.";
 	static final int MAX_MOBS = 14;
 	/** Ticks between two heals of a support monster. */
 	private static final int HEAL_EVERY = 60;
@@ -52,6 +54,7 @@ public class DungeonFight {
 	/** Held by a guardian, who comes with the last wave. */
 	private final boolean guarded;
 	final ServerBossEvent bar;
+	private final String mark = FIGHT + UUID.randomUUID();
 	private int wave;
 	private int waveSize;
 	/** Ticks until the next wave appears, -1 while one is being fought. */
@@ -102,7 +105,18 @@ public class DungeonFight {
 		return level.getEntitiesOfClass(Mob.class, inside.inflate(3.0), m -> m.isAlive() && m.entityTags().contains(TAG));
 	}
 
+	/** Makes {@code helper} one of the monsters that {@code caller} fights together with, if it is in a fight. */
+	public static void join(Mob helper, Mob caller) {
+		caller.entityTags().stream().filter(tag -> tag.equals(TAG) || tag.startsWith(FIGHT)).toList().forEach(helper::addTag);
+	}
+
+	/** Those of an earlier fight, whose chunks were not loaded when it was given up. */
+	private void removeStrays() {
+		monsters().stream().filter(m -> !m.entityTags().contains(mark)).forEach(Entity::discard);
+	}
+
 	Result tick() {
+		removeStrays();
 		List<ServerPlayer> players = players();
 		for (ServerPlayer shown : List.copyOf(bar.getPlayers())) {
 			if (!players.contains(shown)) {
@@ -263,6 +277,7 @@ public class DungeonFight {
 		// Riders and mounts that came with it belong to the fight too.
 		mob.getRootVehicle().getSelfAndPassengers().forEach(e -> {
 			e.addTag(TAG);
+			e.addTag(mark);
 			if (e instanceof Mob m) {
 				m.setPersistenceRequired();
 			}

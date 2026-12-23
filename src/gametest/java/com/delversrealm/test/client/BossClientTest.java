@@ -274,8 +274,12 @@ public class BossClientTest implements FabricClientGameTest {
 				check(attacking(s, 0) == 0, "the floor is put back");
 				enterRoom(s, last(s));
 			});
-			waitUntil(context, server, 300, "the boss is back", s -> boss(s) != null);
-			server.runOnServer(s -> check(boss(s).getHealth() == boss(s).getMaxHealth(), "in full health"));
+			// the one from before may still be there for a moment, until the new fight notices it
+			waitUntil(context, server, 300, "the boss is back", s -> boss(s) instanceof Boss again && again.isAppearing());
+			server.runOnServer(s -> {
+				check(boss(s).getHealth() == boss(s).getMaxHealth(), "in full health");
+				check(monsters(s).size() == 1, "and nobody else is left from before: " + monsters(s));
+			});
 		}
 
 		// the last phase, reached from wherever it is: one phase at a time

@@ -670,7 +670,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			helper.snapTo(this.getX(), this.getY(), this.getZ(), this.yBodyRot, 0.0f);
 		}
 		if (this.entityTags().contains(DungeonFight.TAG)) {
-			helper.addTag(DungeonFight.TAG);
+			DungeonFight.join(helper, this);
 			helper.addTag(role.entityTag());
 			helper.setPersistenceRequired();
 		}

@@ -106,6 +106,9 @@ final class BossFight extends DungeonFight {
 
 	@Override
 	Result tick() {
+		if (boss != null && !boss.isDeadOrDying() && boss.getRemovalReason() != null && boss.getRemovalReason().shouldSave()) {
+			return Result.ABANDONED; // everybody is so far away that its chunk was unloaded; that does not beat it
+		}
 		return boss != null && !boss.isAlive() ? falling() : super.tick();
 	}
 
