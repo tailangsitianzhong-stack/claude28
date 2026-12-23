@@ -38,6 +38,7 @@ public class GuideClientTest implements FabricClientGameTest {
 			context.takeScreenshot("guide_en_back_one");
 
 			readThrough(context, "en");
+			recipes(context, world);
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitFor(client -> client.screen == null);
 
@@ -56,6 +57,52 @@ public class GuideClientTest implements FabricClientGameTest {
 			context.waitFor(client -> client.screen == null);
 			language(context, "en_us");
 		}
+	}
+
+	/** The chapter of recipes: every recipe of the mod is in it, a picture names its item and leads to how it is made. */
+	private static void recipes(ClientGameTestContext context, TestSingleplayerContext world) {
+		int real = world.getServer().computeOnServer(s -> (int) s.getRecipeManager().getRecipes().stream()
+				.filter(r -> r.id().identifier().getNamespace().equals("delversrealm")).count());
+		int shown = context.computeOnClient(client -> book(client).recipeCount());
+		check(shown == real, "the book shows " + shown + " recipes of " + real);
+
+		while (context.computeOnClient(client -> book(client).spread()) > 0) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
+			context.waitTick();
+		}
+		int[] more = context.computeOnClient(client -> book(client).moreLink());
+		point(context, more[0], more[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		check(context.computeOnClient(client -> book(client).spread()) == 1, "the link goes to the rest of the contents");
+		click(context, 0, 3); // the weapons and their parts
+		GuideScreen.Spot sword = context.computeOnClient(client -> book(client).spots().stream()
+				.filter(spot -> spot.stack().is(ModItems.THUNDER_SWORD)).findFirst().orElse(null));
+		while (sword == null) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
+			context.waitTicks(2);
+			sword = context.computeOnClient(client -> book(client).spots().stream()
+					.filter(spot -> spot.stack().is(ModItems.THUNDER_SWORD)).findFirst().orElse(null));
+		}
+		GuideScreen.Spot blade = context.computeOnClient(client -> book(client).spots().stream()
+				.filter(spot -> spot.stack().is(ModItems.THUNDER_BLADE)).findFirst().orElseThrow());
+		point(context, blade.x() + 9, blade.y() + 9);
+		context.waitTicks(3);
+		context.takeScreenshot("guide_recipe_tooltip");
+		int before = context.computeOnClient(client -> book(client).spread());
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		if (context.computeOnClient(client -> book(client).spread()) != before) {
+			check(context.computeOnClient(client -> book(client).spots().stream().anyMatch(spot -> spot.stack().is(ModItems.THUNDER_BLADE))),
+					"the picture of a part leads to its recipe");
+		}
+		point(context, 1, 1);
+	}
+
+	private static void point(ClientGameTestContext context, int x, int y) {
+		double scale = context.computeOnClient(client -> (double) client.getWindow().getGuiScale());
+		context.getInput().setCursorPos(x * scale, y * scale);
+		context.waitTick();
 	}
 
 	/** Turns every leaf from the first to the last, saving each spread after the first. */

@@ -396,5 +396,17 @@
 	"guide.delversrealm.orders.title": "指示と世話",
 	"guide.delversrealm.orders.body": "%1$sキー: 指示の輪。追従・待機・採掘・集合・装備を返す。仲間を狙って開くと、その一人だけに命じる。\n\n右クリック:\n・食べ物: 傷を治す\n・防具や盾: 身につける\n・その他の物: 持たせる\n・素手(押し続ける): 撫でる\n・しゃがんで素手: 装備の画面",
 	"guide.delversrealm.revival.title": "気絶と蘇生",
-	"guide.delversrealm.revival.body": "仲間は倒されると気絶する。5分以内に「蘇生の羽」(金インゴット4+羽)を使えば、体力半分で起き上がる。\n\n間に合わないと失う(装備と持ち物はその場に落ちる)。\n\nあなたがゲームにいて、仲間のいる場所が読み込まれている間だけ時間が進む。"
+	"guide.delversrealm.revival.body": "仲間は倒されると気絶する。5分以内に「蘇生の羽」(金インゴット4+羽)を使えば、体力半分で起き上がる。\n\n間に合わないと失う(装備と持ち物はその場に落ちる)。\n\nあなたがゲームにいて、仲間のいる場所が読み込まれている間だけ時間が進む。",
+	"guide.delversrealm.chapter.recipes": "レシピ",
+	"guide.delversrealm.more": "続き: %s ▶",
+	"guide.delversrealm.hint": "本の使い方\n\n・目次の行をクリックすると、その章が開く\n・←→キーやホイールでページをめくる\n\nレシピのページでは、絵にマウスを乗せると名前と説明が出る。クリックすると、その作り方のページへ飛ぶ。",
+	"guide.delversrealm.recipes_tools.title": "道具",
+	"guide.delversrealm.recipes_keys.title": "鍵と移動",
+	"guide.delversrealm.recipes_allies.title": "仲間の品",
+	"guide.delversrealm.recipes_weapons.title": "武器とパーツ",
+	"guide.delversrealm.recipes_other.title": "素材と建材",
+	"guide.delversrealm.recipe.shapeless": "順不同",
+	"guide.delversrealm.recipe.furnace": "かまど",
+	"guide.delversrealm.recipe.stonecutter": "石切台",
+	"guide.delversrealm.recipe.none": "レシピがありません"
 }

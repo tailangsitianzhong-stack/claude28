@@ -14,10 +14,20 @@ public final class GuideContents {
 		}
 	}
 
-	/** @param keys the key bindings the text names, in the order of its %1$s, %2$s… */
-	public record Section(String id, Item icon, List<String> keys) {
+	/**
+	 * A section of words, or of recipes.
+	 *
+	 * @param keys  the key bindings the text names, in the order of its %1$s, %2$s…
+	 * @param makes the things whose recipes a section of recipes shows, in order; null for a section of words. An empty
+	 *              list takes every recipe no other section lists.
+	 */
+	public record Section(String id, Item icon, List<String> keys, List<Item> makes) {
 		Section(String id, Item icon, String... keys) {
-			this(id, icon, List.of(keys));
+			this(id, icon, List.of(keys), null);
+		}
+
+		private static Section recipes(String id, Item icon, Item... makes) {
+			return new Section(id, icon, List.of(), List.of(makes));
 		}
 
 		public Component title() {
@@ -48,7 +58,18 @@ public final class GuideContents {
 						new Section("contracts", ModItems.COMPANION_CONTRACT),
 						new Section("jobs", ModItems.CONTRACT_MINER),
 						new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),
-						new Section("revival", ModItems.REVIVAL_FEATHER))));
+						new Section("revival", ModItems.REVIVAL_FEATHER))),
+				new Chapter("recipes", List.of(
+						Section.recipes("recipes_tools", ModItems.DRILL_PICK_MK2, ModItems.GUIDE_BOOK, ModItems.DRILL_PICK_MK1, ModItems.DRILL_PICK_MK2,
+								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE),
+						Section.recipes("recipes_keys", ModItems.RUINS_DUNGEON_KEY, ModItems.CRYSTAL_KEY, ModItems.DUNGEON_KEY, ModItems.RUINS_DUNGEON_KEY,
+								ModItems.EMBER_DUNGEON_KEY, ModItems.CRYSTAL_DUNGEON_KEY, ModItems.FORGOTTEN_KEY, ModItems.ABYSS_KEY, ModItems.RECALL_STONE),
+						Section.recipes("recipes_allies", ModItems.COMPANION_CONTRACT, ModItems.COMPANION_CONTRACT, ModItems.EMPTY_CONTRACT, ModItems.CONTRACT_WARRIOR,
+								ModItems.CONTRACT_MINER, ModItems.CONTRACT_PRIEST, ModItems.REVIVAL_FEATHER, ModItems.HEALING_INCENSE),
+						Section.recipes("recipes_weapons", ModItems.SUN_BLADE, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT,
+								ModItems.THUNDER_SWORD, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT, ModItems.SUN_GREATSWORD,
+								ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT, ModItems.UMBRAL_SCYTHE),
+						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))));
 	}
 
 	private GuideContents() {}

@@ -55,6 +55,19 @@ TEXT = {
     "guide.delversrealm.next": ("次へ", "Next"),
     "guide.delversrealm.chapter.journey": ("進め方", "The Journey"),
     "guide.delversrealm.chapter.arms": ("武器と仲間", "Arms & Allies"),
+    "guide.delversrealm.chapter.recipes": ("レシピ", "Recipes"),
+    "guide.delversrealm.more": ("続き: %s ▶", "More: %s ▶"),
+    "guide.delversrealm.hint": ("本の使い方\n\n・目次の行をクリックすると、その章が開く\n・←→キーやホイールでページをめくる\n\nレシピのページでは、絵にマウスを乗せると名前と説明が出る。クリックすると、その作り方のページへ飛ぶ。",
+                               "Using this book\n\n- Click a line of the contents to open it\n- Turn pages with the arrow keys or the wheel\n\nOn recipe pages, point at a picture for its name; click it to see how it is made."),
+    "guide.delversrealm.recipes_tools.title": ("道具", "Tools"),
+    "guide.delversrealm.recipes_keys.title": ("鍵と移動", "Keys & Travel"),
+    "guide.delversrealm.recipes_allies.title": ("仲間の品", "For Companions"),
+    "guide.delversrealm.recipes_weapons.title": ("武器とパーツ", "Weapons & Parts"),
+    "guide.delversrealm.recipes_other.title": ("素材と建材", "Materials"),
+    "guide.delversrealm.recipe.shapeless": ("順不同", "any way"),
+    "guide.delversrealm.recipe.furnace": ("かまど", "furnace"),
+    "guide.delversrealm.recipe.stonecutter": ("石切台", "cutter"),
+    "guide.delversrealm.recipe.none": ("レシピがありません", "No recipe known"),
 }
 
 

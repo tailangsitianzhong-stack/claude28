@@ -396,5 +396,17 @@
 	"guide.delversrealm.orders.title": "Orders & Care",
 	"guide.delversrealm.orders.body": "%1$s: the order wheel (follow, wait, mine, gather, return gear). Aim at one companion to order only them.\n\nRight click with:\n- Food: heals them\n- Armour or shield: they wear it\n- Other things: they carry it\n- Empty hand (hold): pat them\n- Sneaking, empty hand: their gear",
 	"guide.delversrealm.revival.title": "Knocked Out",
-	"guide.delversrealm.revival.body": "A felled companion is only knocked out. Use a Revival Feather (4 gold ingots and a feather) within 5 minutes and they rise at half health.\n\nToo late and they are lost, leaving their gear behind.\n\nThe clock runs only while you are in the game and their surroundings are loaded."
+	"guide.delversrealm.revival.body": "A felled companion is only knocked out. Use a Revival Feather (4 gold ingots and a feather) within 5 minutes and they rise at half health.\n\nToo late and they are lost, leaving their gear behind.\n\nThe clock runs only while you are in the game and their surroundings are loaded.",
+	"guide.delversrealm.chapter.recipes": "Recipes",
+	"guide.delversrealm.more": "More: %s ▶",
+	"guide.delversrealm.hint": "Using this book\n\n- Click a line of the contents to open it\n- Turn pages with the arrow keys or the wheel\n\nOn recipe pages, point at a picture for its name; click it to see how it is made.",
+	"guide.delversrealm.recipes_tools.title": "Tools",
+	"guide.delversrealm.recipes_keys.title": "Keys & Travel",
+	"guide.delversrealm.recipes_allies.title": "For Companions",
+	"guide.delversrealm.recipes_weapons.title": "Weapons & Parts",
+	"guide.delversrealm.recipes_other.title": "Materials",
+	"guide.delversrealm.recipe.shapeless": "any way",
+	"guide.delversrealm.recipe.furnace": "furnace",
+	"guide.delversrealm.recipe.stonecutter": "cutter",
+	"guide.delversrealm.recipe.none": "No recipe known"
 }

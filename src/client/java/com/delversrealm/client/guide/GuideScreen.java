@@ -11,6 +11,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
@@ -34,13 +35,34 @@ public class GuideScreen extends Screen {
 	/** Where the book was open when it was shut: a section, or the contents. */
 	private static String lastSection;
 
+	/** A recipe's name, its grid and the room under it. */
+	private static final int NAME = 11;
+	private static final int SLOT = 18;
+	private static final int BETWEEN = 5;
+
 	/** One side of a leaf. */
-	private sealed interface Page {}
+	private sealed interface Page {
+		default GuideContents.Section section() {
+			return null;
+		}
+	}
 	private record Contents(GuideContents.Chapter chapter) implements Page {}
+	/** How to use the book, beside an odd number of contents pages. */
+	private record Hint() implements Page {}
 	private record Text(GuideContents.Section section, List<String> lines, boolean first) implements Page {}
+	private record Recipes(GuideContents.Section section, List<GuideRecipes.Recipe> recipes, boolean first) implements Page {}
+
+	/** Where an item was drawn, to name it under the mouse and to turn to its recipe. */
+	public record Spot(int x, int y, ItemStack stack) {
+		private boolean holds(double mouseX, double mouseY) {
+			return mouseX >= x && mouseX < x + SLOT && mouseY >= y && mouseY < y + SLOT;
+		}
+	}
 
 	private final List<GuideContents.Chapter> chapters = GuideContents.chapters();
 	private final List<Page> pages = new ArrayList<>();
+	private final List<Spot> spots = new ArrayList<>();
+	private List<GuideRecipes.Recipe> recipes = List.of();
 	private int spread;
 	private int bookX;
 	private int bookY;
@@ -59,6 +81,7 @@ public class GuideScreen extends Screen {
 		bookHeight = Math.min(200, this.height - 34);
 		bookX = (this.width - bookWidth) / 2;
 		bookY = (this.height - bookHeight - 24) / 2;
+		recipes = GuideRecipes.read(this.minecraft);
 		layOut();
 		int y = bookY + bookHeight + 4;
 		back = this.addRenderableWidget(Button.builder(Component.translatable("guide.delversrealm.previous"), b -> turn(-1))
@@ -79,29 +102,71 @@ public class GuideScreen extends Screen {
 		for (GuideContents.Chapter chapter : chapters) {
 			pages.add(new Contents(chapter));
 		}
+		if (pages.size() % 2 != 0) {
+			pages.add(new Hint()); // the first section starts on a spread of its own
+		}
 		int height = bookHeight - MARGIN * 2 - LINE; // the page number takes the bottom line
 		for (GuideContents.Chapter chapter : chapters) {
 			for (GuideContents.Section section : chapter.sections()) {
-				List<String> lines = Wrap.lines(this.font, section.body().getString(), pageWidth());
-				int from = 0;
-				do {
-					boolean first = from == 0;
-					int room = height - (first ? HEADING : 0);
-					int to = from;
-					for (int used = 0; to < lines.size(); to++) {
-						used += heightOf(lines.get(to));
-						if (used > room && to > from) {
-							break;
-						}
-					}
-					pages.add(new Text(section, lines.subList(from, to), first));
-					from = to;
-					while (from < lines.size() && lines.get(from).isEmpty()) {
-						from++; // no page begins with a gap
-					}
-				} while (from < lines.size());
+				if (section.makes() == null) {
+					words(section, height);
+				} else {
+					recipes(section, height);
+				}
 			}
 		}
+	}
+
+	private void words(GuideContents.Section section, int height) {
+		List<String> lines = Wrap.lines(this.font, section.body().getString(), pageWidth());
+		int from = 0;
+		do {
+			boolean first = from == 0;
+			int room = height - (first ? HEADING : 0);
+			int to = from;
+			for (int used = 0; to < lines.size(); to++) {
+				used += heightOf(lines.get(to));
+				if (used > room && to > from) {
+					break;
+				}
+			}
+			pages.add(new Text(section, lines.subList(from, to), first));
+			from = to;
+			while (from < lines.size() && lines.get(from).isEmpty()) {
+				from++; // no page begins with a gap
+			}
+		} while (from < lines.size());
+	}
+
+	/** The recipes a section shows: of the things it lists, or of whatever no section lists. */
+	private List<GuideRecipes.Recipe> shownBy(GuideContents.Section section) {
+		if (!section.makes().isEmpty()) {
+			return section.makes().stream().flatMap(item -> recipes.stream().filter(r -> r.result().is(item))).toList();
+		}
+		return recipes.stream().filter(r -> chapters.stream().flatMap(c -> c.sections().stream())
+				.noneMatch(other -> other.makes() != null && other.makes().stream().anyMatch(r.result()::is))).toList();
+	}
+
+	private void recipes(GuideContents.Section section, int height) {
+		List<GuideRecipes.Recipe> all = shownBy(section);
+		int from = 0;
+		do {
+			boolean first = from == 0;
+			int room = height - (first ? HEADING : 0);
+			int to = from;
+			for (int used = 0; to < all.size(); to++) {
+				used += heightOf(all.get(to));
+				if (used - BETWEEN > room && to > from) {
+					break;
+				}
+			}
+			pages.add(new Recipes(section, all.subList(from, to), first));
+			from = to;
+		} while (from < all.size());
+	}
+
+	private static int heightOf(GuideRecipes.Recipe recipe) {
+		return NAME + recipe.rows() * SLOT + BETWEEN;
 	}
 
 	private static int heightOf(String line) {
@@ -110,7 +175,7 @@ public class GuideScreen extends Screen {
 
 	private int firstPage(String section) {
 		for (int i = 0; i < pages.size(); i++) {
-			if (pages.get(i) instanceof Text text && text.section().id().equals(section)) {
+			if (pages.get(i).section() != null && pages.get(i).section().id().equals(section)) {
 				return i;
 			}
 		}
@@ -133,8 +198,8 @@ public class GuideScreen extends Screen {
 		lastSection = null;
 		for (int side = 1; side >= 0; side--) {
 			int i = spread * 2 + side;
-			if (i < pages.size() && pages.get(i) instanceof Text text) {
-				lastSection = text.section().id();
+			if (i < pages.size() && pages.get(i).section() != null) {
+				lastSection = pages.get(i).section().id();
 			}
 		}
 	}
@@ -143,13 +208,22 @@ public class GuideScreen extends Screen {
 		int before = spread;
 		open(spread + by);
 		if (spread != before) {
-			this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
+			rustle();
 		}
+	}
+
+	private void rustle() {
+		this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
 	}
 
 	/** The top left of a side's writing. */
 	private int pageX(int side) {
 		return bookX + side * (bookWidth / 2) + MARGIN;
+	}
+
+	/** A point on the link to the rest of the contents, for clicking. */
+	public int[] moreLink() {
+		return new int[] {moreX() + 2, moreY() + 4};
 	}
 
 	/** The middle of the {@code n}th line of a contents page, for clicking. */
@@ -183,6 +257,7 @@ public class GuideScreen extends Screen {
 		int half = bookWidth / 2;
 		graphics.fill(bookX - 4, bookY - 4, bookX + bookWidth + 4, bookY + bookHeight + 2, COVER);
 		graphics.fill(bookX, bookY, bookX + bookWidth, bookY + bookHeight - 2, PAPER);
+		spots.clear();
 		// the fold between the two pages
 		graphics.fill(bookX + half - 3, bookY, bookX + half + 3, bookY + bookHeight - 2, 0x18000000);
 		graphics.fill(bookX + half - 1, bookY, bookX + half + 1, bookY + bookHeight - 2, 0x40000000);
@@ -195,12 +270,45 @@ public class GuideScreen extends Screen {
 			int y = bookY + MARGIN;
 			switch (pages.get(i)) {
 				case Contents contents -> contents(graphics, contents.chapter(), x, y, mouseX, mouseY);
+				case Hint hint -> hint(graphics, x, y);
 				case Text text -> text(graphics, text, x, y);
+				case Recipes page -> recipes(graphics, page, x, y);
 			}
 			String number = Integer.toString(i + 1);
 			graphics.text(this.font, number, x + (side == 0 ? 0 : pageWidth() - this.font.width(number)), bookY + bookHeight - 14, 0xFF8A7658, false);
 		}
+		if (moreContents()) {
+			Component more = more();
+			graphics.text(this.font, more, moreX(), moreY(), overMore(mouseX, mouseY) ? 0xFFB0481C : LINK, false);
+		}
 		super.extractRenderState(graphics, mouseX, mouseY, a);
+		for (Spot spot : spots) {
+			if (spot.holds(mouseX, mouseY) && !spot.stack().isEmpty()) {
+				graphics.fill(spot.x() + 1, spot.y() + 1, spot.x() + SLOT - 1, spot.y() + SLOT - 1, 0x50FFFFFF);
+				graphics.setTooltipForNextFrame(this.font, spot.stack(), mouseX, mouseY);
+			}
+		}
+	}
+
+	/** Whether the contents go on after this spread. */
+	private boolean moreContents() {
+		return spread * 2 + 2 < pages.size() && pages.get(spread * 2 + 2) instanceof Contents;
+	}
+
+	private Component more() {
+		return Component.translatable("guide.delversrealm.more", ((Contents) pages.get(spread * 2 + 2)).chapter().title());
+	}
+
+	private int moreX() {
+		return pageX(1) + pageWidth() - this.font.width(more());
+	}
+
+	private int moreY() {
+		return bookY + bookHeight - 28;
+	}
+
+	private boolean overMore(double x, double y) {
+		return moreContents() && x >= moreX() && x < moreX() + this.font.width(more()) && y >= moreY() - 2 && y < moreY() + 10;
 	}
 
 	private void contents(GuiGraphicsExtractor graphics, GuideContents.Chapter chapter, int x, int y, int mouseX, int mouseY) {
@@ -217,12 +325,95 @@ public class GuideScreen extends Screen {
 		}
 	}
 
+	/** The name of a section over its first page; returns where the writing starts. */
+	private int heading(GuiGraphicsExtractor graphics, GuideContents.Section section, int x, int y) {
+		graphics.item(new ItemStack(section.icon()), x, y - 2);
+		graphics.text(this.font, section.title().copy().withStyle(ChatFormatting.BOLD), x + 20, y + 2, INK, false);
+		graphics.fill(x, y + 17, x + pageWidth(), y + 18, 0x60000000);
+		return y + HEADING;
+	}
+
+	private void hint(GuiGraphicsExtractor graphics, int x, int y) {
+		for (String line : Wrap.lines(this.font, Component.translatable("guide.delversrealm.hint").getString(), pageWidth())) {
+			graphics.text(this.font, line, x, y, INK, false);
+			y += heightOf(line);
+		}
+	}
+
+	private void recipes(GuiGraphicsExtractor graphics, Recipes page, int x, int y) {
+		if (page.first()) {
+			y = heading(graphics, page.section(), x, y);
+		}
+		if (page.recipes().isEmpty()) {
+			graphics.text(this.font, Component.translatable("guide.delversrealm.recipe.none"), x, y, INK, false);
+		}
+		// where several things may lie in a slot, they take turns
+		long turn = Util.getMillis() / 1000;
+		for (GuideRecipes.Recipe recipe : page.recipes()) {
+			graphics.text(this.font, this.font.plainSubstrByWidth(recipe.result().getHoverName().getString(), pageWidth()), x, y + 1, INK, false);
+			y += NAME;
+			for (int n = 0; n < recipe.inputs().size(); n++) {
+				List<ItemStack> may = recipe.inputs().get(n);
+				slot(graphics, may.isEmpty() ? ItemStack.EMPTY : may.get((int) (turn % may.size())), x + n % recipe.width() * SLOT, y + n / recipe.width() * SLOT);
+			}
+			int middle = y + (recipe.rows() * SLOT - SLOT) / 2;
+			graphics.text(this.font, "→", x + 3 * SLOT + 3, middle + 5, INK, false);
+			slot(graphics, recipe.result(), x + 3 * SLOT + 15, middle);
+			String note = switch (recipe.kind()) {
+				case SHAPED -> null;
+				case SHAPELESS -> recipe.inputs().size() > 1 ? "shapeless" : null;
+				case FURNACE -> "furnace";
+				case STONECUTTER -> "stonecutter";
+			};
+			if (note != null) {
+				graphics.text(this.font, Component.translatable("guide.delversrealm.recipe." + note), x + 4 * SLOT + 18, middle + 5, 0xFF8A7658, false);
+			}
+			y += recipe.rows() * SLOT + BETWEEN;
+		}
+	}
+
+	private void slot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
+		graphics.fill(x, y, x + SLOT, y + SLOT, 0xFFA8977A);
+		graphics.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0xFFCDBD9C);
+		if (!stack.isEmpty()) {
+			graphics.item(stack, x + 1, y + 1);
+			graphics.itemDecorations(this.font, stack, x + 1, y + 1);
+			spots.add(new Spot(x, y, stack));
+		}
+	}
+
+	/** How many recipes the book holds, on all its pages together. */
+	public int recipeCount() {
+		return pages.stream().mapToInt(page -> page instanceof Recipes r ? r.recipes().size() : 0).sum();
+	}
+
+	/** The things drawn on the pages in view. */
+	public List<Spot> spots() {
+		return List.copyOf(spots);
+	}
+
+	/** The section on the right page, or else the left one; null on the contents. */
+	public String section() {
+		return lastSection;
+	}
+
+	/** Turns to the recipe of {@code stack}, if the book has it. */
+	private boolean openRecipe(ItemStack stack) {
+		for (int i = 0; i < pages.size(); i++) {
+			if (pages.get(i) instanceof Recipes page && page.recipes().stream().anyMatch(r -> r.result().is(stack.getItem()))) {
+				if (i / 2 == spread) {
+					return false;
+				}
+				open(i / 2);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void text(GuiGraphicsExtractor graphics, Text page, int x, int y) {
 		if (page.first()) {
-			graphics.item(new ItemStack(page.section().icon()), x, y - 2);
-			graphics.text(this.font, page.section().title().copy().withStyle(ChatFormatting.BOLD), x + 20, y + 2, INK, false);
-			graphics.fill(x, y + 17, x + pageWidth(), y + 18, 0x60000000);
-			y += HEADING;
+			y = heading(graphics, page.section(), x, y);
 		}
 		for (String line : page.lines()) {
 			graphics.text(this.font, line, x, y, INK, false);
@@ -232,11 +423,23 @@ public class GuideScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		GuideContents.Section section = entryAt(event.x(), event.y());
-		if (section != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-			open(firstPage(section.id()) / 2);
-			this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
-			return true;
+		if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+			GuideContents.Section section = entryAt(event.x(), event.y());
+			if (section != null) {
+				open(firstPage(section.id()) / 2);
+				rustle();
+				return true;
+			}
+			if (overMore(event.x(), event.y())) {
+				turn(1);
+				return true;
+			}
+			for (Spot spot : spots) {
+				if (spot.holds(event.x(), event.y()) && openRecipe(spot.stack())) {
+					rustle();
+					return true;
+				}
+			}
 		}
 		return super.mouseClicked(event, doubleClick);
 	}
