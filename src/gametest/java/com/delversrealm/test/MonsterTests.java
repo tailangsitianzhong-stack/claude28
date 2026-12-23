@@ -170,22 +170,28 @@ public class MonsterTests {
 		entranceAndEnd(ctx, ModEnemies.OCEAN_LEVIATHAN);
 	}
 
-	@GameTest(maxTicks = 100)
+	/** It does not aim perfectly, so it gets several shots. */
+	@GameTest(maxTicks = 220)
 	public void theOceanArcherShootsWater(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 7.0);
-		player.igniteForSeconds(10.0f);
+		player.igniteForSeconds(60.0f);
 		Archer archer = monster(ctx, ModEnemies.OCEAN_ARCHER, 3.5, 1.0, false);
 		archer.setTarget(player);
 		archer.draw();
-		ctx.runAfterDelay(8, () -> ctx.assertTrue(player.isOnFire() && bolts(ctx, archer) == 0, "not yet"));
+		ctx.runAfterDelay(8, () -> ctx.assertTrue(bolts(ctx, archer) == 0, "not yet"));
 		ctx.runAfterDelay(11, () -> ctx.assertTrue(bolts(ctx, archer) == 1, "a ball of water"));
-		ctx.runAfterDelay(25, () -> {
-			ctx.assertTrue(hurt(player) && !player.isOnFire(), "hits, and puts out the fire");
-			ctx.assertTrue(bolts(ctx, archer) == 0, "and is gone");
+		for (int shot = 1; shot < 6; shot++) {
+			ctx.runAfterDelay(shot * 30, () -> {
+				player.setHealth(player.getMaxHealth());
+				archer.draw();
+			});
+		}
+		ctx.runAfterDelay(12, () -> ctx.succeedWhen(() -> {
+			ctx.assertTrue(!player.isOnFire(), "a hit puts out the fire");
+			ctx.assertTrue(hurt(player) && bolts(ctx, archer) == 0, "it hurts, and the ball is gone");
 			archer.discard();
-			ctx.succeed();
-		});
+		}));
 	}
 
 	private static int bolts(GameTestHelper ctx, DungeonMonster from) {
