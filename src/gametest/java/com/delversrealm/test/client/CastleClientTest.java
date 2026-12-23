@@ -12,6 +12,7 @@ import static com.delversrealm.test.client.DungeonClientTest.monsters;
 import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
+import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.block.DungeonAltarBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionContracts;
@@ -174,6 +175,7 @@ public class CastleClientTest implements FabricClientGameTest {
 			Mob king = boss(s);
 			System.out.println("[castle] king " + king.getType() + " health " + king.getMaxHealth() + " size " + king.getBbWidth() + " x " + king.getBbHeight());
 			check(king.getMaxHealth() >= 400 && king.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ABYSS_CROWN), "crowned and tough");
+			check(Bestiary.has(player(s), Bestiary.Entry.ABYSS_KING) && !Bestiary.hasBeaten(player(s), Bestiary.Entry.ABYSS_KING), "the guide knows it is met");
 		});
 		waitUntil(context, server, 300, "the floor attacks in the first phase already", s -> attacking(s, 2) > 0);
 		server.runOnServer(s -> boss(s).setHealth(boss(s).getMaxHealth() * 0.6f));
@@ -197,6 +199,7 @@ public class CastleClientTest implements FabricClientGameTest {
 			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
 			check(attacking(s, 0) == 0, "the floor is safe");
 			check(p.getInventory().countItem(ModItems.ABYSS_CROWN) == 1 && p.getInventory().countItem(ModItems.PARTY_CHARTER) == 1, "crown and charter");
+			check(Bestiary.hasBeaten(p, Bestiary.Entry.ABYSS_KING), "the guide knows it is beaten");
 			int cores = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(last(s).inside(dungeon(s).origin()))) {
 				if (level.getBlockState(pos).is(Blocks.CHEST) && level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {

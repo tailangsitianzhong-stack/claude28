@@ -8,6 +8,7 @@ import static com.delversrealm.test.client.DungeonClientTest.monsters;
 import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
+import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.dungeon.DungeonBuilder;
 import com.delversrealm.dungeon.DungeonData;
@@ -206,6 +207,7 @@ public class BossClientTest implements FabricClientGameTest {
 			}
 			check(cores >= 1, "drill cores in the chest");
 			check(p.getInventory().countItem(ModItems.PARTY_CHARTER) == theme.ordinal() + 1, "a charter for the first victory");
+			check(java.util.Arrays.stream(Bestiary.Entry.values()).filter(e -> e.boss && e.theme == theme).allMatch(e -> Bestiary.hasBeaten(p, e)), "the guide knows it is beaten");
 			System.out.println("[boss] " + theme.id + " beaten, cores " + cores);
 		});
 		context.waitTicks(10);

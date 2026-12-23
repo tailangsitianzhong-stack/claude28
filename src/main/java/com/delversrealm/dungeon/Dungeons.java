@@ -60,6 +60,7 @@ public final class Dungeons {
 
 	public static void init() {
 		DungeonRecord.init();
+		Bestiary.init();
 		DungeonRun.init();
 		DungeonProtection.init();
 		ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);

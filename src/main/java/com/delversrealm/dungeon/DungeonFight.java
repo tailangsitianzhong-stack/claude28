@@ -91,7 +91,7 @@ public class DungeonFight {
 		}
 	}
 
-	private List<ServerPlayer> players() {
+	List<ServerPlayer> players() {
 		return level.getPlayers(p -> p.isAlive() && !p.isSpectator() && inside.contains(p.position()));
 	}
 

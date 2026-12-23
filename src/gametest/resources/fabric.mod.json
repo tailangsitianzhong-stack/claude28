@@ -28,7 +28,8 @@
 			"com.delversrealm.test.SunComboTests",
 			"com.delversrealm.test.WeaponPartsTests",
 			"com.delversrealm.test.ScytheReapTests",
-			"com.delversrealm.test.MonsterTests"
+			"com.delversrealm.test.MonsterTests",
+			"com.delversrealm.test.BestiaryTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",

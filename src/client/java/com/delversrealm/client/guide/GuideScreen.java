@@ -1,5 +1,6 @@
 package com.delversrealm.client.guide;
 
+import com.delversrealm.dungeon.Bestiary;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -47,8 +48,13 @@ public class GuideScreen extends Screen {
 		}
 	}
 	private record Contents(GuideContents.Chapter chapter) implements Page {}
-	/** How to use the book, beside an odd number of contents pages. */
-	private record Hint() implements Page {}
+	/** Left empty, so that what follows starts on a left page. */
+	private record Blank() implements Page {}
+	/** The left page about a boss: what it looks like, where it is and what it leaves. */
+	private record Portrait(GuideContents.Section section, BossPortrait picture) implements Page {}
+	/** The right page about a boss: its attacks. */
+	private record Attacks(GuideContents.Section section, BossPortrait picture, List<Move> moves) implements Page {}
+	private record Move(Bestiary.Attack attack, Component name, List<String> lines, int y) {}
 	private record Text(GuideContents.Section section, List<String> lines, boolean first) implements Page {}
 	private record Recipes(GuideContents.Section section, List<GuideRecipes.Recipe> recipes, boolean first) implements Page {}
 
@@ -102,19 +108,41 @@ public class GuideScreen extends Screen {
 		for (GuideContents.Chapter chapter : chapters) {
 			pages.add(new Contents(chapter));
 		}
-		if (pages.size() % 2 != 0) {
-			pages.add(new Hint()); // the first section starts on a spread of its own
-		}
+		startOnTheLeft(); // the first section starts on a spread of its own
 		int height = bookHeight - MARGIN * 2 - LINE; // the page number takes the bottom line
 		for (GuideContents.Chapter chapter : chapters) {
 			for (GuideContents.Section section : chapter.sections()) {
-				if (section.makes() == null) {
+				if (section.boss() != null) {
+					boss(section);
+				} else if (section.makes() == null) {
 					words(section, height);
 				} else {
 					recipes(section, height);
 				}
 			}
 		}
+	}
+
+	private void startOnTheLeft() {
+		if (pages.size() % 2 != 0) {
+			pages.add(new Blank());
+		}
+	}
+
+	private void boss(GuideContents.Section section) {
+		startOnTheLeft();
+		BossPortrait picture = section.known() ? new BossPortrait(section.boss(), this.minecraft) : null;
+		pages.add(new Portrait(section, picture));
+		List<Move> moves = new ArrayList<>();
+		int y = 0;
+		if (picture != null) {
+			for (Bestiary.Attack attack : section.boss().attacks) {
+				List<String> lines = Wrap.lines(this.font, Component.translatable("guide.delversrealm.boss." + section.id() + "." + attack.id()).getString(), pageWidth());
+				moves.add(new Move(attack, Component.translatable("guide.delversrealm.attack." + attack.id()), lines, y));
+				y += NAME + lines.size() * LINE + GAP;
+			}
+		}
+		pages.add(new Attacks(section, picture, moves));
 	}
 
 	private void words(GuideContents.Section section, int height) {
@@ -270,7 +298,9 @@ public class GuideScreen extends Screen {
 			int y = bookY + MARGIN;
 			switch (pages.get(i)) {
 				case Contents contents -> contents(graphics, contents.chapter(), x, y, mouseX, mouseY);
-				case Hint hint -> hint(graphics, x, y);
+				case Blank blank -> {}
+				case Portrait page -> portrait(graphics, page, x, y);
+				case Attacks page -> attacks(graphics, page, x, y, mouseX, mouseY);
 				case Text text -> text(graphics, text, x, y);
 				case Recipes page -> recipes(graphics, page, x, y);
 			}
@@ -333,11 +363,74 @@ public class GuideScreen extends Screen {
 		return y + HEADING;
 	}
 
-	private void hint(GuiGraphicsExtractor graphics, int x, int y) {
-		for (String line : Wrap.lines(this.font, Component.translatable("guide.delversrealm.hint").getString(), pageWidth())) {
-			graphics.text(this.font, line, x, y, INK, false);
-			y += heightOf(line);
+	private void portrait(GuiGraphicsExtractor graphics, Portrait page, int x, int y) {
+		Component title = page.section().title().copy().withStyle(ChatFormatting.BOLD);
+		graphics.text(this.font, title, x, y, INK, false);
+		graphics.fill(x, y + 11, x + pageWidth(), y + 12, 0x60000000);
+		int bottom = bookY + bookHeight - 20;
+		if (page.picture() == null) {
+			graphics.fill(x, y + 17, x + pageWidth(), bottom, 0x18000000);
+			Component notMet = Component.translatable("guide.delversrealm.boss.not_met");
+			graphics.text(this.font, notMet, x + (pageWidth() - this.font.width(notMet)) / 2, (y + bottom) / 2, 0xFF8A7658, false);
+			return;
 		}
+		Bestiary.Entry entry = page.section().boss();
+		String role = entry == Bestiary.Entry.ABYSS_KING ? "king" : entry.boss ? "master" : "guardian";
+		graphics.text(this.font, Component.translatable("guide.delversrealm.boss." + role, Component.translatable("dungeon.delversrealm." + entry.theme.id)), x, y + 16, INK, false);
+		graphics.text(this.font, Component.translatable("guide.delversrealm.boss.health", entry.health), x, y + 26, INK, false);
+		int drops = bottom - SLOT;
+		graphics.fill(x, y + 38, x + pageWidth(), drops - 14, 0xFF4A4038);
+		page.picture().draw(graphics, x + 1, y + 39, x + pageWidth() - 1, drops - 15);
+		graphics.text(this.font, Component.translatable("guide.delversrealm.boss.drops"), x, drops - 11, INK, false);
+		if (Bestiary.hasBeaten(this.minecraft.player, entry)) {
+			int n = 0;
+			for (ItemStack drop : entry.drops()) {
+				slot(graphics, drop, x + n++ * (SLOT + 2), drops);
+			}
+		} else {
+			graphics.text(this.font, Component.translatable("guide.delversrealm.boss.not_beaten"), x, drops + 4, 0xFF8A7658, false);
+		}
+	}
+
+	private void attacks(GuiGraphicsExtractor graphics, Attacks page, int x, int y, int mouseX, int mouseY) {
+		Move hovered = moveAt(mouseX, mouseY);
+		for (Move move : page.moves()) {
+			int color = move.attack().action() == null ? INK : move == hovered ? 0xFFB0481C : LINK;
+			graphics.text(this.font, move.name().copy().withStyle(ChatFormatting.BOLD), x, y + move.y(), color, false);
+			if (move.attack().action() != null) {
+				graphics.text(this.font, "▶", x + pageWidth() - 8, y + move.y(), color, false);
+			}
+			int line = y + move.y() + NAME;
+			for (String text : move.lines()) {
+				graphics.text(this.font, text, x, line, INK, false);
+				line += LINE;
+			}
+		}
+	}
+
+	/** The attack in view whose name is under the mouse and which can be shown, or null. */
+	private Move moveAt(double x, double y) {
+		if (attacksInView() == null || x < pageX(1) || x >= pageX(1) + pageWidth()) {
+			return null;
+		}
+		return attacksInView().moves().stream().filter(m -> m.attack().action() != null
+				&& y >= bookY + MARGIN + m.y() - 1 && y < bookY + MARGIN + m.y() + LINE).findFirst().orElse(null);
+	}
+
+	private Attacks attacksInView() {
+		int right = spread * 2 + 1;
+		return right < pages.size() && pages.get(right) instanceof Attacks page ? page : null;
+	}
+
+	/** A point on the name of the {@code n}th attack in view, for clicking. */
+	public int[] attackLink(int n) {
+		return new int[] {pageX(1) + 4, bookY + MARGIN + attacksInView().moves().get(n).y() + 4};
+	}
+
+	/** Whether the attacks of every boss in the book fit on their page. */
+	public boolean attacksFit() {
+		return pages.stream().allMatch(p -> !(p instanceof Attacks page) || page.moves().isEmpty()
+				|| page.moves().getLast().y() + NAME + page.moves().getLast().lines().size() * LINE <= bookHeight - MARGIN * 2 - LINE);
 	}
 
 	private void recipes(GuiGraphicsExtractor graphics, Recipes page, int x, int y) {
@@ -432,6 +525,12 @@ public class GuideScreen extends Screen {
 			}
 			if (overMore(event.x(), event.y())) {
 				turn(1);
+				return true;
+			}
+			Move move = moveAt(event.x(), event.y());
+			if (move != null) {
+				attacksInView().picture().show(move.attack());
+				this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
 				return true;
 			}
 			for (Spot spot : spots) {

@@ -1,11 +1,13 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.client.guide.GuideScreen;
+import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.item.ModItems;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerPlayer;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -42,6 +44,21 @@ public class GuideClientTest implements FabricClientGameTest {
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitFor(client -> client.screen == null);
 
+			// everybody met, all but one beaten: the server tells the client's player
+			world.getServer().runOnServer(s -> {
+				ServerPlayer player = s.getPlayerList().getPlayers().get(0);
+				for (Bestiary.Entry entry : Bestiary.Entry.values()) {
+					check(!Bestiary.has(player, entry), "nobody met yet");
+					Bestiary.meet(player, entry);
+					if (entry != Bestiary.Entry.EMBER_FORGE_MASTER) {
+						Bestiary.beat(player, entry);
+					}
+				}
+			});
+			context.waitFor(client -> Bestiary.hasBeaten(client.player, Bestiary.Entry.ABYSS_KING));
+			context.runOnClient(client -> check(Bestiary.has(client.player, Bestiary.Entry.EMBER_FORGE_MASTER)
+					&& !Bestiary.hasBeaten(client.player, Bestiary.Entry.EMBER_FORGE_MASTER), "met only"));
+
 			language(context, "ja_jp");
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitFor(client -> client.screen instanceof GuideScreen);
@@ -53,9 +70,22 @@ public class GuideClientTest implements FabricClientGameTest {
 			}
 			context.takeScreenshot("guide_ja_0");
 			readThrough(context, "ja");
+			check(context.computeOnClient(client -> book(client).attacksFit()), "the attacks fit on their pages in Japanese");
+			attacks(context);
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 			context.waitFor(client -> client.screen == null);
 			language(context, "en_us");
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(client -> client.screen instanceof GuideScreen);
+			check(context.computeOnClient(client -> book(client).attacksFit()), "the attacks fit on their pages in English");
+			for (int i = context.computeOnClient(client -> book(client).spreads()); i > 0; i--) {
+				context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
+				context.waitTick();
+			}
+			context.waitTicks(2);
+			context.takeScreenshot("guide_en_boss");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitFor(client -> client.screen == null);
 		}
 	}
 
@@ -99,6 +129,27 @@ public class GuideClientTest implements FabricClientGameTest {
 		point(context, 1, 1);
 	}
 
+	/** From the last spread back: a click on the name of an attack and the boss shows it. */
+	private static void attacks(ClientGameTestContext context) {
+		Bestiary.Entry[] entries = Bestiary.Entry.values();
+		for (int i = entries.length - 1; i >= 0; i--) {
+			for (int n = 0; n < entries[i].attacks.size(); n++) {
+				if (entries[i].attacks.get(n).action() == null) {
+					continue;
+				}
+				int attack = n;
+				int[] at = context.computeOnClient(client -> book(client).attackLink(attack));
+				point(context, at[0], at[1]);
+				context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+				sleep(entries[i] == Bestiary.Entry.ABYSS_KING ? 150 : 700); // the picture goes by the clock
+				context.takeScreenshot("guide_attack_" + entries[i].id + "_" + entries[i].attacks.get(n).id());
+				sleep(1500);
+			}
+			context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
+			context.waitTicks(2);
+		}
+	}
+
 	private static void point(ClientGameTestContext context, int x, int y) {
 		double scale = context.computeOnClient(client -> (double) client.getWindow().getGuiScale());
 		context.getInput().setCursorPos(x * scale, y * scale);
@@ -136,6 +187,14 @@ public class GuideClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 		context.waitFor(client -> client.getOverlay() == null, 1200);
+	}
+
+	private static void sleep(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static GuideScreen book(Minecraft client) {

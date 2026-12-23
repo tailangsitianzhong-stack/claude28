@@ -1,7 +1,10 @@
 package com.delversrealm.client.guide;
 
+import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.item.ModItems;
+import java.util.Arrays;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -15,22 +18,35 @@ public final class GuideContents {
 	}
 
 	/**
-	 * A section of words, or of recipes.
+	 * A section of words, of recipes, or about one boss.
 	 *
 	 * @param keys  the key bindings the text names, in the order of its %1$s, %2$s…
 	 * @param makes the things whose recipes a section of recipes shows, in order; null for a section of words. An empty
 	 *              list takes every recipe no other section lists.
+	 * @param boss  whom a section of the bestiary is about, otherwise null
 	 */
-	public record Section(String id, Item icon, List<String> keys, List<Item> makes) {
+	public record Section(String id, Item icon, List<String> keys, List<Item> makes, Bestiary.Entry boss) {
 		Section(String id, Item icon, String... keys) {
-			this(id, icon, List.of(keys), null);
+			this(id, icon, List.of(keys), null, null);
 		}
 
 		private static Section recipes(String id, Item icon, Item... makes) {
-			return new Section(id, icon, List.of(), List.of(makes));
+			return new Section(id, icon, List.of(), List.of(makes), null);
+		}
+
+		private static Section boss(Bestiary.Entry entry) {
+			return new Section(entry.id, null, List.of(), null, entry);
+		}
+
+		/** Whether the reader has met the boss it is about. */
+		public boolean known() {
+			return boss == null || Bestiary.has(Minecraft.getInstance().player, boss);
 		}
 
 		public Component title() {
+			if (boss != null) {
+				return known() ? boss.title() : Component.translatable("guide.delversrealm.boss.unknown");
+			}
 			return Component.translatable("guide.delversrealm." + id + ".title");
 		}
 
@@ -69,7 +85,8 @@ public final class GuideContents {
 						Section.recipes("recipes_weapons", ModItems.SUN_BLADE, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT,
 								ModItems.THUNDER_SWORD, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT, ModItems.SUN_GREATSWORD,
 								ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT, ModItems.UMBRAL_SCYTHE),
-						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))));
+						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
+				new Chapter("bosses", Arrays.stream(Bestiary.Entry.values()).map(Section::boss).toList()));
 	}
 
 	private GuideContents() {}

@@ -57,8 +57,17 @@ TEXT = {
     "guide.delversrealm.chapter.arms": ("武器と仲間", "Arms & Allies"),
     "guide.delversrealm.chapter.recipes": ("レシピ", "Recipes"),
     "guide.delversrealm.more": ("続き: %s ▶", "More: %s ▶"),
-    "guide.delversrealm.hint": ("本の使い方\n\n・目次の行をクリックすると、その章が開く\n・←→キーやホイールでページをめくる\n\nレシピのページでは、絵にマウスを乗せると名前と説明が出る。クリックすると、その作り方のページへ飛ぶ。",
-                               "Using this book\n\n- Click a line of the contents to open it\n- Turn pages with the arrow keys or the wheel\n\nOn recipe pages, point at a picture for its name; click it to see how it is made."),
+    "guide.delversrealm.chapter.bosses": ("ボス図鑑", "Bestiary"),
+    "guide.delversrealm.met": ("冒険の手引きの図鑑に「%s」が加わった", "Added to your guide: %s"),
+    "guide.delversrealm.beaten": ("冒険の手引きに「%s」の落とし物が加わった", "Your guide now lists what is left by: %s"),
+    "guide.delversrealm.boss.unknown": ("？？？", "???"),
+    "guide.delversrealm.boss.not_met": ("まだ出会っていない", "Not met yet"),
+    "guide.delversrealm.boss.master": ("%sの主", "Master of the %s"),
+    "guide.delversrealm.boss.guardian": ("%sの守護者", "Guards the %s"),
+    "guide.delversrealm.boss.king": ("深淵の王国、王城の玉座", "The throne of the abyss"),
+    "guide.delversrealm.boss.health": ("体力 %s（人数で増える）", "Health %s (more in party)"),
+    "guide.delversrealm.boss.drops": ("落とし物と報酬", "Leaves"),
+    "guide.delversrealm.boss.not_beaten": ("倒すとわかる", "Beat it to find out"),
     "guide.delversrealm.recipes_tools.title": ("道具", "Tools"),
     "guide.delversrealm.recipes_keys.title": ("鍵と移動", "Keys & Travel"),
     "guide.delversrealm.recipes_allies.title": ("仲間の品", "For Companions"),
@@ -78,9 +87,9 @@ def section(name, title, body):
 
 section("start", ("はじめに", "Start Here"), (
     "掘るのは楽に、迷宮は手ごわく。道具と仲間をそろえて、奥へ進もう。\n\n"
-    "大まかな道のり:\n1. 掘る道具と仲間をそろえる\n2. 水晶の洞窟界へ\n3. 迷宮でボスを倒す\n4. 忘却の遺跡界へ\n5. 深淵の王国で王に挑む",
-    "Mining is easy here; dungeons are not. Gather tools and companions, then go deeper.\n\n"
-    "The road:\n1. Tools and companions\n2. The Crystal Caverns\n3. Beat the dungeon bosses\n4. The Forgotten Ruins\n5. Face the king of the Abyssal Kingdom"))
+    "大まかな道のり:\n1. 掘る道具と仲間をそろえる\n2. 水晶の洞窟界へ\n3. 迷宮でボスを倒す\n4. 忘却の遺跡界へ\n5. 深淵の王国で王に挑む\n\n青い字とレシピの絵はクリックできる。ページは←→キーかホイールでめくる。",
+    "Mining is easy here; dungeons are not.\n\n"
+    "The road:\n1. Tools and companions\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel."))
 section("mining", ("掘る道具", "Mining Tools"), (
     "%1$sキー: ベインマイナー入切。鉱石や原木をまとめて壊す。\n\n"
     "ドリルピック: Mk.Iは3x3。ツルハシ・斧・シャベル・クワを兼ねる。Mk.II(5x5)とMk.III(7x7)には迷宮のドリルコアが要る。\n\n"
@@ -152,10 +161,54 @@ section("revival", ("気絶と蘇生", "Knocked Out"), (
     "A felled companion is only knocked out. Use a Revival Feather (4 gold ingots and a feather) within 5 minutes and they rise at half health.\n\n"
     "Too late and they are lost, leaving their gear behind.\n\nThe clock runs only while you are in the game and their surroundings are loaded."))
 
+for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き", "Judgment"), "gore": ("突き上げ", "Gore"), "stomp": ("踏みつけ", "Stomp"),
+                      "cannon": ("大砲", "Cannon"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),
+                      "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wrath": ("王の怒り", "The king's wrath")}.items():
+    TEXT[f"guide.delversrealm.attack.{attack}"] = names
+
+SWEEP = ("前を広く薙ぐ。2回続く。後ろへ回るか、離れる。", "Wide, twice in a row. Get behind it or back off.")
+CALL = ("体力2/3から兵士2体、1/3から侍祭も。回復役の侍祭を先に倒す。", "2 soldiers from 2/3 health, a healer too from 1/3. Kill the healer first.")
+# what an attack does and how to get out of its way: Boss.java, Seraph.java, SiegeBeast.java, BossHazards.java, BossFight.java
+ATTACKS = {
+    "ruin_seraph": {
+        "slash": ("大剣で前と左右を広く斬る。振りかぶったら後ろへ回るか、離れる。", "Cuts wide to the front and sides. Get behind it or back off as it winds up."),
+        "judgment": ("7秒ごとに、狙った相手の足元に光の輪。輪は動かないので、すぐ外へ出る。", "Every 7 s a ring of light under its target. The ring stays put: step out at once.")},
+    "crystal_seraph": {
+        "slash": ("大剣で前と左右を広く斬る。振りかぶったら後ろへ回るか、離れる。", "Cuts wide to the front and sides. Get behind it or back off as it winds up."),
+        "judgment": ("7秒ごとに、正面3マス先の輪から結晶が噴き出す。横か後ろへ回る。", "Every 7 s crystals burst from a ring 3 blocks ahead of it. Go to its side or back.")},
+    "ember_siege_beast": {
+        "gore": ("角で突き、遠くへ飛ばす。正面に立たず、横へ回る。", "Gores and throws you far. Stay out of its front."),
+        "stomp": ("突き上げ2回の次に来る。正面の炎の輪に溶岩が噴き、燃える。横か後ろへ。", "Follows two gores. Lava bursts from the ring before it and burns. Go to its side or back."),
+        "cannon": ("5マスより離れると撃つ。着弾点に炎の輪が出るので、外へ出る。近くにいれば撃たない。", "Fired beyond 5 blocks. Leave the ring of fire where it will land, or stay close.")},
+    "ruin_knight_lord": {
+        "sweep": SWEEP,
+        "slam": ("自分の周り6マスすべて。当たる瞬間に跳べば受けない。", "All within 6 blocks. Jump as it lands and it misses you."),
+        "call": CALL,
+        "floor": ("体力2/3から。光った床から槍が出る。光っていない床へ。", "From 2/3 health. Spikes rise where it glows. Step off.")},
+    "crystal_colossus": {
+        "sweep": SWEEP,
+        "slam": ("正面の輪に落とす。離れた相手にも撃つ。横か後ろへ回るか、跳ぶ。", "Hits the ring before it, near or far. Go to its side or jump."),
+        "call": CALL,
+        "floor": ("体力2/3から。光った床の槍に当たると足が遅くなる。", "From 2/3 health. Spikes where it glows; they slow you.")},
+    "ember_forge_master": {
+        "sweep": SWEEP,
+        "slam": ("正面の輪に溶岩。当たると燃える。横か後ろへ回るか、跳ぶ。", "Lava in the ring before it sets you alight. Go to its side or jump."),
+        "call": CALL,
+        "floor": ("体力2/3から。光った床から炎が噴き出し、燃える。", "From 2/3 health. Flames where it glows; they burn.")},
+    "abyss_king": {
+        "sword": ("斬られると衰弱する。間合いを取り、盾で防ぐ。", "Its cuts wither you. Keep your distance and use a shield."),
+        "floor": ("最初から来る。光った床から槍が出て、衰弱する。体力2/3からは輪の形、1/3からは帯の形も。間の光らない床へ。", "From the start: spikes that wither you. Rings from 2/3 health, strips from 1/3. Stand on the floor between."),
+        "wrath": ("体力2/3と1/3で周りを吹き飛ばし、手下を呼ぶ。1/3では回復役も来るので先に倒す。", "At 2/3 and 1/3 health it throws you back and calls helpers, at 1/3 a healer too. Kill that first.")},
+}
+for boss, attacks in ATTACKS.items():
+    for attack, text in attacks.items():
+        TEXT[f"guide.delversrealm.boss.{boss}.{attack}"] = text
+
 for i, lang in enumerate(("ja_jp", "en_us")):
     path = os.path.join(ASSETS, "lang", f"{lang}.json")
     with open(path, encoding="utf-8") as f:
         table = json.load(f)
+    table.pop("guide.delversrealm.hint", None)
     table.update({key: value[i] for key, value in TEXT.items()})
     write(path, table)
 print(len(TEXT), "guide texts written")

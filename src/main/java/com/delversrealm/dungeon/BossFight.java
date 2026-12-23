@@ -33,7 +33,7 @@ final class BossFight extends DungeonFight {
 	private static final int LONGEST_FALL = 200;
 	/** For the vanilla monsters that stand in until a theme has a boss of its own. */
 	private static final double STAND_IN_HEALTH = 240.0;
-	private static final double STAND_IN_KING_HEALTH = 420.0;
+	static final double STAND_IN_KING_HEALTH = 420.0;
 
 	private final BossHazards hazards;
 	/** The last enemy of all: its floor attacks from the start. */
@@ -77,6 +77,9 @@ final class BossFight extends DungeonFight {
 		}
 		scale(boss, Attributes.MAX_HEALTH, 1.0 + 0.5 * (players.size() - 1) + 0.1 * companions());
 		add(boss, players);
+		if (king) {
+			players.forEach(p -> Bestiary.meet(p, Bestiary.Entry.ABYSS_KING));
+		}
 		if (!(boss instanceof Boss)) { // those have an entrance of their own
 			level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 1.0, centre.z, 6, 1.0, 1.0, 1.0, 0.0);
 		}
@@ -107,6 +110,9 @@ final class BossFight extends DungeonFight {
 	/** The boss is beaten: its helpers and the floor give up at once, and when it is gone the room is won, whoever is still there. */
 	private Result falling() {
 		if (fallen == 0) {
+			if (king) {
+				players().forEach(p -> Bestiary.beat(p, Bestiary.Entry.ABYSS_KING));
+			}
 			hazards.stop();
 			bar.setProgress(0.0f);
 			for (Mob helper : monsters()) {

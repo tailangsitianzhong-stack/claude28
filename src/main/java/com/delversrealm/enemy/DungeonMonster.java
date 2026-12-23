@@ -1,6 +1,7 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.dungeon.Bestiary;
 import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -141,6 +142,9 @@ public abstract class DungeonMonster extends Monster {
 			// chimneys and flames: the models leave the smoke to the game
 			this.level().addParticle(ParticleTypes.SMOKE, this.getX() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5,
 					this.getY() + look.smoke(), this.getZ() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5, 0.0, 0.03, 0.0);
+		}
+		if (this.isAlive() && this.tickCount % 20 == 0) {
+			Bestiary.show(this);
 		}
 		if (action == null || !(this.level() instanceof ServerLevel level) || !this.isAlive()) {
 			return;
