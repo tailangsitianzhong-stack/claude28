@@ -78,6 +78,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				tridentOthers(context, server);
 			}
 			if (controls) {
+				switching(context, server);
 				attacks(context, server, "thunder_sword", WeaponSwings.Style.THUNDER.pace);
 				dash(context, server);
 				attacks(context, server, "sun_greatsword", WeaponSwings.Style.SUN.pace);
@@ -701,6 +702,68 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		check(stopped > -3.0 && stopped < -2.0, "stops at the wall: " + stopped);
 		server.runCommand("fill -2 -60 -2 3 -57 -2 minecraft:air");
 		server.runCommand("clear @p");
+	}
+
+	/**
+	 * The mouse wheel changes what is held between two ticks, and the game draws a picture right after it: in the middle of
+	 * any technique of one weapon, any other may be in the hand by then, or one may be swung while the own view still shows
+	 * the one before. None of this may crash.
+	 */
+	private static void switching(ClientGameTestContext context, TestServerContext server) {
+		String[] weapons = {"thunder_sword", "sun_greatsword", "umbral_scythe", "poseidon_trident"};
+		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		for (int i = 0; i < weapons.length; i++) {
+			server.runCommand("item replace entity @p hotbar." + i + " with delversrealm:" + weapons[i]);
+		}
+		server.runCommand("tp @p 0.5 -60 -5.5 0 5");
+		server.runCommand("summon minecraft:husk 0.5 -60 0.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		context.waitTicks(20);
+		int[] keys = {0, 1, 2}; // left click, right click, the skill key
+		for (CameraType view : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.FIRST_PERSON}) {
+			context.runOnClient(client -> client.options.setCameraType(view));
+			for (int from = 0; from < weapons.length; from++) {
+				for (int key : keys) {
+					int slot = from;
+					context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
+					if (key == 2) { // the greatsword's skill needs a full gauge
+						server.runOnServer(s -> player(s).getInventory().getItem(1).set(ModComponents.SUN_CHARGE, SunCombo.CHARGE_FULL));
+					}
+					context.waitTicks(130); // every wait between two uses is over
+					server.runCommand("tp @p 0.5 -60 -5.5 0 5");
+					context.waitTicks(3);
+					switch (key) {
+						case 0 -> context.getInput().pressKey(options -> options.keyAttack);
+						case 1 -> context.getInput().holdKey(options -> options.keyUse);
+						default -> context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+					}
+					context.waitTicks(2);
+					// a few ticks on, so that answers of the server arrive with the next weapon in the hand already
+					for (int other = 1; other <= weapons.length; other++) {
+						int next = (from + other) % (weapons.length + 1); // the fifth slot is empty
+						context.runOnClient(client -> client.player.getInventory().setSelectedSlot(next));
+						context.takeScreenshot("moves_switch");
+						context.waitTicks(1);
+						context.takeScreenshot("moves_switch");
+					}
+					context.getInput().releaseKey(options -> options.keyUse);
+					// and a swing straight after taking it up, while the hand still shows the one before
+					context.runOnClient(client -> client.player.getInventory().setSelectedSlot((slot + 1) % weapons.length));
+					context.waitTicks(1);
+					context.getInput().pressKey(options -> options.keyAttack);
+					context.takeScreenshot("moves_switch");
+					context.waitTicks(1);
+					context.takeScreenshot("moves_switch");
+				}
+			}
+		}
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("clear @p");
+		context.runOnClient(client -> {
+			client.player.getInventory().setSelectedSlot(0);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		context.waitTicks(20);
 	}
 
 	/** Puts the crosshair on the husk. */

@@ -465,11 +465,15 @@ public final class WeaponMotions {
 
 	// ------------------------------------------------------------------ how it looks
 
-	private static WeaponRig.Pose pose(WeaponRig rig, AbstractClientPlayer player, float partialTick, String view) {
+	/** How the player holds {@code stack}, the weapon drawn with {@code rig}, just now. */
+	private static WeaponRig.Pose pose(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view) {
 		Motion motion = MOTIONS.get(player.getId());
 		String name = "idle";
 		float time = motion == null ? 0.0f : now(partialTick) - motion.heldSince;
-		if (motion != null && motion.act != null) {
+		// A weapon has no motions but its own, and the one drawn need not be the one a motion began with: the mouse wheel
+		// changes what is held between two ticks, and the own view goes on showing the old weapon for a moment.
+		Style style = Style.of(stack);
+		if (motion != null && motion.act != null && motion.act.style == style) {
 			float acting = Math.max(0.0f, now(partialTick) - motion.start);
 			if (motion.act == Act.DASH || motion.act == Act.RUSH) {
 				int[] starts = motion.act == Act.DASH ? DASH_STARTS : RUSH_STARTS;
@@ -487,7 +491,7 @@ public final class WeaponMotions {
 		}
 		WeaponRig.Pose pose = rig.pose(name + view, time);
 		// only from motions of the weapon now held: another one may have been taken up meanwhile
-		if (motion != null && motion.act == null && motion.ended != null && rig.has(motion.ended.motion)) {
+		if (motion != null && motion.act == null && motion.ended != null && motion.ended.style == style && rig.has(motion.ended.motion)) {
 			float settled = (now(partialTick) - motion.endedAt) / SETTLING;
 			if (settled < 1.0f) {
 				pose = rig.pose(motion.ended.motion + view, rig.length(motion.ended.motion)).towards(pose, Math.max(0.0f, settled));
@@ -520,7 +524,7 @@ public final class WeaponMotions {
 			item = new ItemStackRenderState();
 			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
 		}
-		return new HeldWeapon(rig, pose(rig, player, partialTick, ""), item, flame(player, stack, partialTick));
+		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, flame(player, stack, partialTick));
 	}
 
 	/** Whether the player's other hand is on the weapon, so that nothing it holds is shown. */
@@ -536,7 +540,7 @@ public final class WeaponMotions {
 		if (rig == null || player.isUsingItem() && !raising(player)) {
 			return false;
 		}
-		WeaponRig.Pose pose = pose(rig, player, partialTick, "_fp");
+		WeaponRig.Pose pose = pose(rig, stack, player, partialTick, "_fp");
 		boolean right = player.getMainArm() == HumanoidArm.RIGHT;
 		Motion motion = MOTIONS.get(player.getId());
 		boolean settled = motion != null && (motion.act != null || now(partialTick) - motion.heldSince > 8.0f) && player.getMainHandItem() == stack;
