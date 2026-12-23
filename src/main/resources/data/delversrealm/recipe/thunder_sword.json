@@ -2,14 +2,14 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"pattern": [
-		"MMM",
-		"MCM",
-		" S "
+		"B",
+		"G",
+		"H"
 	],
 	"key": {
-		"M": "delversrealm:thunder_crystal",
-		"C": "delversrealm:mana_crystal_block",
-		"S": "minecraft:stick"
+		"B": "delversrealm:thunder_blade",
+		"G": "delversrealm:thunder_guard",
+		"H": "delversrealm:thunder_hilt"
 	},
 	"result": {
 		"id": "delversrealm:thunder_sword"

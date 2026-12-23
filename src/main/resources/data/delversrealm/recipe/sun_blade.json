@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"SSS",
+		"SOS",
+		"SSS"
+	],
+	"key": {
+		"S": "delversrealm:ember_iron",
+		"O": "delversrealm:sun_iron"
+	},
+	"result": {
+		"id": "delversrealm:sun_blade"
+	}
+}

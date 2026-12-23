@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -22,7 +23,16 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 public class BossTests {
 	@GameTest
 	public void everyRewardChestHasDrillCores(GameTestHelper ctx) {
-		var table = ctx.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DelversRealm.id("chests/dungeon_reward")));
+		Object[][] themes = {{"ruins", ModItems.CITADEL_CREST}, {"crystal", ModItems.COLOSSUS_HEART}, {"ember", ModItems.FORGE_SPARK}};
+		for (Object[] theme : themes) {
+			rewards(ctx, (String) theme[0], (Item) theme[1]);
+		}
+		ctx.succeed();
+	}
+
+	private static void rewards(GameTestHelper ctx, String theme, Item crest) {
+		var table = ctx.getLevel().getServer().reloadableRegistries()
+				.getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DelversRealm.id("chests/dungeon_reward_" + theme)));
 		LootParams params = new LootParams.Builder(ctx.getLevel()).withParameter(LootContextParams.ORIGIN, ctx.absoluteVec(net.minecraft.world.phys.Vec3.ZERO)).create(LootContextParamSets.CHEST);
 		int charters = 0;
 		int two = 0;
@@ -31,11 +41,12 @@ public class BossTests {
 			int cores = loot.stream().filter(s -> s.is(ModItems.DRILL_CORE)).mapToInt(ItemStack::getCount).sum();
 			ctx.assertTrue(cores == 1 || cores == 2, "one or two cores, got " + cores);
 			two += cores == 2 ? 1 : 0;
+			int crests = loot.stream().filter(s -> s.is(crest)).mapToInt(ItemStack::getCount).sum();
+			ctx.assertTrue(crests == 1, "one crest of the " + theme + " boss, got " + crests);
 			charters += loot.stream().anyMatch(s -> s.is(ModItems.PARTY_CHARTER)) ? 1 : 0;
 		}
 		ctx.assertTrue(two > 50 && two < 150, "both happen: " + two);
 		ctx.assertTrue(charters > 15 && charters < 75, "a charter now and then: " + charters);
-		ctx.succeed();
 	}
 
 	@GameTest

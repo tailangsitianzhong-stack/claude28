@@ -1,5 +1,6 @@
 package com.delversrealm.test.client;
 
+import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionContracts;
@@ -96,6 +97,9 @@ public class DungeonClientTest implements FabricClientGameTest {
 		}
 	}
 
+	private static final Set<java.util.UUID> SEEN = new java.util.HashSet<>();
+	private static final java.util.Map<net.minecraft.world.item.Item, Integer> LEFT = new java.util.HashMap<>();
+
 	// ---------------------------------------------------------------- altar
 
 	static BlockPos findAltar(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
@@ -125,7 +129,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			player(s).teleportTo(player(s).level(), base.relative(facing, 3).getX() + 0.5, base.getY(), base.relative(facing, 3).getZ() + 0.5, Set.of(),
 					facing.getOpposite().toYRot(), 5.0f, true);
-			player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DUNGEON_KEY, 2));
+			player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMBER_DUNGEON_KEY, 2));
 		});
 		context.runOnClient(client -> client.options.hideGui = true);
 		context.waitTicks(20);
@@ -137,6 +141,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 			p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
 			check(p.getMainHandItem().getCount() == 1, "one key is used up");
 			check(dungeon(s) != null, "a dungeon is planned");
+			check(dungeon(s).layout().theme == DungeonTheme.EMBER, "of the key's theme: " + dungeon(s).layout().theme);
 			p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
 			check(p.getMainHandItem().getCount() == 1 && DungeonData.get(s).dungeons().size() == 1, "no second one while it is open");
 		});
@@ -175,6 +180,8 @@ public class DungeonClientTest implements FabricClientGameTest {
 			}
 		}
 		System.out.println("[dungeon] roles met " + ROLES);
+		System.out.println("[dungeon] materials left " + LEFT);
+		check(LEFT.getOrDefault(ModItems.EMBER_IRON, 0) >= 8 && LEFT.getOrDefault(ModItems.EMBER_CORE, 0) >= 2, "enough for blade and hilt in two visits: " + LEFT);
 		check(ROLES.contains(EnemyRole.FRONT) && ROLES.contains(EnemyRole.RANGED) && ROLES.contains(EnemyRole.GUARDIAN) && ROLES.contains(EnemyRole.BOSS), "roles " + ROLES);
 		server.runOnServer(s -> {
 			Dungeon d = dungeon(s);
@@ -362,6 +369,12 @@ public class DungeonClientTest implements FabricClientGameTest {
 					}
 				}
 				all.forEach(m -> m.kill((ServerLevel) m.level()));
+				// what they leave behind, before anybody picks it up
+				for (ItemEntity item : s.getLevel(Dungeons.DUNGEON).getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> true)) {
+					if ((item.getItem().is(ModItems.EMBER_IRON) || item.getItem().is(ModItems.EMBER_CORE)) && SEEN.add(item.getUUID())) {
+						LEFT.merge(item.getItem().getItem(), item.getItem().getCount(), Integer::sum);
+					}
+				}
 				return all.size();
 			}));
 			context.waitTicks(5);

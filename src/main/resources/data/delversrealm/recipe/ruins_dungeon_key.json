@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"delversrealm:dungeon_key",
+		"minecraft:cobblestone"
+	],
+	"result": {
+		"id": "delversrealm:ruins_dungeon_key"
+	}
+}

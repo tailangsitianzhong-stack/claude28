@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:entity",
+	"random_sequence": "delversrealm:entities/ember_acolyte",
+	"pools": [
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:ember_core"
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.5
+				}
+			]
+		}
+	]
+}

@@ -1,5 +1,6 @@
 package com.delversrealm.item;
 
+import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.DelversRealm;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import com.delversrealm.companion.CompanionJob;
@@ -62,7 +63,11 @@ public final class ModItems {
 	public static final Item MANA_CRYSTAL = register("mana_crystal", Item::new);
 
 	/** Opens a dungeon at a sealed altar in the Crystal Caverns; used in the air it points to the nearest one. */
-	public static final Item DUNGEON_KEY = register("dungeon_key", props -> new DungeonKeyItem(props.stacksTo(16).rarity(Rarity.RARE)));
+	public static final Item DUNGEON_KEY = register("dungeon_key", props -> new DungeonKeyItem(null, props.stacksTo(16).rarity(Rarity.RARE)));
+	// keys that lead to the dungeon of one theme
+	public static final Item RUINS_DUNGEON_KEY = themeKey(DungeonTheme.RUINS);
+	public static final Item CRYSTAL_DUNGEON_KEY = themeKey(DungeonTheme.CRYSTAL);
+	public static final Item EMBER_DUNGEON_KEY = themeKey(DungeonTheme.EMBER);
 
 	/** Dropped by dungeon bosses; two make the key to the Forgotten Ruins. */
 	public static final Item FORGOTTEN_TABLET = register("forgotten_tablet", props -> new Item(fromBosses(props.rarity(Rarity.RARE))));
@@ -97,6 +102,27 @@ public final class ModItems {
 	public static final Item UMBRAL_SCYTHE = register("umbral_scythe", props -> new Item(lore(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.4f)
 			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.umbral_scythe.lore")));
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
+	// the weapons are put together from three parts each, made of what the monsters of one dungeon leave (and of its ore)
+	public static final Item MOSSY_SHARD = material("mossy_shard", 64, Rarity.COMMON);
+	public static final Item MOSSY_CORE = material("mossy_core", 64, Rarity.UNCOMMON);
+	public static final Item CITADEL_CREST = material("citadel_crest", 16, Rarity.EPIC);
+	public static final Item EMBER_IRON = material("ember_iron", 64, Rarity.COMMON);
+	public static final Item EMBER_CORE = material("ember_core", 64, Rarity.UNCOMMON);
+	public static final Item FORGE_SPARK = material("forge_spark", 16, Rarity.EPIC);
+	public static final Item MAUSOLEUM_SHARD = material("mausoleum_shard", 64, Rarity.COMMON);
+	public static final Item MAUSOLEUM_SOUL = material("mausoleum_soul", 64, Rarity.UNCOMMON);
+	public static final Item COLOSSUS_HEART = material("colossus_heart", 16, Rarity.EPIC);
+
+	public static final Item THUNDER_BLADE = material("thunder_blade", 16, Rarity.RARE);
+	public static final Item THUNDER_GUARD = material("thunder_guard", 16, Rarity.RARE);
+	public static final Item THUNDER_HILT = material("thunder_hilt", 16, Rarity.RARE);
+	public static final Item SUN_BLADE = material("sun_blade", 16, Rarity.RARE);
+	public static final Item SUN_GUARD = material("sun_guard", 16, Rarity.RARE);
+	public static final Item SUN_HILT = material("sun_hilt", 16, Rarity.RARE);
+	public static final Item UMBRAL_BLADE = material("umbral_blade", 16, Rarity.RARE);
+	public static final Item UMBRAL_JOINT = material("umbral_joint", 16, Rarity.RARE);
+	public static final Item UMBRAL_SHAFT = material("umbral_shaft", 16, Rarity.RARE);
+
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
 	/** Brings a knocked out companion back to her feet. */
@@ -129,6 +155,9 @@ public final class ModItems {
 			output.accept(PARTY_CHARTER);
 			output.accept(CRYSTAL_KEY);
 			output.accept(DUNGEON_KEY);
+			output.accept(RUINS_DUNGEON_KEY);
+			output.accept(CRYSTAL_DUNGEON_KEY);
+			output.accept(EMBER_DUNGEON_KEY);
 			output.accept(FORGOTTEN_KEY);
 			output.accept(ABYSS_KEY);
 			output.accept(RECALL_STONE);
@@ -147,6 +176,10 @@ public final class ModItems {
 			output.accept(THUNDER_CRYSTAL);
 			output.accept(SUN_IRON);
 			output.accept(UMBRAL_CRYSTAL);
+			for (Item item : new Item[] {MOSSY_SHARD, MOSSY_CORE, CITADEL_CREST, EMBER_IRON, EMBER_CORE, FORGE_SPARK, MAUSOLEUM_SHARD, MAUSOLEUM_SOUL,
+					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT}) {
+				output.accept(item);
+			}
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> {
 			output.accept(THUNDER_SWORD);
@@ -154,6 +187,16 @@ public final class ModItems {
 			output.accept(UMBRAL_SCYTHE);
 			output.accept(ABYSS_CROWN);
 		});
+	}
+
+	private static Item themeKey(DungeonTheme theme) {
+		String name = theme.id + "_dungeon_key";
+		return register(name, props -> new DungeonKeyItem(theme, lore(props.stacksTo(16).rarity(Rarity.RARE), "item.delversrealm." + name + ".lore")));
+	}
+
+	/** A material or a part of a weapon: does nothing by itself but says where it comes from or what it becomes. */
+	private static Item material(String name, int stack, Rarity rarity) {
+		return register(name, props -> new Item(lore(props.stacksTo(stack).rarity(rarity), "item.delversrealm." + name + ".lore")));
 	}
 
 	private static Item registerDrill(String name, int radius, int durability, float speed,

@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import org.jspecify.annotations.Nullable;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionExperience;
@@ -75,7 +76,17 @@ public final class Dungeons {
 
 	/** Plans a dungeon for the altar platform around {@code altarBlock}. Returns a message key when that is not possible. */
 	public static Optional<String> open(ServerLevel level, BlockPos altarBlock) {
-		return open(level, altarBlock, level.getRandom().nextLong());
+		return open(level, altarBlock, (DungeonTheme) null);
+	}
+
+	/** As above, for a dungeon of the given theme, or of any if that is null. */
+	public static Optional<String> open(ServerLevel level, BlockPos altarBlock, @Nullable DungeonTheme theme) {
+		long seed = level.getRandom().nextLong();
+		// The seed alone says what a dungeon is like, so draw until one of the wanted theme comes up.
+		while (theme != null && DungeonLayout.themeOf(seed) != theme) {
+			seed = level.getRandom().nextLong();
+		}
+		return open(level, altarBlock, seed);
 	}
 
 	public static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed) {

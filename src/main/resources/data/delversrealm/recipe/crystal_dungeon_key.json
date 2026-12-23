@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"delversrealm:dungeon_key",
+		"minecraft:amethyst_shard"
+	],
+	"result": {
+		"id": "delversrealm:crystal_dungeon_key"
+	}
+}

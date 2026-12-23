@@ -24,13 +24,14 @@ def mod(name): return f"{MOD}:{name}"
 def mc(name): return f"minecraft:{name}"
 
 
-# ------------------------------------------------------------------ recipes: five of the material around a core, on a stick
-WEAPONS = {"thunder_sword": ("thunder_crystal", "mana_crystal_block"),
-           "sun_greatsword": ("sun_iron", "ruin_sigil"),
-           "umbral_scythe": ("umbral_crystal", "abyss_sigil")}
-for name, (material, core) in WEAPONS.items():
-    write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["MMM", "MCM", " S "],
-          "key": {"M": mod(material), "C": mod(core), "S": mc("stick")}, "result": {"id": mod(name)}})
+# ------------------------------------------------------------------ recipes: blade, guard and hilt above one another
+# (how the parts are made is in gen_weapon_parts.py)
+WEAPONS = {"thunder_sword": ("thunder_blade", "thunder_guard", "thunder_hilt"),
+           "sun_greatsword": ("sun_blade", "sun_guard", "sun_hilt"),
+           "umbral_scythe": ("umbral_blade", "umbral_joint", "umbral_shaft")}
+for name, (blade, guard, hilt) in WEAPONS.items():
+    write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["B", "G", "H"],
+          "key": {"B": mod(blade), "G": mod(guard), "H": mod(hilt)}, "result": {"id": mod(name)}})
 
 # ------------------------------------------------------------------ tags
 # The greatsword cuts all around by itself, so it is no "sword" (those sweep), but takes the same enchantments.

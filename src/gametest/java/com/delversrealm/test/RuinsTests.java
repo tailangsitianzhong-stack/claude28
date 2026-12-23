@@ -106,7 +106,7 @@ public class RuinsTests {
 	@GameTest
 	public void loot(GameTestHelper ctx) {
 		for (int i = 0; i < 20; i++) {
-			ctx.assertTrue(has(roll(ctx, "chests/dungeon_reward"), ModItems.FORGOTTEN_TABLET), "every boss gives a tablet");
+			ctx.assertTrue(has(roll(ctx, "chests/dungeon_reward_" + new String[] {"ruins", "crystal", "ember"}[i % 3]), ModItems.FORGOTTEN_TABLET), "every boss gives a tablet");
 			List<ItemStack> vault = roll(ctx, "chests/ruin_vault");
 			ctx.assertTrue(has(vault, ModItems.ROYAL_SEAL) && has(vault, ModItems.ANCIENT_SHARD) && vault.size() >= 5, "vault: " + vault);
 			ctx.assertTrue(roll(ctx, "chests/ruin_common").size() >= 2 && roll(ctx, "chests/ruin_hidden").size() >= 4, "chests are not empty");

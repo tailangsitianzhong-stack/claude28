@@ -63,11 +63,14 @@ public class WeaponTests {
 
 	@GameTest
 	public void recipesAndEnchantments(GameTestHelper ctx) {
-		Item[][] weapons = {{ModItems.THUNDER_SWORD, ModItems.THUNDER_CRYSTAL, com.delversrealm.block.ModBlocks.MANA_CRYSTAL_BLOCK.asItem()},
-				{ModItems.SUN_GREATSWORD, ModItems.SUN_IRON, ModItems.RUIN_SIGIL}, {ModItems.UMBRAL_SCYTHE, ModItems.UMBRAL_CRYSTAL, ModItems.ABYSS_SIGIL}};
+		// weapon, its ore, then the three parts it is put together from
+		Item[][] weapons = {{ModItems.THUNDER_SWORD, ModItems.THUNDER_CRYSTAL, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
+				{ModItems.SUN_GREATSWORD, ModItems.SUN_IRON, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT},
+				{ModItems.UMBRAL_SCYTHE, ModItems.UMBRAL_CRYSTAL, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT}};
 		for (Item[] w : weapons) {
 			Item m = w[1];
-			ctx.assertTrue(craft(ctx, m, m, m, m, w[2], m, null, Items.STICK, null).is(w[0]), "recipe of " + w[0]);
+			ctx.assertTrue(craft(ctx, null, w[2], null, null, w[3], null, null, w[4], null).is(w[0]), "recipe of " + w[0]);
+			ctx.assertTrue(craft(ctx, m, m, m, m, ModItems.RUIN_SIGIL, m, null, Items.STICK, null).isEmpty(), "the old recipe is gone");
 			ctx.assertTrue(takes(ctx, w[0], Enchantments.SHARPNESS) && takes(ctx, w[0], Enchantments.UNBREAKING) && takes(ctx, w[0], Enchantments.LOOTING)
 					&& takes(ctx, w[0], Enchantments.MENDING), "enchantments of " + w[0]);
 			ctx.assertTrue(new ItemStack(w[0]).isValidRepairItem(new ItemStack(m)), "repaired with its material");

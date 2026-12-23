@@ -91,9 +91,19 @@ public final class DungeonLayout {
 
 	// ---------------------------------------------------------------- planning
 
+	/** The theme of the dungeon that {@link #generate} plans from this seed. */
+	public static DungeonTheme themeOf(long seed) {
+		return theme(new Random(seed));
+	}
+
+	/** The first thing drawn from a dungeon's seed. */
+	private static DungeonTheme theme(Random random) {
+		return DungeonTheme.ORDINARY.get(random.nextInt(DungeonTheme.ORDINARY.size()));
+	}
+
 	public static DungeonLayout generate(long seed) {
 		Random random = new Random(seed);
-		DungeonTheme theme = DungeonTheme.ORDINARY.get(random.nextInt(DungeonTheme.ORDINARY.size()));
+		DungeonTheme theme = theme(random);
 		while (true) {
 			List<Room> rooms = plan(random);
 			if (rooms != null) {

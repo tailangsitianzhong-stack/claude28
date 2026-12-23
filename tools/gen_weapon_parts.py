@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""Generates what the three weapons are put together from: what the monsters of each dungeon leave behind, the parts
+crafted from that, the keys that lead to the dungeon of one theme, and the pictures of all of these.
+The last step, parts to weapon, is in gen_weapons.py; the crests of the bosses are in the reward chests (gen_dungeon.py).
+
+The pictures are stand-ins drawn here (docs/WEAPON_PARTS.md asks somebody else for better ones). When one arrives, put it
+in place and add its name to DELIVERED, so that running this again does not overwrite it.
+
+    python3 tools/gen_weapon_parts.py
+"""
+import json, os
+from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources")
+MOD = "delversrealm"
+DATA, ASSETS = f"data/{MOD}", f"assets/{MOD}"
+TEX = os.path.join(ROOT, ASSETS, "textures/item")
+DELIVERED = set()
+
+
+def write(path, obj):
+    full = os.path.join(ROOT, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent="\t")
+        f.write("\n")
+
+
+def mod(name): return f"{MOD}:{name}"
+def mc(name): return f"minecraft:{name}"
+
+
+# ------------------------------------------------------------------ pictures
+# o outline, 1 body, 2 light, 3 accent, 4 bright accent, s shadow
+SHAPES = {
+    "shard": """
+................
+.........oo.....
+........o21o....
+.......o211o....
+......o2111so...
+.....o2113so....
+.....o211so.....
+....o2111so.oo..
+....o231so.o2so.
+...o2111so.o1so.
+...o113so...oo..
+...o11so........
+....oso.........
+.....o..........
+................
+................""",
+    "core": """
+................
+................
+.....oooooo.....
+....o222111o....
+...o22111111o...
+..o221oooo11so..
+..o21o3443o1so..
+..o21o4443o1so..
+..o11o4433o1so..
+..o11o3333osso..
+..o111oooosso...
+...o111111sso...
+....o11sssso....
+.....oooooo.....
+................
+................""",
+    "crest": """
+................
+..o...o..o...o..
+..oo.o3oo3o.oo..
+..o3o3333333o3o.
+..oooooooooooo..
+..o2221111111o..
+..o2113443111o..
+..o2134444311o..
+..o2134444311o..
+...o13444431o...
+...o11344311o...
+....o113311o....
+.....o1111o.....
+......o11o......
+.......oo.......
+................""",
+    "spark": """
+................
+.......o........
+......o4o.......
+......o44o..o...
+.....o344o.o3o..
+..o..o3443oo3o..
+.o3oo334443o3o..
+.o33o344444333o.
+.o333344444433o.
+o13344444444331o
+o13344422444331o
+.o1334222243331o
+.o1133422433311o
+..o11133331111o.
+...ooooooooooo..
+................""",
+    "heart": """
+................
+................
+...oooo..oooo...
+..o2223oo3332o..
+.o244233332331o.
+.o243333333331o.
+.o233333333331o.
+.o23333443331so.
+..o233444333so..
+...o23344333so..
+....o233333so...
+.....o2333so....
+......o23so.....
+.......oso......
+........o.......
+................""",
+    "sword_blade": """
+................
+.............ooo
+............o22o
+...........o231o
+..........o231o.
+.........o231o..
+........o231o...
+.......o231o....
+......o231o.....
+.....o231o......
+..o.o231o.......
+..oo231o........
+...o11o.........
+...oooo.........
+..o..o..........
+................""",
+    "great_blade": """
+..........ooooo.
+.........o22221o
+........o223311o
+.......o223311so
+......o223311so.
+.....o223311so..
+....o223311so...
+...o223311so....
+..o223311so.....
+..o22311so......
+..o2211so.......
+..o111so........
+...ooso.........
+....oo..........
+................
+................""",
+    "scythe_blade": """
+................
+.....oooooo.....
+...oo222222oo...
+..o2233333322o..
+.o223oooooo332o.
+.o23o......oo32o
+o23o.........o3o
+o2o...........oo
+o2o............o
+o3o.............
+oo..............
+o...............
+................
+................
+................
+................""",
+    "guard": """
+................
+................
+..oo........oo..
+..o2o......o2o..
+..o21oooooo12o..
+..o2111331112o..
+...o113443110...
+....o134431o....
+...o113443110...
+..o1111331111o..
+..o1soooooos1o..
+..oso......oso..
+..oo........oo..
+................
+................
+................""",
+    "joint": """
+................
+.........ooo....
+........o221o...
+.......o2111o...
+......o21111soo.
+.....ooo11ssoo..
+....o443oosso...
+....o4333o2o....
+...ooo33oooo....
+..o211ooo.......
+..o2111so.......
+.o2111so........
+.o111so.........
+.oossso.........
+..oooo..........
+................""",
+    "hilt": """
+................
+................
+................
+................
+.........oo.....
+........o21o....
+.......o13so....
+......o33so.....
+.....o13so......
+....o31so.......
+..oo13so........
+.o233so.........
+.o344o..........
+..o4so..........
+...oo...........
+................""",
+    "shaft": """
+..............oo
+.............o2o
+............o33o
+...........o21o.
+..........o11o..
+.........o11o...
+........o34o....
+.......o11o.....
+......o11o......
+.....o11o.......
+....o34o........
+...o11o.........
+..o11o..........
+.o33o...........
+o3so............
+oo..............""",
+}
+
+
+def rgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
+def palette(outline, body, light, accent, bright, shadow):
+    return {"o": rgb(outline), "1": rgb(body), "2": rgb(light), "3": rgb(accent), "4": rgb(bright), "s": rgb(shadow), "0": rgb(outline)}
+
+
+# what the monsters leave, and the colours the parts share with their weapon
+MOSSY = palette("#1d241c", "#6f7a68", "#a7b09b", "#4f8a3a", "#9be36a", "#474f42")
+EMBER = palette("#1c1210", "#4a3b38", "#7d6660", "#d4551f", "#ffc04d", "#2c2220")
+MAUSOLEUM = palette("#1f1430", "#6b4a94", "#b594dd", "#d65fae", "#ffc2ee", "#47306a")
+THUNDER = palette("#14222c", "#3f6f8c", "#cdf4ff", "#57c8ea", "#f4feff", "#2a4b63")
+SUN = palette("#2a1408", "#a3521c", "#ffd36b", "#e87722", "#fff1b0", "#70320f")
+UMBRAL = palette("#120a10", "#37282f", "#77606a", "#b31637", "#ff5a72", "#22171d")
+GOLD = palette("#2a1a08", "#b78a32", "#f1d479", "#57c8ea", "#f4feff", "#77551c")
+
+# name: (shape, palette, stack, Japanese name, Japanese lore, English name, English lore)
+ITEMS = {
+    "mossy_shard": ("shard", MOSSY, "苔むした石片", "苔むした遺跡の兵士と射手が落とす。雷晶の刃の材料",
+                    "Mossy Shard", "Left by the soldiers and archers of the Mossy Ruins. For the thunder blade"),
+    "mossy_core": ("core", MOSSY, "苔石の動力核", "苔むした遺跡のゴーレムと侍祭が落とす。雷晶の柄の材料",
+                   "Mossy Core", "Left by the golems and acolytes of the Mossy Ruins. For the thunder hilt"),
+    "citadel_crest": ("crest", MOSSY, "城塞の王の紋章", "城塞の王を倒すと宝箱に入っている。雷晶の鍔の材料",
+                      "Citadel Crest", "Found in the chest after the Citadel King falls. For the thunder guard"),
+    "ember_iron": ("shard", EMBER, "熾火の灰鉄", "熾火の砦の兵士と射手が落とす。陽鉄の刃の材料",
+                   "Ember Iron", "Left by the soldiers and archers of the Ember Fortress. For the sun blade"),
+    "ember_core": ("core", EMBER, "熾火の炉心", "熾火の砦のゴーレムと侍祭が落とす。陽鉄の柄の材料",
+                   "Ember Core", "Left by the golems and acolytes of the Ember Fortress. For the sun hilt"),
+    "forge_spark": ("spark", EMBER, "鍛冶王の火種", "熾火の鍛冶王を倒すと宝箱に入っている。陽鉄の鍔の材料",
+                    "Forge Spark", "Found in the chest after the Forge King falls. For the sun guard"),
+    "mausoleum_shard": ("shard", MAUSOLEUM, "霊廟の晶片", "晶石の霊廟の兵士と射手が落とす。冥晶の鎌刃の材料",
+                        "Mausoleum Shard", "Left by the soldiers and archers of the Crystal Mausoleum. For the scythe blade"),
+    "mausoleum_soul": ("core", MAUSOLEUM, "霊廟の魂晶", "晶石の霊廟のゴーレムと侍祭が落とす。冥晶の長柄の材料",
+                       "Mausoleum Soul", "Left by the golems and acolytes of the Crystal Mausoleum. For the scythe shaft"),
+    "colossus_heart": ("heart", MAUSOLEUM, "巨像の心晶", "霊廟の晶石巨像を倒すと宝箱に入っている。冥晶の継ぎ手の材料",
+                       "Colossus Heart", "Found in the chest after the Crystal Colossus falls. For the scythe joint"),
+    "thunder_blade": ("sword_blade", THUNDER, "雷晶の刃", "雷晶の剣のパーツ。鍔・柄と縦に並べて完成",
+                      "Thunder Blade", "A part of the Thunder Sword. Put it above the guard and the hilt"),
+    "thunder_guard": ("guard", GOLD, "雷晶の鍔", "雷晶の剣のパーツ。刃と柄の間に置く",
+                      "Thunder Guard", "A part of the Thunder Sword. Goes between blade and hilt"),
+    "thunder_hilt": ("hilt", GOLD, "雷晶の柄", "雷晶の剣のパーツ。刃・鍔の下に置く",
+                     "Thunder Hilt", "A part of the Thunder Sword. Goes below blade and guard"),
+    "sun_blade": ("great_blade", SUN, "陽鉄の刃", "陽鉄の大剣のパーツ。鍔・柄と縦に並べて完成",
+                  "Sun Blade", "A part of the Sun Greatsword. Put it above the guard and the hilt"),
+    "sun_guard": ("guard", SUN, "陽鉄の鍔", "陽鉄の大剣のパーツ。刃と柄の間に置く",
+                  "Sun Guard", "A part of the Sun Greatsword. Goes between blade and hilt"),
+    "sun_hilt": ("hilt", SUN, "陽鉄の柄", "陽鉄の大剣のパーツ。刃・鍔の下に置く",
+                 "Sun Hilt", "A part of the Sun Greatsword. Goes below blade and guard"),
+    "umbral_blade": ("scythe_blade", UMBRAL, "冥晶の鎌刃", "冥晶の大鎌のパーツ。継ぎ手・長柄と縦に並べて完成",
+                     "Umbral Scythe Blade", "A part of the Umbral Scythe. Put it above the joint and the shaft"),
+    "umbral_joint": ("joint", UMBRAL, "冥晶の継ぎ手", "冥晶の大鎌のパーツ。鎌刃と長柄の間に置く",
+                     "Umbral Joint", "A part of the Umbral Scythe. Goes between blade and shaft"),
+    "umbral_shaft": ("shaft", UMBRAL, "冥晶の長柄", "冥晶の大鎌のパーツ。鎌刃・継ぎ手の下に置く",
+                     "Umbral Shaft", "A part of the Umbral Scythe. Goes below blade and joint"),
+}
+
+
+def draw(shape, colours):
+    rows = SHAPES[shape].strip("\n").split("\n")
+    assert len(rows) == 16 and all(len(r) == 16 for r in rows), (shape, [len(r) for r in rows])
+    img = Image.new("RGBA", (16, 16))
+    img.putdata([colours.get(c, (0, 0, 0, 0)) for row in rows for c in row])
+    return img
+
+
+def item_model(name, parent="item/generated"):
+    write(f"{ASSETS}/models/item/{name}.json", {"parent": mc(parent), "textures": {"layer0": mod(f"item/{name}")}})
+    write(f"{ASSETS}/items/{name}.json", {"model": {"type": mc("model"), "model": mod(f"item/{name}")}})
+
+
+for name, (shape, colours, *_) in ITEMS.items():
+    item_model(name)
+    if name not in DELIVERED:
+        draw(shape, colours).save(os.path.join(TEX, f"{name}.png"))
+
+# ------------------------------------------------------------------ the keys to one theme: the plain key and a sign of it
+# theme: (sign, colour of the key's picture, Japanese name of the theme, English name)
+KEYS = {"ruins": ("cobblestone", (0.55, 1.1, 0.6), "苔むした遺跡", "Mossy Ruins"),
+        "crystal": ("amethyst_shard", (1.0, 0.65, 1.35), "晶石の霊廟", "Crystal Mausoleum"),
+        "ember": ("coal", (1.35, 0.7, 0.35), "熾火の砦", "Ember Fortress")}
+KEY_NAMES = {"ruins": ("遺跡の迷宮の鍵", "Ruins Dungeon Key"), "crystal": ("霊廟の迷宮の鍵", "Mausoleum Dungeon Key"),
+             "ember": ("砦の迷宮の鍵", "Fortress Dungeon Key")}
+plain = Image.open(os.path.join(TEX, "dungeon_key.png")).convert("RGBA")
+for theme, (sign, tint, _, _) in KEYS.items():
+    name = f"{theme}_dungeon_key"
+    item_model(name, "item/handheld")
+    if name not in DELIVERED:
+        img = plain.copy()
+        img.putdata([tuple(min(255, round(sum(p[:3]) / 3 * f)) for f in tint) + (p[3],) for p in plain.getdata()])
+        img.save(os.path.join(TEX, f"{name}.png"))
+    write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shapeless"), "category": "equipment",
+          "ingredients": [mod("dungeon_key"), mc(sign)], "result": {"id": mod(name)}})
+
+
+# ------------------------------------------------------------------ parts: material and ore in a crafting table
+def part(name, pattern, key):
+    write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": pattern,
+          "key": key, "result": {"id": mod(name)}})
+
+
+# weapon: (ore, shards, cores, crest, blade, guard, hilt)
+WEAPONS = {
+    "thunder_sword": ("thunder_crystal", "mossy_shard", "mossy_core", "citadel_crest", "thunder_blade", "thunder_guard", "thunder_hilt"),
+    "sun_greatsword": ("sun_iron", "ember_iron", "ember_core", "forge_spark", "sun_blade", "sun_guard", "sun_hilt"),
+    "umbral_scythe": ("umbral_crystal", "mausoleum_shard", "mausoleum_soul", "colossus_heart", "umbral_blade", "umbral_joint", "umbral_shaft"),
+}
+for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
+    part(blade, ["SSS", "SOS", "SSS"], {"S": mod(shard), "O": mod(ore)})
+    part(guard, ["OBO", "OBO"], {"O": mod(ore), "B": mod(crest)})
+    part(hilt, ["CSC", "CSC"], {"C": mod(core), "S": mc("stick")})
+
+
+# ------------------------------------------------------------------ what the monsters leave
+def pool(item, count=1, chance=None):
+    entry = {"type": mc("item"), "name": mod(item)}
+    if count > 1:
+        entry["functions"] = [{"function": mc("set_count"), "count": count, "add": False}]
+    result = {"rolls": 1, "bonus_rolls": 0.0, "entries": [entry]}
+    if chance is not None:
+        result["conditions"] = [{"condition": mc("random_chance"), "chance": chance}]
+    return result
+
+
+def drops(monster, *pools):
+    write(f"{DATA}/loot_table/entities/{monster}.json", {"type": mc("entity"), "random_sequence": mod(f"entities/{monster}"), "pools": list(pools)})
+
+
+# theme of the monsters' names: (soldier, archer, golem, acolyte, guardian), (shard, core)
+MONSTERS = {
+    "ruins": (("ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_seraph"), ("mossy_shard", "mossy_core")),
+    "ember": (("ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast"), ("ember_iron", "ember_core")),
+    "crystal": (("crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph"),
+                ("mausoleum_shard", "mausoleum_soul")),
+}
+for (soldier, archer, golem, acolyte, guardian), (shard, core) in MONSTERS.values():
+    drops(soldier, pool(shard, chance=0.4))
+    drops(archer, pool(shard, chance=0.4))
+    drops(golem, pool(core, chance=0.5))
+    drops(acolyte, pool(core, chance=0.5))
+    drops(guardian, pool(shard, 3), pool(core, 2))
+
+# ------------------------------------------------------------------ names
+for lang, offset in (("ja_jp", 0), ("en_us", 2)):
+    names = {}
+    for name, entry in ITEMS.items():
+        names[f"item.{MOD}.{name}"] = entry[2 + offset]
+        names[f"item.{MOD}.{name}.lore"] = entry[3 + offset]
+    for theme, (_, _, ja, en) in KEYS.items():
+        names[f"item.{MOD}.{theme}_dungeon_key"] = KEY_NAMES[theme][offset // 2]
+        names[f"item.{MOD}.{theme}_dungeon_key.lore"] = (f"封印の祭壇で使うと、{ja}の迷宮が開く" if lang == "ja_jp"
+                                                        else f"At a sealed altar it opens a dungeon of the {en}")
+    path = f"{ASSETS}/lang/{lang}.json"
+    write(path, {**json.load(open(os.path.join(ROOT, path), encoding="utf-8")), **names})

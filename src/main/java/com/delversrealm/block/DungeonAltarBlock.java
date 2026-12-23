@@ -1,5 +1,6 @@
 package com.delversrealm.block;
 
+import com.delversrealm.item.DungeonKeyItem;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.world.ModDimensions;
@@ -53,11 +54,12 @@ public class DungeonAltarBlock extends Block {
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		boolean castle = level.dimension() == ModDimensions.ABYSSAL_KINGDOM;
 		int price = castle ? SIGILS : 1;
-		if (!stack.is(castle ? ModItems.ABYSS_SIGIL : ModItems.DUNGEON_KEY) || stack.getCount() < price) {
+		boolean fits = castle ? stack.is(ModItems.ABYSS_SIGIL) : stack.getItem() instanceof DungeonKeyItem;
+		if (!fits || stack.getCount() < price) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (level instanceof ServerLevel serverLevel) {
-			Optional<String> problem = Dungeons.open(serverLevel, pos);
+			Optional<String> problem = Dungeons.open(serverLevel, pos, stack.getItem() instanceof DungeonKeyItem key ? key.theme : null);
 			tell(player, problem.orElse(castle ? "opening_castle" : "opening"));
 			if (problem.isPresent()) {
 				return InteractionResult.FAIL;

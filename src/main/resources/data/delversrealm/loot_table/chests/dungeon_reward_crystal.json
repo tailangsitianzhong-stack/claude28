@@ -1,6 +1,6 @@
 {
 	"type": "minecraft:chest",
-	"random_sequence": "delversrealm:chests/dungeon_reward",
+	"random_sequence": "delversrealm:chests/dungeon_reward_crystal",
 	"pools": [
 		{
 			"rolls": {
@@ -290,6 +290,17 @@
 					"type": "minecraft:item",
 					"name": "delversrealm:contract_miner",
 					"weight": 2
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:colossus_heart",
+					"weight": 1
 				}
 			]
 		}

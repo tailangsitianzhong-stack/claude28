@@ -26,6 +26,7 @@
 			"com.delversrealm.test.WeaponTests",
 			"com.delversrealm.test.ThunderDashTests",
 			"com.delversrealm.test.SunComboTests",
+			"com.delversrealm.test.WeaponPartsTests",
 			"com.delversrealm.test.ScytheReapTests",
 			"com.delversrealm.test.MonsterTests"
 		],

@@ -1,5 +1,7 @@
 package com.delversrealm.item;
 
+import com.delversrealm.dungeon.DungeonTheme;
+import org.jspecify.annotations.Nullable;
 import com.delversrealm.dungeon.DungeonAltars;
 import com.delversrealm.world.ModDimensions;
 import java.util.Optional;
@@ -16,12 +18,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
-/** Used up at a sealed altar to open a dungeon (see DungeonAltarBlock). Used in the air it points to the nearest altar. */
+/**
+ * Used up at a sealed altar to open a dungeon (see DungeonAltarBlock). Used in the air it points to the nearest altar.
+ * A key of a theme opens a dungeon of that theme; the plain one any of them.
+ */
 public class DungeonKeyItem extends Item {
 	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
 
-	public DungeonKeyItem(Properties properties) {
+	/** What the key leads to; null for any. */
+	@Nullable
+	public final DungeonTheme theme;
+
+	public DungeonKeyItem(@Nullable DungeonTheme theme, Properties properties) {
 		super(properties);
+		this.theme = theme;
 	}
 
 	/** Arrow towards {@code target} as seen by someone at {@code from} looking along {@code yaw}. */

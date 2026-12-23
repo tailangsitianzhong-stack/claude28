@@ -1,0 +1,124 @@
+package com.delversrealm.test;
+
+import static com.delversrealm.test.EquipmentTests.floor;
+
+import com.delversrealm.dungeon.DungeonLayout;
+import com.delversrealm.dungeon.DungeonTheme;
+import com.delversrealm.enemy.ModEnemies;
+import com.delversrealm.item.DungeonKeyItem;
+import com.delversrealm.item.ModItems;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+
+/** The way to the weapons: keys to one theme, what its monsters leave and the parts made from that. */
+public class WeaponPartsTests {
+	private static ItemStack craft(GameTestHelper ctx, Item... items) {
+		int size = items.length > 4 ? 3 : 2;
+		CraftingInput input = CraftingInput.of(size, size, Arrays.stream(items).map(i -> i == null ? ItemStack.EMPTY : new ItemStack(i)).toList());
+		return ctx.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, ctx.getLevel()).map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
+	}
+
+	@GameTest
+	public void partsAreMadeFromWhatIsLeftAndOre(GameTestHelper ctx) {
+		// ore, shard, core, crest, blade, guard, hilt
+		Item[][] weapons = {
+				{ModItems.THUNDER_CRYSTAL, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
+				{ModItems.SUN_IRON, ModItems.EMBER_IRON, ModItems.EMBER_CORE, ModItems.FORGE_SPARK, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT},
+				{ModItems.UMBRAL_CRYSTAL, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT,
+						ModItems.UMBRAL_SHAFT}};
+		for (Item[] w : weapons) {
+			Item o = w[0];
+			Item s = w[1];
+			Item c = w[2];
+			Item b = w[3];
+			ctx.assertTrue(craft(ctx, s, s, s, s, o, s, s, s, s).is(w[4]), "blade " + w[4]);
+			ctx.assertTrue(craft(ctx, o, b, o, o, b, o, null, null, null).is(w[5]), "guard " + w[5]);
+			ctx.assertTrue(craft(ctx, c, Items.STICK, c, c, Items.STICK, c, null, null, null).is(w[6]), "hilt " + w[6]);
+		}
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void keysLeadToTheirTheme(GameTestHelper ctx) {
+		Object[][] keys = {{ModItems.RUINS_DUNGEON_KEY, Items.COBBLESTONE, DungeonTheme.RUINS}, {ModItems.CRYSTAL_DUNGEON_KEY, Items.AMETHYST_SHARD, DungeonTheme.CRYSTAL},
+				{ModItems.EMBER_DUNGEON_KEY, Items.COAL, DungeonTheme.EMBER}};
+		for (Object[] k : keys) {
+			Item key = (Item) k[0];
+			ctx.assertTrue(craft(ctx, ModItems.DUNGEON_KEY, (Item) k[1], null, null).is(key), "recipe of " + key);
+			ctx.assertTrue(((DungeonKeyItem) key).theme == k[2], "theme of " + key);
+		}
+		ctx.assertTrue(((DungeonKeyItem) ModItems.DUNGEON_KEY).theme == null, "the plain key goes anywhere");
+		EnumSet<DungeonTheme> seen = EnumSet.noneOf(DungeonTheme.class);
+		for (long seed = -100; seed < 100; seed++) {
+			DungeonTheme theme = DungeonLayout.themeOf(seed);
+			ctx.assertTrue(DungeonLayout.generate(seed).theme == theme, "the theme of seed " + seed + " can be told beforehand");
+			seen.add(theme);
+		}
+		ctx.assertTrue(seen.equals(EnumSet.of(DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER)), "all come up: " + seen);
+		ctx.succeed();
+	}
+
+	/** Kills one monster and takes away what it left, returning how much of {@code item} that was. */
+	private static int left(GameTestHelper ctx, EntityType<? extends Mob> type, Item item) {
+		Mob mob = ctx.spawn(type, new BlockPos(4, 1, 4));
+		mob.setNoAi(true);
+		mob.kill(ctx.getLevel());
+		List<ItemEntity> drops = ctx.getLevel().getEntitiesOfClass(ItemEntity.class, mob.getBoundingBox().inflate(3.0));
+		int count = drops.stream().filter(e -> e.getItem().is(item)).mapToInt(e -> e.getItem().getCount()).sum();
+		drops.forEach(ItemEntity::discard);
+		mob.discard();
+		return count;
+	}
+
+	private static void drops(GameTestHelper ctx, EntityType<? extends Mob> soldier, EntityType<? extends Mob> archer, EntityType<? extends Mob> golem,
+			EntityType<? extends Mob> acolyte, EntityType<? extends Mob> guardian, EntityType<? extends Mob> boss, Item shard, Item core) {
+		floor(ctx);
+		for (EntityType<? extends Mob> type : List.of(soldier, archer)) {
+			int shards = 0;
+			for (int i = 0; i < 60; i++) {
+				shards += left(ctx, type, shard);
+			}
+			ctx.assertTrue(shards > 10 && shards < 40, "about two in five leave a shard: " + shards + " of 60 " + type);
+		}
+		for (EntityType<? extends Mob> type : List.of(golem, acolyte)) {
+			int cores = 0;
+			for (int i = 0; i < 60; i++) {
+				cores += left(ctx, type, core);
+			}
+			ctx.assertTrue(cores > 16 && cores < 46, "about half leave a core: " + cores + " of 60 " + type);
+		}
+		ctx.assertTrue(left(ctx, guardian, shard) == 3 && left(ctx, guardian, core) == 2, "a guardian always leaves both");
+		ctx.assertTrue(left(ctx, boss, shard) == 0, "the crest is in the chest, not on the boss");
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void monstersOfTheMossyRuinsLeaveTheirs(GameTestHelper ctx) {
+		drops(ctx, ModEnemies.RUIN_SOLDIER, ModEnemies.RUIN_ARCHER, ModEnemies.RUIN_GOLEM, ModEnemies.RUIN_ACOLYTE, ModEnemies.RUIN_SERAPH,
+				ModEnemies.RUIN_KNIGHT_LORD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE);
+	}
+
+	@GameTest
+	public void monstersOfTheEmberFortressLeaveTheirs(GameTestHelper ctx) {
+		drops(ctx, ModEnemies.EMBER_SOLDIER, ModEnemies.EMBER_ARCHER, ModEnemies.EMBER_GOLEM, ModEnemies.EMBER_ACOLYTE, ModEnemies.EMBER_SIEGE_BEAST,
+				ModEnemies.EMBER_FORGE_MASTER, ModItems.EMBER_IRON, ModItems.EMBER_CORE);
+	}
+
+	@GameTest
+	public void monstersOfTheCrystalMausoleumLeaveTheirs(GameTestHelper ctx) {
+		drops(ctx, ModEnemies.CRYSTAL_SOLDIER, ModEnemies.CRYSTAL_ARCHER, ModEnemies.CRYSTAL_GOLEM, ModEnemies.CRYSTAL_ACOLYTE, ModEnemies.CRYSTAL_SERAPH,
+				ModEnemies.CRYSTAL_COLOSSUS, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL);
+	}
+}

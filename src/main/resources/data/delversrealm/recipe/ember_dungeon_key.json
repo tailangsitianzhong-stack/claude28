@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"delversrealm:dungeon_key",
+		"minecraft:coal"
+	],
+	"result": {
+		"id": "delversrealm:ember_dungeon_key"
+	}
+}
