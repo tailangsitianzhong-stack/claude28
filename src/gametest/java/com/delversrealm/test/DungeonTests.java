@@ -56,7 +56,7 @@ public class DungeonTests {
 					at + "rooms " + plan.rooms);
 			ctx.assertTrue(plan.last().depth() >= 5, at + "long enough");
 		}
-		ctx.assertTrue(themes.size() == 4 && types.size() == Type.values().length, "variety");
+		ctx.assertTrue(themes.size() == 5 && types.size() == Type.values().length, "variety");
 		ctx.succeed();
 	}
 

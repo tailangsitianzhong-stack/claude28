@@ -9,11 +9,14 @@ import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.dungeon.DungeonFight;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.EnemyRole;
+import com.delversrealm.enemy.Acolyte;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.EmberShell;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.SiegeBeast;
+import com.delversrealm.enemy.StormGolem;
+import com.delversrealm.enemy.StormSoldier;
 import com.delversrealm.enemy.WaterBolt;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.DungeonMonster;
@@ -69,8 +72,10 @@ public class MonsterTests {
 				{ModEnemies.EMBER_SOLDIER, ModEnemies.EMBER_ARCHER, ModEnemies.EMBER_GOLEM, ModEnemies.EMBER_ACOLYTE,
 						ModEnemies.EMBER_SIEGE_BEAST, ModEnemies.EMBER_FORGE_MASTER},
 				{ModEnemies.OCEAN_SOLDIER, ModEnemies.OCEAN_ARCHER, ModEnemies.OCEAN_GOLEM, ModEnemies.OCEAN_ACOLYTE,
-						ModEnemies.OCEAN_SERAPH, ModEnemies.OCEAN_LEVIATHAN}};
-		DungeonTheme[] themes = {DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER, DungeonTheme.OCEAN};
+						ModEnemies.OCEAN_SERAPH, ModEnemies.OCEAN_LEVIATHAN},
+				{ModEnemies.STORM_SOLDIER, ModEnemies.STORM_ARCHER, ModEnemies.STORM_GOLEM, ModEnemies.STORM_ACOLYTE,
+						ModEnemies.STORM_SERAPH, ModEnemies.STORM_SWORDMASTER}};
+		DungeonTheme[] themes = {DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER, DungeonTheme.OCEAN, DungeonTheme.STORM};
 		EnemyRole[] roles = {EnemyRole.FRONT, EnemyRole.RANGED, EnemyRole.HEAVY, EnemyRole.SUPPORT, EnemyRole.GUARDIAN, EnemyRole.BOSS};
 		for (int t = 0; t < themes.length; t++) {
 			for (int i = 0; i < roles.length; i++) {
@@ -84,13 +89,13 @@ public class MonsterTests {
 	}
 
 	/** Each soldier and golem, one after the other: nothing before its blow, a hit at it. */
-	@GameTest(maxTicks = 270)
+	@GameTest(maxTicks = 330)
 	public void everySoldierAndGolemHitsAtItsOwnMoment(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 4.0);
-		var types = java.util.List.of(ModEnemies.RUIN_SOLDIER, ModEnemies.CRYSTAL_SOLDIER, ModEnemies.EMBER_SOLDIER, ModEnemies.OCEAN_SOLDIER,
-				ModEnemies.RUIN_GOLEM, ModEnemies.CRYSTAL_GOLEM, ModEnemies.EMBER_GOLEM, ModEnemies.OCEAN_GOLEM);
-		int[] blows = {7, 7, 8, 8, 11, 10, 11, 11};
+		java.util.List<EntityType<? extends Brawler>> types = java.util.List.of(ModEnemies.RUIN_SOLDIER, ModEnemies.CRYSTAL_SOLDIER, ModEnemies.EMBER_SOLDIER, ModEnemies.OCEAN_SOLDIER, ModEnemies.STORM_SOLDIER,
+				ModEnemies.RUIN_GOLEM, ModEnemies.CRYSTAL_GOLEM, ModEnemies.EMBER_GOLEM, ModEnemies.OCEAN_GOLEM, ModEnemies.STORM_GOLEM);
+		int[] blows = {7, 7, 8, 8, 7, 11, 10, 11, 11, 11};
 		for (int i = 0; i < types.size(); i++) {
 			int n = i;
 			int start = 1 + i * 30;
@@ -99,7 +104,7 @@ public class MonsterTests {
 				player.setHealth(player.getMaxHealth());
 				player.invulnerableTime = 0;
 				place(ctx, player, 3.5, 4.0);
-				mob[0] = monster(ctx, types.get(n), 3.5, n < 4 ? 2.8 : 2.2, false);
+				mob[0] = monster(ctx, types.get(n), 3.5, n < 5 ? 2.8 : 2.2, false);
 				mob[0].attack();
 			});
 			ctx.runAfterDelay(start + blows[i] - 2, () -> ctx.assertTrue(!hurt(player), n + ": too early"));
@@ -108,7 +113,7 @@ public class MonsterTests {
 				mob[0].discard();
 			});
 		}
-		ctx.runAfterDelay(250, ctx::succeed);
+		ctx.runAfterDelay(310, ctx::succeed);
 	}
 
 	@GameTest(maxTicks = 100)
@@ -132,7 +137,7 @@ public class MonsterTests {
 	}
 
 	private static final java.util.List<EntityType<Boss>> BOSSES = java.util.List.of(ModEnemies.RUIN_KNIGHT_LORD, ModEnemies.CRYSTAL_COLOSSUS, ModEnemies.EMBER_FORGE_MASTER,
-			ModEnemies.OCEAN_LEVIATHAN);
+			ModEnemies.OCEAN_LEVIATHAN, ModEnemies.STORM_SWORDMASTER);
 
 	@GameTest
 	public void theScenesOfTheBossesLastAsLongAsTheirAnimations(GameTestHelper ctx) {
@@ -168,6 +173,119 @@ public class MonsterTests {
 	@GameTest(maxTicks = 260)
 	public void theLeviathanRisesFromTheWaterAndSinksBack(GameTestHelper ctx) {
 		entranceAndEnd(ctx, ModEnemies.OCEAN_LEVIATHAN);
+	}
+
+	@GameTest(maxTicks = 260)
+	public void theSwordmasterComesAndGoesWithLightning(GameTestHelper ctx) {
+		entranceAndEnd(ctx, ModEnemies.STORM_SWORDMASTER);
+	}
+
+	/** It rushes past where its target stood and cuts everybody on the line, but nobody beside it. */
+	@GameTest(maxTicks = 60)
+	public void theStormSoldierRushesAlongItsLine(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer near = player(ctx, 3.5, 3.5);
+		ServerPlayer far = player(ctx, 3.5, 5.5);
+		ServerPlayer beside = player(ctx, 5.5, 4.5);
+		StormSoldier soldier = monster(ctx, ModEnemies.STORM_SOLDIER, 3.5, 0.6, false);
+		double start = soldier.getZ();
+		soldier.dash();
+		ctx.runAfterDelay(9, () -> ctx.assertTrue(!hurt(near) && !hurt(far) && soldier.getZ() == start, "only the line so far"));
+		ctx.runAfterDelay(16, () -> {
+			ctx.assertTrue(hurt(near) && hurt(far), "both cut: " + near.getHealth() + ", " + far.getHealth());
+			ctx.assertTrue(!hurt(beside), "a step to the side is enough");
+			ctx.assertTrue(Math.abs(soldier.getZ() - start - 7.0) < 0.2, "seven blocks further on, not " + (soldier.getZ() - start));
+			soldier.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theStormSoldierDashesAtThoseWhoKeepAway(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 7.0);
+		StormSoldier soldier = monster(ctx, ModEnemies.STORM_SOLDIER, 3.5, 1.0, true);
+		soldier.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+		soldier.setTarget(player);
+		ctx.succeedWhen(() -> {
+			ctx.assertTrue(soldier.shownAction() == Action.DASH && hurt(player), "a dash, not " + soldier.shownAction());
+			soldier.discard();
+		});
+	}
+
+	/** The lightning goes where the target was a third of a second earlier, through everybody on the way. */
+	@GameTest(maxTicks = 100)
+	public void theStormArchersLightningCanBeSteppedOutOf(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer target = player(ctx, 3.5, 7.0);
+		ServerPlayer between = player(ctx, 3.5, 4.5);
+		Archer archer = monster(ctx, ModEnemies.STORM_ARCHER, 3.5, 1.0, false);
+		archer.setTarget(target);
+		archer.draw();
+		ctx.runAfterDelay(13, () -> {
+			ctx.assertTrue(!hurt(target) && !hurt(between), "only the line so far");
+			place(ctx, target, 5.5, 7.0);
+		});
+		ctx.runAfterDelay(20, () -> {
+			ctx.assertTrue(!hurt(target), "out of the line in time");
+			ctx.assertTrue(hurt(between), "who stayed on it is hit");
+			place(ctx, target, 3.5, 7.0);
+			archer.draw();
+		});
+		ctx.runAfterDelay(41, () -> {
+			ctx.assertTrue(hurt(target), "who stands still is hit");
+			archer.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void theStormGolemsRingPassesUnderWhoeverJumps(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer standing = player(ctx, 5.0, 5.5);
+		ServerPlayer jumping = player(ctx, 2.0, 5.5);
+		StormGolem golem = monster(ctx, ModEnemies.STORM_GOLEM, 3.5, 1.5, false);
+		golem.attack();
+		ctx.onEachTick(() -> jumping.setOnGround(false));
+		ctx.runAfterDelay(12, () -> ctx.assertTrue(!hurt(standing), "out of reach of the blow itself"));
+		ctx.runAfterDelay(26, () -> {
+			ctx.assertTrue(hurt(standing), "but not of the ring");
+			ctx.assertTrue(!hurt(jumping), "it passes under who is in the air");
+			golem.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void theStormAcolyteQuickensTheOthers(GameTestHelper ctx) {
+		floor(ctx);
+		Acolyte acolyte = monster(ctx, ModEnemies.STORM_ACOLYTE, 2.5, 2.5, false);
+		StormSoldier soldier = monster(ctx, ModEnemies.STORM_SOLDIER, 5.5, 4.5, false);
+		acolyte.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+		ctx.runAfterDelay(12, () -> {
+			ctx.assertTrue(soldier.hasEffect(net.minecraft.world.effect.MobEffects.SPEED) && !acolyte.hasEffect(net.minecraft.world.effect.MobEffects.SPEED), "faster");
+			acolyte.discard();
+			soldier.discard();
+			ctx.succeed();
+		});
+	}
+
+	/** Lightning falls on the target and to both sides of it, but not in front of or behind it. */
+	@GameTest(maxTicks = 60)
+	public void theStormSeraphsLightningFallsOnBothSides(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer target = player(ctx, 3.5, 4.0);
+		ServerPlayer left = player(ctx, 7.0, 4.0);
+		ServerPlayer behind = player(ctx, 3.5, 7.0);
+		Seraph seraph = monster(ctx, ModEnemies.STORM_SERAPH, 3.5, 0.5, false);
+		seraph.judge(target.position());
+		ctx.runAfterDelay(16, () -> ctx.assertTrue(!hurt(target) && !hurt(left), "only marked so far"));
+		ctx.runAfterDelay(20, () -> {
+			ctx.assertTrue(hurt(target) && hurt(left), "both circles: " + target.getHealth() + ", " + left.getHealth());
+			ctx.assertTrue(!hurt(behind), "away from it is safe");
+			seraph.discard();
+			ctx.succeed();
+		});
 	}
 
 	/** It does not aim perfectly, so it gets several shots. */

@@ -99,6 +99,8 @@ REWARD = [(4, 6, [item("diamond", 20, 2, 5), item("emerald", 14, 4, 10), item("g
           (1, 1, [item(mod("companion_contract"), 3), item(mod("contract_warrior"), 2), item(mod("contract_priest"), 2), item(mod("contract_miner"), 2)])]
 for theme, crest in (("ruins", "citadel_crest"), ("crystal", "colossus_heart"), ("ember", "forge_spark"), ("ocean", "leviathan_pearl")):
     chest(f"dungeon_reward_{theme}", *REWARD, (1, 1, [item(mod(crest), 1)]))
+# harder, so there is more in it; its own material follows
+chest("dungeon_reward_storm", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWARD[2:])
 
 # ------------------------------------------------------------------ models
 write(f"{ASSETS}/blockstates/dungeon_gate.json", {"variants": {"axis=x": {"model": mod("block/dungeon_gate_ns")}, "axis=z": {"model": mod("block/dungeon_gate_ew")}}})
@@ -179,8 +181,8 @@ for lit in (False, True):
 
 # ================================================================== Phase 3-3: traps
 # Every trap looks like the theme's floor (or wall) with a small tell on top. "theme" is the DungeonTheme's ordinal.
-FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles"), mc("block/polished_tuff")]
-WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks"), mc("block/prismarine_bricks")]
+FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles"), mc("block/polished_tuff"), mc("block/polished_deepslate")]
+WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks"), mc("block/prismarine_bricks"), mc("block/purpur_block")]
 
 
 def trap_model(name, base, overlay, face="up", extra=None, sheet=None):
@@ -345,6 +347,8 @@ ENEMIES = {
     "ember": {"front": ["husk"], "ranged": ["skeleton", "blaze"], "heavy": ["wither_skeleton"], "support": ["witch"], "guardian": ["wither_skeleton"], "boss": ["wither_skeleton"]},
     "ocean": {role: [f"delversrealm:ocean_{name}"] for role, name in (("front", "soldier"), ("ranged", "archer"), ("heavy", "golem"),
               ("support", "acolyte"), ("guardian", "seraph"), ("boss", "leviathan"))},
+    "storm": {role: [f"delversrealm:storm_{name}"] for role, name in (("front", "soldier"), ("ranged", "archer"), ("heavy", "golem"),
+              ("support", "acolyte"), ("guardian", "seraph"), ("boss", "swordmaster"))},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():

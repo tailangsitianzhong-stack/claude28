@@ -37,10 +37,16 @@ public enum DungeonTheme {
 			() -> new Block[] {Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE, Blocks.DARK_PRISMARINE},
 			() -> new Block[] {Blocks.POLISHED_TUFF, Blocks.POLISHED_TUFF, Blocks.TUFF_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.DARK_PRISMARINE},
 			() -> Blocks.WAXED_OXIDIZED_CHISELED_COPPER, () -> Blocks.PRISMARINE_BRICK_STAIRS, () -> Blocks.SEA_LANTERN,
-			() -> ModBlocks.AZURE_CRYSTAL, () -> ModBlocks.AZURE_CLUSTER, () -> Blocks.WATER);
+			() -> ModBlocks.AZURE_CRYSTAL, () -> ModBlocks.AZURE_CLUSTER, () -> Blocks.WATER),
+	/** A temple in which lightning is kept: harder than the others. */
+	STORM("storm", ChatFormatting.BLUE,
+			() -> new Block[] {Blocks.PURPUR_BLOCK, Blocks.PURPUR_BLOCK, Blocks.PURPUR_BLOCK, Blocks.PURPUR_PILLAR},
+			() -> new Block[] {Blocks.POLISHED_DEEPSLATE, Blocks.POLISHED_DEEPSLATE, Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES},
+			() -> Blocks.WAXED_CHISELED_COPPER, () -> Blocks.WAXED_CUT_COPPER_STAIRS, () -> Blocks.PEARLESCENT_FROGLIGHT,
+			() -> ModBlocks.VIOLET_CRYSTAL, () -> Blocks.AMETHYST_CLUSTER, () -> Blocks.WAXED_COPPER_GRATE);
 
 	/** What the altars of the Crystal Caverns lead to. Adding to this list changes the plan of every seed. */
-	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER, OCEAN);
+	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER, OCEAN, STORM);
 
 	public final String id;
 	public final ChatFormatting color;
@@ -66,6 +72,16 @@ public enum DungeonTheme {
 		this.crystal = crystal;
 		this.cluster = cluster;
 		this.pool = pool;
+	}
+
+	/** How many times as much its monsters can take as those of the first dungeons. */
+	double toughness() {
+		return this == STORM ? 1.25 : 1.0;
+	}
+
+	/** How many times as hard its monsters hit. */
+	double force() {
+		return this == STORM ? 1.15 : 1.0;
 	}
 
 	public Component title() {

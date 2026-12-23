@@ -106,13 +106,36 @@ public final class ModEnemies {
 	public static final EntityType<Seraph> OCEAN_SERAPH = seraph("ocean_seraph", 1.6f, 3.9f, swims(Seraph.attributes()),
 			new Look(SoundEvents.GUARDIAN_HURT_LAND, SoundEvents.GUARDIAN_DEATH_LAND),
 			new Seraph.Blade(DungeonMonster.Action.THRUST, DungeonMonster.Action.TIDE, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 19, 8, 3.7, 22,
-					30, 17, 3.4, 2.0, ParticleTypes.GLOW, ParticleTypes.SPLASH));
+					30, 17, 3.4, 2.0, ParticleTypes.GLOW, ParticleTypes.SPLASH, false));
 	public static final EntityType<Boss> OCEAN_LEVIATHAN = boss("ocean_leviathan", 3.0f, 6.0f, swims(Boss.attributes()),
 			new Look(SoundEvents.ELDER_GUARDIAN_HURT_LAND, SoundEvents.ELDER_GUARDIAN_DEATH_LAND),
 			new Boss.Style(new Boss.Sweep(40, 18, 3.0, 100),
 					new Boss.Slam(48, 22, 4.6, 2.6, false, ParticleTypes.GLOW, ParticleTypes.SPLASH, 8.6),
 					new Boss.Call(52, 22, 4.1, 1.2, () -> ModEnemies.OCEAN_SOLDIER, () -> ModEnemies.OCEAN_ACOLYTE, ParticleTypes.GLOW),
 					new Boss.Breath(48, 21, 35, 28.0, 3.8, 8.6, 0.7), BossScene.LEVIATHAN, SoundEvents.ELDER_GUARDIAN_AMBIENT_LAND, 0.5f));
+
+	// ---- violet flash ---- (their models are recoloured ones of other themes until they have their own: tools/gen_storm_standins.py)
+	public static final EntityType<StormSoldier> STORM_SOLDIER = register("storm_soldier", (type, level) -> new StormSoldier(type, level,
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK),
+			new Brawler.Swing(14, 7, 20, 1.8, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.6f)),
+			0.7f, 1.5f, Brawler.soldier().add(Attributes.MOVEMENT_SPEED, 0.3));
+	public static final EntityType<Archer> STORM_ARCHER = archer("storm_archer", 0.6f, 1.4f,
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK), new Archer.Bow(26, 18, Archer.Missile.LIGHTNING));
+	public static final EntityType<StormGolem> STORM_GOLEM = register("storm_golem", (type, level) -> new StormGolem(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Brawler.Swing(22, 11, 40, 2.2, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.7f)), 1.1f, 1.7f, Brawler.golem());
+	public static final EntityType<Acolyte> STORM_ACOLYTE = register("storm_acolyte", (type, level) -> new Acolyte(type, level,
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK), true), 0.7f, 1.6f, Acolyte.attributes());
+	public static final EntityType<Seraph> STORM_SERAPH = seraph("storm_seraph", 1.3f, 3.4f,
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.BEACON_DEACTIVATE),
+			new Seraph.Blade(DungeonMonster.Action.SLASH, DungeonMonster.Action.JUDGMENT, SoundEvents.LIGHTNING_BOLT_IMPACT, 18, 9, 2.8, 80, 28, 18,
+					0.0, 1.8, Sparks.VIOLET, ParticleTypes.ELECTRIC_SPARK, true));
+	public static final EntityType<Boss> STORM_SWORDMASTER = boss("storm_swordmaster", 2.2f, 5.4f,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(36, 16, 4.0, 100),
+					new Boss.Slam(44, 20, 0.0, 6.0, false, Sparks.VIOLET, ParticleTypes.ELECTRIC_SPARK),
+					new Boss.Call(48, 22, 2.5, 0.75, () -> ModEnemies.STORM_SOLDIER, () -> ModEnemies.STORM_ACOLYTE, ParticleTypes.ELECTRIC_SPARK),
+					BossScene.SWORDMASTER, SoundEvents.BEACON_AMBIENT, 1.2f));
 
 	public static final EntityType<EmberShell> EMBER_SHELL = missile("ember_shell", EmberShell::new, 0.6f);
 	public static final EntityType<WaterBolt> WATER_BOLT = missile("water_bolt", WaterBolt::new, 0.4f);
@@ -137,7 +160,7 @@ public final class ModEnemies {
 	}
 
 	private static EntityType<Acolyte> acolyte(String name, float width, float height, AttributeSupplier.Builder attributes, Look look) {
-		return register(name, (type, level) -> new Acolyte(type, level, look), width, height, attributes);
+		return register(name, (type, level) -> new Acolyte(type, level, look, false), width, height, attributes);
 	}
 
 	private static EntityType<Seraph> seraph(String name, float width, float height, Look look, Seraph.Blade blade) {

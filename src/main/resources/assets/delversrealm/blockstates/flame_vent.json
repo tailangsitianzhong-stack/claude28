@@ -89,6 +89,24 @@
 		},
 		"armed=false,phase=2,theme=4": {
 			"model": "delversrealm:block/flame_vent_4_off"
+		},
+		"armed=true,phase=0,theme=5": {
+			"model": "delversrealm:block/flame_vent_5"
+		},
+		"armed=true,phase=1,theme=5": {
+			"model": "delversrealm:block/flame_vent_5_hot"
+		},
+		"armed=true,phase=2,theme=5": {
+			"model": "delversrealm:block/flame_vent_5_hot"
+		},
+		"armed=false,phase=0,theme=5": {
+			"model": "delversrealm:block/flame_vent_5_off"
+		},
+		"armed=false,phase=1,theme=5": {
+			"model": "delversrealm:block/flame_vent_5_off"
+		},
+		"armed=false,phase=2,theme=5": {
+			"model": "delversrealm:block/flame_vent_5_off"
 		}
 	}
 }

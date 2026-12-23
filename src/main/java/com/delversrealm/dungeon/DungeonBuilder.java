@@ -199,6 +199,7 @@ public final class DungeonBuilder {
 			case COMBAT -> {
 				feature();
 				shallows();
+				masts();
 				pots(1 + random.nextInt(3));
 			}
 			case TREASURE -> treasure();
@@ -359,6 +360,29 @@ public final class DungeonBuilder {
 				if (level.getBlockState(pos).is(Blocks.WATER) && random.nextInt(5) < 2) {
 					set(pos, plants[random.nextInt(plants.length)]); // under water by themselves
 				}
+			}
+		}
+	}
+
+	/** The storm temple has masts of copper and crystal that catch the lightning. */
+	private void masts() {
+		if (layout.theme != DungeonTheme.STORM) {
+			return;
+		}
+		for (int tries = 0, masts = 0; tries < 200 && masts < 4; tries++) {
+			int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
+			int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
+			boolean free = true;
+			for (int dx = -1; dx <= 1 && free; dx++) {
+				for (int dz = -1; dz <= 1 && free; dz++) {
+					free = isFree(x + dx, z + dz) && isPlain(x + dx, z + dz);
+				}
+			}
+			if (free) {
+				set(centre.offset(x, 0, z), layout.theme.accent.get());
+				set(centre.offset(x, 1, z), layout.theme.crystal.get());
+				set(centre.offset(x, 2, z), Blocks.WAXED_LIGHTNING_ROD);
+				masts++;
 			}
 		}
 	}

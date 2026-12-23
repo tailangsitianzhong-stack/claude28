@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
  * Change {@link #VERSION} whenever the same seed would give a different plan; open dungeons of older versions collapse.
  */
 public final class DungeonLayout {
-	public static final int VERSION = 2;
+	public static final int VERSION = 3;
 	public static final int CELL = 30;
 	/** Walking level of the entrance; everything else is at the same height or deeper. */
 	public static final int ENTRANCE_Y = 180;

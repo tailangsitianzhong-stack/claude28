@@ -325,9 +325,8 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			return;
 		}
 		Vec3 centre = before(slam.ahead(), 0.0);
-		for (LivingEntity e : foesAround(level, centre, radius + 0.3)) {
-			if (e.position().subtract(centre).horizontalDistance() >= radius - RIPPLE_SPEED - 0.3 && e.onGround() && rippled.add(e.getUUID())
-					&& this.hasLineOfSight(e) && strike(level, e, 0.6f, 0.7)) {
+		for (LivingEntity e : foesOnRing(level, centre, radius, RIPPLE_SPEED)) {
+			if (rippled.add(e.getUUID()) && strike(level, e, 0.6f, 0.7)) {
 				e.extinguishFire();
 			}
 		}

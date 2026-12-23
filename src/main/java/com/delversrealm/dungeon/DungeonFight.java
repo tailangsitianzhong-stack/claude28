@@ -218,7 +218,7 @@ public class DungeonFight {
 			set(mob, Attributes.SCALE, 1.4);
 		}
 		mob.setCustomNameVisible(true);
-		set(mob, Attributes.MAX_HEALTH, 80.0 + 30.0 * (players.size() - 1));
+		set(mob, Attributes.MAX_HEALTH, (80.0 + 30.0 * (players.size() - 1)) * dungeon.layout().theme.toughness());
 		set(mob, Attributes.KNOCKBACK_RESISTANCE, 0.7);
 		scale(mob, Attributes.ATTACK_DAMAGE, 1.4);
 		mob.setHealth(mob.getMaxHealth());
@@ -236,8 +236,9 @@ public class DungeonFight {
 		if (mob == null) {
 			return null;
 		}
-		scale(mob, Attributes.MAX_HEALTH, 1.0 + 0.08 * room.depth());
-		scale(mob, Attributes.ATTACK_DAMAGE, 1.0 + 0.06 * room.depth());
+		DungeonTheme theme = dungeon.layout().theme;
+		scale(mob, Attributes.MAX_HEALTH, (1.0 + 0.08 * room.depth()) * theme.toughness());
+		scale(mob, Attributes.ATTACK_DAMAGE, (1.0 + 0.06 * room.depth()) * theme.force());
 		role.apply(mob);
 		add(mob, players);
 		return mob;

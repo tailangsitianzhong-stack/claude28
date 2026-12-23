@@ -406,7 +406,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		check(level != null, "the dungeon dimension exists");
 		long worst = 0;
 		int total = 0;
-		int n = 14;
+		int n = 18;
 		int tidal = 0;
 		java.util.Map<String, Integer> traps = new java.util.TreeMap<>();
 		for (int i = 0; i < n; i++) {
@@ -510,7 +510,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		for (var block : List.of(ModBlocks.SPIKE_TRAP, ModBlocks.RUNE_PLATE, ModBlocks.FLAME_VENT, ModBlocks.GEYSER_VENT, ModBlocks.CURRENT_VENT)) {
 			BlockPos[] found = server.computeOnServer(s -> {
 				ServerLevel level = s.getLevel(Dungeons.DUNGEON);
-				for (int i = 0; i < 14; i++) {
+				for (int i = 0; i < 18; i++) {
 					DungeonLayout plan = DungeonLayout.generate(1000 + i);
 					for (Room room : plan.rooms) {
 						if (room.parent() <= 0) {
@@ -561,16 +561,16 @@ public class DungeonClientTest implements FabricClientGameTest {
 		});
 		trapPictures(context, world, server);
 		Set<String> taken = new HashSet<>();
-		for (int i = 0; i < 14; i++) {
+		for (int i = 0; i < 18; i++) {
 			DungeonLayout plan = DungeonLayout.generate(1000 + i);
-			// the fortress was seen while playing; of the sea, which has water and corals of its own, every kind of room
-			boolean ocean = plan.theme == com.delversrealm.dungeon.DungeonTheme.OCEAN;
-			if (plan.theme == com.delversrealm.dungeon.DungeonTheme.EMBER || !ocean && taken.stream().filter(n -> !n.startsWith("OCEAN")).count() >= 3) {
+			// the fortress was seen while playing; of the sea and the storm, which have something of their own in them, every kind of room
+			boolean own = plan.theme == com.delversrealm.dungeon.DungeonTheme.OCEAN || plan.theme == com.delversrealm.dungeon.DungeonTheme.STORM;
+			if (plan.theme == com.delversrealm.dungeon.DungeonTheme.EMBER || !own && taken.stream().filter(n -> !n.contains(":")).count() >= 3) {
 				continue;
 			}
 			for (Room room : plan.rooms) {
 				String name = room.type() == Type.COMBAT ? room.feature().name() : room.type().name();
-				if (room.type() == Type.ENTRANCE || !taken.add((ocean ? "OCEAN_" : "") + name)) {
+				if (room.type() == Type.ENTRANCE || !taken.add((own ? plan.theme.id + ":" : "") + name)) {
 					continue;
 				}
 				BlockPos c = new BlockPos(1_000_000 + i * 2048, 0, 0).offset(room.floor()).relative(room.fromParent(), 1 - room.reach(room.fromParent()));

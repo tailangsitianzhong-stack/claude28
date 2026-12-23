@@ -36,14 +36,14 @@ import net.minecraft.world.phys.Vec3;
 public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
 		}
 	}
 
-	/** Which action started last: a running number times 16, plus the action. */
+	/** Which action started last: a running number times 32, plus the action. */
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
 	/** Ticks before the blow during which the monster no longer turns after its target. */
 	private static final int COMMITTED = 4;
@@ -94,7 +94,7 @@ public abstract class DungeonMonster extends Monster {
 	/** The action last started, or null if there was none yet. */
 	public Action shownAction() {
 		int value = this.entityData.get(ACTION);
-		return value == 0 ? null : Action.values()[value % 16];
+		return value == 0 ? null : Action.values()[value % 32];
 	}
 
 	/** Ticks since that action was seen to start. */
@@ -137,7 +137,7 @@ public abstract class DungeonMonster extends Monster {
 		actionLength = length;
 		blowAt = blow;
 		lockedYaw = this.getYRot();
-		this.entityData.set(ACTION, (this.entityData.get(ACTION) / 16 + 1) * 16 + what.ordinal());
+		this.entityData.set(ACTION, (this.entityData.get(ACTION) / 32 + 1) * 32 + what.ordinal());
 	}
 
 	@Override
@@ -221,6 +221,15 @@ public abstract class DungeonMonster extends Monster {
 	protected List<LivingEntity> foesAround(ServerLevel level, Vec3 centre, double radius) {
 		return level.getEntitiesOfClass(LivingEntity.class, new AABB(centre, centre).inflate(radius + 1.0, 3.0, radius + 1.0),
 				e -> isFoe(e) && e.position().subtract(centre).horizontalDistance() <= radius && Math.abs(e.getY() - centre.y) < 2.5);
+	}
+
+	/**
+	 * The foes over whom a ring on the floor passes that has just grown by {@code step} to this radius; whoever is in the
+	 * air is not among them.
+	 */
+	protected List<LivingEntity> foesOnRing(ServerLevel level, Vec3 centre, double radius, double step) {
+		return foesAround(level, centre, radius + 0.3).stream()
+				.filter(e -> e.position().subtract(centre).horizontalDistance() >= radius - step - 0.3 && e.onGround() && this.hasLineOfSight(e)).toList();
 	}
 
 	/** Marks a circle on the floor: something is about to happen there. */

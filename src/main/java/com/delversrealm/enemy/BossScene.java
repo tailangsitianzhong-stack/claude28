@@ -259,6 +259,19 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** Lightning strikes where he comes and where he goes. The rest is that of the {@link #KING}, whose animations he borrows for now. */
+	static final BossScene SWORDMASTER = new BossScene(KING.spawnTicks, KING.deathTicks, (stage, t) -> {
+		KING.spawn.at(stage, t);
+		if (t == 15 || t == 80) {
+			stage.lightning();
+		}
+	}, (stage, t) -> {
+		KING.death.at(stage, t);
+		if (t == 84) {
+			stage.lightning();
+		}
+	});
+
 	/** Where it plays: around a boss. */
 	record Stage(ServerLevel level, Boss boss) {
 		Vec3 at(double side, double up, double ahead) {
@@ -272,6 +285,12 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		/** Particles around the point {@code up} blocks above its feet, spread {@code wide} to the sides and {@code high} up and down. */
 		void sparks(ParticleOptions particle, double up, double wide, double high, int count, double speed) {
 			level.sendParticles(particle, boss.getX(), boss.getY() + up, boss.getZ(), count, wide, high, wide, speed);
+		}
+
+		void lightning() {
+			sound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.5f, 1.2f);
+			sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5f, 1.0f);
+			Sparks.bolt(level, boss.position().add(0.0, 11.0, 0.0), boss.position());
 		}
 
 		void dust(double wide, int count) {

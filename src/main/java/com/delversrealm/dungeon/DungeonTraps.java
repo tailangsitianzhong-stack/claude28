@@ -67,6 +67,9 @@ public final class DungeonTraps {
 		if (theme == DungeonTheme.OCEAN) { // water instead of fire
 			return roll < 2 ? Kind.SPIKES : roll < 4 ? Kind.DARTS : roll < 8 ? Kind.CURRENT : Kind.GEYSERS;
 		}
+		if (theme == DungeonTheme.STORM) {
+			return roll < 6 ? Kind.SPIKES : Kind.DARTS;
+		}
 		// The keep likes fire.
 		return theme == DungeonTheme.EMBER ? (roll < 5 ? Kind.FLAMES : roll < 8 ? Kind.SPIKES : Kind.DARTS)
 				: roll < 5 ? Kind.SPIKES : roll < 8 ? Kind.DARTS : Kind.FLAMES;

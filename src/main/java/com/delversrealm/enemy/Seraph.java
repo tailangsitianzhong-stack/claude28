@@ -1,5 +1,6 @@
 package com.delversrealm.enemy;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,20 +28,21 @@ public class Seraph extends DungeonMonster {
 	 * @param crash  the sound of the judgment
 	 * @param ahead  0: the judgment falls on the target. Otherwise it breaks out this many blocks in front.
 	 * @param radius of the marked circle
+	 * @param bolts  whether it is lightning, which also falls to both sides of the target: only a way towards the seraph or back is safe
 	 */
 	public record Blade(Action cut, Action judge, SoundEvent crash, int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow,
-			double ahead, double radius, ParticleOptions mark, ParticleOptions burst) {
+			double ahead, double radius, ParticleOptions mark, ParticleOptions burst, boolean bolts) {
 		/** A seraph with a great sword. */
 		public Blade(int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow, double ahead, double radius,
 				ParticleOptions mark, ParticleOptions burst) {
 			this(Action.SLASH, Action.JUDGMENT, SoundEvents.LIGHTNING_BOLT_IMPACT, slashLength, slashBlow, reach, arc, judgmentLength, judgmentBlow, ahead,
-					radius, mark, burst);
+					radius, mark, burst, false);
 		}
 	}
 
 	private final Blade blade;
 	private int judgmentIn = 60;
-	private Vec3 judged;
+	private List<Vec3> judged = List.of();
 
 	public Seraph(EntityType<? extends Seraph> type, Level level, Look look, Blade blade) {
 		super(type, level, look);
@@ -82,9 +84,13 @@ public class Seraph extends DungeonMonster {
 			float yaw = (float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0);
 			this.setYRot(yaw);
 			this.setYBodyRot(yaw);
-			judged = before(blade.ahead(), 0.0);
+			judged = List.of(before(blade.ahead(), 0.0));
+		} else if (blade.bolts()) {
+			Vec3 way = target.subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize().scale(blade.radius() * 2.0);
+			Vec3 side = new Vec3(-way.z, 0.0, way.x);
+			judged = List.of(target, target.add(side), target.subtract(side));
 		} else {
-			judged = target;
+			judged = List.of(target);
 		}
 		startAction(blade.judge(), blade.judgmentLength(), blade.judgmentBlow());
 	}
@@ -93,10 +99,10 @@ public class Seraph extends DungeonMonster {
 	protected void windUp(ServerLevel level, Action what, int ticks) {
 		if (what == blade.judge()) {
 			if (blade.ahead() > 0) {
-				judged = before(blade.ahead(), 0.0); // it still turns a little at first
+				judged = List.of(before(blade.ahead(), 0.0)); // it still turns a little at first
 			}
 			if (ticks % 3 == 1) {
-				ring(level, blade.mark(), judged, blade.radius());
+				judged.forEach(at -> ring(level, blade.mark(), at, blade.radius()));
 			}
 		}
 	}
@@ -108,10 +114,15 @@ public class Seraph extends DungeonMonster {
 			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f);
 			return;
 		}
-		foesAround(level, judged, blade.radius()).forEach(e -> strike(level, e, 1.3f, 0.4));
-		for (int i = 0; i < 8; i++) {
-			level.sendParticles(blade.burst(), judged.x, judged.y + i * 0.6, judged.z, 6, blade.radius() / 2.5, 0.2, blade.radius() / 2.5, 0.01);
+		for (Vec3 at : judged) {
+			foesAround(level, at, blade.radius()).forEach(e -> strike(level, e, 1.3f, 0.4));
+			for (int i = 0; i < 8; i++) {
+				level.sendParticles(blade.burst(), at.x, at.y + i * 0.6, at.z, 6, blade.radius() / 2.5, 0.2, blade.radius() / 2.5, 0.01);
+			}
+			if (blade.bolts()) {
+				Sparks.bolt(level, at.add(0.0, 6.0, 0.0), at);
+			}
 		}
-		level.playSound(null, BlockPos.containing(judged), blade.crash(), this.getSoundSource(), 0.8f, 0.8f);
+		level.playSound(null, BlockPos.containing(judged.get(0)), blade.crash(), this.getSoundSource(), 0.8f, 0.8f);
 	}
 }

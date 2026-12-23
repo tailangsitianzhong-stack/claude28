@@ -18,10 +18,10 @@ import net.minecraft.world.phys.AABB;
  *   DR_CLIENT_TEST=scenes xvfb-run -a ./gradlew runClientGameTest
  */
 public class BossSceneClientTest implements FabricClientGameTest {
-	private static final String[] BOSSES = {"ruin_knight_lord", "mausoleum_crystal_golem", "ember_forge_master", "ocean_leviathan"};
+	private static final String[] BOSSES = {"ruin_knight_lord", "mausoleum_crystal_golem", "ember_forge_master", "ocean_leviathan", "storm_swordmaster"};
 	/** Ticks after the start at which there is something to see. */
-	private static final int[][] SPAWN = {{2, 10, 16, 28, 40, 52, 62, 84}, {2, 10, 20, 30, 44, 56, 78, 90}, {2, 10, 24, 34, 42, 50, 56, 72}, {10, 18, 24, 32, 42, 50, 60, 76}};
-	private static final int[][] DEATH = {{3, 8, 24, 50, 60, 68, 84, 98}, {3, 12, 32, 48, 52, 58, 74, 96}, {3, 8, 24, 36, 56, 66, 80, 100}, {4, 14, 28, 40, 56, 68, 80, 92}};
+	private static final int[][] SPAWN = {{2, 10, 16, 28, 40, 52, 62, 84}, {2, 10, 20, 30, 44, 56, 78, 90}, {2, 10, 24, 34, 42, 50, 56, 72}, {10, 18, 24, 32, 42, 50, 60, 76}, {2, 10, 16, 28, 40, 52, 62, 81}};
+	private static final int[][] DEATH = {{3, 8, 24, 50, 60, 68, 84, 98}, {3, 12, 32, 48, 52, 58, 74, 96}, {3, 8, 24, 36, 56, 66, 80, 100}, {4, 14, 28, 40, 56, 68, 80, 92}, {3, 8, 24, 50, 60, 68, 85, 98}};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {

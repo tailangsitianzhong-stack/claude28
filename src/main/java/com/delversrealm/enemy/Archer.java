@@ -15,7 +15,9 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Keeps its distance and shoots. */
@@ -24,12 +26,19 @@ public class Archer extends DungeonMonster {
 	private static final double IN_RANGE = 14.0;
 
 	/** What it shoots. */
-	public enum Missile { ARROW, BURNING_ARROW, WATER }
+	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING }
 
 	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
 	public record Bow(int length, int loose, Missile missile) {}
 
+	/** Lightning: how far it runs, how wide it is, and how long before it the archer stops following its target. */
+	private static final double BOLT_RANGE = 18.0;
+	private static final double BOLT_WIDTH = 0.25;
+	private static final int BOLT_AIMED = 7;
+
 	private final Bow bow;
+	/** Where the lightning will go. */
+	private Vec3 aim;
 
 	public Archer(EntityType<? extends Archer> type, Level level, Look look, Bow bow) {
 		super(type, level, look);
@@ -46,11 +55,58 @@ public class Archer extends DungeonMonster {
 	}
 
 	public void draw() {
+		aim = null;
 		startAction(Action.SHOOT, bow.length(), bow.loose());
 	}
 
 	@Override
+	protected void windUp(ServerLevel level, Action what, int ticks) {
+		if (bow.missile() != Missile.LIGHTNING || ticks >= bow.loose()) {
+			return;
+		}
+		LivingEntity target = this.getTarget();
+		if (target != null && target.isAlive() && (aim == null || ticks < bow.loose() - BOLT_AIMED)) {
+			aim = target.getBoundingBox().getCenter();
+		}
+		if (aim != null && ticks % 3 == 1) {
+			Sparks.line(level, muzzle(), boltEnd(level));
+		}
+	}
+
+	private Vec3 muzzle() {
+		return this.position().add(0.0, this.getBbHeight() * 0.7, 0.0);
+	}
+
+	/** Where the lightning stops: at a wall, or where it runs out. */
+	private Vec3 boltEnd(ServerLevel level) {
+		Vec3 from = muzzle();
+		Vec3 to = from.add(aim.subtract(from).normalize().scale(BOLT_RANGE));
+		return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation();
+	}
+
+	/** It hits everybody on the line at once. */
+	private void lightning(ServerLevel level) {
+		Vec3 from = muzzle();
+		Vec3 to = boltEnd(level);
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1.0), this::isFoe)) {
+			AABB box = e.getBoundingBox().inflate(BOLT_WIDTH);
+			if (box.contains(from) || box.clip(from, to).isPresent()) {
+				strike(level, e, 1.0f, 0.3);
+			}
+		}
+		Sparks.bolt(level, from, to);
+		this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 1.8f);
+		aim = null;
+	}
+
+	@Override
 	protected void blow(ServerLevel level, Action what) {
+		if (bow.missile() == Missile.LIGHTNING) {
+			if (aim != null) {
+				lightning(level);
+			}
+			return;
+		}
 		LivingEntity target = this.getTarget();
 		if (target != null && target.isAlive()) {
 			shoot(level, target);

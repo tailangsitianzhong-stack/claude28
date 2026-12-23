@@ -92,6 +92,7 @@
 	"dungeon.delversrealm.crystal": "Crystal Mausoleum",
 	"dungeon.delversrealm.ember": "Ember Fortress",
 	"dungeon.delversrealm.ocean": "Ocean Droplet",
+	"dungeon.delversrealm.storm": "Violet Flash",
 	"dungeon.delversrealm.subtitle": "Defeat the boss below",
 	"dungeon.delversrealm.sealed": "The doors are sealed!",
 	"dungeon.delversrealm.wave": "Wave %1$s of %2$s - %3$s left",
@@ -503,5 +504,19 @@
 	"guide.delversrealm.boss.ocean_leviathan.slam": "A ring before it. From 2/3 jump the wave.",
 	"guide.delversrealm.boss.ocean_leviathan.breath": "Sweeps the glow. Get close. Twice at 1/3.",
 	"guide.delversrealm.boss.ocean_leviathan.call": "2 soldiers from 2/3, a healer from 1/3.",
-	"guide.delversrealm.boss.ocean_leviathan.floor": "Geysers at 2/3, a wave at 1/3. Avoid glow."
+	"guide.delversrealm.boss.ocean_leviathan.floor": "Geysers at 2/3, a wave at 1/3. Avoid glow.",
+	"entity.delversrealm.storm_soldier": "Storm Soldier",
+	"item.delversrealm.storm_soldier_spawn_egg": "Storm Soldier Spawn Egg",
+	"entity.delversrealm.storm_archer": "Storm Archer",
+	"item.delversrealm.storm_archer_spawn_egg": "Storm Archer Spawn Egg",
+	"entity.delversrealm.storm_golem": "Storm Golem",
+	"item.delversrealm.storm_golem_spawn_egg": "Storm Golem Spawn Egg",
+	"entity.delversrealm.storm_acolyte": "Storm Acolyte",
+	"item.delversrealm.storm_acolyte_spawn_egg": "Storm Acolyte Spawn Egg",
+	"entity.delversrealm.storm_seraph": "Storm Seraph",
+	"item.delversrealm.storm_seraph_spawn_egg": "Storm Seraph Spawn Egg",
+	"entity.delversrealm.storm_swordmaster": "Swordmaster of the Storm",
+	"item.delversrealm.storm_swordmaster_spawn_egg": "Swordmaster of the Storm Spawn Egg",
+	"item.delversrealm.storm_dungeon_key": "Storm Dungeon Key",
+	"item.delversrealm.storm_dungeon_key.lore": "At a sealed altar it opens a dungeon of the Violet Flash"
 }

@@ -25,6 +25,7 @@ import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.DungeonMonster.Action;
 import com.delversrealm.enemy.Seraph;
 import com.delversrealm.enemy.SiegeBeast;
+import com.delversrealm.enemy.StormSoldier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -62,8 +63,9 @@ public class MonsterClientTest implements FabricClientGameTest {
 			{"crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph",
 					"mausoleum_crystal_golem"},
 			{"ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast", "ember_forge_master"},
-			{"ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan"}};
-	private static final String[] THEME_NAMES = {"ruins", "crystal", "ember", "ocean"};
+			{"ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan"},
+			{"storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster"}};
+	private static final String[] THEME_NAMES = {"ruins", "crystal", "ember", "ocean", "storm"};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -90,13 +92,16 @@ public class MonsterClientTest implements FabricClientGameTest {
 				walking(context, server, six, prefix);
 				small(context, server, six, prefix);
 				guardian(context, server, six, prefix);
+				if (prefix.equals("storm_")) {
+					lightning(context, server);
+				}
 				boss(context, server, six, prefix);
 			}
 			// in the dark, what glows in their textures still shines
 			server.runCommand("time set midnight");
 			for (int theme = 0; theme < THEMES.length; theme++) {
 				for (int i = 0; i < 4; i++) {
-					summon(server, THEMES[theme][i], -6.0 + theme * 3.4 + i % 2 * 1.4, 5 + i / 2 * 2.5, 165);
+					summon(server, THEMES[theme][i], -7.5 + theme * 3.4 + i % 2 * 1.4, 5 + i / 2 * 2.5, 165);
 				}
 			}
 			server.runCommand("tp @p 0.0 -58.2 -1.0 0 12");
@@ -172,6 +177,36 @@ public class MonsterClientTest implements FabricClientGameTest {
 		server.runCommand("execute as @e[type=!player] run damage @s 1 minecraft:generic");
 		context.waitTicks(3);
 		context.takeScreenshot(prefix + "hurt");
+		clear(context, server);
+	}
+
+	/** What a player has to see in time: the line of the dash and that of the archer, the ring of the golem. */
+	private static void lightning(ClientGameTestContext context, TestServerContext server) {
+		summon(server, "storm_soldier", -3.0, 4, -20);
+		summon(server, "storm_archer", 0.0, 4, 0);
+		summon(server, "storm_golem", 4.0, 8, 180);
+		server.runCommand("summon minecraft:pig 0.5 -60 12 {NoAI:1b,Silent:1b}");
+		server.runCommand("tp @p 0.0 -54.0 -1.0 0 35");
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			var pig = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(-40, -70, -40, 40, -30, 40)).get(0);
+			s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(m -> {
+				if (m instanceof StormSoldier soldier) {
+					soldier.dash();
+				} else if (m instanceof Archer archer) {
+					archer.setTarget(pig);
+					archer.draw();
+				} else if (m instanceof Brawler golem) {
+					golem.attack();
+				}
+			});
+		});
+		context.waitTicks(9);
+		context.takeScreenshot("storm_lines");
+		context.waitTicks(5);
+		context.takeScreenshot("storm_dash");
+		context.waitTicks(5);
+		context.takeScreenshot("storm_bolt");
 		clear(context, server);
 	}
 

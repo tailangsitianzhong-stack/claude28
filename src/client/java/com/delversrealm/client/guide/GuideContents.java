@@ -81,7 +81,7 @@ public final class GuideContents {
 						Section.recipes("recipes_tools", ModItems.DRILL_PICK_MK2, ModItems.GUIDE_BOOK, ModItems.DRILL_PICK_MK1, ModItems.DRILL_PICK_MK2,
 								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE),
 						Section.recipes("recipes_keys", ModItems.RUINS_DUNGEON_KEY, ModItems.CRYSTAL_KEY, ModItems.DUNGEON_KEY, ModItems.RUINS_DUNGEON_KEY,
-								ModItems.EMBER_DUNGEON_KEY, ModItems.CRYSTAL_DUNGEON_KEY, ModItems.OCEAN_DUNGEON_KEY, ModItems.FORGOTTEN_KEY, ModItems.ABYSS_KEY, ModItems.RECALL_STONE),
+								ModItems.EMBER_DUNGEON_KEY, ModItems.CRYSTAL_DUNGEON_KEY, ModItems.OCEAN_DUNGEON_KEY, ModItems.STORM_DUNGEON_KEY, ModItems.FORGOTTEN_KEY, ModItems.ABYSS_KEY, ModItems.RECALL_STONE),
 						Section.recipes("recipes_allies", ModItems.COMPANION_CONTRACT, ModItems.COMPANION_CONTRACT, ModItems.EMPTY_CONTRACT, ModItems.CONTRACT_WARRIOR,
 								ModItems.CONTRACT_MINER, ModItems.CONTRACT_PRIEST, ModItems.REVIVAL_FEATHER, ModItems.HEALING_INCENSE),
 						Section.recipes("recipes_weapons", ModItems.SUN_BLADE, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT,

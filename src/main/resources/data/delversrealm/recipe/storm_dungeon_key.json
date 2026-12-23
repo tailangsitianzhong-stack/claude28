@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"delversrealm:dungeon_key",
+		"minecraft:copper_ingot"
+	],
+	"result": {
+		"id": "delversrealm:storm_dungeon_key"
+	}
+}

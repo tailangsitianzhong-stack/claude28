@@ -75,7 +75,9 @@ final class BossFight extends DungeonFight {
 				boss.setDropChance(EquipmentSlot.MAINHAND, 0.0f);
 			}
 		}
-		scale(boss, Attributes.MAX_HEALTH, 1.0 + 0.5 * (players.size() - 1) + 0.1 * companions());
+		DungeonTheme theme = dungeon.layout().theme;
+		scale(boss, Attributes.MAX_HEALTH, (1.0 + 0.5 * (players.size() - 1) + 0.1 * companions()) * theme.toughness());
+		scale(boss, Attributes.ATTACK_DAMAGE, theme.force());
 		add(boss, players);
 		if (king) {
 			players.forEach(p -> Bestiary.meet(p, Bestiary.Entry.ABYSS_KING));
