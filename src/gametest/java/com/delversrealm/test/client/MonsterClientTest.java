@@ -8,6 +8,7 @@ import static com.delversrealm.test.client.DungeonClientTest.monsters;
 import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
+import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.client.CompanionGeometry;
 import com.delversrealm.dungeon.DungeonBuilder;
 import com.delversrealm.dungeon.DungeonData;
@@ -208,6 +209,57 @@ public class MonsterClientTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("storm_bolt");
 		clear(context, server);
+		summon(server, "storm_swordmaster", -5.0, 8, -90);
+		server.runCommand("tp @p 1.0 -54.0 -3.0 0 30");
+		context.waitTicks(20);
+		act(server, m -> {
+			((Boss) m).onDungeonPhase(2);
+			((Boss) m).flash();
+		});
+		context.waitTicks(18);
+		context.takeScreenshot("swordmaster_flash_warning");
+		context.waitTicks(8);
+		context.takeScreenshot("swordmaster_flash");
+		context.waitTicks(17);
+		context.takeScreenshot("swordmaster_flash_lightning");
+		clear(context, server);
+		summon(server, "storm_swordmaster", 0.0, 7, 180);
+		context.waitTicks(20);
+		act(server, m -> ((Boss) m).flurry());
+		context.waitTicks(12);
+		context.takeScreenshot("swordmaster_flurry_warning");
+		context.waitTicks(20);
+		context.takeScreenshot("swordmaster_flurry");
+		clear(context, server);
+		summon(server, "storm_swordmaster", 0.0, 8, 180);
+		context.waitTicks(20);
+		act(server, m -> {
+			((Boss) m).onDungeonPhase(2);
+			((Boss) m).slam();
+		});
+		context.waitTicks(25);
+		context.takeScreenshot("swordmaster_ring");
+		clear(context, server);
+		// the traps of the storm: a floor with lightning, and two masts with a current between them
+		server.runCommand("fill -5 -61 5 -1 -61 9 delversrealm:bolt_plate[theme=5]");
+		for (int x : new int[] {1, 6}) {
+			server.runCommand("setblock " + x + " -60 7 delversrealm:arc_coil[theme=5,facing=" + (x == 1 ? "east" : "west") + "]");
+			server.runCommand("setblock " + x + " -59 7 minecraft:amethyst_block");
+		}
+		server.runCommand("tp @p 0.5 -56.5 1.0 0 38");
+		for (String trap : new String[] {"bolt_plate", "arc_coil"}) {
+			for (int phase = 1; phase <= 2; phase++) {
+				int wanted = phase;
+				BlockPos at = trap.equals("arc_coil") ? new BlockPos(1, -60, 7) : new BlockPos(-3, -61, 7);
+				for (int i = 0; i < 300 && server.computeOnServer(s -> s.overworld().getBlockState(at).getValue(DungeonTrapBlock.PHASE)) != wanted; i++) {
+					context.waitTick();
+				}
+				context.waitTicks(3);
+				context.takeScreenshot("trap_" + trap + "_" + phase);
+			}
+		}
+		server.runCommand("fill -5 -61 5 -1 -61 9 minecraft:grass_block");
+		server.runCommand("fill 1 -60 7 6 -59 7 minecraft:air");
 	}
 
 	private static void guardian(ClientGameTestContext context, TestServerContext server, String[] six, String prefix) {

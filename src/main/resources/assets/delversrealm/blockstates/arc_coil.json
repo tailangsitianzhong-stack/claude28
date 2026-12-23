@@ -1,0 +1,544 @@
+{
+	"variants": {
+		"armed=true,facing=north,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0"
+		},
+		"armed=true,facing=east,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_warn"
+		},
+		"armed=true,facing=east,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_warn",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_warn",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_warn",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_lit"
+		},
+		"armed=true,facing=east,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_lit",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_lit",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_lit",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off"
+		},
+		"armed=false,facing=east,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off"
+		},
+		"armed=false,facing=east,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=1,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off"
+		},
+		"armed=false,facing=east,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=2,theme=0": {
+			"model": "delversrealm:block/arc_coil_0_off",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1"
+		},
+		"armed=true,facing=east,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_warn"
+		},
+		"armed=true,facing=east,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_warn",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_warn",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_warn",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_lit"
+		},
+		"armed=true,facing=east,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_lit",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_lit",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_lit",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off"
+		},
+		"armed=false,facing=east,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off"
+		},
+		"armed=false,facing=east,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=1,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off"
+		},
+		"armed=false,facing=east,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=2,theme=1": {
+			"model": "delversrealm:block/arc_coil_1_off",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2"
+		},
+		"armed=true,facing=east,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_warn"
+		},
+		"armed=true,facing=east,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_warn",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_warn",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_warn",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_lit"
+		},
+		"armed=true,facing=east,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_lit",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_lit",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_lit",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off"
+		},
+		"armed=false,facing=east,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off"
+		},
+		"armed=false,facing=east,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=1,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off"
+		},
+		"armed=false,facing=east,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=2,theme=2": {
+			"model": "delversrealm:block/arc_coil_2_off",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3"
+		},
+		"armed=true,facing=east,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_warn"
+		},
+		"armed=true,facing=east,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_warn",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_warn",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_warn",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_lit"
+		},
+		"armed=true,facing=east,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_lit",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_lit",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_lit",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off"
+		},
+		"armed=false,facing=east,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off"
+		},
+		"armed=false,facing=east,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=1,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off"
+		},
+		"armed=false,facing=east,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=2,theme=3": {
+			"model": "delversrealm:block/arc_coil_3_off",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4"
+		},
+		"armed=true,facing=east,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_warn"
+		},
+		"armed=true,facing=east,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_warn",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_warn",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_warn",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_lit"
+		},
+		"armed=true,facing=east,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_lit",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_lit",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_lit",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off"
+		},
+		"armed=false,facing=east,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off"
+		},
+		"armed=false,facing=east,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=1,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off"
+		},
+		"armed=false,facing=east,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=2,theme=4": {
+			"model": "delversrealm:block/arc_coil_4_off",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5"
+		},
+		"armed=true,facing=east,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_warn"
+		},
+		"armed=true,facing=east,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_warn",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_warn",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_warn",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_lit"
+		},
+		"armed=true,facing=east,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_lit",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_lit",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_lit",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off"
+		},
+		"armed=false,facing=east,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off"
+		},
+		"armed=false,facing=east,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=1,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off"
+		},
+		"armed=false,facing=east,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=2,theme=5": {
+			"model": "delversrealm:block/arc_coil_5_off",
+			"y": 270
+		}
+	}
+}

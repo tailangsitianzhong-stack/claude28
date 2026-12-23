@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Where traps are put, and how a miner companion points them out. */
@@ -35,7 +36,7 @@ public final class DungeonTraps {
 	/** Traps each player has already been told about. */
 	private static final Map<UUID, Set<BlockPos>> NOTICED = new HashMap<>();
 
-	private enum Kind { SPIKES, DARTS, FLAMES, GEYSERS, CURRENT }
+	private enum Kind { SPIKES, DARTS, FLAMES, GEYSERS, CURRENT, BOLTS, ARCS }
 
 	private final LevelAccessor level;
 	private final DungeonTheme theme;
@@ -68,7 +69,7 @@ public final class DungeonTraps {
 			return roll < 2 ? Kind.SPIKES : roll < 4 ? Kind.DARTS : roll < 8 ? Kind.CURRENT : Kind.GEYSERS;
 		}
 		if (theme == DungeonTheme.STORM) {
-			return roll < 6 ? Kind.SPIKES : Kind.DARTS;
+			return roll < 2 ? Kind.SPIKES : roll < 3 ? Kind.DARTS : roll < 7 ? Kind.BOLTS : Kind.ARCS;
 		}
 		// The keep likes fire.
 		return theme == DungeonTheme.EMBER ? (roll < 5 ? Kind.FLAMES : roll < 8 ? Kind.SPIKES : Kind.DARTS)
@@ -122,6 +123,19 @@ public final class DungeonTraps {
 				wall(row.relative(side, 2).above(2), side.getOpposite());
 				wall(row.relative(side, -2).above(2), side);
 			}
+			case BOLTS -> {
+				for (int i = 0; i < rows.size() && i < 6; i++) {
+					for (int w = -1; w <= 1; w++) {
+						floor(rows.get(i).relative(side, w), ModBlocks.BOLT_PLATE);
+					}
+				}
+			}
+			case ARCS -> {
+				for (int i = 0; i < rows.size() && i < 5; i += 2) {
+					coil(rows.get(i).above().relative(side, 2), side.getOpposite());
+					coil(rows.get(i).above().relative(side, -2), side);
+				}
+			}
 			case FLAMES, GEYSERS -> {
 				for (int i = 0; i < rows.size() && i < 5; i += 2) {
 					for (int w = -1; w <= 1; w++) {
@@ -134,11 +148,18 @@ public final class DungeonTraps {
 
 	/** A few traps on the battlefield, for both sides to step into. */
 	private void arena(Room room, BlockPos origin) {
-		if (random.nextInt(100) >= (theme == DungeonTheme.OCEAN ? 60 : 40)) {
+		if (random.nextInt(100) >= (theme == DungeonTheme.OCEAN || theme == DungeonTheme.STORM ? 60 : 40)) {
 			return;
 		}
 		Kind kind = kind();
 		if (kind == Kind.CURRENT && stream(room, origin)) {
+			return;
+		}
+		if (kind == Kind.ARCS && arcs(room, origin)) {
+			return;
+		}
+		if (kind == Kind.BOLTS || kind == Kind.ARCS) {
+			field(room, origin);
 			return;
 		}
 		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : ModBlocks.SPIKE_TRAP;
@@ -151,6 +172,67 @@ public final class DungeonTraps {
 				wanted--;
 			}
 		}
+	}
+
+	/** Two patches of the floor on which lightning falls. */
+	private void field(Room room, BlockPos origin) {
+		BlockPos centre = origin.offset(room.floor()).below();
+		for (int patch = 0; patch < 2; patch++) {
+			int cx = random.nextInt(room.hx() * 2 - 1) - room.hx() + 1;
+			int cz = random.nextInt(room.hz() * 2 - 1) - room.hz() + 1;
+			for (int x = cx - 2; x <= cx + 2; x++) {
+				for (int z = cz - 2; z <= cz + 2; z++) {
+					if (isArena(room, x, z)) {
+						floor(centre.offset(x, 0, z), ModBlocks.BOLT_PLATE);
+					}
+				}
+			}
+		}
+	}
+
+	/** Up to two pairs of masts with a current between them. False if there is no room for any. */
+	private boolean arcs(Room room, BlockPos origin) {
+		BlockPos centre = origin.offset(room.floor());
+		int pairs = 0;
+		for (int tries = 0; tries < 200 && pairs < 2; tries++) {
+			Direction to = Direction.from2DDataValue(random.nextInt(4));
+			int length = 5 + random.nextInt(4);
+			BlockPos start = centre.offset(random.nextInt(room.hx() * 2 + 1) - room.hx(), 0, random.nextInt(room.hz() * 2 + 1) - room.hz());
+			BlockPos end = start.relative(to, length);
+			boolean free = post(room, centre, start) && post(room, centre, end);
+			for (int i = 1; i < length && free; i++) {
+				free = isPlain(start.relative(to, i).below());
+			}
+			if (free) {
+				mast(start, to);
+				mast(end, to.getOpposite());
+				pairs++;
+			}
+		}
+		return pairs > 0;
+	}
+
+	/** Whether a mast can stand there without being in anybody's way. */
+	private boolean post(Room room, BlockPos centre, BlockPos pos) {
+		int x = pos.getX() - centre.getX();
+		int z = pos.getZ() - centre.getZ();
+		if (Math.abs(x) <= 1 || Math.abs(z) <= 1) {
+			return false;
+		}
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				if (!room.contains(x + dx, z + dz) || !isPlain(pos.offset(dx, -1, dz))) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	private void mast(BlockPos pos, Direction facing) {
+		coil(pos, facing);
+		level.setBlock(pos.above(), theme.crystal.get().defaultBlockState(), FLAGS);
+		level.setBlock(pos.above(2), Blocks.WAXED_LIGHTNING_ROD.defaultBlockState(), FLAGS);
 	}
 
 	private static boolean isArena(Room room, int x, int z) {
@@ -208,7 +290,7 @@ public final class DungeonTraps {
 			spikesAcross(front.relative(in, -2), in.getClockWise());
 			return;
 		}
-		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : ModBlocks.SPIKE_TRAP;
+		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : kind == Kind.BOLTS || kind == Kind.ARCS ? ModBlocks.BOLT_PLATE : ModBlocks.SPIKE_TRAP;
 		List<Integer> places = new ArrayList<>(List.of(-1, 0, 1));
 		Collections.shuffle(places, random);
 		for (int row = 0; row < 2; row++) {
@@ -238,6 +320,10 @@ public final class DungeonTraps {
 		return state.isSolidRender() && !(state.getBlock() instanceof DungeonTrapBlock) && level.getBlockState(pos.above()).isAir();
 	}
 
+	private void coil(BlockPos pos, Direction facing) {
+		level.setBlock(pos, trap(ModBlocks.ARC_COIL).setValue(DungeonTrapBlock.Coil.FACING, facing), FLAGS);
+	}
+
 	private void wall(BlockPos pos, Direction facing) {
 		level.setBlock(pos, trap(ModBlocks.DART_TRAP).setValue(DungeonTrapBlock.Darts.FACING, facing), FLAGS);
 	}
@@ -257,7 +343,7 @@ public final class DungeonTraps {
 		for (BlockPos pos : BlockPos.betweenClosed(at.offset(-NOTICE_RANGE, -4, -NOTICE_RANGE), at.offset(NOTICE_RANGE, 3, NOTICE_RANGE))) {
 			BlockState state = level.getBlockState(pos);
 			if (DungeonTrapBlock.isArmed(state)) {
-				boolean dart = state.is(ModBlocks.DART_TRAP);
+				boolean dart = state.is(ModBlocks.DART_TRAP) || state.is(ModBlocks.ARC_COIL); // they look sideways
 				double x = pos.getX() + 0.5 + (dart ? state.getValue(DungeonTrapBlock.Darts.FACING).getStepX() * 0.6 : 0.0);
 				double z = pos.getZ() + 0.5 + (dart ? state.getValue(DungeonTrapBlock.Darts.FACING).getStepZ() * 0.6 : 0.0);
 				level.sendParticles(player, ParticleTypes.WAX_ON, false, false, x, pos.getY() + (dart ? 0.5 : 1.15), z, 3, 0.25, 0.05, 0.25, 0.0);

@@ -180,6 +180,104 @@ public class MonsterTests {
 		entranceAndEnd(ctx, ModEnemies.STORM_SWORDMASTER);
 	}
 
+	private static void wall(GameTestHelper ctx, int z) {
+		for (int x = 0; x <= 7; x++) {
+			for (int y = 1; y <= 6; y++) {
+				ctx.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
+			}
+		}
+	}
+
+	/** From one wall to the other in an instant; from the second phase on lightning follows it. */
+	@GameTest(maxTicks = 80)
+	public void theSwordmasterCutsAcrossTheRoom(GameTestHelper ctx) {
+		floor(ctx);
+		wall(ctx, 7);
+		ServerPlayer near = player(ctx, 3.5, 4.2);
+		ServerPlayer beside = player(ctx, 1.2, 4.2);
+		Boss boss = monster(ctx, ModEnemies.STORM_SWORDMASTER, 3.5, 1.2, false);
+		boss.onDungeonPhase(2);
+		double start = boss.getZ();
+		ServerPlayer[] late = new ServerPlayer[1];
+		boss.flash();
+		ctx.runAfterDelay(22, () -> ctx.assertTrue(!hurt(near) && boss.getZ() == start, "only the lane so far"));
+		ctx.runAfterDelay(31, () -> {
+			ctx.assertTrue(hurt(near) && !hurt(beside), "cuts who is on the lane: " + near.getHealth() + ", " + beside.getHealth());
+			ctx.assertTrue(boss.getZ() - start > 4.0 && boss.getZ() - start < 4.8, "to the wall, not " + (boss.getZ() - start));
+			late[0] = player(ctx, 3.5, 2.5);
+		});
+		ctx.runAfterDelay(39, () -> ctx.assertTrue(!hurt(late[0]), "the lightning takes a moment"));
+		ctx.runAfterDelay(50, () -> {
+			ctx.assertTrue(hurt(late[0]) && !hurt(beside), "lightning on the lane, and only there");
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 160)
+	public void theSwordmasterCutsThreeTimesInTheLastPhase(GameTestHelper ctx) {
+		floor(ctx);
+		wall(ctx, 0);
+		wall(ctx, 7);
+		ServerPlayer player = player(ctx, 3.5, 4.0);
+		player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000.0);
+		player.setHealth(1000.0f);
+		Boss boss = monster(ctx, ModEnemies.STORM_SWORDMASTER, 3.5, 2.3, true);
+		boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+		boss.setTarget(player);
+		boss.onDungeonPhase(3);
+		boss.flash();
+		int[] seen = {0, 0}; // rushes, and when the last one was
+		Vec3[] at = {boss.position()};
+		int[] time = {0};
+		ctx.onEachTick(() -> {
+			time[0]++;
+			place(ctx, player, 3.5, 4.0); // is thrown about otherwise
+			if (boss.position().distanceTo(at[0]) > 0.4) {
+				if (time[0] - seen[1] > 10) {
+					seen[0]++;
+				}
+				seen[1] = time[0];
+			}
+			at[0] = boss.position();
+		});
+		ctx.runAfterDelay(110, () -> {
+			ctx.assertTrue(seen[0] == 3, "three rushes, not " + seen[0]);
+			ctx.assertTrue(boss.leavesRoomForWave() || boss.shownAction() == Action.SLAM || boss.shownAction() == Action.DASH, "and no more of them to come");
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
+	/** Three cuts, each of which counts; the last reaches further. */
+	@GameTest(maxTicks = 60)
+	public void theSwordmastersFlurryEndsWithTheWidestCut(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer near = player(ctx, 3.5, 3.6);
+		ServerPlayer far = player(ctx, 3.5, 6.6);
+		for (ServerPlayer player : java.util.List.of(near, far)) {
+			player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000.0);
+			player.setHealth(1000.0f);
+		}
+		Boss boss = monster(ctx, ModEnemies.STORM_SWORDMASTER, 3.5, 1.0, false);
+		boss.flurry();
+		java.util.List<Float> health = new java.util.ArrayList<>();
+		for (int at : new int[] {14, 19, 26, 34}) {
+			ctx.runAfterDelay(at, () -> {
+				health.add(near.getHealth());
+				if (at == 26) {
+					ctx.assertTrue(!hurt(far), "the first two do not reach that far");
+				}
+			});
+		}
+		ctx.runAfterDelay(35, () -> {
+			ctx.assertTrue(health.get(0) == 1000.0f && health.get(1) < health.get(0) && health.get(2) < health.get(1), "cut after cut: " + health);
+			ctx.assertTrue(health.get(2) - health.get(3) > health.get(1) - health.get(2) && hurt(far), "the last is the worst: " + health);
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
 	/** It rushes past where its target stood and cuts everybody on the line, but nobody beside it. */
 	@GameTest(maxTicks = 60)
 	public void theStormSoldierRushesAlongItsLine(GameTestHelper ctx) {

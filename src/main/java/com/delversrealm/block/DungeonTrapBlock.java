@@ -2,6 +2,7 @@ package com.delversrealm.block;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.enemy.Sparks;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -266,7 +267,7 @@ public abstract class DungeonTrapBlock extends Block {
 			if (!state.getValue(ARMED)) {
 				return;
 			}
-			long time = level.getGameTime() % cycle;
+			long time = Math.floorMod(level.getGameTime() + offset(pos), cycle);
 			int phase = time < warnFrom ? 0 : time < activeFrom ? 1 : 2;
 			boolean changed = phase != state.getValue(PHASE);
 			if (changed) {
@@ -274,14 +275,19 @@ public abstract class DungeonTrapBlock extends Block {
 			}
 			Vec3 top = Vec3.upFromBottomCenterOf(pos, 1.0);
 			if (phase == 1) {
-				warn(level, top);
+				warn(level, pos, state, top);
 			} else if (phase == 2) {
 				act(level, pos, state, top, changed);
 			}
 			level.scheduleTick(pos, this, STEP);
 		}
 
-		protected abstract void warn(ServerLevel level, Vec3 top);
+		/** By how many ticks this one is ahead of the others. */
+		protected int offset(BlockPos pos) {
+			return 0;
+		}
+
+		protected abstract void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top);
 
 		/** Every {@link #STEP} ticks while it is active; {@code begins} the first time. */
 		protected abstract void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins);
@@ -308,7 +314,7 @@ public abstract class DungeonTrapBlock extends Block {
 		}
 
 		@Override
-		protected void warn(ServerLevel level, Vec3 top) {
+		protected void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top) {
 			level.sendParticles(ParticleTypes.SMOKE, top.x, top.y + 0.1, top.z, 4, 0.2, 0.1, 0.2, 0.01);
 		}
 
@@ -344,7 +350,7 @@ public abstract class DungeonTrapBlock extends Block {
 		}
 
 		@Override
-		protected void warn(ServerLevel level, Vec3 top) {
+		protected void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top) {
 			level.sendParticles(ParticleTypes.SPLASH, top.x, top.y + 0.05, top.z, 6, 0.2, 0.0, 0.2, 0.0);
 			level.sendParticles(ParticleTypes.BUBBLE_POP, top.x, top.y + 0.1, top.z, 2, 0.2, 0.05, 0.2, 0.0);
 		}
@@ -419,7 +425,7 @@ public abstract class DungeonTrapBlock extends Block {
 		}
 
 		@Override
-		protected void warn(ServerLevel level, Vec3 top) {
+		protected void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top) {
 			level.sendParticles(ParticleTypes.SPLASH, top.x, top.y + 0.05, top.z, 4, 0.3, 0.0, 0.3, 0.0);
 		}
 
@@ -431,6 +437,120 @@ public abstract class DungeonTrapBlock extends Block {
 			Direction to = state.getValue(FACING);
 			level.sendParticles(ParticleTypes.SPLASH, top.x, top.y + 0.2, top.z, 4, 0.3, 0.05, 0.3, 0.1);
 			level.sendParticles(ParticleTypes.CLOUD, top.x, top.y + 0.15, top.z, 0, to.getStepX(), 0.0, to.getStepZ(), 0.25);
+		}
+	}
+
+	// ---------------------------------------------------------------- lightning
+
+	/** Lightning falls on it. Squares of two by two take turns, so that there is always a safe one beside. */
+	public static class Bolt extends Rhythmic {
+		public static final MapCodec<Bolt> CODEC = simpleCodec(Bolt::new);
+		public static final int CYCLE = 100;
+		private static final float DAMAGE_AMOUNT = 6.0f;
+
+		public Bolt(BlockBehaviour.Properties properties) {
+			super(properties, CYCLE, 55, 80);
+		}
+
+		@Override
+		public MapCodec<Bolt> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected int offset(BlockPos pos) {
+			return (Math.floorDiv(pos.getX(), 2) + Math.floorDiv(pos.getZ(), 2)) % 2 == 0 ? 0 : CYCLE / 2;
+		}
+
+		@Override
+		protected void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top) {
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, top.x, top.y + 0.1, top.z, 2, 0.3, 0.05, 0.3, 0.05);
+		}
+
+		@Override
+		protected void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins) {
+			if (!begins) {
+				return;
+			}
+			if (level.getRandom().nextInt(3) == 0) {
+				Sparks.strike(level, top);
+				sound(level, pos, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5f);
+			}
+			for (LivingEntity e : above(level, pos)) {
+				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
+			}
+		}
+	}
+
+	/**
+	 * Now and then a current runs from this coil to the one that looks at it, knee-high: it can be jumped over. Breaking
+	 * either of the two ends it.
+	 */
+	public static class Coil extends Rhythmic {
+		public static final MapCodec<Coil> CODEC = simpleCodec(Coil::new);
+		public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+		public static final int CYCLE = 110;
+		public static final int RANGE = 12;
+		private static final float DAMAGE_AMOUNT = 4.0f;
+
+		public Coil(BlockBehaviour.Properties properties) {
+			super(properties, CYCLE, 45, 65);
+			this.registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.NORTH));
+		}
+
+		@Override
+		public MapCodec<Coil> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			super.createBlockStateDefinition(builder);
+			builder.add(FACING);
+		}
+
+		/** The other end, or null. */
+		private static BlockPos partner(Level level, BlockPos pos, Direction facing) {
+			for (int i = 1; i <= RANGE; i++) {
+				BlockPos at = pos.relative(facing, i);
+				BlockState state = level.getBlockState(at);
+				if (state.getBlock() instanceof Coil) {
+					return state.getValue(ARMED) && state.getValue(FACING) == facing.getOpposite() ? at : null;
+				}
+				if (!state.getCollisionShape(level, at).isEmpty()) {
+					return null;
+				}
+			}
+			return null;
+		}
+
+		@Override
+		protected void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top) {
+			Direction facing = state.getValue(FACING);
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5 + facing.getStepX() * 0.6, pos.getY() + 0.5, pos.getZ() + 0.5 + facing.getStepZ() * 0.6,
+					4, 0.1, 0.1, 0.1, 0.1);
+		}
+
+		@Override
+		protected void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins) {
+			Direction facing = state.getValue(FACING);
+			if (facing.getAxisDirection() != Direction.AxisDirection.POSITIVE) {
+				return; // the other end does it
+			}
+			BlockPos other = partner(level, pos, facing);
+			if (other == null) {
+				return;
+			}
+			Vec3 half = new Vec3(facing.getStepX(), 0.0, facing.getStepZ()).scale(0.55);
+			Vec3 from = Vec3.atCenterOf(pos).add(half);
+			Vec3 to = Vec3.atCenterOf(other).subtract(half);
+			if (begins) {
+				sound(level, pos, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.8f);
+			}
+			Sparks.bolt(level, from, to);
+			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.12), Entity::isAlive)) {
+				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
+			}
 		}
 	}
 }

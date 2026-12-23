@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -157,7 +157,7 @@ public abstract class DungeonMonster extends Monster {
 		actionTicks++;
 		this.getNavigation().stop();
 		LivingEntity target = this.getTarget();
-		if (actionTicks < blowAt - COMMITTED && target != null) {
+		if (actionTicks < blowAt - committed(action) && target != null) {
 			Vec3 way = target.position().subtract(this.position());
 			lockedYaw = (float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0);
 		}
@@ -174,6 +174,11 @@ public abstract class DungeonMonster extends Monster {
 			}
 			action = null;
 		}
+	}
+
+	/** Ticks before the blow from which on it no longer turns. */
+	protected int committed(Action what) {
+		return COMMITTED;
 	}
 
 	/** Called every tick of an action, to warn of what is coming. */

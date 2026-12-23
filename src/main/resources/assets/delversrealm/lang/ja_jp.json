@@ -121,6 +121,8 @@
 	"block.delversrealm.flame_vent": "噴炎口",
 	"block.delversrealm.geyser_vent": "間欠泉口",
 	"block.delversrealm.current_vent": "水流口",
+	"block.delversrealm.bolt_plate": "落雷の床",
+	"block.delversrealm.arc_coil": "放電柱",
 	"dungeon.delversrealm.tide_rising": "潮が満ちてくる！（足場の上は濡れない）",
 	"dungeon.delversrealm.tide_falling": "潮が引いていく",
 	"item.delversrealm.from_bosses": "迷宮のボスから手に入る",

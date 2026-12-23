@@ -133,9 +133,9 @@ public final class ModEnemies {
 	public static final EntityType<Boss> STORM_SWORDMASTER = boss("storm_swordmaster", 2.2f, 5.4f,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
 			new Boss.Style(new Boss.Sweep(36, 16, 4.0, 100),
-					new Boss.Slam(44, 20, 0.0, 6.0, false, Sparks.VIOLET, ParticleTypes.ELECTRIC_SPARK),
+					new Boss.Slam(44, 20, 0.0, 3.6, false, Sparks.VIOLET, ParticleTypes.ELECTRIC_SPARK, 9.0),
 					new Boss.Call(48, 22, 2.5, 0.75, () -> ModEnemies.STORM_SOLDIER, () -> ModEnemies.STORM_ACOLYTE, ParticleTypes.ELECTRIC_SPARK),
-					BossScene.SWORDMASTER, SoundEvents.BEACON_AMBIENT, 1.2f));
+					null, new Boss.Flash(40, 30, 24, 9, 4, 14.0, 4.5), new Boss.Flurry(48, List.of(16, 23, 30), 3.4, 5.2, 75), BossScene.SWORDMASTER, SoundEvents.BEACON_AMBIENT, 1.2f));
 
 	public static final EntityType<EmberShell> EMBER_SHELL = missile("ember_shell", EmberShell::new, 0.6f);
 	public static final EntityType<WaterBolt> WATER_BOLT = missile("water_bolt", WaterBolt::new, 0.4f);

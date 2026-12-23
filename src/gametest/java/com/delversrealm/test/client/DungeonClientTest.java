@@ -442,7 +442,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 					if (state.getBlock() instanceof DungeonTrapBlock) {
 						traps.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(), 1, Integer::sum);
 						check(!plan.entrance().inside(origin).inflate(1.0).contains(Vec3.atCenterOf(pos)), "no traps in the entrance");
-						if (state.is(ModBlocks.DART_TRAP)) {
+						if (state.is(ModBlocks.DART_TRAP) || state.is(ModBlocks.ARC_COIL)) {
 							check(level.getBlockState(pos.relative(state.getValue(DungeonTrapBlock.Darts.FACING))).isAir(), "darts can fly at " + pos);
 						} else {
 							check(level.getBlockState(pos.above()).isAir(), "nothing stands on the trap at " + pos);
@@ -453,7 +453,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		}
 		System.out.println("[dungeon] traps " + traps + ", rooms with a tide " + tidal);
 		check(tidal > 0, "a tide somewhere");
-		check(traps.size() == 6, "every kind of trap is used");
+		check(traps.size() == 8, "every kind of trap is used");
 		System.out.println("[dungeon] " + n + " dungeons with " + total + " rooms can be walked; slowest room " + worst + " ms");
 	}
 

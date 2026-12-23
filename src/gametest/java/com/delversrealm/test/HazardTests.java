@@ -165,6 +165,65 @@ public class HazardTests {
 		}));
 	}
 
+	/** Two squares side by side are never struck at the same time. */
+	@GameTest(maxTicks = 260)
+	public void lightningFallsOnOneSquareAfterTheOther(GameTestHelper ctx) {
+		BlockPos beside = TRAP.east(2);
+		ctx.setBlock(TRAP, ModBlocks.BOLT_PLATE);
+		ctx.setBlock(beside, ModBlocks.BOLT_PLATE);
+		Mob victim = victim(ctx, TRAP);
+		float full = victim.getHealth();
+		int[] struck = {0, 0};
+		ctx.onEachTick(() -> {
+			int here = phase(ctx);
+			int there = ctx.getBlockState(beside).getValue(DungeonTrapBlock.PHASE);
+			ctx.assertTrue(here != 2 || there != 2, "a safe square beside");
+			ctx.assertTrue(victim.getHealth() == full || struck[0] > 0 || here == 2, "hurt without lightning");
+			struck[0] += here == 2 ? 1 : 0;
+			struck[1] += there == 2 ? 1 : 0;
+		});
+		ctx.runAfterDelay(DungeonTrapBlock.Bolt.CYCLE * 2, () -> {
+			ctx.assertTrue(struck[0] > 0 && struck[1] > 0 && victim.getHealth() < full, "both are struck: " + struck[0] + ", " + struck[1]);
+			ctx.succeed();
+		});
+	}
+
+	private static Mob betweenCoils(GameTestHelper ctx, double up, boolean armed) {
+		BlockState coil = ModBlocks.ARC_COIL.defaultBlockState();
+		ctx.setBlock(new BlockPos(1, 2, 4), coil.setValue(DungeonTrapBlock.Coil.FACING, Direction.EAST));
+		ctx.setBlock(new BlockPos(6, 2, 4), coil.setValue(DungeonTrapBlock.Coil.FACING, Direction.WEST).setValue(DungeonTrapBlock.ARMED, armed));
+		Mob victim = victim(ctx, new BlockPos(3, 1, 4));
+		victim.setPos(victim.getX(), victim.getY() + up, victim.getZ());
+		return victim;
+	}
+
+	@GameTest(maxTicks = 200)
+	public void theCurrentBetweenTwoCoilsHurts(GameTestHelper ctx) {
+		Mob victim = betweenCoils(ctx, 0.0, true);
+		ctx.runAfterDelay(DungeonTrapBlock.Coil.CYCLE + 10, () -> {
+			ctx.assertTrue(victim.getHealth() < victim.getMaxHealth(), "hurt");
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void itCanBeJumpedOver(GameTestHelper ctx) {
+		Mob victim = betweenCoils(ctx, 0.9, true);
+		ctx.runAfterDelay(DungeonTrapBlock.Coil.CYCLE + 10, () -> {
+			ctx.assertTrue(victim.getHealth() == victim.getMaxHealth(), "unhurt above it");
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void oneBrokenCoilIsEnough(GameTestHelper ctx) {
+		Mob victim = betweenCoils(ctx, 0.0, false);
+		ctx.runAfterDelay(DungeonTrapBlock.Coil.CYCLE + 10, () -> {
+			ctx.assertTrue(victim.getHealth() == victim.getMaxHealth(), "no current");
+			ctx.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 100)
 	public void theTideComesAndGoesAndLeavesTheStandsDry(GameTestHelper ctx) {
 		for (BlockPos pos : BlockPos.betweenClosed(0, 1, 0, 7, 1, 7)) {

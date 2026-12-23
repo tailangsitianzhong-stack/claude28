@@ -270,6 +270,33 @@ public class BossClientTest implements FabricClientGameTest {
 		check(cells < (theme == DungeonTheme.OCEAN ? 23 * 23 * 3 / 4 : half + 40), "part of the floor stays safe: " + cells);
 		context.waitTicks(4);
 		context.takeScreenshot("boss_" + theme.id + "_4_strips");
+		if (theme == DungeonTheme.STORM) {
+			waitUntil(context, server, 60, "lightning on half of the floor", s -> attacking(s, 2) > 100);
+			// where it does not glow now, it will in a moment
+			server.runOnServer(s -> {
+				BlockPos c = dungeon(s).origin().offset(last(s).floor());
+				ServerLevel level = s.getLevel(Dungeons.DUNGEON);
+				for (BlockPos pos : BlockPos.betweenClosed(c.offset(-7, -1, -7), c.offset(7, -1, 7))) {
+					if (!(level.getBlockState(pos).getBlock() instanceof DungeonTrapBlock) && level.getBlockState(pos).isSolidRender() && level.getBlockState(pos.above()).isAir()) {
+						Mob pig = EntityType.PIG.create(level, EntitySpawnReason.TRIGGERED);
+						pig.snapTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+						pig.setNoAi(true);
+						pig.addTag("answered");
+						level.addFreshEntity(pig);
+						return;
+					}
+				}
+				throw new AssertionError("no safe square");
+			});
+			context.takeScreenshot("boss_storm_4_lightning");
+			waitUntil(context, server, 40, "the other squares", s -> attacking(s, 0) > 100 && attacking(s, 2) == 0);
+			server.runOnServer(s -> check(unhurt(s, "answered") == 1, "safe the first time"));
+			context.waitTicks(4);
+			context.takeScreenshot("boss_storm_4_others");
+			waitUntil(context, server, 60, "they are struck", s -> attacking(s, 2) > 100);
+			server.runOnServer(s -> check(unhurt(s, "answered") == 0, "but not the second"));
+			waitUntil(context, server, 60, "the floor calms down", s -> attacking(s, 0) == 0);
+		}
 		if (theme == DungeonTheme.OCEAN) {
 			server.runOnServer(s -> {
 				victim(s, 0.0, "stands");

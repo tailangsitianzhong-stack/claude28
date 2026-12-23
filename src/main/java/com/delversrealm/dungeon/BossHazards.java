@@ -4,6 +4,7 @@ import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.enemy.Sparks;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,7 @@ final class BossHazards {
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
 	static final int WARNING = 30;
 	private static final int ACTIVE = 20;
+	private static final int ANSWER = 25;
 	private static final int[] PAUSE = {0, 130, 110, 70};
 	private static final double RADIUS = 1.9;
 
@@ -46,6 +48,9 @@ final class BossHazards {
 	private boolean struck;
 	private boolean lanes;
 	private int attacks;
+	/** In the storm: which squares of the floor were struck first; the others follow at once. */
+	private int squares;
+	private boolean answered;
 	/** A great wave on its way across the room, or null. */
 	private Wave wave;
 
@@ -67,7 +72,7 @@ final class BossHazards {
 				timer = PAUSE[phase];
 			}
 		} else if (floor.isEmpty()) {
-			boolean waveNext = theme == DungeonTheme.OCEAN && phase >= 3 && !lanes;
+			boolean waveNext = (theme == DungeonTheme.OCEAN || theme == DungeonTheme.STORM) && phase >= 3 && !lanes;
 			if (waveNext && boss instanceof DungeonBoss special && !special.leavesRoomForWave()) {
 				return; // asks again in a moment
 			}
@@ -76,15 +81,34 @@ final class BossHazards {
 		} else if (!struck) {
 			strike(boss);
 			timer = ACTIVE;
+		} else if (theme == DungeonTheme.STORM && lanes && !answered) {
+			stop();
+			answered = true;
+			struck = false;
+			checkers(squares + 1);
+			sound(SoundEvents.BELL_RESONATE, 1.8f);
+			timer = ANSWER;
 		} else {
 			stop();
 			timer = PAUSE[phase];
 		}
 	}
 
-	/** Whether a great wave is announced or on its way. */
+	/** Every other square of three by three. */
+	private void checkers(int which) {
+		squares = which;
+		for (int x = -room.hx(); x <= room.hx(); x++) {
+			for (int z = -room.hz(); z <= room.hz(); z++) {
+				if (Math.floorMod(Math.floorDiv(x + 1, 3) + Math.floorDiv(z + 1, 3) + which, 2) == 0) {
+					take(x, z);
+				}
+			}
+		}
+	}
+
+	/** Whether a great wave, or lightning on all of the floor, is announced or on its way. */
 	boolean hasWave() {
-		return wave != null;
+		return wave != null || theme == DungeonTheme.STORM && lanes && !floor.isEmpty();
 	}
 
 	private void warn(List<ServerPlayer> players, int phase) {
@@ -104,6 +128,9 @@ final class BossHazards {
 			}
 		} else if (lanes && theme == DungeonTheme.OCEAN) {
 			wave = new Wave(random);
+		} else if (lanes && theme == DungeonTheme.STORM) {
+			answered = false;
+			checkers(random.nextInt(2));
 		} else if (lanes) {
 			// Strips across the whole room, with safe strips of the same width between them.
 			boolean alongX = random.nextBoolean();
@@ -145,7 +172,7 @@ final class BossHazards {
 			return;
 		}
 		floor.put(pos, before);
-		level.setBlock(pos, trap(theme == DungeonTheme.EMBER ? ModBlocks.FLAME_VENT : ModBlocks.RUNE_PLATE, 1), FLAGS);
+		level.setBlock(pos, trap(theme == DungeonTheme.EMBER ? ModBlocks.FLAME_VENT : theme == DungeonTheme.STORM ? ModBlocks.BOLT_PLATE : ModBlocks.RUNE_PLATE, 1), FLAGS);
 	}
 
 	private BlockState trap(Block block, int phase) {
@@ -158,7 +185,13 @@ final class BossHazards {
 		for (BlockPos pos : floor.keySet()) {
 			// Somebody may have broken, and so disarmed, a block in time.
 			if (DungeonTrapBlock.isArmed(level.getBlockState(pos))) {
-				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : theme == DungeonTheme.OCEAN ? ModBlocks.GEYSER_VENT : ModBlocks.SPIKE_TRAP, 2), FLAGS);
+				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : theme == DungeonTheme.OCEAN ? ModBlocks.GEYSER_VENT : theme == DungeonTheme.STORM ? ModBlocks.BOLT_PLATE : ModBlocks.SPIKE_TRAP, 2), FLAGS);
+				if (theme == DungeonTheme.STORM) {
+					if (level.getRandom().nextInt(6) == 0) {
+						Sparks.strike(level, Vec3.upFromBottomCenterOf(pos, 1.0));
+					}
+					continue;
+				}
 				if (theme == DungeonTheme.OCEAN) {
 					DungeonTrapBlock.Geyser.column(level, Vec3.upFromBottomCenterOf(pos, 1.0));
 					continue;
@@ -174,7 +207,6 @@ final class BossHazards {
 				continue;
 			}
 			switch (theme) {
-				case RUINS -> DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 				case CRYSTAL -> {
 					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 6.0f);
 					e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
@@ -193,9 +225,10 @@ final class BossHazards {
 					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 					e.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
 				}
+				default -> DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 			}
 		}
-		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
+		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : theme == DungeonTheme.STORM ? SoundEvents.LIGHTNING_BOLT_IMPACT : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
 	}
 
 	/** Everybody but the boss who is less than {@code height} blocks above the floor. */

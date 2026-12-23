@@ -121,6 +121,8 @@
 	"block.delversrealm.flame_vent": "Flame Vent",
 	"block.delversrealm.geyser_vent": "Geyser Vent",
 	"block.delversrealm.current_vent": "Current Vent",
+	"block.delversrealm.bolt_plate": "Bolt Plate",
+	"block.delversrealm.arc_coil": "Arc Coil",
 	"dungeon.delversrealm.tide_rising": "The tide is coming in! (The stands stay dry)",
 	"dungeon.delversrealm.tide_falling": "The tide goes out",
 	"item.delversrealm.from_bosses": "Found by defeating dungeon bosses",

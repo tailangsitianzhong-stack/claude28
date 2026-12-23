@@ -204,7 +204,7 @@ def trap_model(name, base, overlay, face="up", extra=None, sheet=None):
     return {"model": mod(f"block/{name}")}
 
 
-spikes, plates, vents, darts, geysers, currents = {}, {}, {}, {}, {}, {}
+spikes, plates, vents, darts, geysers, currents, bolts, coils = {}, {}, {}, {}, {}, {}, {}, {}
 for t, floor in enumerate(FLOORS):
     for armed in ("true", "false"):
         off = "" if armed == "true" else "_off"
@@ -220,6 +220,11 @@ for t, floor in enumerate(FLOORS):
             flows = trap_model(f"current_vent_{t}" + ("_out" if on and phase == 2 else wet), floor, f"current_vent{wet}", sheet="current" if on and phase == 2 else None)
             for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
                 currents[f"armed={armed},facing={facing},phase={phase},theme={t}"] = {**flows, "y": y} if y else flows
+            lit = ("", "_warn", "_lit")[phase] if on else off
+            bolts[f"armed={armed},phase={phase},theme={t}"] = trap_model(f"bolt_plate_{t}{lit}", floor, f"bolt_plate{lit}")
+            coil = trap_model(f"arc_coil_{t}{lit}", WALLS[t], f"arc_coil{lit}", face="north")
+            for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+                coils[f"armed={armed},facing={facing},phase={phase},theme={t}"] = {**coil, "y": y} if y else coil
             down = "_down" if on and phase > 0 else off
             plates[f"armed={armed},phase={phase},theme={t}"] = trap_model(f"rune_plate_{t}{down}", floor, f"rune_plate{down}")
         for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
@@ -227,7 +232,8 @@ for t, floor in enumerate(FLOORS):
             if y: v["y"] = y
             for phase in range(3):
                 darts[f"armed={armed},facing={facing},phase={phase},theme={t}"] = v
-for name, variants in (("spike_trap", spikes), ("flame_vent", vents), ("rune_plate", plates), ("dart_trap", darts), ("geyser_vent", geysers), ("current_vent", currents)):
+for name, variants in (("spike_trap", spikes), ("flame_vent", vents), ("rune_plate", plates), ("dart_trap", darts), ("geyser_vent", geysers), ("current_vent", currents),
+                       ("bolt_plate", bolts), ("arc_coil", coils)):
     write(f"{ASSETS}/blockstates/{name}.json", {"variants": variants})
 
 
@@ -325,6 +331,39 @@ def streaks(seed, low, high):
 overlay("geyser_vent", well("#24383c", "#0b1518")); overlay("geyser_vent_wet", well("#3fa9d8", "#d8f6ff")); overlay("geyser_vent_off", well("#5a6a6c", "#77878a"))
 overlay("current_vent", grooves("#12262b", 200)); overlay("current_vent_wet", grooves("#bff2ff", 255)); overlay("current_vent_off", grooves("#8a9a9c", 90))
 moving("current", 8, streaks(3, 120, 235)); moving("geyser", 8, streaks(8, 150, 250))
+
+
+ZIGZAG = [(9, 2), (8, 3), (7, 4), (6, 5), (5, 6), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7), (9, 8), (8, 9), (7, 10), (6, 11), (5, 12), (5, 13)]
+
+
+def bolt_sign(line, alpha, shine=None):
+    """A flash in a frame; {shine} fills the frame."""
+    def paint(px):
+        if shine:
+            for y in range(16):
+                for x in range(16): px(x, y, *shine)
+        for i in range(1, 15):
+            if i not in (7, 8):
+                for x, y in ((i, 1), (i, 14), (1, i), (14, i)): px(x, y, line, alpha)
+        for x, y in ZIGZAG:
+            px(x, y, line, alpha); px(x + 1, y, line, alpha)
+    return paint
+
+
+def coil_face(ring, core):
+    """Rings of copper around a core."""
+    def paint(px):
+        for y in range(2, 14):
+            for x in range(2, 14):
+                q = math.hypot(x - 7.5, y - 7.5)
+                if q < 6: px(x, y, core if q < 2.3 else "#1c1430" if int(q) % 2 else ring)
+    return paint
+
+
+overlay("bolt_plate", bolt_sign("#1d1236", 190)); overlay("bolt_plate_warn", bolt_sign("#c79bff", 255, ("#7a3ff0", 90)))
+overlay("bolt_plate_lit", bolt_sign("#ffffff", 255, ("#b98cff", 200))); overlay("bolt_plate_off", bolt_sign("#8a8a90", 90))
+overlay("arc_coil", coil_face("#c0713f", "#4a2f7a")); overlay("arc_coil_warn", coil_face("#e08a50", "#b98cff"))
+overlay("arc_coil_lit", coil_face("#f0b070", "#ffffff")); overlay("arc_coil_off", coil_face("#77777c", "#5a5a60"))
 overlay("dart_trap", hole("#060608", "#2a2a30")); overlay("dart_trap_off", hole("#77777c", "#5a5a60"))
 
 

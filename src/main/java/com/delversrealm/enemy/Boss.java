@@ -23,6 +23,7 @@ import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -30,12 +31,13 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The boss of a dungeon. Three attacks: a sweep of its weapon across its front, a slam that breaks up the floor (who is
  * in the air when it does is not hurt), and from the second phase on a call that raises two soldiers of its theme at
- * its sides. Some have a fourth, a {@link Breath} for those who keep away; in the last phase it comes twice. How it appears and dies is its {@link BossScene}.
+ * its sides. Some have a fourth, a {@link Breath} for those who keep away; in the last phase it comes twice. The swordmaster has a {@link Flash} and a {@link Flurry} instead. How it appears and dies is its {@link BossScene}.
  */
 public class Boss extends DungeonMonster implements DungeonBoss {
 	private static final int CALL_EVERY = 20 * 22;
@@ -43,6 +45,11 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	/** Between two slams thrown at somebody who keeps their distance. */
 	private static final int FAR_SLAM_EVERY = 180;
 	private static final int BREATH_EVERY = 170;
+	private static final int FLASH_EVERY = 160;
+	private static final int FLASHES = 3;
+	/** Ticks from the end of a rush until lightning follows it, and how far to the sides that reaches. */
+	private static final int FOLLOWS_AFTER = 16;
+	private static final double LANE = 1.3;
 	/** Blocks a tick the ring of water after a slam runs. */
 	private static final double RIPPLE_SPEED = 0.35;
 
@@ -78,12 +85,27 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	}
 
 	/**
-	 * @param breath null for those who have none
+	 * It rushes along a marked lane and cuts everybody on it, up to {@code distance} blocks far or to the next wall. The
+	 * lane is fixed {@code locked} ticks before the {@code blow}; the rush itself lasts {@code rush} ticks. From the second
+	 * phase on lightning runs along the lane a moment later, in the last phase there are three of them in a row, and all
+	 * but the last are over after {@code chained} ticks.
+	 */
+	public record Flash(int length, int chained, int blow, int locked, int rush, double distance, double near) {}
+
+	/** Several cuts across its front, the last of them the widest; it does not turn in between. */
+	public record Flurry(int length, List<Integer> blows, double reach, double lastReach, double arc) {}
+
+	/**
+	 * @param breath null for those who have none, as are {@code flash} and {@code flurry}
 	 * @param voice  heard now and then, at {@code pitch}
 	 */
-	public record Style(Sweep sweep, Slam slam, Call call, Breath breath, BossScene scene, SoundEvent voice, float pitch) {
+	public record Style(Sweep sweep, Slam slam, Call call, Breath breath, Flash flash, Flurry flurry, BossScene scene, SoundEvent voice, float pitch) {
 		public Style(Sweep sweep, Slam slam, Call call, BossScene scene, SoundEvent voice, float pitch) {
-			this(sweep, slam, call, null, scene, voice, pitch);
+			this(sweep, slam, call, null, null, null, scene, voice, pitch);
+		}
+
+		public Style(Sweep sweep, Slam slam, Call call, Breath breath, BossScene scene, SoundEvent voice, float pitch) {
+			this(sweep, slam, call, breath, null, null, scene, voice, pitch);
 		}
 	}
 
@@ -104,6 +126,26 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	/** Whether a wave crosses the room: it neither slams nor breathes then. */
 	private boolean wave;
 	private int swings;
+	private int flashIn = 60;
+	/** How many more rushes follow the present one. */
+	private int flashes;
+	/** How far this rush can go. */
+	private double run;
+	private Vec3 rushedFrom;
+	private final Set<UUID> cut = new HashSet<>();
+	private final List<Lane> lanes = new ArrayList<>();
+
+	/** Where it has rushed along, and in how many ticks lightning does the same. */
+	private static final class Lane {
+		private final Vec3 from;
+		private final Vec3 to;
+		private int in = FOLLOWS_AFTER;
+
+		Lane(Vec3 from, Vec3 to) {
+			this.from = from;
+			this.to = to;
+		}
+	}
 
 	public Boss(EntityType<? extends Boss> type, Level level, Look look, Style style) {
 		super(type, level, look);
@@ -197,7 +239,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 
 	@Override
 	public boolean leavesRoomForWave() {
-		return !isDoing(Action.BREATH) && !isDoing(Action.SLAM);
+		return !isDoing(Action.BREATH) && !isDoing(Action.SLAM) && !isDoing(Action.DASH) && flashes == 0;
 	}
 
 	@Override
@@ -207,6 +249,17 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 
 	/** The next swing when somebody is in reach: two sweeps, then a slam; the last phase has no pause between them. */
 	private void attack() {
+		if (style.flurry() != null) { // cut, flurry, cut, slam
+			swings++;
+			if (swings % 2 == 0 && (wave || swings % 4 == 2)) {
+				flurry();
+			} else if (swings % 4 == 0) {
+				slam();
+			} else {
+				sweep();
+			}
+			return;
+		}
 		if (!wave && ++swings % 3 == 0) {
 			slam();
 		} else {
@@ -230,6 +283,26 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		startAction(Action.BREATH, style.breath().length(), style.breath().from());
 	}
 
+	public void flurry() {
+		startAction(Action.FLURRY, style.flurry().length(), style.flurry().blows().get(0));
+	}
+
+	public void flash() {
+		flash(phase >= 3 ? FLASHES - 1 : 0);
+	}
+
+	private void flash(int more) {
+		flashes = more;
+		flashIn = FLASH_EVERY;
+		cut.clear();
+		startAction(Action.DASH, more > 0 ? style.flash().chained() : style.flash().length(), style.flash().blow());
+	}
+
+	@Override
+	protected int committed(Action what) {
+		return what == Action.DASH ? style.flash().locked() : super.committed(what);
+	}
+
 	public void call() {
 		callIn = CALL_EVERY;
 		startAction(Action.SUMMON, style.call().length(), style.call().blow());
@@ -238,8 +311,15 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		if (!lanes.isEmpty() && this.level() instanceof ServerLevel level) {
+			lanes.removeIf(lane -> follow(level, lane));
+		}
 		LivingEntity target = this.getTarget();
 		if (!(this.level() instanceof ServerLevel level) || busy() || target == null || !this.isAlive()) {
+			return;
+		}
+		if (flashes > 0) {
+			flash(flashes - 1);
 			return;
 		}
 		if (breathesAgain) {
@@ -264,6 +344,15 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (breath != null && --breathIn <= 0 && canBreatheAt(target)) {
 			breathe();
 			return;
+		}
+		Flash flash = style.flash();
+		if (flash != null && --flashIn <= 0) {
+			double distance = this.distanceTo(target);
+			// at those who stay away, and after a while at anybody
+			if (!wave && distance < flash.distance() + 2.0 && (distance > flash.near() || flashIn < -80) && this.hasLineOfSight(target)) {
+				flash();
+				return;
+			}
 		}
 		// A slam that reaches far in front is also thrown at somebody who stays away.
 		double ahead = style.slam().ahead();
@@ -304,6 +393,12 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (what == Action.BREATH) {
 			breath(level, style.breath(), ticks);
 		}
+		if (what == Action.DASH) {
+			rush(level, style.flash(), ticks);
+		}
+		if (what == Action.FLURRY) {
+			flurry(level, style.flurry(), ticks);
+		}
 	}
 
 	@Override
@@ -319,7 +414,124 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		}
 	}
 
-	/** The ring of water as wide as it is now: it hits whoever stands on the floor where it passes, once. */
+	private void flurry(ServerLevel level, Flurry flurry, int ticks) {
+		int n = flurry.blows().indexOf(ticks);
+		boolean last = n == flurry.blows().size() - 1;
+		if (ticks < flurry.blows().get(flurry.blows().size() - 1) && ticks % 5 == 1) { // as far as the last one will reach
+			double away = flurry.lastReach() + this.getBbWidth() / 2.0;
+			for (double yaw = -flurry.arc(); yaw <= flurry.arc(); yaw += 6.0) {
+				mark(level, style.slam().mark(), yaw, away);
+			}
+		}
+		if (n < 0) {
+			return;
+		}
+		foesInFront(level, last ? flurry.lastReach() : flurry.reach(), flurry.arc()).forEach(e -> {
+			if (n > 0) {
+				e.invulnerableTime = 0; // too quick for the usual pause between two hits
+			}
+			strike(level, e, last ? 1.1f : 0.5f, last ? 1.0 : 0.1);
+		});
+		for (double yaw = -flurry.arc(); yaw <= flurry.arc(); yaw += 8.0) {
+			Vec3 at = inDirection(yaw, (last ? flurry.lastReach() : flurry.reach()) * 0.8 + this.getBbWidth() / 2.0, 1.2);
+			level.sendParticles(style.slam().burst(), at.x, at.y, at.z, 2, 0.15, 0.3, 0.15, 0.1);
+		}
+		this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f, last ? 0.6f : 1.1f + n * 0.2f);
+	}
+
+	/** How far it can go straight ahead before something is in its way. */
+	private double wayAhead(ServerLevel level, double furthest) {
+		Vec3 facing = Vec3.directionFromRotation(0.0f, this.yBodyRot);
+		AABB body = this.getBoundingBox().deflate(0.05, 0.05, 0.05);
+		for (double away = 0.5; away <= furthest; away += 0.5) {
+			if (!level.noBlockCollision(this, body.move(facing.scale(away)))) {
+				return away - 0.5;
+			}
+		}
+		return furthest;
+	}
+
+	private void rush(ServerLevel level, Flash flash, int ticks) {
+		if (ticks < flash.blow()) {
+			if (ticks % 4 == 1 || ticks == flash.blow() - flash.locked()) {
+				lane(level, before(0.0, 0.0), before(wayAhead(level, flash.distance()) + this.getBbWidth() / 2.0, 0.0));
+			}
+			if (ticks == flash.blow() - flash.locked()) {
+				this.playSound(SoundEvents.TRIDENT_RETURN, 1.5f, 1.8f); // now it is decided
+			}
+			return;
+		}
+		if (ticks == flash.blow()) {
+			run = wayAhead(level, flash.distance());
+			rushedFrom = this.position();
+			this.playSound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.0f, 1.5f);
+			return;
+		}
+		if (ticks > flash.blow() + flash.rush()) {
+			return;
+		}
+		AABB swept = this.getBoundingBox();
+		this.move(MoverType.SELF, Vec3.directionFromRotation(0.0f, this.yBodyRot).scale(run / flash.rush()));
+		swept = swept.minmax(this.getBoundingBox());
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, swept, this::isFoe)) {
+			// the box around a slanting way is wider than the way
+			if (aside(e.position(), rushedFrom, this.position()) <= LANE + e.getBbWidth() / 2.0 && cut.add(e.getUUID())) {
+				strike(level, e, 1.3f, 0.5);
+			}
+		}
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 1.5, this.getZ(), 24, 0.6, 1.2, 0.6, 0.3);
+		if (ticks == flash.blow() + flash.rush() && phase > 1) {
+			lanes.add(new Lane(rushedFrom, this.position()));
+		}
+	}
+
+	/** How far from the line between two points something is, seen from above. */
+	private static double aside(Vec3 at, Vec3 from, Vec3 to) {
+		Vec3 way = to.subtract(from).multiply(1.0, 0.0, 1.0);
+		Vec3 there = at.subtract(from).multiply(1.0, 0.0, 1.0);
+		double along = way.lengthSqr() < 1.0E-4 ? 0.0 : Mth.clamp(there.dot(way) / way.lengthSqr(), 0.0, 1.0);
+		return there.subtract(way.scale(along)).length();
+	}
+
+	/** Marks both edges of a lane. */
+	private void lane(ServerLevel level, Vec3 from, Vec3 to) {
+		Vec3 way = to.subtract(from).multiply(1.0, 0.0, 1.0);
+		if (way.lengthSqr() < 0.01) {
+			return;
+		}
+		Vec3 side = new Vec3(-way.z, 0.0, way.x).normalize().scale(LANE);
+		Sparks.line(level, from.add(side).add(0.0, 0.15, 0.0), to.add(side).add(0.0, 0.15, 0.0));
+		Sparks.line(level, from.subtract(side).add(0.0, 0.15, 0.0), to.subtract(side).add(0.0, 0.15, 0.0));
+	}
+
+	/** Lightning after a rush. True when it is over. */
+	private boolean follow(ServerLevel level, Lane lane) {
+		lane.in--;
+		if (!this.isAlive()) {
+			return true;
+		}
+		if (lane.in > 0) {
+			if (lane.in % 4 == 2) {
+				lane(level, lane.from, lane.to);
+			}
+			return false;
+		}
+		Vec3 up = new Vec3(0.0, 0.5, 0.0);
+		Sparks.bolt(level, lane.from.add(up), lane.to.add(up));
+		int strikes = (int) Math.max(1, lane.from.distanceTo(lane.to) / 2.0);
+		for (int i = 0; i <= strikes; i++) {
+			Sparks.strike(level, lane.from.lerp(lane.to, (double) i / strikes));
+		}
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(lane.from, lane.to).inflate(LANE + 1.0, 2.0, LANE + 1.0), this::isFoe)) {
+			if (aside(e.position(), lane.from, lane.to) <= LANE) {
+				strike(level, e, 0.7f, 0.2);
+			}
+		}
+		level.playSound(null, lane.to.x, lane.to.y, lane.to.z, SoundEvents.LIGHTNING_BOLT_IMPACT, this.getSoundSource(), 1.0f, 1.3f);
+		return true;
+	}
+
+	/** The ring of water, or of lightning, as wide as it is now: it hits whoever stands on the floor where it passes, once. */
 	private void ripple(ServerLevel level, Slam slam, double radius) {
 		if (radius > slam.ripple()) {
 			return;
@@ -335,8 +547,8 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			double angle = Math.PI * 2.0 * i / points;
 			double x = centre.x + Math.cos(angle) * radius;
 			double z = centre.z + Math.sin(angle) * radius;
-			level.sendParticles(ParticleTypes.SPLASH, x, centre.y + 0.2, z, 4, 0.15, 0.1, 0.15, 0.1);
-			if (i % 3 == 0) {
+			level.sendParticles(slam.burst(), x, centre.y + 0.2, z, 4, 0.15, 0.1, 0.15, 0.1);
+			if (i % 3 == 0 && slam.burst() == ParticleTypes.SPLASH) {
 				level.sendParticles(ParticleTypes.CLOUD, x, centre.y + 0.2, z, 0, Math.cos(angle), 0.1, Math.sin(angle), 0.15);
 			}
 		}

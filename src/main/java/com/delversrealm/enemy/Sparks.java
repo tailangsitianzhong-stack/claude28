@@ -34,6 +34,19 @@ public final class Sparks {
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y + 0.1, to.z, 14, 0.3, 0.1, 0.3, 0.4);
 	}
 
+	/** A short flash that comes down onto the floor; there may be many at once, so it is made of few dots. */
+	public static void strike(ServerLevel level, Vec3 floor) {
+		RandomSource random = level.getRandom();
+		double x = floor.x;
+		double z = floor.z;
+		for (int i = 0; i < 12; i++) {
+			level.sendParticles(THICK, x, floor.y + 0.1 + i * 0.33, z, 1, 0.0, 0.0, 0.0, 0.0);
+			x += (random.nextDouble() - 0.5) * 0.35;
+			z += (random.nextDouble() - 0.5) * 0.35;
+		}
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, floor.x, floor.y + 0.1, floor.z, 6, 0.3, 0.1, 0.3, 0.3);
+	}
+
 	/** A thin dotted line: lightning is about to run along here. */
 	public static void line(ServerLevel level, Vec3 from, Vec3 to) {
 		int dots = Math.max(1, (int) Math.ceil(from.distanceTo(to) / 0.45));
