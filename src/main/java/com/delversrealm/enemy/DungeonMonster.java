@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -111,6 +111,16 @@ public abstract class DungeonMonster extends Monster {
 		return action != null;
 	}
 
+	/** Whether it is just doing this. */
+	protected boolean isDoing(Action what) {
+		return action == what;
+	}
+
+	/** Ticks since the current action started. */
+	protected int actionTicks() {
+		return actionTicks;
+	}
+
 	/** Starts an action of {@code length} ticks whose effect comes after {@code blow} ticks. */
 	public void startAction(Action what, int length, int blow) {
 		if (this.level().isClientSide()) {
@@ -127,7 +137,7 @@ public abstract class DungeonMonster extends Monster {
 	@Override
 	public void aiStep() {
 		super.aiStep();
-		if (look.smoke() > 0 && this.level().isClientSide() && this.isAlive() && this.random.nextInt(5) == 0) {
+		if (look.smoke() > 0 && this.level().isClientSide() && this.isAlive() && this.shownAction() != Action.SPAWN && this.random.nextInt(5) == 0) {
 			// chimneys and flames: the models leave the smoke to the game
 			this.level().addParticle(ParticleTypes.SMOKE, this.getX() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5,
 					this.getY() + look.smoke(), this.getZ() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5, 0.0, 0.03, 0.0);
@@ -150,6 +160,9 @@ public abstract class DungeonMonster extends Monster {
 			blow(level, action);
 		}
 		if (actionTicks >= actionLength) {
+			if (action == Action.SPAWN) {
+				this.entityData.set(ACTION, 0); // so that nobody who comes later sees it appear again
+			}
 			action = null;
 		}
 	}

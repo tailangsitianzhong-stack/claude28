@@ -45,9 +45,14 @@ public final class CompanionGeometry {
 		return read("/assets/delversrealm/companion_models/" + job + ".json");
 	}
 
-	/** The model of a monster: assets/delversrealm/monster_models/<name>.json. */
+	/** The model of a monster: assets/delversrealm/monster_models/<name>.json, and what monster_animations/<name>.json adds to it. */
 	public static CompanionGeometry monster(String name) {
-		return read("/assets/delversrealm/monster_models/" + name + ".json");
+		CompanionGeometry geometry = read("/assets/delversrealm/monster_models/" + name + ".json");
+		if (CompanionGeometry.class.getResource("/assets/delversrealm/monster_animations/" + name + ".json") != null) {
+			JsonObject more = json("/assets/delversrealm/monster_animations/" + name + ".json").getAsJsonObject("animations");
+			more.entrySet().forEach(e -> geometry.json.getAsJsonObject("animations").add(e.getKey(), e.getValue()));
+		}
+		return geometry;
 	}
 
 	/** The rig of how the player moves with a weapon, or the model of an effect that goes with it: {@code weapon_<kind>s/<name>.json}. */
@@ -56,12 +61,16 @@ public final class CompanionGeometry {
 	}
 
 	private static CompanionGeometry read(String resource) {
+		return new CompanionGeometry(json(resource));
+	}
+
+	private static JsonObject json(String resource) {
 		try (InputStream in = CompanionGeometry.class.getResourceAsStream(resource)) {
 			if (in == null) {
 				throw new IllegalStateException("missing model " + resource);
 			}
 			try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-				return new CompanionGeometry(JsonParser.parseReader(reader).getAsJsonObject());
+				return JsonParser.parseReader(reader).getAsJsonObject();
 			}
 		} catch (IOException e) {
 			throw new IllegalStateException("cannot read model " + resource, e);
@@ -92,6 +101,16 @@ public final class CompanionGeometry {
 	/** Length of an animation in seconds. */
 	public float length(String name) {
 		return json.getAsJsonObject("animations").getAsJsonObject(name).get("length").getAsFloat();
+	}
+
+	/** How brightly the model shines during an animation, as pairs of a time in seconds and a share from 0 to 1; empty if it says nothing about that. */
+	public float[][] glow(String name) {
+		JsonArray rows = json.getAsJsonObject("animations").getAsJsonObject(name).getAsJsonArray("glow");
+		float[][] out = new float[rows == null ? 0 : rows.size()][];
+		for (int i = 0; i < out.length; i++) {
+			out[i] = floats(rows.get(i).getAsJsonArray());
+		}
+		return out;
 	}
 
 	/** The channels ("position", "rotation", "scale") of an animation accepted by {@code filter(part, channel)}. */

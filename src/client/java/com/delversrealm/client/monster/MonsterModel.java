@@ -19,9 +19,25 @@ import net.minecraft.util.Mth;
 public class MonsterModel extends EntityModel<MonsterRenderState> {
 	private static final float BLEND_IN = 2.0f;
 	private static final float BLEND_OUT = 3.0f;
+	private static final float BLEND_DEATH = 4.0f;
+	private static final String SPAWN = DungeonMonster.Action.SPAWN.animation();
+	private static final String DEATH = "death";
 
-	/** An animation: how it poses the parts, and which it scales. */
-	public record Motion(KeyframeAnimation pose, KeyframeAnimation scale, float lengthInTicks) {
+	/** Which parts are drawn: the effects built into a model shine even while the monster itself does not. */
+	public enum Show { ALL, MONSTER, EFFECTS }
+
+	/** An animation: how it poses the parts, which it scales, and how brightly the monster shines meanwhile. */
+	public record Motion(KeyframeAnimation pose, KeyframeAnimation scale, float lengthInTicks, float[][] glow) {
+		float glowAt(float ticks) {
+			float t = ticks / 20.0f;
+			for (int i = 0; i < glow.length; i++) {
+				if (t < glow[i][0]) {
+					return i == 0 ? glow[0][1] : Mth.map(t, glow[i - 1][0], glow[i][0], glow[i - 1][1], glow[i][1]);
+				}
+			}
+			return glow.length == 0 ? 1.0f : glow[glow.length - 1][1];
+		}
+
 		void play(float ticks, float weight) {
 			if (weight > 0) {
 				pose.apply((long) (ticks * 50.0f), weight);
@@ -34,12 +50,18 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	private final Motion walk;
 	private final ModelPart head;
 	private final List<ModelPart> effects = new ArrayList<>();
+	private final Show show;
 
 	public MonsterModel(CompanionGeometry geometry) {
+		this(geometry, Show.ALL);
+	}
+
+	public MonsterModel(CompanionGeometry geometry, Show show) {
 		super(geometry.root());
+		this.show = show;
 		for (String name : geometry.animations()) {
 			motions.put(name, new Motion(geometry.animation(name, (part, channel) -> !channel.equals("scale")),
-					geometry.animation(name, (part, channel) -> channel.equals("scale")), geometry.length(name) * 20.0f));
+					geometry.animation(name, (part, channel) -> channel.equals("scale")), geometry.length(name) * 20.0f, geometry.glow(name)));
 		}
 		this.idle = motions.get("idle");
 		this.walk = motions.containsKey("walk") ? motions.get("walk") : motions.get("move");
@@ -48,11 +70,41 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 			if (name.startsWith("fx_")) {
 				effects.add(geometry.find(name));
 			}
+			if (show == Show.EFFECTS && (!name.startsWith("fx_") || name.startsWith("fx_glow"))) {
+				geometry.find(name).skipDraw = true;
+			}
+			if (show == Show.MONSTER && name.startsWith("fx_") && !name.startsWith("fx_glow")) {
+				geometry.find(name).skipDraw = true;
+			}
 		}
 	}
 
 	public Motion motion(String name) {
 		return motions.get(name);
+	}
+
+	/** Whether it dies in its own way instead of falling over like any other mob. */
+	public boolean hasDeath() {
+		return motions.containsKey(DEATH);
+	}
+
+	/** Whether its animations say how brightly it shines. */
+	public boolean glowChanges() {
+		return motions.values().stream().anyMatch(m -> m.glow().length > 0);
+	}
+
+	/** Sets how brightly the monster shines and what shadow it throws in the state it is in. */
+	void light(MonsterRenderState state) {
+		state.glow = 1;
+		state.shadow = 1;
+		if (state.dyingTime >= 0) {
+			Motion death = motions.get(DEATH);
+			state.glow = death.glowAt(state.dyingTime);
+			state.shadow = Mth.clamp((death.lengthInTicks() - state.dyingTime) / 20.0f, 0.0f, 1.0f);
+		} else if (state.action == DungeonMonster.Action.SPAWN && motions.containsKey(SPAWN) && state.actionTime < motions.get(SPAWN).lengthInTicks()) {
+			state.glow = motions.get(SPAWN).glowAt(state.actionTime);
+			state.shadow = Mth.clamp(state.actionTime / 40.0f, 0.0f, 1.0f);
+		}
 	}
 
 	@Override
@@ -61,7 +113,13 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		Motion action = state.action == null ? null : motions.get(state.action.animation());
 		float acting = 0;
 		if (action != null && state.actionTime < action.lengthInTicks() && state.deathTime <= 0) {
-			acting = Mth.clamp(Math.min(state.actionTime / BLEND_IN, (action.lengthInTicks() - state.actionTime) / BLEND_OUT), 0.0f, 1.0f);
+			// what is only just appearing was not standing there before
+			float in = state.action == DungeonMonster.Action.SPAWN ? 1.0f : state.actionTime / BLEND_IN;
+			acting = Mth.clamp(Math.min(in, (action.lengthInTicks() - state.actionTime) / BLEND_OUT), 0.0f, 1.0f);
+		}
+		if (state.dyingTime >= 0) {
+			die(state, action, acting);
+			return;
 		}
 		float walking = Mth.clamp(state.walkAnimationSpeed * 3.0f, 0.0f, 1.0f) * (1 - acting);
 		float resting = 1 - acting - walking;
@@ -76,14 +134,31 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		}
 
 		Motion shown = acting > 0 ? action : walking > resting ? walk : idle;
-		shown.scale().apply((long) ((shown == action ? state.actionTime : state.ageInTicks) * 50.0f), 1.0f);
-		for (ModelPart part : effects) {
-			part.visible = part.xScale > 0.01f && part.yScale > 0.01f && part.zScale > 0.01f;
-		}
+		scale(shown, shown == action ? state.actionTime : state.ageInTicks);
 
 		if (head != null && acting == 0) {
 			head.yRot += Mth.clamp(state.yRot, -45, 45) * Mth.DEG_TO_RAD;
 			head.xRot += Mth.clamp(state.xRot, -20, 20) * Mth.DEG_TO_RAD;
+		}
+	}
+
+	/** From whatever it was doing into its last animation, at whose end it stays. */
+	private void die(MonsterRenderState state, Motion action, float acting) {
+		Motion death = motions.get(DEATH);
+		float time = Math.min(state.dyingTime, death.lengthInTicks());
+		float weight = Mth.clamp(time / BLEND_DEATH, 0.0f, 1.0f);
+		if (acting > 0) {
+			action.play(state.actionTime, acting * (1 - weight));
+		}
+		idle.play(state.ageInTicks, (1 - acting) * (1 - weight));
+		death.play(time, weight);
+		scale(death, time);
+	}
+
+	private void scale(Motion shown, float ticks) {
+		shown.scale().apply((long) (ticks * 50.0f), 1.0f);
+		for (ModelPart part : effects) {
+			part.visible = part.xScale > 0.01f && part.yScale > 0.01f && part.zScale > 0.01f;
 		}
 	}
 }

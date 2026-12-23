@@ -14,20 +14,27 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The boss of a dungeon. Three attacks: a sweep of its weapon across its front, a slam that breaks up the floor (who is
  * in the air when it does is not hurt), and from the second phase on a call that raises two soldiers of its theme at
- * its sides.
+ * its sides. How it appears and dies is its {@link BossScene}.
  */
 public class Boss extends DungeonMonster implements DungeonBoss {
 	private static final int CALL_EVERY = 20 * 22;
@@ -49,7 +56,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			Supplier<EntityType<? extends DungeonMonster>> acolyte, ParticleOptions sparks) {}
 
 	/** @param voice heard now and then, at {@code pitch} */
-	public record Style(Sweep sweep, Slam slam, Call call, SoundEvent voice, float pitch) {}
+	public record Style(Sweep sweep, Slam slam, Call call, BossScene scene, SoundEvent voice, float pitch) {}
 
 	private final Style style;
 	/** The helpers it called who may still be standing. */
@@ -77,6 +84,64 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 
 	public Style style() {
 		return style;
+	}
+
+	@Override
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, SpawnGroupData group) {
+		SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, group);
+		appear();
+		return result;
+	}
+
+	/** Makes its entrance, facing whoever is nearest. Until that is over it does not move and nothing hurts it. */
+	public void appear() {
+		Player nearest = this.level().getNearestPlayer(this, 40.0);
+		if (nearest != null) {
+			Vec3 way = nearest.position().subtract(this.position());
+			this.setYRot((float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0));
+		}
+		this.yRotO = this.getYRot();
+		this.setYBodyRot(this.getYRot());
+		this.setYHeadRot(this.getYRot());
+		startAction(Action.SPAWN, style.scene().spawnTicks(), 0);
+	}
+
+	/** Whether it is still making its entrance. */
+	public boolean isAppearing() {
+		return isDoing(Action.SPAWN);
+	}
+
+	/** How much of its entrance is over, from 0 to 1. */
+	public float appeared() {
+		return isAppearing() ? (float) actionTicks() / style.scene().spawnTicks() : 1.0f;
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		return (!isAppearing() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) && super.hurtServer(level, source, damage);
+	}
+
+	@Override
+	protected boolean isImmobile() {
+		return isAppearing() || super.isImmobile();
+	}
+
+	@Override
+	public boolean canBeSeenAsEnemy() {
+		return !isAppearing() && super.canBeSeenAsEnemy(); // companions wait for it
+	}
+
+	@Override
+	protected void tickDeath() {
+		this.deathTime++;
+		if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) {
+			return;
+		}
+		style.scene().death().at(new BossScene.Stage(level, this), this.deathTime);
+		if (this.deathTime >= style.scene().deathTicks()) {
+			level.broadcastEntityEvent(this, EntityEvent.POOF);
+			this.remove(RemovalReason.KILLED);
+		}
 	}
 
 	@Override
@@ -151,6 +216,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
+		if (what == Action.SPAWN) {
+			style.scene().spawn().at(new BossScene.Stage(level, this), ticks);
+		}
 		Slam slam = style.slam();
 		if (what == Action.SLAM && ticks < slam.blow() && ticks % 4 == 1) {
 			ring(level, slam.mark(), before(slam.ahead(), 0.0), slam.radius());

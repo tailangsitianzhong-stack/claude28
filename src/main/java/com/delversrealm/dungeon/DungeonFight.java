@@ -95,7 +95,7 @@ public class DungeonFight {
 		return level.getPlayers(p -> p.isAlive() && !p.isSpectator() && inside.contains(p.position()));
 	}
 
-	private List<Mob> monsters() {
+	List<Mob> monsters() {
 		return level.getEntitiesOfClass(Mob.class, inside.inflate(3.0), m -> m.isAlive() && m.entityTags().contains(TAG));
 	}
 

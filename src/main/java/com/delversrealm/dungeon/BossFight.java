@@ -2,6 +2,7 @@ package com.delversrealm.dungeon;
 
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.enemy.Boss;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.world.ModDimensions;
 import java.util.List;
@@ -28,6 +29,8 @@ import net.minecraft.world.phys.Vec3;
 final class BossFight extends DungeonFight {
 	private static final int PHASES = 3;
 	private static final int SHIELD = 40;
+	/** The room is won after that many ticks even if the boss, for some reason, is still falling. */
+	private static final int LONGEST_FALL = 200;
 	/** For the vanilla monsters that stand in until a theme has a boss of its own. */
 	private static final double STAND_IN_HEALTH = 240.0;
 	private static final double STAND_IN_KING_HEALTH = 420.0;
@@ -38,6 +41,9 @@ final class BossFight extends DungeonFight {
 	private Mob boss;
 	private int phase = 1;
 	private int shield;
+	private boolean named;
+	/** Ticks since it was beaten. */
+	private int fallen;
 
 	BossFight(ServerLevel level, Dungeon dungeon, Room room, List<ServerPlayer> players) {
 		super(level, dungeon, room, players);
@@ -71,9 +77,13 @@ final class BossFight extends DungeonFight {
 		}
 		scale(boss, Attributes.MAX_HEALTH, 1.0 + 0.5 * (players.size() - 1) + 0.1 * companions());
 		add(boss, players);
-		level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 1.0, centre.z, 6, 1.0, 1.0, 1.0, 0.0);
+		if (!(boss instanceof Boss)) { // those have an entrance of their own
+			level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 1.0, centre.z, 6, 1.0, 1.0, 1.0, 0.0);
+		}
+		if (!(boss instanceof Boss)) {
+			announce(players);
+		}
 		for (ServerPlayer player : players) {
-			ModDimensions.showTitle(player, boss.getDisplayName(), Component.translatable(king ? "dungeon.delversrealm.boss.subtitle.abyss" : "dungeon.delversrealm.boss.subtitle").withStyle(ChatFormatting.GRAY));
 			level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.5f, 0.8f);
 		}
 		if (boss instanceof DungeonBoss special) {
@@ -81,11 +91,35 @@ final class BossFight extends DungeonFight {
 		}
 	}
 
+	/** Its name across the screen: for a boss with an entrance only at the end of it, so that it does not cover that. */
+	private void announce(List<ServerPlayer> players) {
+		named = true;
+		for (ServerPlayer player : players) {
+			ModDimensions.showTitle(player, boss.getDisplayName(), Component.translatable(king ? "dungeon.delversrealm.boss.subtitle.abyss" : "dungeon.delversrealm.boss.subtitle").withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	@Override
+	Result tick() {
+		return boss != null && !boss.isAlive() ? falling() : super.tick();
+	}
+
+	/** The boss is beaten: its helpers and the floor give up at once, and when it is gone the room is won, whoever is still there. */
+	private Result falling() {
+		if (fallen == 0) {
+			hazards.stop();
+			bar.setProgress(0.0f);
+			for (Mob helper : monsters()) {
+				level.sendParticles(ParticleTypes.POOF, helper.getX(), helper.getY() + helper.getBbHeight() / 2.0, helper.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+				helper.discard();
+			}
+		}
+		fallen += INTERVAL;
+		return boss.isRemoved() || fallen > LONGEST_FALL ? Result.WON : Result.RUNNING;
+	}
+
 	@Override
 	Result round(List<ServerPlayer> players, List<Mob> monsters) {
-		if (!boss.isAlive()) {
-			return Result.WON;
-		}
 		if (!inside.inflate(1.0).contains(boss.position())) {
 			Vec3 centre = Vec3.atBottomCenterOf(dungeon.origin().offset(room.floor()));
 			boss.teleportTo(centre.x, centre.y, centre.z);
@@ -93,6 +127,13 @@ final class BossFight extends DungeonFight {
 		float health = boss.getHealth() / boss.getMaxHealth();
 		bar.setName(Component.translatable("dungeon.delversrealm.boss.bar", boss.getDisplayName(), phase, PHASES));
 		bar.setProgress(Math.clamp(health, 0.0f, 1.0f));
+		if (!named && (!(boss instanceof Boss own) || own.appeared() >= 0.8f)) {
+			announce(players);
+		}
+		if (boss instanceof Boss own && own.isAppearing()) {
+			bar.setProgress(own.appeared());
+			return Result.RUNNING;
+		}
 		if (shield > 0) {
 			shield -= INTERVAL;
 			level.sendParticles(ParticleTypes.WITCH, boss.getX(), boss.getY() + boss.getBbHeight() / 2.0, boss.getZ(), 25, boss.getBbWidth() * 0.7, boss.getBbHeight() * 0.4, boss.getBbWidth() * 0.7, 0.1);

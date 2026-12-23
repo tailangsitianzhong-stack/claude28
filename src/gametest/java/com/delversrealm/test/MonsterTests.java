@@ -128,6 +128,69 @@ public class MonsterTests {
 		return ctx.getLevel().getEntitiesOfClass(AbstractArrow.class, from.getBoundingBox().inflate(12.0), a -> a.getOwner() == from);
 	}
 
+	private static final java.util.List<EntityType<Boss>> BOSSES = java.util.List.of(ModEnemies.RUIN_KNIGHT_LORD, ModEnemies.CRYSTAL_COLOSSUS, ModEnemies.EMBER_FORGE_MASTER);
+
+	@GameTest
+	public void theScenesOfTheBossesLastAsLongAsTheirAnimations(GameTestHelper ctx) {
+		for (EntityType<Boss> type : BOSSES) {
+			String file = "/assets/delversrealm/monster_animations/" + EntityType.getKey(type).getPath() + ".json";
+			try (var in = new java.io.InputStreamReader(Boss.class.getResourceAsStream(file), java.nio.charset.StandardCharsets.UTF_8)) {
+				var animations = com.google.gson.JsonParser.parseReader(in).getAsJsonObject().getAsJsonObject("animations");
+				var scene = type.create(ctx.getLevel(), EntitySpawnReason.TRIGGERED).style().scene();
+				ctx.assertTrue(Math.round(animations.getAsJsonObject("spawn").get("length").getAsFloat() * 20) == scene.spawnTicks(), "spawn of " + file);
+				ctx.assertTrue(Math.round(animations.getAsJsonObject("death").get("length").getAsFloat() * 20) == scene.deathTicks(), "death of " + file);
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		}
+		ctx.succeed();
+	}
+
+	@GameTest(maxTicks = 260)
+	public void theKingMakesHisEntranceAndFallsApart(GameTestHelper ctx) {
+		entranceAndEnd(ctx, ModEnemies.RUIN_KNIGHT_LORD);
+	}
+
+	@GameTest(maxTicks = 260)
+	public void theColossusMakesItsEntranceAndFallsApart(GameTestHelper ctx) {
+		entranceAndEnd(ctx, ModEnemies.CRYSTAL_COLOSSUS);
+	}
+
+	@GameTest(maxTicks = 260)
+	public void theForgeMasterMakesHisEntranceAndFallsApart(GameTestHelper ctx) {
+		entranceAndEnd(ctx, ModEnemies.EMBER_FORGE_MASTER);
+	}
+
+	private static void entranceAndEnd(GameTestHelper ctx, EntityType<Boss> type) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 5.5);
+		Boss boss = monster(ctx, type, 3.5, 3.0, true);
+		boss.finalizeSpawn(ctx.getLevel(), ctx.getLevel().getCurrentDifficultyAt(boss.blockPosition()), EntitySpawnReason.TRIGGERED, null);
+		boss.setTarget(player);
+		Vec3 start = boss.position();
+		int spawn = boss.style().scene().spawnTicks();
+		int death = boss.style().scene().deathTicks();
+		var blow = ctx.getLevel().damageSources().playerAttack(player);
+		ctx.assertTrue(boss.isAppearing() && boss.shownAction() == Action.SPAWN, "it appears");
+		ctx.runAfterDelay(spawn - 4, () -> {
+			ctx.assertTrue(boss.isAppearing() && boss.position().distanceTo(start) < 0.1, "it stays where it is");
+			ctx.assertTrue(!boss.hurtServer(ctx.getLevel(), blow, 10.0f) && boss.getHealth() == boss.getMaxHealth(), "unhurt until it is there");
+			ctx.assertTrue(!hurt(player), "and hurts nobody either: " + player.getHealth());
+		});
+		ctx.runAfterDelay(spawn + 3, () -> {
+			ctx.assertTrue(!boss.isAppearing() && boss.shownAction() != Action.SPAWN, "it is there");
+			boss.setNoAi(true);
+			ctx.assertTrue(boss.hurtServer(ctx.getLevel(), blow, 10.0f), "now it can be hurt");
+			boss.kill(ctx.getLevel());
+			ctx.assertTrue(!boss.isAlive(), "beaten");
+		});
+		ctx.runAfterDelay(spawn + 3 + death - 5, () -> ctx.assertTrue(!boss.isRemoved(), "it takes its time to fall"));
+		ctx.runAfterDelay(spawn + 3 + death + 5, () -> {
+			ctx.assertTrue(boss.isRemoved(), "and is gone");
+			ctx.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 100)
 	public void theColossusSlamBreaksOutInFront(GameTestHelper ctx) {
 		floor(ctx);

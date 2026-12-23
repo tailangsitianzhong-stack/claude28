@@ -1,0 +1,259 @@
+package com.delversrealm.enemy;
+
+import com.delversrealm.companion.CompanionEntity;
+import java.util.Set;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * How a boss comes and goes: the sounds, sparks and shoves that go with its animations "spawn" and "death", which
+ * tools/gen_boss_animations.py makes. The ticks here are the moments there (20 to a second).
+ *
+ * @param spawnTicks how long it takes to appear; nothing can hurt it until then
+ * @param deathTicks how long it lies in state before it is gone
+ */
+public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
+	/** What happens at a tick of an animation, the first being 1. */
+	@FunctionalInterface
+	public interface Cue {
+		void at(Stage stage, int tick);
+	}
+
+	/** His sword falls from above and breaks open the floor; out of it he rises on one knee, his eyes light up and he strikes. */
+	static final BossScene KING = new BossScene(104, 108, (stage, t) -> {
+		if (t == 1) {
+			stage.sound(SoundEvents.BEACON_AMBIENT, 1.5f, 0.5f);
+		}
+		if (t < 48 && t % 3 == 1) {
+			DungeonMonster.ring(stage.level, ParticleTypes.SOUL_FIRE_FLAME, stage.at(0, 0, 0), 3.0);
+		}
+		switch (t) {
+			case 15 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.quake(3.0, ParticleTypes.SOUL_FIRE_FLAME);
+				stage.shove(5.0, 0.9);
+			}
+			case 49 -> stage.sound(SoundEvents.BEACON_ACTIVATE, 2.0f, 0.6f);
+			case 60 -> stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.5f);
+			case 80 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.quake(5.0, ParticleTypes.SOUL_FIRE_FLAME);
+				stage.shove(6.0, 1.1);
+			}
+			default -> {
+				if (t > 18 && t < 42) {
+					stage.rubble(1.4, 12);
+					if (t % 6 == 0) {
+						stage.sound(SoundEvents.DEEPSLATE_BRICKS_BREAK, 1.5f, 0.6f);
+					}
+				}
+			}
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 21 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.2f, 0.5f);
+				stage.dust(1.8, 20);
+			}
+			case 41 -> stage.sound(SoundEvents.BEACON_AMBIENT, 1.5f, 0.5f);
+			case 49 -> stage.sound(SoundEvents.BEACON_DEACTIVATE, 2.0f, 0.5f);
+			case 58, 61, 63, 66, 70 -> {
+				stage.sound(SoundEvents.IRON_GOLEM_DAMAGE, 1.2f, 0.5f + t % 5 * 0.06f);
+				stage.dust(2.2, 10);
+			}
+			default -> {
+				if (t > 82 && t % 2 == 0) {
+					stage.sparks(ParticleTypes.SOUL, 0.3, 1.6, 0.5, 4, 0.05);
+					stage.sparks(ParticleTypes.SOUL_FIRE_FLAME, 0.2, 2.0, 0.2, 5, 0.03);
+				}
+				if (t == 84) {
+					stage.sound(SoundEvents.SOUL_ESCAPE.value(), 3.0f, 0.6f);
+				}
+			}
+		}
+	});
+
+	/** When its pieces find their place: legs, hips, chest, arms, axe and head. */
+	private static final Set<Integer> JOINTS = Set.of(25, 28, 31, 34, 39, 41, 45, 48);
+	/** The last beats of its heart, faster and faster. */
+	private static final Set<Integer> BEATS = Set.of(1, 12, 20, 27, 33, 38, 43, 46);
+
+	/** Boulders circle around a growing crystal and put themselves together; its heart lights up. In the end the heart bursts. */
+	static final BossScene COLOSSUS = new BossScene(102, 104, (stage, t) -> {
+		if (t == 1) {
+			stage.sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0f, 0.5f);
+			stage.rubble(1.5, 40);
+		}
+		if (t < 48) {
+			if (t % 3 == 0) {
+				DungeonMonster.ring(stage.level, ParticleTypes.WITCH, stage.at(0, 0, 0), 3.6);
+			}
+			if (t % 10 == 5) {
+				stage.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0f, 0.5f + t * 0.01f);
+			}
+		}
+		if (JOINTS.contains(t)) {
+			stage.sound(SoundEvents.DEEPSLATE_BRICKS_PLACE, 2.0f, 0.5f);
+			stage.sparks(ParticleTypes.CRIT, 0.5 + t * 0.09, 0.8, 0.4, 14, 0.3);
+		}
+		if (t == 54) {
+			stage.sound(SoundEvents.BEACON_ACTIVATE, 2.0f, 0.8f);
+			stage.sparks(ParticleTypes.END_ROD, 3.2, 0.6, 0.6, 40, 0.25);
+			stage.shove(5.0, 0.9);
+		}
+		if (t == 74) {
+			stage.sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2.0f, 0.5f);
+			stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.4f);
+			stage.quake(4.0, ParticleTypes.END_ROD);
+			stage.shove(6.0, 1.0);
+		}
+	}, (stage, t) -> {
+		if (BEATS.contains(t)) {
+			stage.sound(SoundEvents.WARDEN_HEARTBEAT, 3.0f, 0.8f + t * 0.012f);
+			stage.sound(SoundEvents.AMETHYST_CLUSTER_HIT, 1.5f, 0.5f + t * 0.015f);
+			stage.sparks(ParticleTypes.WITCH, 3.0, 0.8, 0.8, 6 + t / 3, 0.2);
+		}
+		if (t == 50) {
+			stage.sound(SoundEvents.GENERIC_EXPLODE.value(), 2.0f, 0.7f);
+			stage.sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 3.0f, 0.5f);
+			stage.sparks(ParticleTypes.EXPLOSION, 3.0, 0.8, 0.8, 4, 0.0);
+			stage.sparks(ParticleTypes.END_ROD, 3.0, 1.0, 1.2, 90, 0.45);
+			stage.sparks(ParticleTypes.WITCH, 3.0, 1.5, 1.5, 60, 0.5);
+			stage.shove(6.0, 1.1);
+		}
+		if (t == 63 || t == 68 || t == 73) {
+			stage.sound(SoundEvents.DEEPSLATE_BRICKS_BREAK, 2.0f, 0.5f);
+			stage.dust(3.2, 14);
+		}
+		if (t > 82) {
+			stage.sparks(t % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.WITCH, 0.4, 2.8, 0.3, 5, 0.04);
+			if (t % 7 == 0) {
+				stage.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0f, 1.6f - (t - 82) * 0.04f);
+			}
+		}
+	});
+
+	/** He climbs out of the fire and lights his crown with a blow of his hammer. In the end all his fires go out and he falls on his face. */
+	static final BossScene FORGE = new BossScene(74, 104, (stage, t) -> {
+		if (t == 1) {
+			stage.sound(SoundEvents.FIRECHARGE_USE, 2.0f, 0.5f);
+		}
+		if (t < 38) {
+			stage.sparks(ParticleTypes.FLAME, 0.5, 1.6, 0.4, 8, 0.06);
+			if (t % 3 == 0) {
+				stage.sparks(ParticleTypes.LAVA, 0.3, 1.4, 0.1, 4, 0.0);
+			}
+			if (t % 8 == 2) {
+				stage.sound(SoundEvents.BLAZE_BURN, 2.0f, 0.5f);
+			}
+		}
+		if (t == 21) {
+			stage.sound(SoundEvents.IRON_GOLEM_STEP, 2.0f, 0.4f);
+			stage.rubble(2.0, 40);
+		}
+		if (t == 48) {
+			stage.sound(SoundEvents.ANVIL_LAND, 2.0f, 0.5f);
+			stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.5f);
+			stage.quake(4.0, ParticleTypes.LAVA);
+			stage.sparks(ParticleTypes.FLAME, 5.5, 0.6, 0.6, 40, 0.15);
+			stage.shove(6.5, 1.1);
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 2 -> {
+				stage.sound(SoundEvents.FIRECHARGE_USE, 2.0f, 0.6f);
+				stage.sparks(ParticleTypes.LAVA, 4.0, 1.0, 1.0, 20, 0.0);
+			}
+			case 23 -> {
+				stage.sound(SoundEvents.IRON_GOLEM_DAMAGE, 1.5f, 0.4f);
+				stage.dust(2.0, 20);
+			}
+			case 33 -> stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.6f);
+			case 38, 41, 52 -> {
+				stage.sound(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.6f);
+				stage.sparks(ParticleTypes.LARGE_SMOKE, t == 52 ? 4.6 : 2.6, 0.5, 0.4, 16, 0.02);
+			}
+			case 69 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.8f, 0.5f);
+				stage.dust(3.0, 40);
+				stage.shove(4.0, 0.5);
+			}
+			case 74 -> stage.sound(SoundEvents.FIRECHARGE_USE, 1.5f, 0.5f);
+			default -> {
+				if (t > 52 && t < 69 && t % 3 == 0) {
+					stage.sparks(ParticleTypes.LARGE_SMOKE, 4.0, 0.5, 0.5, 4, 0.01);
+				}
+				if (t > 76) {
+					stage.sparks(ParticleTypes.FLAME, 0.4, 1.6, 0.3, 5, 0.03);
+					if (t % 4 == 0) {
+						stage.sparks(ParticleTypes.LAVA, 0.4, 1.5, 0.1, 3, 0.0);
+					}
+					if (t % 9 == 0) {
+						stage.sound(SoundEvents.BLAZE_BURN, 2.0f, 0.5f);
+					}
+				}
+			}
+		}
+	});
+
+	/** Where it plays: around a boss. */
+	record Stage(ServerLevel level, Boss boss) {
+		Vec3 at(double side, double up, double ahead) {
+			return boss.before(ahead, side).add(0.0, up, 0.0);
+		}
+
+		void sound(SoundEvent sound, float volume, float pitch) {
+			level.playSound(null, boss.getX(), boss.getY() + 1.0, boss.getZ(), sound, boss.getSoundSource(), volume, pitch);
+		}
+
+		/** Particles around the point {@code up} blocks above its feet, spread {@code wide} to the sides and {@code high} up and down. */
+		void sparks(ParticleOptions particle, double up, double wide, double high, int count, double speed) {
+			level.sendParticles(particle, boss.getX(), boss.getY() + up, boss.getZ(), count, wide, high, wide, speed);
+		}
+
+		void dust(double wide, int count) {
+			sparks(ParticleTypes.POOF, 0.2, wide / 2.0, 0.1, count, 0.03);
+		}
+
+		/** Bits of the floor it stands on. */
+		void rubble(double wide, int count) {
+			BlockState floor = level.getBlockState(boss.getOnPos());
+			if (floor.isAir() || floor.is(Blocks.BARRIER)) {
+				floor = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+			}
+			sparks(new BlockParticleOption(ParticleTypes.BLOCK, floor), 0.2, wide / 2.0, 0.2, count, 0.15);
+		}
+
+		void quake(double radius, ParticleOptions particle) {
+			sound(SoundEvents.GENERIC_EXPLODE.value(), 1.2f, 0.6f);
+			sparks(ParticleTypes.EXPLOSION, 0.3, radius / 2.0, 0.1, 10, 0.0);
+			sparks(particle, 0.3, radius / 2.0, 0.4, 40, 0.05);
+			rubble(radius, 60);
+		}
+
+		/** Pushes players and companions away without hurting them, so that nobody stands inside of it. */
+		void shove(double radius, double strength) {
+			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(boss.position(), boss.position()).inflate(radius, 3.0, radius),
+					e -> e.isAlive() && (e instanceof CompanionEntity || e instanceof Player p && !p.isSpectator() && !p.getAbilities().flying))) {
+				Vec3 way = e.position().subtract(boss.position()).multiply(1.0, 0.0, 1.0);
+				double distance = way.length();
+				if (distance <= radius) {
+					Vec3 push = (distance < 0.1 ? Vec3.directionFromRotation(0.0f, boss.getYRot()) : way.scale(1.0 / distance)).scale(strength * (1.25 - 0.5 * distance / radius));
+					e.push(push.x, 0.35, push.z);
+					e.hurtMarked = true;
+				}
+			}
+		}
+	}
+}

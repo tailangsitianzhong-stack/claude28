@@ -17,6 +17,7 @@ import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.dungeon.EnemyRole;
+import com.delversrealm.enemy.Boss;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.world.ModDimensions;
 import java.util.Set;
@@ -103,6 +104,14 @@ public class BossClientTest implements FabricClientGameTest {
 		waitUntil(context, server, 300, "the boss of " + theme, s -> boss(s) != null);
 		context.waitTicks(10);
 		world.getClientLevel().waitForChunksRender();
+		context.takeScreenshot("boss_" + theme.id + "_0_appearing");
+		server.runOnServer(s -> {
+			float before = boss(s).getHealth();
+			check(((Boss) boss(s)).isAppearing(), "it takes its time to appear");
+			boss(s).hurtServer(player(s).level(), player(s).damageSources().playerAttack(player(s)), 50.0f);
+			check(boss(s).getHealth() == before, "cannot be hurt until it stands there");
+		});
+		waitUntil(context, server, 120, "it has appeared", s -> !((Boss) boss(s)).isAppearing());
 		context.takeScreenshot("boss_" + theme.id + "_1");
 		server.runOnServer(s -> {
 			Mob boss = boss(s);
@@ -176,8 +185,14 @@ public class BossClientTest implements FabricClientGameTest {
 			boss(s).setInvulnerable(false);
 			boss(s).kill(s.getLevel(Dungeons.DUNGEON));
 		});
-
-		waitUntil(context, server, 40, "victory", s -> dungeon(s).cleared(index) && dungeon(s).completed());
+		context.waitTicks(10);
+		server.runOnServer(s -> {
+			check(!dungeon(s).cleared(index), "it is still falling");
+			check(monsters(s).stream().noneMatch(Mob::isAlive) && attacking(s, 0) == 0, "its helpers and the floor gave up");
+		});
+		context.waitTicks(45);
+		context.takeScreenshot("boss_" + theme.id + "_5_falling");
+		waitUntil(context, server, 100, "victory", s -> dungeon(s).cleared(index) && dungeon(s).completed());
 		server.runOnServer(s -> {
 			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
 			ServerPlayer p = player(s);
@@ -194,7 +209,7 @@ public class BossClientTest implements FabricClientGameTest {
 			System.out.println("[boss] " + theme.id + " beaten, cores " + cores);
 		});
 		context.waitTicks(10);
-		context.takeScreenshot("boss_" + theme.id + "_5_reward");
+		context.takeScreenshot("boss_" + theme.id + "_6_reward");
 		server.runOnServer(s -> {
 			BlockPos front = base.relative(facing, 3);
 			player(s).teleportTo(s.getLevel(ModDimensions.CRYSTAL_CAVERNS), front.getX() + 0.5, front.getY(), front.getZ() + 0.5, Set.of(), 0.0f, 0.0f, true);

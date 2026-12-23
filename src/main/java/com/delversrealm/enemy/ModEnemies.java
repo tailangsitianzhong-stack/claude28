@@ -45,7 +45,7 @@ public final class ModEnemies {
 			new Boss.Style(new Boss.Sweep(40, 16, 4.0, 100),
 					new Boss.Slam(52, 20, 0.0, 6.0, false, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.POOF),
 					new Boss.Call(52, 45, 2.5, 0.75, () -> ModEnemies.RUIN_SOLDIER, () -> ModEnemies.RUIN_ACOLYTE, ParticleTypes.SOUL_FIRE_FLAME),
-					SoundEvents.BEACON_AMBIENT, 0.6f));
+					BossScene.KING, SoundEvents.BEACON_AMBIENT, 0.6f));
 
 	// ---- crystal mausoleum ----
 	public static final EntityType<Brawler> CRYSTAL_SOLDIER = brawler("crystal_soldier", 0.7f, 1.4f, Brawler.soldier(),
@@ -66,7 +66,7 @@ public final class ModEnemies {
 			new Boss.Style(new Boss.Sweep(40, 16, 3.8, 100),
 					new Boss.Slam(52, 20, 4.5, 2.6, false, ParticleTypes.WITCH, ParticleTypes.END_ROD),
 					new Boss.Call(52, 21, 3.8, 1.0, () -> ModEnemies.CRYSTAL_SOLDIER, () -> ModEnemies.CRYSTAL_ACOLYTE, ParticleTypes.WITCH),
-					SoundEvents.AMETHYST_BLOCK_CHIME, 0.5f));
+					BossScene.COLOSSUS, SoundEvents.AMETHYST_BLOCK_CHIME, 0.5f));
 
 	// ---- ember fortress ----
 	public static final EntityType<Brawler> EMBER_SOLDIER = brawler("ember_soldier", 0.7f, 1.55f, Brawler.soldier(),
@@ -87,7 +87,7 @@ public final class ModEnemies {
 			new Boss.Style(new Boss.Sweep(44, 18, 3.6, 100),
 					new Boss.Slam(56, 22, 4.5, 2.6, true, ParticleTypes.FLAME, ParticleTypes.LAVA),
 					new Boss.Call(56, 22, 3.9, 1.0, () -> ModEnemies.EMBER_SOLDIER, () -> ModEnemies.EMBER_ACOLYTE, ParticleTypes.FLAME),
-					SoundEvents.BLAZE_AMBIENT, 0.5f));
+					BossScene.FORGE, SoundEvents.BLAZE_AMBIENT, 0.5f));
 
 	public static final EntityType<EmberShell> EMBER_SHELL = shell();
 

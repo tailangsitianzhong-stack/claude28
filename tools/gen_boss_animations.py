@@ -1,0 +1,790 @@
+"""Makes the animations "spawn" and "death" of the three dungeon bosses.
+
+The models and all their other animations come from Blockbench (tools/import_bbmodel.py) and are not touched: what is made here goes to
+assets/delversrealm/monster_animations/<name>.json, which the game adds to the model. Every 1/20 s the pose is worked out: a few curves say
+where the body goes, feet and hands are kept where they belong by solving for the joints, and pieces that come loose fall and stay on the floor.
+
+Space of the models: pixels, y down, the floor at 24, the front at -z, the right hand at -x.   python3 tools/gen_boss_animations.py
+"""
+import json
+import math
+import os
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = f"{ROOT}/src/main/resources/assets/delversrealm"
+FLOOR = 24.0
+STEP = 0.05
+GONE = np.array([-1.0, -1.0, -1.0])
+ZERO = np.zeros(3)
+
+
+# ------------------------------------------------------------------ mathematics
+def rot(r):
+    """Turned by these degrees about x, y and z the way the game does it (z * y * x)."""
+    x, y, z = np.radians(r)
+    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    return np.array([[cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx], [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx], [-sy, cy * sx, cy * cx]])
+
+
+def euler(m, near):
+    """The angles of a rotation, of all the ways to write them those closest to {near}."""
+    y = math.asin(max(-1.0, min(1.0, -m[2, 0])))
+    if abs(m[2, 0]) < 0.99999:
+        x, z = math.atan2(m[2, 1], m[2, 2]), math.atan2(m[1, 0], m[0, 0])
+    else:
+        x, z = math.atan2(-m[1, 2], m[1, 1]), 0.0
+    best = None
+    for c in ((x, y, z), (x + math.pi, math.pi - y, z + math.pi)):
+        c = np.degrees(c)
+        c = c - 360.0 * np.round((c - near) / 360.0)
+        if best is None or np.abs(c - near).sum() < np.abs(best - near).sum():
+            best = c
+    return best
+
+
+def about(axis, degrees):
+    axis = np.asarray(axis, float) / np.linalg.norm(axis)
+    a = math.radians(degrees)
+    k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3) + math.sin(a) * k + (1 - math.cos(a)) * k @ k
+
+
+def between(a, b, s):
+    """The rotation partway from a to b, the short way."""
+    d = a.T @ b
+    angle = math.acos(max(-1.0, min(1.0, (np.trace(d) - 1) / 2)))
+    if angle < 1e-6:
+        return a
+    if angle > math.pi - 1e-4:
+        axis = np.array([1.0, 0.0, 0.0]) if d[0, 0] > 0 else np.array([0.0, 1.0, 0.0])
+    else:
+        axis = np.array([d[2, 1] - d[1, 2], d[0, 2] - d[2, 0], d[1, 0] - d[0, 1]])
+    return a @ about(axis, math.degrees(angle) * s)
+
+
+def smooth(s):
+    s = max(0.0, min(1.0, s))
+    return s * s * (3 - 2 * s)
+
+
+EASE = {"smooth": smooth, "in": lambda s: s * s, "out": lambda s: 1 - (1 - s) ** 2, "linear": lambda s: s, "hard": lambda s: s ** 4,
+        "back": lambda s: 1 + 2.2 * (s - 1) ** 3 + 1.2 * (s - 1) ** 2}
+
+
+def curve(t, *keys):
+    """A value over time: keys (time, value[, how it gets there])."""
+    last = keys[0]
+    if t <= last[0]:
+        return np.asarray(last[1], float)
+    for key in keys[1:]:
+        if t <= key[0]:
+            s = EASE[key[2] if len(key) > 2 else "smooth"]((t - last[0]) / (key[0] - last[0]))
+            return np.asarray(last[1], float) * (1 - s) + np.asarray(key[1], float) * s
+        last = key
+    return np.asarray(last[1], float)
+
+
+def noise(t, seed, speed=1.0):
+    return sum(math.sin(t * speed * f + seed * p) for f, p in ((7.1, 1.3), (12.7, 2.9), (19.3, 4.1))) / 3.0
+
+
+def sample(rows, t):
+    if t <= rows[0][0]:
+        return np.array(rows[0][1:4], float)
+    for a, b in zip(rows, rows[1:]):
+        if t <= b[0]:
+            s = (t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 1.0
+            return np.array(a[1:4], float) * (1 - s) + np.array(b[1:4], float) * s
+    return np.array(rows[-1][1:4], float)
+
+
+# ------------------------------------------------------------------ the model
+class Rig:
+    def __init__(self, name):
+        with open(f"{ASSETS}/monster_models/{name}.json", encoding="utf-8") as f:
+            data = json.load(f)
+        self.name = name
+        self.animations = data["animations"]
+        self.parent, self.pivot, self.turn, self.corners, self.order = {}, {}, {}, {}, []
+
+        def walk(part, parent):
+            n = part["name"]
+            self.order.append(n)
+            self.parent[n] = parent
+            self.pivot[n] = np.array(part["pivot"], float)
+            self.turn[n] = np.array(part["rotation"], float)
+            c = [[o[0] + s[0] * i, o[1] + s[1] * j, o[2] + s[2] * k] for cube in part["cubes"] for o, s in [(cube["origin"], cube["size"])]
+                 for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+            self.corners[n] = np.array(c, float).reshape(-1, 3)
+            for child in part["children"]:
+                walk(child, n)
+
+        for part in data["parts"]:
+            walk(part, None)
+        # the parts of an effect hang on it, so it is enough to show and hide the effect itself
+        self.effects = [n for n in self.order if n.startswith("fx_") and not n.startswith("fx_glow") and not (self.parent[n] or "").startswith("fx_")]
+
+    def under(self, name):
+        """The part and everything on it."""
+        out = [name]
+        for n in self.order:
+            if self.parent[n] in out:
+                out.append(n)
+        return out
+
+    def played(self, animation, t):
+        """The pose of one of the model's own animations."""
+        return Pose(self, {bone: {channel: sample(rows, t) for channel, rows in channels.items()} for bone, channels in self.animations[animation]["bones"].items()})
+
+
+class Pose:
+    """How far every part is moved ("position"), turned ("rotation") and scaled ("scale") from its place at rest."""
+
+    def __init__(self, rig, parts=None):
+        self.rig = rig
+        self.parts = parts or {}
+
+    def copy(self):
+        return Pose(self.rig, {n: {c: v.copy() for c, v in p.items()} for n, p in self.parts.items()})
+
+    def get(self, name, channel):
+        return self.parts.get(name, {}).get(channel, ZERO)
+
+    def set(self, name, channel, value):
+        self.parts.setdefault(name, {})[channel] = np.array(value, float)
+
+    def add(self, name, channel, value):
+        self.set(name, channel, self.get(name, channel) + np.asarray(value, float))
+
+    def local(self, name):
+        m = np.eye(4)
+        m[:3, :3] = rot(self.rig.turn[name] + self.get(name, "rotation")) * (1.0 + self.get(name, "scale"))
+        m[:3, 3] = self.rig.pivot[name] + self.get(name, "position")
+        return m
+
+    def world(self, name):
+        m = np.eye(4)
+        while name is not None:
+            m = self.local(name) @ m
+            name = self.rig.parent[name]
+        return m
+
+    def place(self, name, target, near=None):
+        """Puts a part at a place in the world, whatever its parent does."""
+        parent = self.rig.parent[name]
+        local = np.linalg.inv(self.world(parent) if parent else np.eye(4)) @ target
+        size = np.linalg.norm(local[:3, 0])
+        self.set(name, "position", local[:3, 3] - self.rig.pivot[name])
+        turn = self.rig.turn[name]
+        self.set(name, "rotation", euler(local[:3, :3] / size, turn + (self.get(name, "rotation") if near is None else near)) - turn)
+
+    def mixed(self, other, share):
+        out = Pose(self.rig)
+        for name in set(self.parts) | set(other.parts):
+            for channel in set(self.parts.get(name, {})) | set(other.parts.get(name, {})):
+                a, b = self.get(name, channel), other.get(name, channel)
+                if channel == "rotation":
+                    turn = self.rig.turn[name]
+                    out.set(name, channel, euler(between(rot(turn + a), rot(turn + b), share), turn + b) - turn)
+                else:
+                    out.set(name, channel, a * (1 - share) + b * share)
+        return out
+
+    def solve(self, joints, wanted, start=None, keep=0.02, rounds=12):
+        """
+        Turns the joints [(part, axes)] until wanted(pose) (a list of differences) is as near to zero as they allow. {keep} is how much
+        they would rather stay as they were in {start} (a pose).
+        """
+        index = [(n, a) for n, axes in joints for a in axes]
+        if start is not None:
+            for n, _ in joints:
+                self.set(n, "rotation", start.get(n, "rotation"))
+        first = np.array([self.get(n, "rotation")[a] for n, a in index])
+
+        def put(x):
+            for (n, a), v in zip(index, x):
+                r = self.get(n, "rotation").copy()
+                r[a] = v
+                self.set(n, "rotation", r)
+
+        def off(x):
+            put(x)
+            return np.concatenate([np.ravel(wanted(self)), (x - first) * keep])
+
+        x = first.copy()
+        e = off(x)
+        damp = 1e-3
+        for _ in range(rounds):
+            j = np.stack([(off(x + d) - e) / 0.5 for d in np.eye(len(x)) * 0.5], axis=1)
+            a = j.T @ j
+            step = np.linalg.solve(a + damp * np.diag(np.diag(a) + 1e-6), -j.T @ e)
+            step *= min(1.0, 25.0 / max(1e-9, np.abs(step).max()))
+            e2 = off(x + step)
+            if e2 @ e2 < e @ e:
+                x, e, damp = x + step, e2, damp * 0.3
+                if np.abs(step).max() < 0.02:
+                    break
+            else:
+                damp *= 10.0
+        put(x)
+        return self
+
+
+def matrix(turn, at):
+    m = np.eye(4)
+    m[:3, :3] = turn
+    m[:3, 3] = at
+    return m
+
+
+# ------------------------------------------------------------------ what the bosses have in common
+class Actor:
+    """A boss while one animation is made: remembers the last pose, so that joints go on from there."""
+
+    def __init__(self, name):
+        self.rig = Rig(name)
+        self.rest = self.rig.played("idle", 0.0)
+        for n in self.rig.effects:
+            self.rest.set(n, "scale", GONE)
+        self.last = self.rest.copy()
+        self.ankles = {side: self.rest.world(f"{side}_foot") for side in ("right", "left")}
+
+    def begin(self):
+        return self.rest.copy()
+
+    def body(self, pose, move, turn, legs=True):
+        """Moves the body; the hips go with it."""
+        before = {side: pose.get(f"{side}_leg", "position").copy() for side in ("right", "left")}
+        hip0 = pose.world("body")
+        pose.add("body", "position", move)
+        pose.add("body", "rotation", turn)
+        if legs:
+            change = pose.world("body") @ np.linalg.inv(hip0)
+            for side in ("right", "left"):
+                at = np.append(self.rig.pivot[f"{side}_leg"] + before[side] + [0, FLOOR, 0], 1.0)
+                pose.set(f"{side}_leg", "position", before[side] + (change @ at - at)[:3])
+
+    def foot(self, pose, side, shift=ZERO, pitch=0.0, yaw=0.0, lead=None):
+        """Bends hip and knee so that the foot stands where it does at rest, shifted by {shift}, its heel raised by {pitch} degrees."""
+        leg, shin, foot = f"{side}_leg", f"{side}_shin", f"{side}_foot"
+        goal = matrix(rot([pitch, yaw, 0]) @ self.ankles[side][:3, :3], self.ankles[side][:3, 3] + shift)
+        start = self.last.copy()
+        if start.get(shin, "rotation")[0] < 8.0:  # knees bend one way only
+            start.set(shin, "rotation", start.get(shin, "rotation") * [0, 1, 1] + [12.0, 0, 0])
+            start.add(leg, "rotation", [-8.0, 0, 0])
+
+        def wanted(p):
+            m = p.world(foot)
+            knee = p.get(shin, "rotation")[0]
+            off = [(m[:3, 3] - goal[:3, 3]), [min(0.0, knee) * 2.0]]
+            if lead is not None:
+                off.append([(p.world(shin)[:3, 3] - lead)[i] * 0.4 for i in range(3)])
+            return np.concatenate(off)
+
+        pose.solve([(leg, (0, 1, 2) if lead is not None else (0, 2)), (shin, (0,))], wanted, start)
+        parent = pose.world(shin)[:3, :3]
+        turn = self.rig.turn[foot]
+        pose.set(foot, "rotation", euler(parent.T @ goal[:3, :3], turn + self.last.get(foot, "rotation")) - turn)
+        return float(np.linalg.norm(pose.world(foot)[:3, 3] - goal[:3, 3]))
+
+    def hand(self, pose, side, at, turn=None, heed=6.0, grip=(0, 22, 0)):
+        """Brings the hand ({grip} on the forearm) to a place in the world; {turn}: also how the forearm should be turned."""
+        fore = f"{side}_forearm"
+
+        def wanted(p):
+            m = p.world(fore)
+            off = [(m @ [*grip, 1.0])[:3] - at]
+            if turn is not None:
+                off.append(((m[:3, :3] - turn) * heed).ravel())
+            return np.concatenate(off)
+
+        pose.solve([(f"{side}_arm", (0, 1, 2)), (fore, (0, 1, 2))], wanted, self.last, keep=0.03)
+        return float(np.linalg.norm((pose.world(fore) @ [*grip, 1.0])[:3] - at))
+
+    def lowest(self, pose, name, only=None):
+        """How deep the lowest corner of a part and what is on it lies."""
+        return max((self.points(pose, n)[:, 1].max() for n in (only or self.rig.under(name)) if len(self.rig.corners[n])), default=-1e9)
+
+    def points(self, pose, name):
+        m = pose.world(name)
+        return self.rig.corners[name] @ m[:3, :3].T + m[:3, 3]
+
+
+class Loose:
+    """A piece that comes off at a moment and falls: gravity, tumbling to how it will lie, the floor, a small bounce."""
+
+    def __init__(self, actor, name, start, speed, lies, turning, solid=None, gravity=330.0, bounce=0.25, spin=1.0):
+        self.actor, self.name, self.start, self.gravity, self.bounce = actor, name, start, gravity, bounce
+        self.speed = np.array(speed, float)
+        self.lies, self.turning, self.spin = lies, turning, spin
+        self.solid = solid or actor.rig.under(name)
+        self.from_ = None
+        self.held = {}
+
+    def corners(self, pose):
+        """The corners of the piece in its own space, with the pose of what is on it."""
+        inverse = np.linalg.inv(pose.world(self.name))
+        out = []
+        for n in self.solid:
+            if len(self.actor.rig.corners[n]):
+                p = self.actor.points(pose, n)
+                out.append(p @ inverse[:3, :3].T + inverse[:3, 3])
+        return np.concatenate(out)
+
+    def step(self, pose, t):
+        """Where it is at that time, or None as long as it holds."""
+        if t < self.start - 1e-6:
+            return None
+        if self.from_ is None:
+            m = pose.world(self.name)
+            self.size = np.linalg.norm(m[:3, 0])
+            self.from_ = m[:3, :3] / self.size
+            self.held = {n: {c: v.copy() for c, v in pose.parts.get(n, {}).items()} for n in self.solid if n != self.name}
+            self.at = m[:3, 3].copy()
+            self.v = self.speed.copy()
+            self.shape = self.corners(pose)
+            self.time = t
+            self.down = False
+        for n, channels in self.held.items():  # its own joints are stiff from now on
+            for c, v in channels.items():
+                pose.set(n, c, v)
+        dt = (t - self.time) / 8.0
+        for i in range(8 if dt > 0 else 0):
+            now = self.time + dt * (i + 1)
+            s = (now - self.start) / self.turning
+            turn = between(self.from_, self.lies, smooth(s))
+            self.v[1] += self.gravity * dt
+            if self.down:
+                self.v[[0, 2]] *= 0.90
+            self.at += self.v * dt
+            deep = (self.shape @ turn.T)[:, 1].max() + self.at[1] - FLOOR
+            if deep > 0:
+                self.at[1] -= deep
+                self.down = True
+                if self.v[1] > 0:
+                    self.v[1] = -self.v[1] * self.bounce if self.v[1] > 40 else 0.0
+        self.time = t
+        return matrix(between(self.from_, self.lies, smooth((t - self.start) / self.turning)), self.at)
+
+
+def record(actor, length, pose_at, backwards=False):
+    """
+    Samples pose_at(t) (a Pose) and returns the animation. The game draws straight lines between the angles of the samples, so of all the
+    ways to write a rotation the one closest to the sample before is taken ({backwards}: the one after, for a boss that ends as it stands idle).
+    """
+    rows = {}
+    count = round(length / STEP)
+    poses = []
+    for i in range(count + 1):
+        actor.solved = None
+        poses.append(pose_at(i * STEP))
+        actor.last = actor.solved or poses[-1].copy()
+    way = poses[::-1] if backwards else poses
+    for before, pose in zip(way, way[1:]):
+        for name in pose.parts:
+            turn = actor.rig.turn[name]
+            pose.set(name, "rotation", euler(rot(turn + pose.get(name, "rotation")), turn + before.get(name, "rotation")) - turn)
+    for i in range(count):  # and tell if such a line goes astray
+        for name in poses[i].parts:
+            if any(min(1 + p.get(n, "scale")) < 0.02 for p in poses[i:i + 2] for n in (name,)):
+                continue
+            turn = actor.rig.turn[name]
+            a, b = turn + poses[i].get(name, "rotation"), turn + poses[i + 1].get(name, "rotation")
+            off = between(rot(a), rot(b), 0.5).T @ rot((a + b) / 2)
+            angle = math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(off) - 1) / 2))))
+            if angle > 12:
+                print(f"  {actor.rig.name}: {name} strays by {angle:.0f} degrees at {i * STEP:.2f}")
+    for i, pose in enumerate(poses):
+        t = i * STEP
+        for name, channels in pose.parts.items():
+            for channel, value in channels.items():
+                rows.setdefault(name, {}).setdefault(channel, []).append([t, *value])
+    bones = {}
+    for name in actor.rig.order:
+        for channel, keys in rows.get(name, {}).items():
+            tolerance = {"position": 0.03, "rotation": 0.12, "scale": 0.004}[channel]
+            keys = thin(keys, tolerance)
+            if len(keys) > 1 or max(abs(v) for v in keys[0][1:]) > tolerance or channel == "scale" and name in actor.rig.effects:
+                bones.setdefault(name, {})[channel] = [[round(k[0], 3), *(round(v, 3) + 0.0 for v in k[1:]), "linear"] for k in keys]
+    return {"length": length, "loop": False, "bones": bones}
+
+
+def thin(keys, tolerance):
+    """Leaves out keys that lie on the line between their neighbours."""
+    k = np.array(keys)
+
+    def go(a, b):
+        if b - a < 2:
+            return []
+        s = ((k[a + 1:b, 0] - k[a, 0]) / (k[b, 0] - k[a, 0]))[:, None]
+        off = np.abs(k[a, 1:] * (1 - s) + k[b, 1:] * s - k[a + 1:b, 1:]).max(axis=1)
+        i = int(off.argmax())
+        if off[i] <= tolerance:
+            return []
+        m = a + 1 + i
+        return go(a, m) + [m] + go(m, b)
+
+    chosen = [0, *go(0, len(k) - 1), len(k) - 1]
+    if len(chosen) == 2 and np.abs(k[0, 1:] - k[-1, 1:]).max() <= tolerance:
+        chosen = [0]
+    return [keys[i] for i in chosen]
+
+
+def effect(pose, name, at, scale, turn=ZERO):
+    """An effect of the model at a place in the world; {scale} 0 hides it."""
+    pose.set(name, "position", np.asarray(at, float) - (pose.rig.pivot[name] + [0, FLOOR, 0]))
+    pose.set(name, "rotation", turn)
+    pose.set(name, "scale", np.broadcast_to(np.asarray(scale, float), 3) - 1.0)
+
+
+def borrow(pose, other, names):
+    """Takes these parts the way they are in another pose."""
+    for n in names:
+        for channel, value in other.parts.get(n, {}).items():
+            pose.set(n, channel, value)
+
+
+def shift(pose, names, move):
+    for n in names:
+        pose.add(n, "position", move)
+
+
+SIDES = ("right", "left")
+
+
+# ------------------------------------------------------------------ the king of the fortress (mossy ruins)
+class King(Actor):
+    BODY = ("body", "right_leg", "left_leg")
+
+    def __init__(self):
+        super().__init__("ruin_knight_lord")
+        sword = np.linalg.inv(self.rest.world("greatsword"))
+        self.grips = {side: sword @ self.rest.world(f"{side}_forearm") for side in SIDES}
+
+    def hold(self, pose, heed=6.0):
+        """Both hands on the hilt."""
+        sword = pose.world("greatsword")
+        for side in SIDES:
+            goal = sword @ self.grips[side]
+            self.hand(pose, side, (goal @ [0, 22, 0, 1])[:3], goal[:3, :3], heed)
+
+    def kneel(self, pose, down, lean, sway=0.0):
+        """{down}: 0 upright, 1 on the right knee."""
+        self.body(pose, [0, 16.5 * down, 5.0 * down], [lean, 0, sway])
+        self.foot(pose, "right", [0, -4.0 * down, 15.0 * down], 62.0 * down)
+        self.foot(pose, "left", [1.0 * down, 0, -9.0 * down])
+        pose.add("tabard_front", "rotation", [-lean - 22.0 * down, 0, 0])
+        pose.add("cape_upper", "rotation", [-lean * 0.5 + 8.0 * down, 0, 0])
+        pose.add("cape_lower", "rotation", [34.0 * down, 0, 0])
+
+    def spawn(self):
+        stand, slam = 3.0, 2.2
+        magic = ("fx_cracks", *(f"fx_rock_{i}" for i in range(6)))
+        land = 0.75
+
+        def at(t):
+            pose = self.begin()
+            if t > stand:
+                pose = self.rig.played("slam", t - stand)
+            else:
+                down = curve(t, (2.15, 1), (2.9, 0))
+                self.kneel(pose, down, curve(t, (0.9, 16), (2.1, 16), (2.6, 9), (stand, 0)))
+                pose.set("head", "rotation", curve(t, (0.0, (30, 0, 0)), (2.2, (30, 0, 0)), (2.75, (-9, 0, 0)), (stand, (0, 0, 0))))
+                shift(pose, self.BODY, [0, curve(t, (0.95, 88), (2.0, 0, "out")), 0])
+                fallen = curve(t, (0.3, -190), (land, 0, "in"), (land + 0.08, -3, "out"), (land + 0.18, 0, "in"))
+                pose.add("greatsword", "position", [0, fallen, 0])
+                pose.add("greatsword", "rotation", [math.exp(-7 * max(0, t - land)) * 7 * math.sin(42 * max(0, t - land)), 0, 0] if t >= land else ZERO)
+                pose.set("greatsword", "scale", GONE * (1 - min(1.0, max(0.0, (t - 0.3) / 0.1))))
+                if t >= 0.4:
+                    self.hold(pose, 6.0 * smooth((t - 1.6) / 0.4) + 0.2)
+                borrow(pose, self.rig.played("slam", t - land + 0.98) if t >= land else self.rest, magic)
+                pose = pose.mixed(self.rig.played("slam", 0.0), smooth((t - stand + 0.2) / 0.2))
+            ring = curve(t, (0.05, 0), (0.5, 6, "out"), (2.6, 6), (3.1, 0, "in"))
+            effect(pose, "fx_aura", [0, FLOOR, 0], ring, [0, -60 * t, 0])
+            beams = curve(t, (land, 0), (land + 0.25, 1, "out"), (2.3, 1), (2.75, 0, "in"))
+            effect(pose, "fx_beams", [0, FLOOR, 0], [6 * beams, 8 * beams ** 2, 6 * beams], [0, 35 * t, 0])
+            return pose
+
+        out = record(self, stand + slam, at, backwards=True)
+        out["glow"] = [[0, 0.5], [0.75, 1.0], [1.0, 0.9], [1.6, 0.3], [2.2, 0.12], [2.45, 0.9], [2.55, 0.35], [2.8, 1.0]]
+        return out
+
+    def death(self):
+        breaks, end = 2.6, 5.4
+        lying = {  # when, how fast, how it lies, how long it turns
+            "body": (2.95, (6, 0, 26), rot([-87, 14, 0]), 0.62),
+            "head": (2.62, (-34, -40, -34), rot([96, 40, 24]), 0.75),
+            "right_pauldron": (2.74, (-46, -34, 6), rot([10, 20, -105]), 0.6),
+            "left_pauldron": (2.80, (44, -30, 10), rot([-14, -30, 112]), 0.6),
+            "right_arm": (2.84, (-30, -6, -8), rot([-20, 50, 84]), 0.55),
+            "left_arm": (2.90, (32, -6, -6), rot([-24, -40, -86]), 0.55),
+            "right_leg": (3.04, (-22, 0, 6), rot([-20, 30, 88]), 0.5),
+            "left_leg": (3.00, (24, 0, -4), rot([-60, -20, -80]), 0.5),
+        }
+        loose = [Loose(self, n, s, v, lie, d, solid=self.solid(n, lying)) for n, (s, v, lie, d) in sorted(lying.items(), key=lambda e: self.rig.order.index(e[0]))]
+
+        def at(t):
+            pose = self.begin()
+            down = curve(t, (0.45, 0), (1.05, 1, "in"))
+            jolt = math.exp(-6 * max(0, t - 1.05)) * math.sin(22 * max(0, t - 1.05))
+            lean = curve(t, (0, 0), (0.25, -13, "out"), (0.55, -8), (1.1, 20, "in"), (1.8, 12), (2.4, 24), (breaks, 26)) + 4 * jolt
+            self.kneel(pose, down, lean, curve(t, (0, 0), (0.25, 5, "out"), (0.8, -4), (1.2, 0)))
+            pose.set("head", "rotation", curve(t, (0, (0, 0, 0)), (0.2, (-24, 14, 0), "out"), (1.1, (26, 0, 0)), (1.75, (-14, -6, 0)), (2.0, (-14, -6, 0)), (2.45, (38, 0, 4), "in")))
+            pose.add("greatsword", "rotation", [curve(t, (0.4, 0), (1.05, -5), (1.2, -3), (breaks, -6), (3.3, -3)), 0, curve(t, (0.6, 0), (1.1, 3), (breaks, 3))])
+            self.hold(pose, 4.0)
+            self.solved = pose.copy()
+            for piece in loose:
+                where = piece.step(pose, t)
+                if where is not None:
+                    pose.place(piece.name, where, self.rig.turn[piece.name] + self.last.get(piece.name, "rotation"))
+            limp = smooth((t - breaks - 0.3) / 0.5)
+            for n, r in (("cape_upper", (-4, 0, 0)), ("cape_lower", (-3, 0, 0)), ("tabard_front", (3, 0, 0))):  # flat on the ground
+                pose.set(n, "rotation", pose.get(n, "rotation") * (1 - limp) + np.array(r) * limp)
+            if t > 4.2:
+                gone = pose.copy()
+                deep = 34 * smooth((t - 4.2) / 0.9) ** 1.5
+                for piece in loose:
+                    m = gone.world(piece.name)
+                    m[1, 3] += deep
+                    pose.place(piece.name, m, self.rig.turn[piece.name] + pose.get(piece.name, "rotation"))
+                pose.add("greatsword", "position", [0, 105 * smooth((t - 4.45) / (end - 4.45)) ** 1.6, 0])
+            ring = curve(t, (4.0, 0), (4.35, 5, "out"), (5.0, 5), (end, 0))
+            effect(pose, "fx_aura", [0, FLOOR, 0], ring, [0, 60 * t, 0])
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.12, 0.1], [0.3, 1.0], [0.9, 0.5], [1.05, 0.1], [1.2, 0.8], [1.8, 1.0], [2.05, 0.6], [2.15, 0.9], [2.45, 0.0]]
+        return out
+
+    def solid(self, name, lying):
+        """What of a piece rests on the floor: itself and what is on it, but no cloth and nothing that comes off by itself."""
+        out = []
+
+        def walk(n):
+            out.append(n)
+            for c in self.rig.order:
+                if self.rig.parent[c] == n and c not in lying and not c.startswith(("cape", "tabard", "cloth", "fx_", "flame", "ember", "heart")):
+                    walk(c)
+
+        walk(name)
+        return out
+
+
+# ------------------------------------------------------------------ the crystal colossus (crystal mausoleum)
+class Colossus(King):
+    HEART = -10.0
+
+    def __init__(self):
+        Actor.__init__(self, "mausoleum_crystal_golem")
+
+    def crystals(self, pose, plan):
+        for name, (x, z, size, yaw) in plan.items():
+            effect(pose, name, [x, FLOOR, z], size, [0, yaw, 0])
+
+    def spawn(self):
+        whole, roar = 2.7, 2.4
+        pieces = {  # when it is in its place, from which direction it comes and how high it hovers
+            "body": (1.55, 200, -6), "chest": (1.72, 330, -22), "head": (2.4, 270, -40), "right_arm": (2.05, 150, -34), "axe": (2.25, 100, -12),
+            "left_arm": (1.95, 20, -34), "right_leg": (1.25, 240, 6), "left_leg": (1.38, 60, 6)}
+        order = [n for n in self.rig.order if n in pieces]
+
+        def at(t):
+            if t > whole:
+                pose = self.rig.played("summon", t - whole)
+            else:
+                pose = self.begin()
+                thud = sum(math.exp(-9 * (t - j)) * math.sin(min(math.pi, 16 * (t - j))) for j, _, _ in pieces.values() if t >= j)
+                self.body(pose, [0, 2.2 * thud + curve(t, (2.3, 3), (whole, 0)), 0], [curve(t, (2.2, 12), (whole, 0)), 0, 0])
+                self.foot(pose, "right")
+                self.foot(pose, "left")
+                pose.set("head", "rotation", [curve(t, (2.35, 24), (whole, 0)), 0, 0])
+                pose = pose.mixed(self.rig.played("summon", 0.0), smooth((t - whole + 0.2) / 0.2))
+                self.solved = pose.copy()
+                final = {n: pose.world(n) for n in order}
+                for i, n in enumerate(order):
+                    join, angle, high = pieces[n]
+                    if t >= join:
+                        pose.place(n, final[n], self.rig.turn[n] + pose.get(n, "rotation"))
+                        continue
+                    start = 0.05 + 0.07 * i
+                    up = smooth((t - start) / 0.75)
+                    go = smooth((t - join + 0.75) / 0.75) ** 1.6
+                    a = math.radians(angle + 95 * t)
+                    radius = 62 - 12 * smooth(t / 1.4)
+                    hover = np.array([math.cos(a) * radius, 95 * (1 - up) + high * up + 2.5 * math.sin(4 * t + i), math.sin(a) * radius])
+                    tumble = about([math.sin(i * 2.1), 0.6, math.cos(i * 1.7)], (1 - go) * (150 + 70 * math.sin(i) + 90 * (join - t)))
+                    where = matrix(tumble @ final[n][:3, :3], hover * (1 - go) + final[n][:3, 3] * go)
+                    pose.place(n, where)
+            lit = curve(t, (2.5, 0), (2.75, 1.5, "out"), (3.0, 1.0)) if t < 3.0 else None
+            if lit is not None:
+                pose.set("heart", "scale", np.full(3, float(lit) - 1.0))
+            bloom = curve(t, (0.0, 0), (0.45, 3.6, "back"), (1.7, 3.6), (2.3, 0, "in"))
+            late = curve(t, (3.6, 0), (3.85, 3.4, "back"), (4.6, 3.4), (whole + roar, 0, "in"))
+            self.crystals(pose, {"fx_burst_a": (0, 0, bloom, 20), "fx_burst_b": (3, 2, bloom * 0.8, 110)} if t < 3.0 else
+                          {"fx_burst_a": (-36, 32, late * 1.1, 30), "fx_burst_b": (36, 32, late * 1.1, 200)})
+            self.crystals(pose, {"fx_gate_r": (-50, -22, late, 0), "fx_gate_l": (50, -22, late, 0)})
+            return pose
+
+        out = record(self, whole + roar, at, backwards=True)
+        out["glow"] = [[0, 0.35], [2.4, 0.35], [2.6, 0.1], [2.75, 1.0]]
+        return out
+
+    def death(self):
+        bursts, end = 2.5, 5.2
+        flying = {  # how fast, how it lies
+            "body": ((0, -90, 14), rot([-80, 25, 0])), "chest": ((-10, -120, 34), rot([-96, -30, 10])), "head": ((22, -150, -40), rot([80, 50, 20])),
+            "right_arm": ((-78, -110, -10), rot([0, 40, 88])), "axe": ((-40, -140, -52), rot([88, 30, 0])), "left_arm": ((80, -100, 14), rot([10, -30, -92])),
+            "right_leg": ((-62, -70, -34), rot([-86, 40, 0])), "left_leg": ((58, -80, -40), rot([88, 60, 0]))}
+        loose = [Loose(self, n, bursts, flying[n][0], flying[n][1], 0.95, solid=self.solid(n, flying), bounce=0.35) for n in self.rig.order if n in flying]
+
+        def at(t):
+            pose = self.begin()
+            shake = curve(t, (0.3, 0), (2.2, 1, "in"), (bursts, 1.6))
+            down = curve(t, (0.35, 0), (1.0, 1), (2.05, 1.1), (bursts, 0.15, "out"))
+            arch = curve(t, (0, 0), (0.2, -12, "out"), (0.9, 20), (2.05, 26), (bursts, -20, "out"))
+            self.body(pose, [1.2 * shake * noise(t, 1, 3), 10 * down, 2 * down], [arch * 0.5, 0, curve(t, (0, 0), (0.25, 5), (0.9, -3), (2.1, 0)) + shake * noise(t, 2, 3)])
+            self.foot(pose, "right", [-3 * down, 0, 5 * down], 0, 12 * down)
+            self.foot(pose, "left", [3 * down, 0, -7 * down], 0, -10 * down)
+            pose.add("chest", "rotation", [arch * 0.5, shake * 2 * noise(t, 3, 3), 0])
+            pose.set("head", "rotation", [curve(t, (0, 0), (0.2, -18, "out"), (1.0, 22), (2.05, 30), (bursts, -38, "out")) + 2 * shake * noise(t, 4, 3), 8 * shake * noise(t, 5), 0])
+            for n in ("cloth_front", "cloth_back"):
+                pose.add(n, "rotation", [-arch * 0.5 - (14 * down if n == "cloth_front" else -4 * down), 0, 0])
+            # one hand at the heart, then both thrown wide
+            clutch = curve(t, (0.4, 0), (1.0, 1), (2.05, 1), (2.35, 0))
+            if clutch > 0.01:
+                chest = pose.world("chest")
+                free = pose.world("left_forearm") @ [0, 26, 0, 1]
+                self.hand(pose, "left", free[:3] * (1 - clutch) + (chest @ [4, -6, -23, 1])[:3] * clutch, grip=(0, 26, 0))
+            wide = curve(t, (2.05, 0), (bursts, 1, "out"))
+            pose.add("right_arm", "rotation", [curve(t, (0.3, 0), (1.0, -14), (2.05, -18)) * (1 - wide) - 30 * wide, 0, 55 * wide])
+            pose.add("left_arm", "rotation", [-30 * wide, 0, -55 * wide])
+            pose.add("axe", "rotation", [curve(t, (0.3, 0), (1.0, 12), (2.05, 16), (bursts, 0)), 0, 0])
+            beat = curve(t, (0, 0), (2.1, 0.55, "in"), (bursts, 1.3, "in")) + (0.12 + 0.2 * t) * max(0.0, math.sin(2 * math.pi * (1.2 * t + 0.75 * t * t)))
+            pose.set("heart", "scale", np.full(3, float(beat)) if t < bursts else GONE)
+            self.solved = pose.copy()
+            for piece in loose:
+                where = piece.step(pose, t)
+                if where is not None:
+                    left = 1 - smooth((t - 4.1) / (end - 4.1))
+                    if left < 1:
+                        where = where.copy()
+                        where[:3, :3] *= max(left, 0.02)
+                        where[1, 3] = FLOOR + (where[1, 3] - FLOOR) * left
+                    if self.rig.parent[piece.name] == "base":
+                        pose.set(piece.name, "scale", np.full(3, max(left, 0.02) - 1))
+                    pose.place(piece.name, where, self.rig.turn[piece.name] + self.last.get(piece.name, "rotation"))
+            bloom = curve(t, (bursts - 0.05, 0), (bursts + 0.12, 5.2, "out"), (3.5, 4.6), (4.6, 0, "in"))
+            ring = curve(t, (bursts, 0), (bursts + 0.2, 3.4, "out"), (3.3, 3.4), (4.3, 0, "in"))
+            self.crystals(pose, {"fx_burst_a": (0, 0, bloom, 15), "fx_burst_b": (2, 2, bloom * 0.8, 100), "fx_gate_r": (-34, 8, ring, 30), "fx_gate_l": (34, 8, ring, 200)})
+            return pose
+
+        out = record(self, end, at)
+        glow = [[round(i * 0.05, 2), round(0.55 + 0.45 * math.cos(2 * math.pi * (1.2 * i * 0.05 + 0.75 * (i * 0.05) ** 2)), 2)] for i in range(43)]
+        out["glow"] = [*glow, [2.2, 1.0], [2.6, 1.0], [2.9, 0.4], [3.6, 0.0]]
+        return out
+
+
+# ------------------------------------------------------------------ the king of the forge (ember fortress)
+class ForgeKing(Colossus):
+    FLAMES = ("flame_head", "ember", "flame_hammer")
+
+    def __init__(self):
+        Actor.__init__(self, "ember_forge_master")
+
+    def spawn(self):
+        up, raised, blow = 1.9, 0.62, 1.1
+        strikes = up + blow - raised
+
+        def at(t):
+            own = curve(t, (0, 0.40), (up, raised, "linear")) if t < up else raised + t - up
+            pose = self.rig.played("slam", float(own))
+            for n in self.rig.effects:
+                if not n.startswith("fx_burst") or t < up:
+                    pose.set(n, "scale", GONE)
+            shift(pose, self.BODY, [0, curve(t, (0.35, 150), (1.05, 58, "out"), (1.2, 62), (up, 0)), 0])
+            sway = 5 * math.sin(3.2 * t) * (1 - smooth((t - 1.2) / 0.6))
+            pose.add("chest", "rotation", [0, sway, sway * 0.6])
+            if t < strikes:
+                pose.set("flame_head", "scale", GONE)
+                pose.set("ember", "scale", GONE)
+            else:
+                flare = curve(t, (strikes, -1), (strikes + 0.18, 1.0, "out"), (strikes + 0.6, 0.35), (strikes + 1.1, 0.05))
+                pose.set("flame_head", "scale", [flare, flare * 1.3, flare])
+            fire = curve(t, (0.0, 0), (0.35, 4.4, "back"), (1.5, 4.0), (2.1, 0, "in")) * (1 + 0.08 * math.sin(23 * t))
+            if t < 2.15:
+                self.crystals(pose, {"fx_burst_a": (0, 0, fire, 10), "fx_burst_b": (3, 3, fire * 0.85, 100)})
+            self.crystals(pose, {"fx_gate_r": (-34, 14, fire * 0.7, 0), "fx_gate_l": (34, 14, fire * 0.7, 160)})
+            return pose
+
+        out = record(self, 3.7, at, backwards=True)
+        out["glow"] = [[0, 0.5], [strikes - 0.25, 0.3], [strikes, 1.0]]
+        return out
+
+    def death(self):
+        falls, end = 2.85, 5.2
+        hammer = Loose(self, "hammer", 1.25, (-14, -10, -16), rot([84, 30, 0]), 0.45, solid=["hammer"], bounce=0.2)
+        roots = ("body", "right_leg", "left_leg")
+
+        def at(t):
+            pose = self.begin()
+            down = curve(t, (0.5, 0), (1.15, 1, "in"))
+            jolt = math.exp(-6 * max(0, t - 1.15)) * math.sin(22 * max(0, t - 1.15))
+            drop = curve(t, (falls, 0), (3.45, 1, "in"), (3.57, 0.94, "out"), (3.72, 1, "in"))  # and in the end the whole weight goes forward
+            lean = curve(t, (0, 0), (0.22, -14, "out"), (0.55, -10), (1.15, 14, "in"), (1.9, 6), (falls, 16)) + 4 * jolt
+            self.body(pose, [0, 17 * down + 6 * drop, 4 * down + 3 * drop], [lean * 0.6 + 62 * drop, 0, curve(t, (0, 0), (0.25, -5), (0.8, 4), (1.2, 0)) + 3 * drop])
+            self.foot(pose, "right", [-2 * drop, -5 * down, 15 * down + 4 * drop], 64 * down + 14 * drop)
+            self.foot(pose, "left", [2 * drop, -5 * down, 13 * down + 5 * drop], 60 * down + 16 * drop)
+            pose.add("chest", "rotation", [lean * 0.4 + 12 * drop, 0, 0])
+            pose.set("head", "rotation", curve(t, (0, (0, 0, 0)), (0.2, (-22, -12, 0), "out"), (1.15, (20, 0, 0)), (1.8, (-16, 8, 0)), (2.1, (-16, 8, 0)), (falls, (30, 0, 5)), (3.45, (6, 16, 10))))
+            pose.add("cloth_front", "rotation", [-lean - 30 * down - 45 * drop, 0, 0])
+            for side in SIDES:
+                pose.add(f"cloth_{side}", "rotation", [-62 * drop, 0, 0])
+            pose.add("cape", "rotation", [-lean * 0.5 - 10 * drop, 0, 0])
+            pose.add("cape_low", "rotation", [30 * down - 92 * drop, 0, 0])
+            limp = curve(t, (0.4, 0), (1.3, 1))
+            pose.add("right_arm", "rotation", [-10 * limp - 8 * drop, 0, 8 * limp + 22 * drop])
+            pose.add("right_forearm", "rotation", [8 * limp, 0, 0])
+            pose.add("left_arm", "rotation", [-6 * limp - 150 * drop, 0, 6 * limp - 10 * drop])
+            pose.add("left_forearm", "rotation", [50 * curve(t, (1.6, 0), (2.4, 1)), 0, 0])
+            # the fires flare up once more, gutter and go out
+            for n, seed, off in (("flame_head", 1, 2.6), ("ember", 2, 2.0), ("flame_hammer", 3, 1.9)):
+                size = curve(t, (0, 1), (0.2, 1.9, "out"), (0.7, 1.2), (off - 0.7, 0.75), (off, 0, "in")) * (1 + 0.28 * noise(t, seed, 2) * smooth(t / 0.3))
+                pose.set(n, "scale", np.full(3, max(0.0, float(size)) - 1) * [1, 1, 1])
+            if t >= falls:
+                deep = max(self.lowest(pose, n, self.solid(n, ("hammer",))) for n in roots) - FLOOR
+                if deep > 0:
+                    shift(pose, roots, [0, -deep, 0])
+            where = hammer.step(pose, t)
+            sink = smooth((t - 4.1) / (end - 4.1)) ** 1.5
+            if sink > 0:
+                shift(pose, roots, [0, 56 * sink, 0])
+            if where is not None:
+                where = where.copy()
+                where[1, 3] += 40 * sink
+                pose.place("hammer", where, self.rig.turn["hammer"] + self.last.get("hammer", "rotation"))
+            fire = curve(t, (3.55, 0), (3.95, 2.6, "out"), (4.7, 2.4), (end, 0)) * (1 + 0.08 * math.sin(23 * t))
+            self.crystals(pose, {"fx_burst_a": (-22, -30, fire, 0), "fx_burst_b": (22, -34, fire, 130), "fx_gate_r": (-26, 14, fire * 0.8, 0), "fx_gate_l": (26, 10, fire * 0.8, 90)})
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.3, 1.0], [0.8, 0.7], [1.0, 0.95], [1.5, 0.55], [1.8, 0.75], [2.7, 0.12], [3.3, 0.0]]
+        return out
+
+
+def main():
+    os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
+    for boss in (King(), Colossus(), ForgeKing()):
+        animations = {"spawn": boss.spawn()}
+        boss.last = boss.rest.copy()
+        animations["death"] = boss.death()
+        path = f"{ASSETS}/monster_animations/{boss.rig.name}.json"
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"animations": animations}, f, separators=(",", ":"))
+            f.write("\n")
+        print(os.path.relpath(path, ROOT), os.path.getsize(path) // 1024, "KB", {n: a["length"] for n, a in animations.items()})
+
+
+if __name__ == "__main__":
+    main()

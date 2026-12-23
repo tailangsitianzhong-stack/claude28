@@ -9,4 +9,10 @@ public class MonsterRenderState extends LivingEntityRenderState {
 	public float actionTime;
 	/** Ticks since the last hit taken; negative when there is none to show. */
 	public float hurtTime = -1;
+	/** Ticks since it died, if it has an animation of its own for that; otherwise negative. */
+	public float dyingTime = -1;
+	/** How brightly it shines, from 0 to 1. */
+	public float glow = 1;
+	/** How much of a shadow it throws, from 0 to 1. */
+	public float shadow = 1;
 }

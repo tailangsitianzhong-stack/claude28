@@ -350,6 +350,9 @@ public class MonsterClientTest implements FabricClientGameTest {
 			for (String name : java.util.Arrays.stream(THEMES).flatMap(java.util.Arrays::stream).toList()) {
 				CompanionGeometry geometry = CompanionGeometry.monster(name);
 				for (String animation : geometry.animations()) {
+					if (animation.equals("spawn") || animation.equals("death")) {
+						continue; // made by tools/gen_boss_animations.py, Blockbench does not know them
+					}
 					for (int i = 0; i <= 8; i++) {
 						long millis = Math.round(geometry.length(animation) * 1000 * i / 8.0);
 						geometry.root().getAllParts().forEach(ModelPart::resetPose);
