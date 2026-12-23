@@ -15,7 +15,10 @@ import com.delversrealm.dungeon.DungeonData;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout;
 import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.block.ModBlocks;
+import net.minecraft.world.phys.Vec3;
 import com.delversrealm.dungeon.DungeonTheme;
+import com.delversrealm.dungeon.Tide;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.dungeon.EnemyRole;
 import com.delversrealm.enemy.Boss;
@@ -64,9 +67,13 @@ public class BossClientTest implements FabricClientGameTest {
 		}
 	}
 
+	private static Room tidal(DungeonLayout plan) {
+		return plan.rooms.stream().filter(r -> Tide.comesTo(plan, r) && r.depth() > 2).findFirst().orElse(null);
+	}
+
 	private static long seed(DungeonTheme theme) {
 		long seed = 500;
-		while (DungeonLayout.generate(seed).theme != theme) {
+		while (DungeonLayout.generate(seed).theme != theme || theme == DungeonTheme.OCEAN && tidal(DungeonLayout.generate(seed)) == null) {
 			seed++;
 		}
 		return seed;
@@ -91,6 +98,75 @@ public class BossClientTest implements FabricClientGameTest {
 		return n;
 	}
 
+	/** The player, who moves on the client, is carried along as well; less while sneaking. */
+	private static void current(ClientGameTestContext context, TestServerContext server) {
+		double[] carried = new double[2];
+		for (int sneaking = 0; sneaking < 2; sneaking++) {
+			boolean sneak = sneaking == 1;
+			context.runOnClient(client -> client.options.keyShift.setDown(sneak));
+			waitUntil(context, server, 300, "between two flows", s -> Math.floorMod(s.getLevel(Dungeons.DUNGEON).getGameTime(), DungeonTrapBlock.Current.CYCLE) < 10);
+			Vec3 start = server.computeOnServer(s -> {
+				BlockPos c = dungeon(s).origin().offset(dungeon(s).layout().entrance().floor());
+				for (BlockPos pos : BlockPos.betweenClosed(c.offset(-1, -1, -3), c.offset(1, -1, 3))) {
+					s.getLevel(Dungeons.DUNGEON).setBlock(pos, ModBlocks.CURRENT_VENT.defaultBlockState().setValue(DungeonTrapBlock.THEME, 4)
+							.setValue(DungeonTrapBlock.Current.FACING, Direction.SOUTH), 3);
+				}
+				player(s).teleportTo(player(s).level(), c.getX() + 0.5, c.getY(), c.getZ() - 2.5, Set.of(), 0.0f, 35.0f, true);
+				return new Vec3(c.getX() + 0.5, c.getY(), c.getZ() - 2.5);
+			});
+			waitUntil(context, server, 200, "it flows", s -> Math.floorMod(s.getLevel(Dungeons.DUNGEON).getGameTime(), DungeonTrapBlock.Current.CYCLE) >= 70);
+			context.waitTicks(10);
+			if (!sneak) {
+				context.takeScreenshot("ocean_current");
+			}
+			context.waitTicks(20);
+			carried[sneaking] = server.computeOnServer(s -> player(s).getZ() - start.z);
+		}
+		context.runOnClient(client -> client.options.keyShift.setDown(false));
+		System.out.println("[boss] the current carried the player " + carried[0] + ", sneaking " + carried[1]);
+		check(carried[0] > 3.0 && carried[1] < carried[0] / 2.0, "carried along: " + carried[0] + ", sneaking " + carried[1]);
+	}
+
+	/** In a room with a tide the water comes, monsters still find a place in it, and in the end the floor is dry. */
+	private static void tide(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
+		int index = server.computeOnServer(s -> tidal(dungeon(s).layout()).index());
+		server.runOnServer(s -> enterRoom(s, dungeon(s).layout().rooms.get(index)));
+		waitUntil(context, server, 300, "monsters", s -> !monsters(s).isEmpty());
+		context.takeScreenshot("ocean_tide_low");
+		waitUntil(context, server, 400, "high tide", s -> wet(s, index) > 50);
+		context.waitTicks(20);
+		world.getClientLevel().waitForChunksRender();
+		context.takeScreenshot("ocean_tide_high");
+		server.runOnServer(s -> monsters(s).forEach(Mob::discard));
+		context.waitTicks(60);
+		server.runOnServer(s -> {
+			check(wet(s, index) > 50 && !monsters(s).isEmpty(), "the next wave appears in the water");
+			s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "gamemode spectator @p");
+			Room room = dungeon(s).layout().rooms.get(index);
+			BlockPos c = dungeon(s).origin().offset(room.floor()).offset(-room.hx() + 2, room.height() - 2, -room.hz() + 2);
+			player(s).teleportTo(player(s).level(), c.getX(), c.getY(), c.getZ(), Set.of(), -45.0f, 30.0f, true);
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("ocean_tide_overview");
+		server.runCommand("gamemode survival @p");
+		server.runOnServer(s -> enterRoom(s, dungeon(s).layout().rooms.get(index)));
+		for (int i = 0; i < 40 && !server.computeOnServer(s -> dungeon(s).cleared(index)); i++) {
+			server.runOnServer(s -> monsters(s).forEach(Mob::discard));
+			context.waitTicks(10);
+		}
+		server.runOnServer(s -> check(dungeon(s).cleared(index) && wet(s, index) == 0, "dry after the fight: " + wet(s, index)));
+	}
+
+	private static int wet(MinecraftServer s, int index) {
+		Room room = dungeon(s).layout().rooms.get(index);
+		BlockPos c = dungeon(s).origin().offset(room.floor());
+		int n = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(c.offset(-room.hx(), 0, -room.hz()), c.offset(room.hx(), 0, room.hz()))) {
+			n += s.getLevel(Dungeons.DUNGEON).getBlockState(pos).is(Blocks.WATER) ? 1 : 0;
+		}
+		return n;
+	}
+
 	private static void boss(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, BlockPos altar, BlockPos base,
 			Direction facing, DungeonTheme theme) {
 		server.runOnServer(s -> {
@@ -100,6 +176,10 @@ public class BossClientTest implements FabricClientGameTest {
 		});
 		waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
 		enter(context, server, base, facing);
+		if (theme == DungeonTheme.OCEAN) {
+			current(context, server);
+			tide(context, world, server);
+		}
 		int index = server.computeOnServer(s -> last(s).index());
 		server.runOnServer(s -> enterRoom(s, last(s)));
 		waitUntil(context, server, 300, "the boss of " + theme, s -> boss(s) != null);
@@ -178,9 +258,27 @@ public class BossClientTest implements FabricClientGameTest {
 		int half = 23 * 23 / 2;
 		waitUntil(context, server, 1000, "strips across the room", s -> attacking(s, 1) > 100);
 		int cells = server.computeOnServer(s -> attacking(s, 1));
-		check(cells < half + 40, "half of the floor stays safe: " + cells);
+		// the great wave of the sea leaves only two lanes, but it takes its time
+		check(cells < (theme == DungeonTheme.OCEAN ? 23 * 23 * 3 / 4 : half + 40), "part of the floor stays safe: " + cells);
 		context.waitTicks(4);
 		context.takeScreenshot("boss_" + theme.id + "_4_strips");
+		if (theme == DungeonTheme.OCEAN) {
+			waitUntil(context, server, 60, "the wave comes", s -> attacking(s, 2) > 0);
+			context.waitTicks(20);
+			int crest = server.computeOnServer(s -> attacking(s, 2));
+			check(crest > 0 && crest < 70, "only a few rows at a time: " + crest);
+			// while nobody is there for a moment, everything stands still for the picture
+			server.runOnServer(s -> {
+				s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "gamemode spectator @p");
+				BlockPos c = dungeon(s).origin().offset(last(s).floor());
+				player(s).teleportTo(player(s).level(), c.getX() - 8, c.getY() + 12, c.getZ() - 8, Set.of(), -45.0f, 45.0f, true);
+			});
+			context.waitTicks(12);
+			context.takeScreenshot("boss_ocean_4_wave");
+			server.runCommand("gamemode survival @p");
+			server.runOnServer(s -> enterRoom(s, last(s)));
+			waitUntil(context, server, 100, "it has passed", s -> attacking(s, 0) == 0);
+		}
 		waitUntil(context, server, 200, "a healer comes", s -> monsters(s).stream().anyMatch(EnemyRole.SUPPORT::isRoleOf));
 		server.runOnServer(s -> {
 			boss(s).setInvulnerable(false);

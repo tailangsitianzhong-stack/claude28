@@ -19,6 +19,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -237,24 +238,20 @@ public abstract class DungeonTrapBlock extends Block {
 		}
 	}
 
-	// ---------------------------------------------------------------- flames
+	// ---------------------------------------------------------------- flames and water
 
-	/** Breathes fire in a steady rhythm: pause, a puff of smoke, flames. All vents keep the same time. */
-	public static class Vent extends DungeonTrapBlock {
-		public static final MapCodec<Vent> CODEC = simpleCodec(Vent::new);
-		public static final int CYCLE = 90;
-		public static final int SMOKE_FROM = 45;
-		public static final int FIRE_FROM = 60;
+	/** Works by itself in a steady rhythm: pause, a warning, then it is active. All of a kind keep the same time. */
+	private abstract static class Rhythmic extends DungeonTrapBlock {
 		private static final int STEP = 5;
-		private static final float DAMAGE_AMOUNT = 3.0f;
+		private final int cycle;
+		private final int warnFrom;
+		private final int activeFrom;
 
-		public Vent(BlockBehaviour.Properties properties) {
+		Rhythmic(BlockBehaviour.Properties properties, int cycle, int warnFrom, int activeFrom) {
 			super(properties);
-		}
-
-		@Override
-		public MapCodec<Vent> codec() {
-			return CODEC;
+			this.cycle = cycle;
+			this.warnFrom = warnFrom;
+			this.activeFrom = activeFrom;
 		}
 
 		@Override
@@ -269,29 +266,171 @@ public abstract class DungeonTrapBlock extends Block {
 			if (!state.getValue(ARMED)) {
 				return;
 			}
-			long time = level.getGameTime() % CYCLE;
-			int phase = time < SMOKE_FROM ? 0 : time < FIRE_FROM ? 1 : 2;
-			if (phase != state.getValue(PHASE)) {
+			long time = level.getGameTime() % cycle;
+			int phase = time < warnFrom ? 0 : time < activeFrom ? 1 : 2;
+			boolean changed = phase != state.getValue(PHASE);
+			if (changed) {
 				level.setBlock(pos, state.setValue(PHASE, phase), Block.UPDATE_CLIENTS);
-				if (phase == 2) {
-					sound(level, pos, SoundEvents.BLAZE_SHOOT, 0.7f);
-				}
 			}
-			double x = pos.getX() + 0.5;
-			double y = pos.getY() + 1.0;
-			double z = pos.getZ() + 0.5;
+			Vec3 top = Vec3.upFromBottomCenterOf(pos, 1.0);
 			if (phase == 1) {
-				level.sendParticles(ParticleTypes.SMOKE, x, y + 0.1, z, 4, 0.2, 0.1, 0.2, 0.01);
+				warn(level, top);
 			} else if (phase == 2) {
-				level.sendParticles(ParticleTypes.FLAME, x, y + 0.8, z, 14, 0.22, 0.6, 0.22, 0.02);
-				for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos.above()).expandTowards(0.0, 1.0, 0.0).deflate(0.1, 0.0, 0.1), Entity::isAlive)) {
-					hurt(level, e, level.damageSources().inFire(), DAMAGE_AMOUNT);
-					if (!(e instanceof CompanionEntity) && !e.fireImmune()) {
-						e.igniteForSeconds(2.0f);
-					}
-				}
+				act(level, pos, state, top, changed);
 			}
 			level.scheduleTick(pos, this, STEP);
+		}
+
+		protected abstract void warn(ServerLevel level, Vec3 top);
+
+		/** Every {@link #STEP} ticks while it is active; {@code begins} the first time. */
+		protected abstract void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins);
+
+		/** Whoever is in the two blocks above it. */
+		static java.util.List<LivingEntity> above(ServerLevel level, BlockPos pos) {
+			return level.getEntitiesOfClass(LivingEntity.class, new AABB(pos.above()).expandTowards(0.0, 1.0, 0.0).deflate(0.1, 0.0, 0.1), Entity::isAlive);
+		}
+	}
+
+	/** Breathes fire after a puff of smoke. */
+	public static class Vent extends Rhythmic {
+		public static final MapCodec<Vent> CODEC = simpleCodec(Vent::new);
+		public static final int CYCLE = 90;
+		private static final float DAMAGE_AMOUNT = 3.0f;
+
+		public Vent(BlockBehaviour.Properties properties) {
+			super(properties, CYCLE, 45, 60);
+		}
+
+		@Override
+		public MapCodec<Vent> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void warn(ServerLevel level, Vec3 top) {
+			level.sendParticles(ParticleTypes.SMOKE, top.x, top.y + 0.1, top.z, 4, 0.2, 0.1, 0.2, 0.01);
+		}
+
+		@Override
+		protected void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins) {
+			if (begins) {
+				sound(level, pos, SoundEvents.BLAZE_SHOOT, 0.7f);
+			}
+			level.sendParticles(ParticleTypes.FLAME, top.x, top.y + 0.8, top.z, 14, 0.22, 0.6, 0.22, 0.02);
+			for (LivingEntity e : above(level, pos)) {
+				hurt(level, e, level.damageSources().inFire(), DAMAGE_AMOUNT);
+				if (!(e instanceof CompanionEntity) && !e.fireImmune()) {
+					e.igniteForSeconds(2.0f);
+				}
+			}
+		}
+	}
+
+	/** Throws up a column of water, and whoever stands there with it. */
+	public static class Geyser extends Rhythmic {
+		public static final MapCodec<Geyser> CODEC = simpleCodec(Geyser::new);
+		public static final int CYCLE = 90;
+		private static final float DAMAGE_AMOUNT = 3.0f;
+		private static final double LIFT = 0.72;
+
+		public Geyser(BlockBehaviour.Properties properties) {
+			super(properties, CYCLE, 50, 70);
+		}
+
+		@Override
+		public MapCodec<Geyser> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void warn(ServerLevel level, Vec3 top) {
+			level.sendParticles(ParticleTypes.SPLASH, top.x, top.y + 0.05, top.z, 6, 0.2, 0.0, 0.2, 0.0);
+			level.sendParticles(ParticleTypes.BUBBLE_POP, top.x, top.y + 0.1, top.z, 2, 0.2, 0.05, 0.2, 0.0);
+		}
+
+		@Override
+		protected void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins) {
+			if (begins) {
+				sound(level, pos, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.8f);
+			}
+			column(level, top);
+			for (LivingEntity e : above(level, pos)) {
+				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
+				lift(e, LIFT);
+			}
+		}
+
+		/** What a column of water looks like above the block itself. */
+		public static void column(ServerLevel level, Vec3 top) {
+			level.sendParticles(ParticleTypes.SPLASH, top.x, top.y + 1.0, top.z, 12, 0.2, 0.6, 0.2, 0.3);
+			level.sendParticles(ParticleTypes.CLOUD, top.x, top.y + 1.3, top.z, 1, 0.15, 0.4, 0.15, 0.02);
+		}
+
+		/** Up with it, the less the heavier it is; and out goes any fire. */
+		public static void lift(LivingEntity e, double speed) {
+			double up = speed * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+			Vec3 now = e.getDeltaMovement();
+			e.setDeltaMovement(now.x, Math.max(now.y, up), now.z);
+			e.hurtMarked = true;
+			e.extinguishFire();
+		}
+	}
+
+	/** Water shoots across the floor and carries along whoever stands on it. Sneaking, one can stand one's ground. */
+	public static class Current extends Rhythmic {
+		public static final MapCodec<Current> CODEC = simpleCodec(Current::new);
+		public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+		public static final int CYCLE = 120;
+		/** Added every tick; together with the friction of the floor a little faster than walking. */
+		private static final double PUSH = 0.13;
+
+		public Current(BlockBehaviour.Properties properties) {
+			super(properties, CYCLE, 50, 70);
+			this.registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.NORTH));
+		}
+
+		@Override
+		public MapCodec<Current> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			super.createBlockStateDefinition(builder);
+			builder.add(FACING);
+		}
+
+		/** Also called by the client for its own player, whose movement it decides. */
+		@Override
+		public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+			if (!state.getValue(ARMED) || state.getValue(PHASE) != 2 || !(entity instanceof LivingEntity e) || entity instanceof Player player && player.getAbilities().flying) {
+				return;
+			}
+			double push = PUSH * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+			if (e.isSteppingCarefully()) {
+				push *= 0.3;
+			}
+			if (e.isInWater()) { // which slows less than a floor
+				push *= 0.4;
+			}
+			Direction to = state.getValue(FACING);
+			e.setDeltaMovement(e.getDeltaMovement().add(to.getStepX() * push, 0.0, to.getStepZ() * push));
+		}
+
+		@Override
+		protected void warn(ServerLevel level, Vec3 top) {
+			level.sendParticles(ParticleTypes.SPLASH, top.x, top.y + 0.05, top.z, 4, 0.3, 0.0, 0.3, 0.0);
+		}
+
+		@Override
+		protected void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins) {
+			if (begins) {
+				sound(level, pos, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.7f);
+			}
+			Direction to = state.getValue(FACING);
+			level.sendParticles(ParticleTypes.SPLASH, top.x, top.y + 0.2, top.z, 4, 0.3, 0.05, 0.3, 0.1);
+			level.sendParticles(ParticleTypes.CLOUD, top.x, top.y + 0.15, top.z, 0, to.getStepX(), 0.0, to.getStepZ(), 0.25);
 		}
 	}
 }

@@ -71,6 +71,8 @@ public final class ModBlocks {
 	public static final Block RUNE_PLATE = trap("rune_plate", DungeonTrapBlock.Plate::new);
 	public static final Block DART_TRAP = trap("dart_trap", DungeonTrapBlock.Darts::new);
 	public static final Block FLAME_VENT = trap("flame_vent", DungeonTrapBlock.Vent::new);
+	public static final Block GEYSER_VENT = trap("geyser_vent", DungeonTrapBlock.Geyser::new);
+	public static final Block CURRENT_VENT = trap("current_vent", DungeonTrapBlock.Current::new);
 
 	/** The surface of an open gate to the Forgotten Ruins; has no item. Blocks of the ruins come from tools/gen_forgotten_ruins.py. */
 	public static final Block FORGOTTEN_GATE = register("forgotten_gate", ForgottenGateBlock::new, BlockBehaviour.Properties.of()

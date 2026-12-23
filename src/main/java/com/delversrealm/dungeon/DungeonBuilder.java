@@ -348,6 +348,9 @@ public final class DungeonBuilder {
 				}
 			}
 		}
+		if (Tide.comesTo(layout, room)) {
+			stands();
+		}
 		Block[] plants = {Blocks.TUBE_CORAL, Blocks.BRAIN_CORAL, Blocks.BUBBLE_CORAL, Blocks.FIRE_CORAL, Blocks.HORN_CORAL, Blocks.FIRE_CORAL_FAN, Blocks.TUBE_CORAL_FAN,
 				Blocks.SEAGRASS, Blocks.SEAGRASS, Blocks.SEA_PICKLE};
 		for (int x = -room.hx(); x <= room.hx(); x++) {
@@ -356,6 +359,27 @@ public final class DungeonBuilder {
 				if (level.getBlockState(pos).is(Blocks.WATER) && random.nextInt(5) < 2) {
 					set(pos, plants[random.nextInt(plants.length)]); // under water by themselves
 				}
+			}
+		}
+	}
+
+	/** Low platforms that stay dry when the tide comes in. */
+	private void stands() {
+		for (int tries = 0, stands = 0; tries < 400 && stands < (tries < 60 ? 4 : 2); tries++) {
+			int margin = tries < 60 ? 1 : 0; // a way around it, unless the room is full
+			int x = random.nextInt(room.hx() * 2) - room.hx();
+			int z = random.nextInt(room.hz() * 2) - room.hz();
+			boolean free = true;
+			for (int dx = -margin; dx <= 1 + margin && free; dx++) {
+				for (int dz = -margin; dz <= 1 + margin && free; dz++) {
+					free = isFree(x + dx, z + dz) && isPlain(x + dx, z + dz);
+				}
+			}
+			if (free) {
+				for (int i = 0; i < 4; i++) {
+					set(centre.offset(x + i % 2, 0, z + i / 2), layout.theme.accent.get());
+				}
+				stands++;
 			}
 		}
 	}

@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,9 +20,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The floor of the boss chamber as an enemy: some of it lights up, and a moment later spikes or flames come out of
@@ -44,6 +46,8 @@ final class BossHazards {
 	private boolean struck;
 	private boolean lanes;
 	private int attacks;
+	/** A great wave on its way across the room, or null. */
+	private Wave wave;
 
 	BossHazards(ServerLevel level, Dungeon dungeon, Room room) {
 		this.level = level;
@@ -57,7 +61,12 @@ final class BossHazards {
 		if (timer > 0) {
 			return;
 		}
-		if (floor.isEmpty()) {
+		if (wave != null) {
+			if (!wave.roll(boss)) {
+				stop();
+				timer = PAUSE[phase];
+			}
+		} else if (floor.isEmpty()) {
 			warn(players, phase);
 			timer = WARNING;
 		} else if (!struck) {
@@ -84,6 +93,8 @@ final class BossHazards {
 					}
 				}
 			}
+		} else if (lanes && theme == DungeonTheme.OCEAN) {
+			wave = new Wave(random);
 		} else if (lanes) {
 			// Strips across the whole room, with safe strips of the same width between them.
 			boolean alongX = random.nextBoolean();
@@ -138,15 +149,18 @@ final class BossHazards {
 		for (BlockPos pos : floor.keySet()) {
 			// Somebody may have broken, and so disarmed, a block in time.
 			if (DungeonTrapBlock.isArmed(level.getBlockState(pos))) {
-				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : ModBlocks.SPIKE_TRAP, 2), FLAGS);
+				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : theme == DungeonTheme.OCEAN ? ModBlocks.GEYSER_VENT : ModBlocks.SPIKE_TRAP, 2), FLAGS);
+				if (theme == DungeonTheme.OCEAN) {
+					DungeonTrapBlock.Geyser.column(level, Vec3.upFromBottomCenterOf(pos, 1.0));
+					continue;
+				}
 				level.sendParticles(fire ? ParticleTypes.FLAME : theme == DungeonTheme.CRYSTAL ? ParticleTypes.END_ROD : theme == DungeonTheme.ABYSS ? ParticleTypes.SOUL_FIRE_FLAME
-						: theme == DungeonTheme.OCEAN ? ParticleTypes.SPLASH : ParticleTypes.CRIT,
+						: ParticleTypes.CRIT,
 						pos.getX() + 0.5, pos.getY() + 1.7, pos.getZ() + 0.5, fire ? 8 : 2, 0.25, 0.6, 0.25, 0.02);
 			}
 		}
-		AABB area = room.inside(centre.subtract(room.floor()));
-		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && e != boss && e.getY() < centre.getY() + 1.2)) {
-			BlockPos under = BlockPos.containing(e.getX(), centre.getY() - 1, e.getZ());
+		for (LivingEntity e : standing(boss)) {
+			BlockPos under = under(e);
 			if (!floor.containsKey(under) || !DungeonTrapBlock.isArmed(level.getBlockState(under))) {
 				continue;
 			}
@@ -164,8 +178,7 @@ final class BossHazards {
 				}
 				case OCEAN -> {
 					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 7.0f);
-					e.push(0.0, 0.5, 0.0);
-					e.hurtMarked = true;
+					DungeonTrapBlock.Geyser.lift(e, 0.8);
 				}
 				case ABYSS -> {
 					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
@@ -173,7 +186,80 @@ final class BossHazards {
 				}
 			}
 		}
-		sound(fire ? SoundEvents.BLAZE_SHOOT : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
+		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
+	}
+
+	/** Everybody but the boss who is near the floor and has not jumped. */
+	private List<LivingEntity> standing(Entity boss) {
+		return level.getEntitiesOfClass(LivingEntity.class, room.inside(centre.subtract(room.floor())), e -> e.isAlive() && e != boss && e.getY() < centre.getY() + 1.2);
+	}
+
+	private BlockPos under(Entity e) {
+		return BlockPos.containing(e.getX(), centre.getY() - 1, e.getZ());
+	}
+
+	/** Rolls from one wall to the other, except along two lanes that stay calm. All it will pass over glows beforehand. */
+	private final class Wave {
+		private static final int GAP = 4;
+		private static final int THICK = 2;
+		private final Direction to;
+		private final int reach;
+		private int row;
+
+		Wave(RandomSource random) {
+			to = Direction.from2DDataValue(random.nextInt(4));
+			reach = room.reach(to);
+			int width = room.reach(to.getClockWise());
+			int first = random.nextInt(width - GAP) - width; // one lane in each half
+			int second = random.nextInt(width - GAP) + 1;
+			for (int x = -room.hx(); x <= room.hx(); x++) {
+				for (int z = -room.hz(); z <= room.hz(); z++) {
+					int across = to.getAxis() == Direction.Axis.X ? z : x;
+					if ((across < first || across >= first + GAP) && (across < second || across >= second + GAP)) {
+						take(x, z);
+					}
+				}
+			}
+		}
+
+		/** Rows from the wall it comes from. */
+		private int row(BlockPos pos) {
+			return (pos.getX() - centre.getX()) * to.getStepX() + (pos.getZ() - centre.getZ()) * to.getStepZ() + reach;
+		}
+
+		/** The next step; false when it has arrived. */
+		boolean roll(Entity boss) {
+			struck = true;
+			if (row == 0) {
+				sound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 0.5f);
+			} else if (row % 6 == 0) {
+				sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.6f);
+			}
+			floor.entrySet().removeIf(e -> {
+				boolean over = row(e.getKey()) < row;
+				if (over) {
+					level.setBlock(e.getKey(), e.getValue(), FLAGS);
+				}
+				return over;
+			});
+			for (BlockPos pos : floor.keySet()) {
+				if (row(pos) < row + THICK && DungeonTrapBlock.isArmed(level.getBlockState(pos))) {
+					level.setBlock(pos, trap(ModBlocks.GEYSER_VENT, 2), FLAGS);
+					DungeonTrapBlock.Geyser.column(level, Vec3.upFromBottomCenterOf(pos, 1.0));
+				}
+			}
+			for (LivingEntity e : standing(boss)) {
+				BlockPos under = under(e);
+				if (floor.containsKey(under) && row(under) < row + THICK && DungeonTrapBlock.isArmed(level.getBlockState(under))) {
+					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
+					DungeonTrapBlock.Geyser.lift(e, 0.5);
+					double push = 0.9 * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+					e.push(to.getStepX() * push, 0.0, to.getStepZ() * push);
+				}
+			}
+			row += THICK;
+			return row <= reach * 2 + THICK;
+		}
 	}
 
 	private void sound(SoundEvent sound, float pitch) {
@@ -184,6 +270,7 @@ final class BossHazards {
 	void stop() {
 		floor.forEach((pos, state) -> level.setBlock(pos, state, FLAGS));
 		floor.clear();
+		wave = null;
 	}
 
 	/** After a crash in the middle of an attack nobody remembers the old floor; plain floor will do. */

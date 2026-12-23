@@ -58,6 +58,8 @@ public class DungeonFight {
 	int delay = 40;
 	private int absent;
 	private int rounds;
+	/** Null where it does not come. */
+	private final Tide tide;
 
 	enum Result { RUNNING, WON, ABANDONED }
 
@@ -68,6 +70,7 @@ public class DungeonFight {
 		this.inside = room.inside(dungeon.origin());
 		this.waves = room.depth() <= 2 ? 1 : 2;
 		this.guarded = dungeon.layout().isGuarded(room);
+		this.tide = Tide.comesTo(dungeon.layout(), room) ? new Tide(level, room, dungeon.origin().offset(room.floor())) : null;
 		this.bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("dungeon.delversrealm.sealed"),
 				BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
 		bar.setProgress(1.0f);
@@ -112,6 +115,9 @@ public class DungeonFight {
 			return absent >= 40 ? Result.ABANDONED : Result.RUNNING;
 		}
 		absent = 0;
+		if (tide != null) {
+			tide.tick(players);
+		}
 		if (delay >= 0) {
 			delay -= INTERVAL;
 			if (delay < 0) {
@@ -164,6 +170,9 @@ public class DungeonFight {
 	/** Ends the fight: no bar, no monsters, nor anything they called themselves. */
 	void stop() {
 		bar.removeAllPlayers();
+		if (tide != null) {
+			tide.setDepth(0);
+		}
 		monsters().forEach(Entity::discard);
 		level.getEntitiesOfClass(Mob.class, inside.inflate(3.0), m -> m instanceof Enemy && m.isAlive()).forEach(Entity::discard);
 	}
@@ -303,7 +312,7 @@ public class DungeonFight {
 	private Vec3 free(EntityType<?> type, int x, int z) {
 		BlockPos pos = dungeon.origin().offset(room.floor()).offset(x, 0, z);
 		Vec3 at = Vec3.atBottomCenterOf(pos);
-		return room.contains(x, z) && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+		return room.contains(x, z) && (level.getBlockState(pos).isAir() || Tide.isTide(level.getBlockState(pos))) && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
 				&& level.noCollision(type.getSpawnAABB(at.x, at.y, at.z).inflate(0.2, 0.0, 0.2)) ? at : null;
 	}
 }

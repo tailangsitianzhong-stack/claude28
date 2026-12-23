@@ -1,0 +1,94 @@
+{
+	"variants": {
+		"armed=true,phase=0,theme=0": {
+			"model": "delversrealm:block/geyser_vent_0"
+		},
+		"armed=true,phase=1,theme=0": {
+			"model": "delversrealm:block/geyser_vent_0_wet"
+		},
+		"armed=true,phase=2,theme=0": {
+			"model": "delversrealm:block/geyser_vent_0_out"
+		},
+		"armed=false,phase=0,theme=0": {
+			"model": "delversrealm:block/geyser_vent_0_off"
+		},
+		"armed=false,phase=1,theme=0": {
+			"model": "delversrealm:block/geyser_vent_0_off"
+		},
+		"armed=false,phase=2,theme=0": {
+			"model": "delversrealm:block/geyser_vent_0_off"
+		},
+		"armed=true,phase=0,theme=1": {
+			"model": "delversrealm:block/geyser_vent_1"
+		},
+		"armed=true,phase=1,theme=1": {
+			"model": "delversrealm:block/geyser_vent_1_wet"
+		},
+		"armed=true,phase=2,theme=1": {
+			"model": "delversrealm:block/geyser_vent_1_out"
+		},
+		"armed=false,phase=0,theme=1": {
+			"model": "delversrealm:block/geyser_vent_1_off"
+		},
+		"armed=false,phase=1,theme=1": {
+			"model": "delversrealm:block/geyser_vent_1_off"
+		},
+		"armed=false,phase=2,theme=1": {
+			"model": "delversrealm:block/geyser_vent_1_off"
+		},
+		"armed=true,phase=0,theme=2": {
+			"model": "delversrealm:block/geyser_vent_2"
+		},
+		"armed=true,phase=1,theme=2": {
+			"model": "delversrealm:block/geyser_vent_2_wet"
+		},
+		"armed=true,phase=2,theme=2": {
+			"model": "delversrealm:block/geyser_vent_2_out"
+		},
+		"armed=false,phase=0,theme=2": {
+			"model": "delversrealm:block/geyser_vent_2_off"
+		},
+		"armed=false,phase=1,theme=2": {
+			"model": "delversrealm:block/geyser_vent_2_off"
+		},
+		"armed=false,phase=2,theme=2": {
+			"model": "delversrealm:block/geyser_vent_2_off"
+		},
+		"armed=true,phase=0,theme=3": {
+			"model": "delversrealm:block/geyser_vent_3"
+		},
+		"armed=true,phase=1,theme=3": {
+			"model": "delversrealm:block/geyser_vent_3_wet"
+		},
+		"armed=true,phase=2,theme=3": {
+			"model": "delversrealm:block/geyser_vent_3_out"
+		},
+		"armed=false,phase=0,theme=3": {
+			"model": "delversrealm:block/geyser_vent_3_off"
+		},
+		"armed=false,phase=1,theme=3": {
+			"model": "delversrealm:block/geyser_vent_3_off"
+		},
+		"armed=false,phase=2,theme=3": {
+			"model": "delversrealm:block/geyser_vent_3_off"
+		},
+		"armed=true,phase=0,theme=4": {
+			"model": "delversrealm:block/geyser_vent_4"
+		},
+		"armed=true,phase=1,theme=4": {
+			"model": "delversrealm:block/geyser_vent_4_wet"
+		},
+		"armed=true,phase=2,theme=4": {
+			"model": "delversrealm:block/geyser_vent_4_out"
+		},
+		"armed=false,phase=0,theme=4": {
+			"model": "delversrealm:block/geyser_vent_4_off"
+		},
+		"armed=false,phase=1,theme=4": {
+			"model": "delversrealm:block/geyser_vent_4_off"
+		},
+		"armed=false,phase=2,theme=4": {
+			"model": "delversrealm:block/geyser_vent_4_off"
+		}
+	}
+}

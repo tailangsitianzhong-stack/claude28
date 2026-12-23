@@ -35,7 +35,7 @@ public final class DungeonTraps {
 	/** Traps each player has already been told about. */
 	private static final Map<UUID, Set<BlockPos>> NOTICED = new HashMap<>();
 
-	private enum Kind { SPIKES, DARTS, FLAMES }
+	private enum Kind { SPIKES, DARTS, FLAMES, GEYSERS, CURRENT }
 
 	private final LevelAccessor level;
 	private final DungeonTheme theme;
@@ -64,8 +64,8 @@ public final class DungeonTraps {
 
 	private Kind kind() {
 		int roll = random.nextInt(10);
-		if (theme == DungeonTheme.OCEAN) { // no fire at the bottom of the sea
-			return roll < 6 ? Kind.SPIKES : Kind.DARTS;
+		if (theme == DungeonTheme.OCEAN) { // water instead of fire
+			return roll < 2 ? Kind.SPIKES : roll < 4 ? Kind.DARTS : roll < 8 ? Kind.CURRENT : Kind.GEYSERS;
 		}
 		// The keep likes fire.
 		return theme == DungeonTheme.EMBER ? (roll < 5 ? Kind.FLAMES : roll < 8 ? Kind.SPIKES : Kind.DARTS)
@@ -89,7 +89,19 @@ public final class DungeonTraps {
 		if (rows.isEmpty()) {
 			return;
 		}
-		switch (kind()) {
+		Kind kind = kind();
+		if (kind == Kind.CURRENT && rows.size() < 3) {
+			kind = Kind.GEYSERS;
+		}
+		switch (kind) {
+			case CURRENT -> { // back to where one came from, and onto spikes
+				spikesAcross(rows.get(0), side);
+				for (BlockPos row : rows.subList(1, rows.size())) {
+					for (int w = -1; w <= 1; w++) {
+						current(row.relative(side, w), d.getOpposite());
+					}
+				}
+			}
 			case SPIKES -> {
 				for (BlockPos row : rows.subList(0, Math.min(rows.size(), 1 + random.nextInt(3)))) {
 					for (int w = -1; w <= 1; w++) {
@@ -107,10 +119,10 @@ public final class DungeonTraps {
 				wall(row.relative(side, 2).above(2), side.getOpposite());
 				wall(row.relative(side, -2).above(2), side);
 			}
-			case FLAMES -> {
+			case FLAMES, GEYSERS -> {
 				for (int i = 0; i < rows.size() && i < 5; i += 2) {
 					for (int w = -1; w <= 1; w++) {
-						floor(rows.get(i).relative(side, w), ModBlocks.FLAME_VENT);
+						floor(rows.get(i).relative(side, w), kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : ModBlocks.GEYSER_VENT);
 					}
 				}
 			}
@@ -119,19 +131,60 @@ public final class DungeonTraps {
 
 	/** A few traps on the battlefield, for both sides to step into. */
 	private void arena(Room room, BlockPos origin) {
-		if (random.nextInt(100) >= 40) {
+		if (random.nextInt(100) >= (theme == DungeonTheme.OCEAN ? 60 : 40)) {
 			return;
 		}
-		Block trap = kind() == Kind.FLAMES ? ModBlocks.FLAME_VENT : ModBlocks.SPIKE_TRAP;
+		Kind kind = kind();
+		if (kind == Kind.CURRENT && stream(room, origin)) {
+			return;
+		}
+		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : ModBlocks.SPIKE_TRAP;
 		int wanted = 4 + random.nextInt(4);
 		for (int tries = 0; wanted > 0 && tries < 60; tries++) {
 			int x = random.nextInt(room.hx() * 2 - 1) - room.hx() + 1;
 			int z = random.nextInt(room.hz() * 2 - 1) - room.hz() + 1;
 			// Not where people come in.
-			if (room.contains(x, z) && Math.abs(x) + Math.abs(z) > 1 && Math.max(room.hx() - Math.abs(x), room.hz() - Math.abs(z)) > 2
-					&& floor(origin.offset(room.floor()).offset(x, -1, z), trap)) {
+			if (isArena(room, x, z) && floor(origin.offset(room.floor()).offset(x, -1, z), trap)) {
 				wanted--;
 			}
+		}
+	}
+
+	private static boolean isArena(Room room, int x, int z) {
+		return room.contains(x, z) && Math.abs(x) + Math.abs(z) > 1 && Math.max(room.hx() - Math.abs(x), room.hz() - Math.abs(z)) > 2;
+	}
+
+	/** A current three blocks wide, with spikes where it ends. False if there is no room for one. */
+	private boolean stream(Room room, BlockPos origin) {
+		BlockPos centre = origin.offset(room.floor()).below();
+		for (int tries = 0; tries < 60; tries++) {
+			Direction to = Direction.from2DDataValue(random.nextInt(4));
+			Direction side = to.getClockWise();
+			int length = 4 + random.nextInt(2);
+			BlockPos start = centre.offset(random.nextInt(room.hx() * 2 + 1) - room.hx(), 0, random.nextInt(room.hz() * 2 + 1) - room.hz());
+			boolean free = true;
+			for (int i = 0; i <= length && free; i++) {
+				for (int w = -1; w <= 1 && free; w++) {
+					BlockPos pos = start.relative(to, i).relative(side, w);
+					free = isArena(room, pos.getX() - centre.getX(), pos.getZ() - centre.getZ()) && isPlain(pos);
+				}
+			}
+			if (free) {
+				for (int i = 0; i < length; i++) {
+					for (int w = -1; w <= 1; w++) {
+						current(start.relative(to, i).relative(side, w), to);
+					}
+				}
+				spikesAcross(start.relative(to, length), side);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void spikesAcross(BlockPos middle, Direction side) {
+		for (int w = -1; w <= 1; w++) {
+			floor(middle.relative(side, w), ModBlocks.SPIKE_TRAP);
 		}
 	}
 
@@ -142,12 +195,22 @@ public final class DungeonTraps {
 		}
 		Direction in = room.fromParent();
 		BlockPos front = origin.offset(room.floor()).below().relative(in, room.reach(in) - 2);
-		boolean flames = kind() == Kind.FLAMES;
+		Kind kind = kind();
+		if (kind == Kind.CURRENT) { // away from the chest
+			for (int row = 0; row < 2; row++) {
+				for (int w = -1; w <= 1; w++) {
+					current(front.relative(in, -row).relative(in.getClockWise(), w), in.getOpposite());
+				}
+			}
+			spikesAcross(front.relative(in, -2), in.getClockWise());
+			return;
+		}
+		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : ModBlocks.SPIKE_TRAP;
 		List<Integer> places = new ArrayList<>(List.of(-1, 0, 1));
 		Collections.shuffle(places, random);
 		for (int row = 0; row < 2; row++) {
 			for (int w : row == 0 ? List.of(-1, 0, 1) : places.subList(0, 2)) {
-				floor(front.relative(in, -row).relative(in.getClockWise(), w), flames ? ModBlocks.FLAME_VENT : ModBlocks.SPIKE_TRAP);
+				floor(front.relative(in, -row).relative(in.getClockWise(), w), trap);
 			}
 		}
 	}
@@ -158,10 +221,18 @@ public final class DungeonTraps {
 
 	/** Replaces a plain floor block with nothing standing on it. */
 	private boolean floor(BlockPos pos, Block block) {
-		if (!level.getBlockState(pos).isSolidRender() || level.getBlockState(pos).getBlock() instanceof DungeonTrapBlock || !level.getBlockState(pos.above()).isAir()) {
-			return false;
+		return isPlain(pos) && level.setBlock(pos, trap(block), FLAGS);
+	}
+
+	private void current(BlockPos pos, Direction to) {
+		if (isPlain(pos)) {
+			level.setBlock(pos, trap(ModBlocks.CURRENT_VENT).setValue(DungeonTrapBlock.Current.FACING, to), FLAGS);
 		}
-		return level.setBlock(pos, trap(block), FLAGS);
+	}
+
+	private boolean isPlain(BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.isSolidRender() && !(state.getBlock() instanceof DungeonTrapBlock) && level.getBlockState(pos.above()).isAir();
 	}
 
 	private void wall(BlockPos pos, Direction facing) {
@@ -183,7 +254,7 @@ public final class DungeonTraps {
 		for (BlockPos pos : BlockPos.betweenClosed(at.offset(-NOTICE_RANGE, -4, -NOTICE_RANGE), at.offset(NOTICE_RANGE, 3, NOTICE_RANGE))) {
 			BlockState state = level.getBlockState(pos);
 			if (DungeonTrapBlock.isArmed(state)) {
-				boolean dart = state.hasProperty(DungeonTrapBlock.Darts.FACING);
+				boolean dart = state.is(ModBlocks.DART_TRAP);
 				double x = pos.getX() + 0.5 + (dart ? state.getValue(DungeonTrapBlock.Darts.FACING).getStepX() * 0.6 : 0.0);
 				double z = pos.getZ() + 0.5 + (dart ? state.getValue(DungeonTrapBlock.Darts.FACING).getStepZ() * 0.6 : 0.0);
 				level.sendParticles(player, ParticleTypes.WAX_ON, false, false, x, pos.getY() + (dart ? 0.5 : 1.15), z, 3, 0.25, 0.05, 0.25, 0.0);

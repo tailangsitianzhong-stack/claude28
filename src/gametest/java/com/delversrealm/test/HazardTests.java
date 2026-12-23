@@ -4,7 +4,9 @@ import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.DungeonFight;
+import com.delversrealm.dungeon.DungeonLayout;
 import com.delversrealm.dungeon.DungeonTheme;
+import com.delversrealm.dungeon.Tide;
 import com.delversrealm.dungeon.EnemyRole;
 import com.delversrealm.item.ModItems;
 import java.util.ArrayList;
@@ -107,6 +109,88 @@ public class HazardTests {
 		ctx.onEachTick(() -> quiet[0] |= phase(ctx) == 0);
 		ctx.runAfterDelay(DungeonTrapBlock.Vent.CYCLE + 20, () -> ctx.succeedWhen(() ->
 				ctx.assertTrue(quiet[0] && victim.getHealth() < full, "pauses and burns; health " + victim.getHealth())));
+	}
+
+	/** A pig on a stone floor in the middle of a current that goes east. */
+	private static Mob adrift(GameTestHelper ctx, boolean armed) {
+		for (BlockPos pos : BlockPos.betweenClosed(0, 1, 0, 7, 1, 7)) {
+			ctx.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE);
+		}
+		for (int x = 1; x <= 4; x++) {
+			ctx.setBlock(new BlockPos(x, 1, 4), ModBlocks.CURRENT_VENT.defaultBlockState().setValue(DungeonTrapBlock.Current.FACING, Direction.EAST)
+					.setValue(DungeonTrapBlock.ARMED, armed));
+		}
+		Mob pig = EntityType.PIG.create(ctx.getLevel(), EntitySpawnReason.TRIGGERED);
+		BlockPos abs = ctx.absolutePos(new BlockPos(1, 2, 4));
+		pig.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);
+		pig.removeFreeWill();
+		ctx.getLevel().addFreshEntity(pig);
+		return pig;
+	}
+
+	@GameTest(maxTicks = 200)
+	public void theCurrentCarriesAwayButHurtsNobody(GameTestHelper ctx) {
+		Mob pig = adrift(ctx, true);
+		double start = pig.getX();
+		ctx.runAfterDelay(DungeonTrapBlock.Current.CYCLE + 10, () -> {
+			ctx.assertTrue(pig.getX() - start > 2.5 && Math.abs(pig.getZ() - ctx.absolutePos(new BlockPos(1, 2, 4)).getZ() - 0.5) < 0.5, "carried east: " + (pig.getX() - start));
+			ctx.assertTrue(pig.getHealth() == pig.getMaxHealth(), "unhurt");
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void aDisarmedCurrentStandsStill(GameTestHelper ctx) {
+		Mob pig = adrift(ctx, false);
+		double start = pig.getX();
+		ctx.runAfterDelay(DungeonTrapBlock.Current.CYCLE + 10, () -> {
+			ctx.assertTrue(Math.abs(pig.getX() - start) < 0.1, "stays: " + (pig.getX() - start));
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void geysersThrowUp(GameTestHelper ctx) {
+		ctx.setBlock(TRAP, ModBlocks.GEYSER_VENT);
+		Mob victim = victim(ctx, TRAP);
+		victim.setNoAi(false);
+		victim.removeFreeWill();
+		victim.igniteForSeconds(60.0f);
+		double start = victim.getY();
+		double[] highest = {start};
+		ctx.onEachTick(() -> highest[0] = Math.max(highest[0], victim.getY()));
+		ctx.runAfterDelay(DungeonTrapBlock.Geyser.CYCLE + 10, () -> ctx.succeedWhen(() -> {
+			ctx.assertTrue(highest[0] - start > 1.2 && highest[0] - start < 4.0, "thrown up: " + (highest[0] - start));
+			ctx.assertTrue(victim.getHealth() < victim.getMaxHealth() && !victim.isOnFire(), "wet and hurt");
+		}));
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theTideComesAndGoesAndLeavesTheStandsDry(GameTestHelper ctx) {
+		for (BlockPos pos : BlockPos.betweenClosed(0, 1, 0, 7, 1, 7)) {
+			ctx.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE);
+		}
+		BlockPos centre = new BlockPos(4, 2, 4);
+		ctx.setBlock(centre.east(), net.minecraft.world.level.block.Blocks.STONE);
+		ctx.setBlock(centre.west().below(), net.minecraft.world.level.block.Blocks.WATER); // a pool
+		var room = new DungeonLayout.Room(1, 0, Direction.SOUTH, BlockPos.ZERO, DungeonLayout.Type.COMBAT, DungeonLayout.Shape.RECTANGLE, DungeonLayout.Feature.POOLS, 2, 2, 5, 2);
+		Tide tide = new Tide(ctx.getLevel(), room, ctx.absolutePos(centre));
+		tide.setDepth(Tide.DEPTH);
+		ctx.runAfterDelay(40, () -> { // nothing flows away by itself
+			for (int x = -2; x <= 2; x++) {
+				for (int z = -2; z <= 2; z++) {
+					BlockState state = ctx.getBlockState(centre.offset(x, 0, z));
+					ctx.assertTrue(x == 1 && z == 0 ? state.is(net.minecraft.world.level.block.Blocks.STONE) : state.getFluidState().getAmount() == Tide.DEPTH, x + " " + z + ": " + state);
+				}
+			}
+			ctx.assertTrue(ctx.getBlockState(centre.east(3)).isAir() && ctx.getBlockState(centre.above()).isAir(), "only there");
+			tide.setDepth(0);
+			for (int x = -2; x <= 2; x++) {
+				ctx.assertTrue(x == 1 || ctx.getBlockState(centre.offset(x, 0, 0)).isAir(), "gone again");
+			}
+			ctx.assertTrue(ctx.getBlockState(centre.west().below()).getFluidState().isSource(), "the pool is still there");
+			ctx.succeed();
+		});
 	}
 
 	// ---------------------------------------------------------------- falling

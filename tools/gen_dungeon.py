@@ -184,8 +184,8 @@ FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("blo
 WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks"), mc("block/prismarine_bricks")]
 
 
-def trap_model(name, base, overlay, face="up", extra=None):
-    """A full cube of the texture with a see-through overlay on one face; {extra} is drawn as crossed planes above."""
+def trap_model(name, base, overlay, face="up", extra=None, sheet=None):
+    """A full cube of the texture with a see-through overlay on one face; {extra} is drawn as crossed planes above, {sheet} as a thin layer on top."""
     faces = {f: {"texture": "#base", "cullface": f} for f in ("down", "up", "north", "south", "west", "east")}
     elements = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces},
                 {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {face: {"texture": "#overlay", "cullface": face}}}]
@@ -195,11 +195,15 @@ def trap_model(name, base, overlay, face="up", extra=None):
         for a, b in (((0, 16, 4), (16, 30, 4)), ((0, 16, 12), (16, 30, 12)), ((4, 16, 0), (4, 30, 16)), ((12, 16, 0), (12, 30, 16))):
             sides = ("north", "south") if a[2] == b[2] else ("east", "west")
             elements.append({"from": list(a), "to": list(b), "shade": False, "faces": {f: {"uv": [0, 2, 16, 16], "texture": "#extra"} for f in sides}})
+    if sheet:
+        textures["sheet"] = mod(f"block/{sheet}")
+        rim = {f: {"uv": [0, 0, 16, 3], "texture": "#sheet"} for f in ("north", "south", "west", "east")}
+        elements.append({"from": [0, 16, 0], "to": [16, 19, 16], "shade": False, "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#sheet"}, **rim}})
     write(f"{ASSETS}/models/block/{name}.json", {"parent": mc("block/block"), "textures": textures, "elements": elements})
     return {"model": mod(f"block/{name}")}
 
 
-spikes, plates, vents, darts = {}, {}, {}, {}
+spikes, plates, vents, darts, geysers, currents = {}, {}, {}, {}, {}, {}
 for t, floor in enumerate(FLOORS):
     for armed in ("true", "false"):
         off = "" if armed == "true" else "_off"
@@ -209,6 +213,12 @@ for t, floor in enumerate(FLOORS):
             spikes[f"armed={armed},phase={phase},theme={t}"] = trap_model(name, floor, f"spike_trap{off}", extra="spikes" if on and phase == 2 else None)
             glow = "_hot" if on and phase > 0 else off
             vents[f"armed={armed},phase={phase},theme={t}"] = trap_model(f"flame_vent_{t}{glow}", floor, f"flame_vent{glow}")
+            wet = "_wet" if on and phase > 0 else off
+            geysers[f"armed={armed},phase={phase},theme={t}"] = trap_model(f"geyser_vent_{t}" + ("_out" if on and phase == 2 else wet), floor, f"geyser_vent{wet}",
+                                                                           extra="geyser" if on and phase == 2 else None)
+            flows = trap_model(f"current_vent_{t}" + ("_out" if on and phase == 2 else wet), floor, f"current_vent{wet}", sheet="current" if on and phase == 2 else None)
+            for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+                currents[f"armed={armed},facing={facing},phase={phase},theme={t}"] = {**flows, "y": y} if y else flows
             down = "_down" if on and phase > 0 else off
             plates[f"armed={armed},phase={phase},theme={t}"] = trap_model(f"rune_plate_{t}{down}", floor, f"rune_plate{down}")
         for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
@@ -216,7 +226,7 @@ for t, floor in enumerate(FLOORS):
             if y: v["y"] = y
             for phase in range(3):
                 darts[f"armed={armed},facing={facing},phase={phase},theme={t}"] = v
-for name, variants in (("spike_trap", spikes), ("flame_vent", vents), ("rune_plate", plates), ("dart_trap", darts)):
+for name, variants in (("spike_trap", spikes), ("flame_vent", vents), ("rune_plate", plates), ("dart_trap", darts), ("geyser_vent", geysers), ("current_vent", currents)):
     write(f"{ASSETS}/blockstates/{name}.json", {"variants": variants})
 
 
@@ -263,6 +273,57 @@ def hole(core, ring):
 overlay("spike_trap", holes("#121216", "#d8d8e0")); overlay("spike_trap_off", holes("#6a6a70", "#6a6a70"))
 overlay("rune_plate", rune("#1a1a22", 170)); overlay("rune_plate_down", rune("#ff7a3d", 230)); overlay("rune_plate_off", rune("#8a8a90", 90))
 overlay("flame_vent", grate("#3a3a40", "#0c0c0e")); overlay("flame_vent_hot", grate("#5a3a30", "#ff8a2a")); overlay("flame_vent_off", grate("#5a5a60", "#77777c"))
+
+
+def well(rim, core):
+    """A round opening in the floor."""
+    def paint(px):
+        for y in range(16):
+            for x in range(16):
+                q = math.hypot(x - 7.5, y - 7.5)
+                if q < 6.2: px(x, y, rim if q > 4.6 else core if (x + y) % 3 else rim)
+    return paint
+
+
+def grooves(line, alpha):
+    """Three arrows pointing north, the way the water goes."""
+    def paint(px):
+        for top in (1, 6, 11):
+            for i in range(5):
+                for x in (7 - i, 8 + i):
+                    px(x, top + i // 2 + i % 2, line, alpha)
+                    px(x, min(15, top + i // 2 + i % 2 + 1), line, alpha // 2)
+    return paint
+
+
+def moving(name, frames, paint):
+    """An animated texture: one picture below the other."""
+    img = Image.new("RGBA", (16, 16 * frames))
+    for f in range(frames):
+        for y in range(16):
+            for x in range(16):
+                img.putpixel((x, y + 16 * f), paint(x, y, f * 16 // frames))
+    img.save(os.path.join(TEX, f"block/{name}.png"))
+    write(f"{ASSETS}/textures/block/{name}.png.mcmeta", {"animation": {"frametime": 1}})
+
+
+def streaks(seed, low, high):
+    """Water rushing towards the top of the picture, endlessly."""
+    rnd = random.Random(seed)
+    columns = [(rnd.randrange(16), rnd.randrange(4, 9)) for _ in range(16)]
+    shades = [rgb("#2f8fd0"), rgb("#58b6e6"), rgb("#9fe0f7"), rgb("#eafcff")]
+
+    def paint(x, y, shift):
+        start, length = columns[x]
+        q = (y + shift - start) % 16
+        shade = 3 if q == 0 else 2 if q < length // 2 else 1 if q < length else 0
+        return shades[shade] + (low + (high - low) * shade // 3,)
+    return paint
+
+
+overlay("geyser_vent", well("#24383c", "#0b1518")); overlay("geyser_vent_wet", well("#3fa9d8", "#d8f6ff")); overlay("geyser_vent_off", well("#5a6a6c", "#77878a"))
+overlay("current_vent", grooves("#12262b", 200)); overlay("current_vent_wet", grooves("#bff2ff", 255)); overlay("current_vent_off", grooves("#8a9a9c", 90))
+moving("current", 8, streaks(3, 120, 235)); moving("geyser", 8, streaks(8, 150, 250))
 overlay("dart_trap", hole("#060608", "#2a2a30")); overlay("dart_trap_off", hole("#77777c", "#5a5a60"))
 
 

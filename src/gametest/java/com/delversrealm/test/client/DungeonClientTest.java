@@ -17,6 +17,7 @@ import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.dungeon.Tide;
 import com.delversrealm.dungeon.EnemyRole;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.world.ModDimensions;
@@ -406,6 +407,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 		long worst = 0;
 		int total = 0;
 		int n = 14;
+		int tidal = 0;
 		java.util.Map<String, Integer> traps = new java.util.TreeMap<>();
 		for (int i = 0; i < n; i++) {
 			DungeonLayout plan = DungeonLayout.generate(1000 + i);
@@ -420,6 +422,21 @@ public class DungeonClientTest implements FabricClientGameTest {
 			flood(level, plan, origin);
 			for (Room room : plan.rooms) {
 				BlockPos c = origin.offset(room.floor());
+				if (Tide.comesTo(plan, room)) {
+					int dry = 0;
+					for (int x = -room.hx(); x < room.hx(); x++) {
+						for (int z = -room.hz(); z < room.hz(); z++) {
+							boolean stand = true;
+							for (int j = 0; j < 4; j++) {
+								BlockPos pos = c.offset(x + j % 2, 0, z + j / 2);
+								stand &= room.contains(x + j % 2, z + j / 2) && level.getBlockState(pos).isSolidRender() && passable(level, pos.above()) && passable(level, pos.above(2));
+							}
+							dry += stand ? 1 : 0;
+						}
+					}
+					check(dry >= 2, "dry stands in the tidal " + room.feature() + " room of seed " + plan.seed + ": " + dry);
+					tidal++;
+				}
 				for (BlockPos pos : BlockPos.betweenClosed(c.offset(-15, -6, -15), c.offset(14, 8, 14))) {
 					BlockState state = level.getBlockState(pos);
 					if (state.getBlock() instanceof DungeonTrapBlock) {
@@ -434,8 +451,9 @@ public class DungeonClientTest implements FabricClientGameTest {
 				}
 			}
 		}
-		System.out.println("[dungeon] traps " + traps);
-		check(traps.size() == 4, "every kind of trap is used");
+		System.out.println("[dungeon] traps " + traps + ", rooms with a tide " + tidal);
+		check(tidal > 0, "a tide somewhere");
+		check(traps.size() == 6, "every kind of trap is used");
 		System.out.println("[dungeon] " + n + " dungeons with " + total + " rooms can be walked; slowest room " + worst + " ms");
 	}
 
@@ -489,7 +507,7 @@ public class DungeonClientTest implements FabricClientGameTest {
 
 	/** One picture of each kind of trap at work, wherever the first ones are found. */
 	private static void trapPictures(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
-		for (var block : List.of(ModBlocks.SPIKE_TRAP, ModBlocks.RUNE_PLATE, ModBlocks.FLAME_VENT)) {
+		for (var block : List.of(ModBlocks.SPIKE_TRAP, ModBlocks.RUNE_PLATE, ModBlocks.FLAME_VENT, ModBlocks.GEYSER_VENT, ModBlocks.CURRENT_VENT)) {
 			BlockPos[] found = server.computeOnServer(s -> {
 				ServerLevel level = s.getLevel(Dungeons.DUNGEON);
 				for (int i = 0; i < 14; i++) {
@@ -525,8 +543,8 @@ public class DungeonClientTest implements FabricClientGameTest {
 					}
 				}
 			});
-			if (block == ModBlocks.FLAME_VENT) {
-				waitUntil(context, server, 200, "flames", s -> s.getLevel(Dungeons.DUNGEON).getBlockState(found[0]).getValue(DungeonTrapBlock.PHASE) == 2);
+			if (block != ModBlocks.SPIKE_TRAP && block != ModBlocks.RUNE_PLATE) {
+				waitUntil(context, server, 200, "it is active", s -> s.getLevel(Dungeons.DUNGEON).getBlockState(found[0]).getValue(DungeonTrapBlock.PHASE) == 2);
 				context.waitTicks(12);
 			} else {
 				context.waitTicks(5);

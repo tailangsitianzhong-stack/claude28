@@ -319,6 +319,8 @@ public final class Dungeons {
 			fight.stop();
 		} else if (room.type() == Type.FINAL) {
 			BossHazards.repair(level, dungeon, room);
+		} else {
+			Tide.drain(level, dungeon, room);
 		}
 		dungeon.setState(room.index(), Dungeon.WAITING);
 		DungeonBuilder.door(level, dungeon.origin(), room, room.fromParent().getOpposite(), false);
