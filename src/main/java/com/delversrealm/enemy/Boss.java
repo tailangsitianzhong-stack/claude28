@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -34,13 +35,14 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The boss of a dungeon. Three attacks: a sweep of its weapon across its front, a slam that breaks up the floor (who is
  * in the air when it does is not hurt), and from the second phase on a call that raises two soldiers of its theme at
- * its sides. How it appears and dies is its {@link BossScene}.
+ * its sides. Some have a fourth, a {@link Breath} for those who keep away. How it appears and dies is its {@link BossScene}.
  */
 public class Boss extends DungeonMonster implements DungeonBoss {
 	private static final int CALL_EVERY = 20 * 22;
 	private static final int SOLDIERS = 2;
 	/** Between two slams thrown at somebody who keeps their distance. */
 	private static final int FAR_SLAM_EVERY = 180;
+	private static final int BREATH_EVERY = 170;
 
 	/** The sweep: {@code reach} blocks beyond its body, within {@code arc} degrees. */
 	public record Sweep(int length, int blow, double reach, double arc) {}
@@ -55,8 +57,26 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	public record Call(int length, int blow, double side, double ahead, Supplier<EntityType<? extends DungeonMonster>> soldier,
 			Supplier<EntityType<? extends DungeonMonster>> acolyte, ParticleOptions sparks) {}
 
-	/** @param voice heard now and then, at {@code pitch} */
-	public record Style(Sweep sweep, Slam slam, Call call, BossScene scene, SoundEvent voice, float pitch) {}
+	/**
+	 * A jet of water from its mouth to the floor, from tick {@code from} to {@code to} swept from {@code yaw} degrees to its
+	 * right as far to its left. It comes from high up: whoever is nearer than {@code near} blocks stands below it.
+	 */
+	public record Breath(int length, int from, int to, double yaw, double near, double far, double halfWidth) {
+		/** Where the jet points at a tick, in degrees to its right. */
+		double yawAt(int tick) {
+			return yaw * (1.0 - 2.0 * (tick - from) / (to - from));
+		}
+	}
+
+	/**
+	 * @param breath null for those who have none
+	 * @param voice  heard now and then, at {@code pitch}
+	 */
+	public record Style(Sweep sweep, Slam slam, Call call, Breath breath, BossScene scene, SoundEvent voice, float pitch) {
+		public Style(Sweep sweep, Slam slam, Call call, BossScene scene, SoundEvent voice, float pitch) {
+			this(sweep, slam, call, null, scene, voice, pitch);
+		}
+	}
 
 	private final Style style;
 	/** The helpers it called who may still be standing. */
@@ -65,6 +85,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	private int phase = 1;
 	private int callIn;
 	private int farSlamIn = 100;
+	private int breathIn = 80;
+	/** Whom the present breath has already hit. */
+	private final Set<UUID> drenched = new HashSet<>();
 	private int swings;
 
 	public Boss(EntityType<? extends Boss> type, Level level, Look look, Style style) {
@@ -175,6 +198,12 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		startAction(Action.SLAM, style.slam().length() - (phase >= 3 ? 4 : 0), style.slam().blow());
 	}
 
+	public void breathe() {
+		breathIn = BREATH_EVERY;
+		drenched.clear();
+		startAction(Action.BREATH, style.breath().length(), style.breath().from());
+	}
+
 	public void call() {
 		callIn = CALL_EVERY;
 		startAction(Action.SUMMON, style.call().length(), style.call().blow());
@@ -194,6 +223,14 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 				return;
 			}
 			callIn = 100;
+		}
+		Breath breath = style.breath();
+		if (breath != null && --breathIn <= 0) {
+			double distance = this.distanceTo(target);
+			if (distance > breath.near() && distance < breath.far() && this.hasLineOfSight(target)) {
+				breathe();
+				return;
+			}
 		}
 		// A slam that reaches far in front is also thrown at somebody who stays away.
 		double ahead = style.slam().ahead();
@@ -223,6 +260,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (what == Action.SLAM && ticks < slam.blow() && ticks % 4 == 1) {
 			ring(level, slam.mark(), before(slam.ahead(), 0.0), slam.radius());
 		}
+		if (what == Action.BREATH) {
+			breath(level, style.breath(), ticks);
+		}
 	}
 
 	@Override
@@ -236,6 +276,54 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			case SUMMON -> callBlow(level);
 			default -> {}
 		}
+	}
+
+	/** First the edges of what the jet will sweep are marked, then it hits everybody it passes, once. */
+	private void breath(ServerLevel level, Breath breath, int ticks) {
+		if (ticks < breath.from()) {
+			for (double away = breath.near(); ticks % 4 == 1 && away <= breath.far(); away += 0.5) {
+				for (int side = -1; side <= 1; side += 2) {
+					Vec3 at = inDirection(breath.yaw() * side, away, 0.0);
+					level.sendParticles(style.slam().mark(), at.x, at.y + 0.15, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+				}
+			}
+			return;
+		}
+		if (ticks > breath.to()) {
+			return;
+		}
+		if (ticks == breath.from()) {
+			this.playSound(SoundEvents.ELDER_GUARDIAN_HURT, 2.0f, 0.5f);
+		}
+		if (ticks % 4 == 0) {
+			this.playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.5f, 0.7f);
+		}
+		double yaw = breath.yawAt(ticks);
+		// it turns about four degrees a tick: what lies between this tick and the last is hit as well
+		double turned = 2.0 * breath.yaw() / (breath.to() - breath.from());
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(breath.far()), this::isFoe)) {
+			Vec3 way = e.position().subtract(this.position());
+			double away = way.horizontalDistance();
+			if (away < breath.near() || away > breath.far() || way.y > 2.5 || way.y < -2.5 || drenched.contains(e.getUUID())) {
+				continue;
+			}
+			double to = Mth.wrapDegrees(Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0 - this.yBodyRot);
+			double reach = Math.toDegrees(Math.atan2(breath.halfWidth() + e.getBbWidth() / 2.0, away)) + turned / 2.0;
+			if (Math.abs(to - (yaw + turned / 2.0)) <= reach && this.hasLineOfSight(e)) {
+				drenched.add(e.getUUID());
+				if (strike(level, e, 1.0f, 1.4)) {
+					e.extinguishFire();
+				}
+			}
+		}
+		Vec3 lands = inDirection(yaw, breath.far() - 1.0, 0.0);
+		level.sendParticles(ParticleTypes.SPLASH, lands.x, lands.y + 0.2, lands.z, 30, 0.6, 0.2, 0.6, 0.3);
+		level.sendParticles(ParticleTypes.POOF, lands.x, lands.y + 0.2, lands.z, 2, 0.4, 0.1, 0.4, 0.02);
+	}
+
+	/** A point {@code away} blocks off, {@code yaw} degrees to the right of where it faces. */
+	private Vec3 inDirection(double yaw, double away, double up) {
+		return this.position().add(Vec3.directionFromRotation(0.0f, this.yBodyRot + (float) yaw).scale(away)).add(0.0, up, 0.0);
 	}
 
 	private void slamBlow(ServerLevel level) {

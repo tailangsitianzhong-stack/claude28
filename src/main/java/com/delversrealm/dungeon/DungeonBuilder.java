@@ -198,6 +198,7 @@ public final class DungeonBuilder {
 			}
 			case COMBAT -> {
 				feature();
+				shallows();
 				pots(1 + random.nextInt(3));
 			}
 			case TREASURE -> treasure();
@@ -322,6 +323,46 @@ public final class DungeonBuilder {
 			}
 			case CRYSTALS -> spikes(9);
 		}
+	}
+
+	/** The temple in the sea has leaks: ankle-deep water beside the paths, and corals in the pools. */
+	private void shallows() {
+		if (layout.theme != DungeonTheme.OCEAN) {
+			return;
+		}
+		BlockState wet = Blocks.DARK_PRISMARINE_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
+		for (int sx = -1; sx <= 1; sx += 2) {
+			for (int sz = -1; sz <= 1; sz += 2) {
+				if (random.nextInt(10) < 3) {
+					continue;
+				}
+				int cx = sx * (3 + random.nextInt(Math.max(1, room.hx() - 3)));
+				int cz = sz * (3 + random.nextInt(Math.max(1, room.hz() - 3)));
+				double radius = 1.6 + random.nextDouble() * 1.6;
+				for (int x = cx - 3; x <= cx + 3; x++) {
+					for (int z = cz - 3; z <= cz + 3; z++) {
+						if (isFree(x, z) && Math.hypot(x - cx, z - cz) <= radius + random.nextDouble() * 0.6 && isPlain(x, z)) {
+							set(centre.offset(x, -1, z), wet);
+						}
+					}
+				}
+			}
+		}
+		Block[] plants = {Blocks.TUBE_CORAL, Blocks.BRAIN_CORAL, Blocks.BUBBLE_CORAL, Blocks.FIRE_CORAL, Blocks.HORN_CORAL, Blocks.FIRE_CORAL_FAN, Blocks.TUBE_CORAL_FAN,
+				Blocks.SEAGRASS, Blocks.SEAGRASS, Blocks.SEA_PICKLE};
+		for (int x = -room.hx(); x <= room.hx(); x++) {
+			for (int z = -room.hz(); z <= room.hz(); z++) {
+				BlockPos pos = centre.offset(x, -1, z);
+				if (level.getBlockState(pos).is(Blocks.WATER) && random.nextInt(5) < 2) {
+					set(pos, plants[random.nextInt(plants.length)]); // under water by themselves
+				}
+			}
+		}
+	}
+
+	/** Whether this is bare floor with nothing on it. */
+	private boolean isPlain(int x, int z) {
+		return level.getBlockState(centre.offset(x, 0, z)).isAir() && level.getBlockState(centre.offset(x, -1, z)).isSolidRender();
 	}
 
 	/** Off the two door lines and inside the room. */

@@ -207,6 +207,58 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** The floor turns into a pool, out of which it bursts and roars. In the end it goes limp and the water takes it back. */
+	static final BossScene LEVIATHAN = new BossScene(86, 104, (stage, t) -> {
+		if (t == 1) {
+			stage.sound(SoundEvents.CONDUIT_ACTIVATE, 2.0f, 0.5f);
+		}
+		if (t < 20) {
+			if (t % 3 == 0) {
+				DungeonMonster.ring(stage.level, ParticleTypes.GLOW, stage.at(0, 0, 0), 3.4);
+			}
+			stage.sparks(ParticleTypes.SPLASH, 0.2, 1.4, 0.1, 6 + t, 0.1);
+			if (t % 5 == 2) {
+				stage.sound(SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, 2.0f, 0.5f + t * 0.02f);
+			}
+		}
+		if (t == 21) {
+			stage.sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3.0f, 0.5f);
+			stage.sound(SoundEvents.GENERIC_EXPLODE.value(), 1.0f, 0.5f);
+			stage.sparks(ParticleTypes.SPLASH, 1.0, 1.5, 1.5, 200, 0.5);
+			stage.sparks(ParticleTypes.POOF, 0.4, 1.5, 0.3, 30, 0.08);
+			stage.shove(5.0, 0.9);
+		}
+		if (t > 21 && t < 48) {
+			stage.sparks(ParticleTypes.FALLING_WATER, 4.0, 1.6, 1.8, 14, 0.0);
+		}
+		if (t == 49) { // both hands come down
+			stage.sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.0f, 0.7f);
+			stage.quake(4.0, ParticleTypes.SPLASH);
+			stage.shove(6.5, 1.1);
+		}
+		if (t == 57) {
+			stage.sound(SoundEvents.ELDER_GUARDIAN_CURSE, 2.0f, 0.6f);
+			stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.5f);
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 2 -> stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.4f);
+			case 34 -> {
+				stage.sound(SoundEvents.IRON_GOLEM_DAMAGE, 1.5f, 0.4f);
+				stage.dust(2.5, 16);
+			}
+			case 50 -> stage.sound(SoundEvents.CONDUIT_DEACTIVATE, 2.0f, 0.5f);
+			case 60, 72 -> stage.sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.0f, 0.5f);
+			default -> {}
+		}
+		if (t > 48 && t < 94) {
+			stage.sparks(ParticleTypes.SPLASH, 0.3, 1.8, 0.2, 26, 0.2);
+			if (t % 6 == 0) {
+				stage.sound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 2.0f, 0.6f);
+			}
+		}
+	});
+
 	/** Where it plays: around a boss. */
 	record Stage(ServerLevel level, Boss boss) {
 		Vec3 at(double side, double up, double ahead) {

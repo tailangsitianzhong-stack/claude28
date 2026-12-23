@@ -31,10 +31,16 @@ public enum DungeonTheme {
 			() -> new Block[] {ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, ModBlocks.CRACKED_ABYSS_BRICKS},
 			() -> new Block[] {ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_BRICKS, ModBlocks.CRACKED_ABYSS_BRICKS},
 			() -> ModBlocks.CHISELED_ABYSS_BRICKS, () -> ModBlocks.ABYSS_BRICK_STAIRS, () -> ModBlocks.ABYSS_LAMP,
-			() -> ModBlocks.ABYSS_CRYSTAL, () -> ModBlocks.ABYSS_CLUSTER, () -> Blocks.SOUL_SAND);
+			() -> ModBlocks.ABYSS_CRYSTAL, () -> ModBlocks.ABYSS_CLUSTER, () -> Blocks.SOUL_SAND),
+	/** A temple at the bottom of the sea. After the others because blocks remember a theme by its number. */
+	OCEAN("ocean", ChatFormatting.DARK_AQUA,
+			() -> new Block[] {Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE, Blocks.DARK_PRISMARINE},
+			() -> new Block[] {Blocks.POLISHED_TUFF, Blocks.POLISHED_TUFF, Blocks.TUFF_BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.DARK_PRISMARINE},
+			() -> Blocks.WAXED_OXIDIZED_CHISELED_COPPER, () -> Blocks.PRISMARINE_BRICK_STAIRS, () -> Blocks.SEA_LANTERN,
+			() -> ModBlocks.AZURE_CRYSTAL, () -> ModBlocks.AZURE_CLUSTER, () -> Blocks.WATER);
 
 	/** What the altars of the Crystal Caverns lead to. Adding to this list changes the plan of every seed. */
-	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER);
+	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER, OCEAN);
 
 	public final String id;
 	public final ChatFormatting color;

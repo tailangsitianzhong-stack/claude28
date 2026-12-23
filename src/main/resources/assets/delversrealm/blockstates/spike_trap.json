@@ -71,6 +71,24 @@
 		},
 		"armed=false,phase=2,theme=3": {
 			"model": "delversrealm:block/spike_trap_3_off"
+		},
+		"armed=true,phase=0,theme=4": {
+			"model": "delversrealm:block/spike_trap_4"
+		},
+		"armed=true,phase=1,theme=4": {
+			"model": "delversrealm:block/spike_trap_4"
+		},
+		"armed=true,phase=2,theme=4": {
+			"model": "delversrealm:block/spike_trap_4_out"
+		},
+		"armed=false,phase=0,theme=4": {
+			"model": "delversrealm:block/spike_trap_4_off"
+		},
+		"armed=false,phase=1,theme=4": {
+			"model": "delversrealm:block/spike_trap_4_off"
+		},
+		"armed=false,phase=2,theme=4": {
+			"model": "delversrealm:block/spike_trap_4_off"
 		}
 	}
 }

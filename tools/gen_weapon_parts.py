@@ -319,9 +319,10 @@ for name, (shape, colours, *_) in ITEMS.items():
 # theme: (sign, colour of the key's picture, Japanese name of the theme, English name)
 KEYS = {"ruins": ("cobblestone", (0.55, 1.1, 0.6), "苔むした遺跡", "Mossy Ruins"),
         "crystal": ("amethyst_shard", (1.0, 0.65, 1.35), "晶石の霊廟", "Crystal Mausoleum"),
-        "ember": ("coal", (1.35, 0.7, 0.35), "熾火の砦", "Ember Fortress")}
+        "ember": ("coal", (1.35, 0.7, 0.35), "熾火の砦", "Ember Fortress"),
+        "ocean": ("lapis_lazuli", (0.45, 0.95, 1.4), "大海の雫", "Ocean Droplet")}
 KEY_NAMES = {"ruins": ("遺跡の迷宮の鍵", "Ruins Dungeon Key"), "crystal": ("霊廟の迷宮の鍵", "Mausoleum Dungeon Key"),
-             "ember": ("砦の迷宮の鍵", "Fortress Dungeon Key")}
+             "ember": ("砦の迷宮の鍵", "Fortress Dungeon Key"), "ocean": ("大海の迷宮の鍵", "Ocean Dungeon Key")}
 plain = Image.open(os.path.join(TEX, "dungeon_key.png")).convert("RGBA")
 for theme, (sign, tint, _, _) in KEYS.items():
     name = f"{theme}_dungeon_key"

@@ -543,14 +543,16 @@ public class DungeonClientTest implements FabricClientGameTest {
 		});
 		trapPictures(context, world, server);
 		Set<String> taken = new HashSet<>();
-		for (int i = 0; i < 14 && taken.size() < 3; i++) {
+		for (int i = 0; i < 14; i++) {
 			DungeonLayout plan = DungeonLayout.generate(1000 + i);
-			if (plan.theme == com.delversrealm.dungeon.DungeonTheme.EMBER) {
-				continue; // already seen while playing
+			// the fortress was seen while playing; of the sea, which has water and corals of its own, every kind of room
+			boolean ocean = plan.theme == com.delversrealm.dungeon.DungeonTheme.OCEAN;
+			if (plan.theme == com.delversrealm.dungeon.DungeonTheme.EMBER || !ocean && taken.stream().filter(n -> !n.startsWith("OCEAN")).count() >= 3) {
+				continue;
 			}
 			for (Room room : plan.rooms) {
 				String name = room.type() == Type.COMBAT ? room.feature().name() : room.type().name();
-				if (room.type() == Type.ENTRANCE || !taken.add(name)) {
+				if (room.type() == Type.ENTRANCE || !taken.add((ocean ? "OCEAN_" : "") + name)) {
 					continue;
 				}
 				BlockPos c = new BlockPos(1_000_000 + i * 2048, 0, 0).offset(room.floor()).relative(room.fromParent(), 1 - room.reach(room.fromParent()));

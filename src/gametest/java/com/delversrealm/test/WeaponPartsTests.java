@@ -77,7 +77,7 @@ public class WeaponPartsTests {
 	@GameTest
 	public void keysLeadToTheirTheme(GameTestHelper ctx) {
 		Object[][] keys = {{ModItems.RUINS_DUNGEON_KEY, Items.COBBLESTONE, DungeonTheme.RUINS}, {ModItems.CRYSTAL_DUNGEON_KEY, Items.AMETHYST_SHARD, DungeonTheme.CRYSTAL},
-				{ModItems.EMBER_DUNGEON_KEY, Items.COAL, DungeonTheme.EMBER}};
+				{ModItems.EMBER_DUNGEON_KEY, Items.COAL, DungeonTheme.EMBER}, {ModItems.OCEAN_DUNGEON_KEY, Items.LAPIS_LAZULI, DungeonTheme.OCEAN}};
 		for (Object[] k : keys) {
 			Item key = (Item) k[0];
 			ctx.assertTrue(craft(ctx, ModItems.DUNGEON_KEY, (Item) k[1], null, null).is(key), "recipe of " + key);
@@ -90,7 +90,7 @@ public class WeaponPartsTests {
 			ctx.assertTrue(DungeonLayout.generate(seed).theme == theme, "the theme of seed " + seed + " can be told beforehand");
 			seen.add(theme);
 		}
-		ctx.assertTrue(seen.equals(EnumSet.of(DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER)), "all come up: " + seen);
+		ctx.assertTrue(seen.equals(EnumSet.copyOf(DungeonTheme.ORDINARY)), "all come up: " + seen);
 		ctx.succeed();
 	}
 

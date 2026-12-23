@@ -23,8 +23,11 @@ public class Archer extends DungeonMonster {
 	private static final double TOO_CLOSE = 5.0;
 	private static final double IN_RANGE = 14.0;
 
+	/** What it shoots. */
+	public enum Missile { ARROW, BURNING_ARROW, WATER }
+
 	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
-	public record Bow(int length, int loose, boolean burning) {}
+	public record Bow(int length, int loose, Missile missile) {}
 
 	private final Bow bow;
 
@@ -55,9 +58,14 @@ public class Archer extends DungeonMonster {
 	}
 
 	private void shoot(ServerLevel level, LivingEntity target) {
+		if (bow.missile() == Missile.WATER) {
+			level.addFreshEntity(WaterBolt.shoot(level, this, target));
+			this.playSound(SoundEvents.LLAMA_SPIT, 1.0f, 0.7f);
+			return;
+		}
 		ItemStack ammunition = new ItemStack(Items.ARROW);
 		AbstractArrow arrow = ProjectileUtil.getMobArrow(this, ammunition, 1.0f, null);
-		if (bow.burning()) {
+		if (bow.missile() == Missile.BURNING_ARROW) {
 			arrow.igniteForSeconds(100);
 		}
 		double x = target.getX() - this.getX();

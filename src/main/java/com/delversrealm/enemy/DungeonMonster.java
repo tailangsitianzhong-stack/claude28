@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -60,6 +61,10 @@ public abstract class DungeonMonster extends Monster {
 	protected DungeonMonster(EntityType<? extends DungeonMonster> type, Level level, Look look) {
 		super(type, level);
 		this.look = look;
+		if (this.getAttributeBaseValue(Attributes.WATER_MOVEMENT_EFFICIENCY) > 0) { // at home in the water: it does not walk around it
+			this.setPathfindingMalus(PathType.WATER, 0.0f);
+			this.setPathfindingMalus(PathType.WATER_BORDER, 0.0f);
+		}
 	}
 
 	@Override

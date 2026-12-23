@@ -14,12 +14,14 @@ Keyframes are stored by Blockbench with x (and for rotations y) negated already,
 apart from the y of positions, which points down in the game.
 """
 import base64
+import io
 import json
 import math
 import pathlib
 import sys
 
 import numpy as np
+from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/delversrealm"
@@ -39,7 +41,7 @@ JOBS = {
 MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_seraph", "ruin_knight_lord",
             "crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph",
             "mausoleum_crystal_golem", "ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast",
-            "ember_forge_master"]
+            "ember_forge_master", "ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan"]
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
 # Keyframes per second when an animation has to be turned into another order, which only works point by point.
@@ -135,7 +137,7 @@ def cube(e, origin, exact):
         "name": e["name"], "origin": [r(v) for v in corner], "size": [r(v) for v in size],
         # the companions' textures give every face its size rounded up to whole pixels
         "uv_size": [r(v) if exact else math.ceil(v - 1e-4) for v in size],
-        "uv": e["uv_offset"], "inflate": r(e.get("inflate", 0)),
+        "uv": e.get("uv_offset", [0, 0]), "inflate": r(e.get("inflate", 0)),
     }
     if e.get("mirror_uv"):
         out["mirror"] = True
@@ -274,11 +276,33 @@ def effect_cubes(node, inside=False):
             yield from effect_cubes(child, inside)
 
 
+def read(path):
+    """
+    The file the way older versions of Blockbench wrote it: since format 5 the bones are listed apart from the tree, and
+    keyframes are no longer stored with x (and for rotations y) negated.
+    """
+    model = json.loads(path.read_text())
+    groups = {g["uuid"]: g for g in model.get("groups", [])}
+
+    def whole(node):
+        return node if isinstance(node, str) else {**groups.get(node["uuid"], {}), **node, "children": [whole(c) for c in node["children"]]}
+
+    model["outliner"] = [whole(n) for n in model["outliner"]]
+    for a in model["animations"]:
+        for animator in a["animators"].values():
+            for k in animator.setdefault("keyframes", []):
+                if int(model["meta"]["format_version"].split(".")[0]) >= 5 and k["channel"] != "scale":
+                    for p in k["data_points"]:
+                        for axis in "xy" if k["channel"] == "rotation" else "x":
+                            p[axis] = -float(p[axis])
+    return model
+
+
 def run(job):
     monster = job in MONSTERS
     kind = "monster" if monster else "companion"
     settings = {} if monster else JOBS[job]
-    model = json.loads((ROOT / f"models/{kind}s/{job}.bbmodel").read_text())
+    model = read(ROOT / f"models/{kind}s/{job}.bbmodel")
     elements = {e["uuid"]: e for e in model["elements"]}
     order = settings.get("order", "ZYX")
     for e in model["elements"]:
@@ -303,13 +327,15 @@ def run(job):
     parts = [part(g, elements, [0, 24, 0], monster) for g in model["outliner"] if not isinstance(g, str)]
     out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
            "animations": {a["name"]: animation(a, rests, order) for a in model["animations"]}}
+    texture = base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
+    if monster and any(Image.open(io.BytesIO(texture)).convert("RGBA").getchannel("A").histogram()[1:255]):
+        out["translucent"] = True  # water, which can be seen through
     target = ASSETS / f"{kind}_models/{job}.json"
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
-    texture = model["textures"][0]["source"].split(",", 1)[1]
     png = ASSETS / f"textures/entity/{kind}/{job}.png"
     png.parent.mkdir(exist_ok=True)
-    png.write_bytes(base64.b64decode(texture))
+    png.write_bytes(texture)
     glow = ROOT / f"models/{kind}s/{job}_glow.png"
     if glow.exists():
         (png.parent / glow.name).write_bytes(glow.read_bytes())

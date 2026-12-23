@@ -49,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * Renders the monsters of the three dungeons and saves screenshots of every one of them standing, walking and in each of
+ * Renders the monsters of the dungeons and saves screenshots of every one of them standing, walking and in each of
  * its attacks. Also writes the vertices of the models in every animation to monster_vertices.txt, which
  * tools/check_companion_models.py compares with Blockbench.
  *
@@ -61,8 +61,9 @@ public class MonsterClientTest implements FabricClientGameTest {
 			{"ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_seraph", "ruin_knight_lord"},
 			{"crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph",
 					"mausoleum_crystal_golem"},
-			{"ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast", "ember_forge_master"}};
-	private static final String[] THEME_NAMES = {"ruins", "crystal", "ember"};
+			{"ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast", "ember_forge_master"},
+			{"ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan"}};
+	private static final String[] THEME_NAMES = {"ruins", "crystal", "ember", "ocean"};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -95,7 +96,7 @@ public class MonsterClientTest implements FabricClientGameTest {
 			server.runCommand("time set midnight");
 			for (int theme = 0; theme < THEMES.length; theme++) {
 				for (int i = 0; i < 4; i++) {
-					summon(server, THEMES[theme][i], -4.5 + theme * 3.4 + i % 2 * 1.4, 5 + i / 2 * 2.5, 165);
+					summon(server, THEMES[theme][i], -6.0 + theme * 3.4 + i % 2 * 1.4, 5 + i / 2 * 2.5, 165);
 				}
 			}
 			server.runCommand("tp @p 0.0 -58.2 -1.0 0 12");
@@ -222,6 +223,16 @@ public class MonsterClientTest implements FabricClientGameTest {
 		context.waitTicks(15);
 		context.takeScreenshot(prefix + "boss_slam");
 		context.waitTicks(30);
+		if (prefix.equals("ocean_")) {
+			act(server, m -> ((Boss) m).breathe());
+			context.waitTicks(17);
+			context.takeScreenshot(prefix + "boss_breath_wind");
+			context.waitTicks(7);
+			context.takeScreenshot(prefix + "boss_breath_right");
+			context.waitTicks(9);
+			context.takeScreenshot(prefix + "boss_breath_left");
+			context.waitTicks(30);
+		}
 		act(server, m -> ((Boss) m).call());
 		context.waitTicks(28);
 		context.takeScreenshot(prefix + "boss_summon");

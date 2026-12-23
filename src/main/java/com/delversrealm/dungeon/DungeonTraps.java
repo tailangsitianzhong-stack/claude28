@@ -64,6 +64,9 @@ public final class DungeonTraps {
 
 	private Kind kind() {
 		int roll = random.nextInt(10);
+		if (theme == DungeonTheme.OCEAN) { // no fire at the bottom of the sea
+			return roll < 6 ? Kind.SPIKES : Kind.DARTS;
+		}
 		// The keep likes fire.
 		return theme == DungeonTheme.EMBER ? (roll < 5 ? Kind.FLAMES : roll < 8 ? Kind.SPIKES : Kind.DARTS)
 				: roll < 5 ? Kind.SPIKES : roll < 8 ? Kind.DARTS : Kind.FLAMES;

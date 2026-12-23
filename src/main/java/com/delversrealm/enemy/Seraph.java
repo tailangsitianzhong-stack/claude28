@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,11 +23,20 @@ public class Seraph extends DungeonMonster {
 	private static final int JUDGMENT_EVERY = 140;
 
 	/**
+	 * @param cut    the action of the ordinary attack, and {@code judge} that of the judgment
+	 * @param crash  the sound of the judgment
 	 * @param ahead  0: the judgment falls on the target. Otherwise it breaks out this many blocks in front.
 	 * @param radius of the marked circle
 	 */
-	public record Blade(int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow,
-			double ahead, double radius, ParticleOptions mark, ParticleOptions burst) {}
+	public record Blade(Action cut, Action judge, SoundEvent crash, int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow,
+			double ahead, double radius, ParticleOptions mark, ParticleOptions burst) {
+		/** A seraph with a great sword. */
+		public Blade(int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow, double ahead, double radius,
+				ParticleOptions mark, ParticleOptions burst) {
+			this(Action.SLASH, Action.JUDGMENT, SoundEvents.LIGHTNING_BOLT_IMPACT, slashLength, slashBlow, reach, arc, judgmentLength, judgmentBlow, ahead,
+					radius, mark, burst);
+		}
+	}
 
 	private final Blade blade;
 	private int judgmentIn = 60;
@@ -47,7 +57,7 @@ public class Seraph extends DungeonMonster {
 	}
 
 	public void slash() {
-		startAction(Action.SLASH, blade.slashLength(), blade.slashBlow());
+		startAction(blade.cut(), blade.slashLength(), blade.slashBlow());
 	}
 
 	@Override
@@ -76,12 +86,12 @@ public class Seraph extends DungeonMonster {
 		} else {
 			judged = target;
 		}
-		startAction(Action.JUDGMENT, blade.judgmentLength(), blade.judgmentBlow());
+		startAction(blade.judge(), blade.judgmentLength(), blade.judgmentBlow());
 	}
 
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
-		if (what == Action.JUDGMENT) {
+		if (what == blade.judge()) {
 			if (blade.ahead() > 0) {
 				judged = before(blade.ahead(), 0.0); // it still turns a little at first
 			}
@@ -93,7 +103,7 @@ public class Seraph extends DungeonMonster {
 
 	@Override
 	protected void blow(ServerLevel level, Action what) {
-		if (what == Action.SLASH) {
+		if (what == blade.cut()) {
 			foesInFront(level, blade.reach(), blade.arc()).forEach(e -> strike(level, e, 1.0f, 0.5));
 			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f);
 			return;
@@ -102,6 +112,6 @@ public class Seraph extends DungeonMonster {
 		for (int i = 0; i < 8; i++) {
 			level.sendParticles(blade.burst(), judged.x, judged.y + i * 0.6, judged.z, 6, blade.radius() / 2.5, 0.2, blade.radius() / 2.5, 0.01);
 		}
-		level.playSound(null, BlockPos.containing(judged), SoundEvents.LIGHTNING_BOLT_IMPACT, this.getSoundSource(), 0.8f, 0.8f);
+		level.playSound(null, BlockPos.containing(judged), blade.crash(), this.getSoundSource(), 0.8f, 0.8f);
 	}
 }

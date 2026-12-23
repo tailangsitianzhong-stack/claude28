@@ -9,6 +9,7 @@ import java.util.Map;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 
 /**
@@ -57,7 +58,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	}
 
 	public MonsterModel(CompanionGeometry geometry, Show show) {
-		super(geometry.root());
+		super(geometry.root(), geometry.isTranslucent() ? RenderTypes::entityTranslucent : RenderTypes::entityCutout);
 		this.show = show;
 		for (String name : geometry.animations()) {
 			motions.put(name, new Motion(geometry.animation(name, (part, channel) -> !channel.equals("scale")),

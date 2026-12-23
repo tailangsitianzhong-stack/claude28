@@ -69,6 +69,13 @@ public class DelversRealmClient implements ClientModInitializer {
 		monster(ModEnemies.EMBER_ACOLYTE, "ember_acolyte", 0.4f, 1.0);
 		monster(ModEnemies.EMBER_SIEGE_BEAST, "ember_siege_beast", 1.8f, 5.0);
 		monster(ModEnemies.EMBER_FORGE_MASTER, "ember_forge_master", 1.6f, 7.0);
+		monster(ModEnemies.OCEAN_SOLDIER, "ocean_soldier", 0.7f, 1.5);
+		monster(ModEnemies.OCEAN_ARCHER, "ocean_archer", 0.5f, 1.0);
+		monster(ModEnemies.OCEAN_GOLEM, "ocean_golem", 0.9f, 1.0);
+		monster(ModEnemies.OCEAN_ACOLYTE, "ocean_acolyte", 0.5f, 1.0);
+		monster(ModEnemies.OCEAN_SERAPH, "ocean_seraph", 0.9f, 5.0);
+		monster(ModEnemies.OCEAN_LEVIATHAN, "ocean_leviathan", 1.8f, 8.0);
+		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));
 		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 		WeaponMotions.init();

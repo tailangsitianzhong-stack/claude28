@@ -139,7 +139,8 @@ final class BossHazards {
 			// Somebody may have broken, and so disarmed, a block in time.
 			if (DungeonTrapBlock.isArmed(level.getBlockState(pos))) {
 				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : ModBlocks.SPIKE_TRAP, 2), FLAGS);
-				level.sendParticles(fire ? ParticleTypes.FLAME : theme == DungeonTheme.CRYSTAL ? ParticleTypes.END_ROD : theme == DungeonTheme.ABYSS ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIT,
+				level.sendParticles(fire ? ParticleTypes.FLAME : theme == DungeonTheme.CRYSTAL ? ParticleTypes.END_ROD : theme == DungeonTheme.ABYSS ? ParticleTypes.SOUL_FIRE_FLAME
+						: theme == DungeonTheme.OCEAN ? ParticleTypes.SPLASH : ParticleTypes.CRIT,
 						pos.getX() + 0.5, pos.getY() + 1.7, pos.getZ() + 0.5, fire ? 8 : 2, 0.25, 0.6, 0.25, 0.02);
 			}
 		}
@@ -160,6 +161,11 @@ final class BossHazards {
 					if (!e.fireImmune()) {
 						e.igniteForSeconds(3.0f);
 					}
+				}
+				case OCEAN -> {
+					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 7.0f);
+					e.push(0.0, 0.5, 0.0);
+					e.hurtMarked = true;
 				}
 				case ABYSS -> {
 					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
  * Change {@link #VERSION} whenever the same seed would give a different plan; open dungeons of older versions collapse.
  */
 public final class DungeonLayout {
-	public static final int VERSION = 1;
+	public static final int VERSION = 2;
 	public static final int CELL = 30;
 	/** Walking level of the entrance; everything else is at the same height or deeper. */
 	public static final int ENTRANCE_Y = 180;
@@ -98,6 +98,7 @@ public final class DungeonLayout {
 
 	/** The first thing drawn from a dungeon's seed. */
 	private static DungeonTheme theme(Random random) {
+		random.nextInt(); // the first value of similar seeds is similar
 		return DungeonTheme.ORDINARY.get(random.nextInt(DungeonTheme.ORDINARY.size()));
 	}
 

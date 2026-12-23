@@ -71,6 +71,24 @@
 		},
 		"armed=false,phase=2,theme=3": {
 			"model": "delversrealm:block/rune_plate_3_off"
+		},
+		"armed=true,phase=0,theme=4": {
+			"model": "delversrealm:block/rune_plate_4"
+		},
+		"armed=true,phase=1,theme=4": {
+			"model": "delversrealm:block/rune_plate_4_down"
+		},
+		"armed=true,phase=2,theme=4": {
+			"model": "delversrealm:block/rune_plate_4_down"
+		},
+		"armed=false,phase=0,theme=4": {
+			"model": "delversrealm:block/rune_plate_4_off"
+		},
+		"armed=false,phase=1,theme=4": {
+			"model": "delversrealm:block/rune_plate_4_off"
+		},
+		"armed=false,phase=2,theme=4": {
+			"model": "delversrealm:block/rune_plate_4_off"
 		}
 	}
 }

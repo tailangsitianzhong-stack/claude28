@@ -68,6 +68,9 @@ def expected(model, name, t, monster=False, cubes=None):
     order = "ZYX" if monster else ORDER
     exact = (lambda v: v) if monster else (lambda v: math.ceil(v - 1e-4))
     elements = {e["uuid"]: e for e in model["elements"]}
+    # since format 5 Blockbench keeps the bones apart from the tree and no longer negates x and y in keyframes
+    new = model["meta"]["format_version"].startswith("5")
+    bones = {g["uuid"]: g for g in model.get("groups", ())}
     pose = {}
     if name != "none":
         a = next(a for a in model["animations"] if a["name"] == name)
@@ -75,7 +78,7 @@ def expected(model, name, t, monster=False, cubes=None):
         t = t % a["length"] if loop else t
         for animator in a["animators"].values():
             for kind in ("position", "rotation", "scale"):
-                keys = [k for k in animator["keyframes"] if k["channel"] == kind]
+                keys = [k for k in animator.get("keyframes", ()) if k["channel"] == kind]
                 if keys:
                     pose[animator["name"], kind] = sample(keys, t, a["length"], loop)
     out = []
@@ -88,7 +91,7 @@ def expected(model, name, t, monster=False, cubes=None):
         i = e.get("inflate", 0)
         x0, y0, z0 = (a - i for a in e["from"])
         x1, y1, z1 = (a + i for a in e["to"])
-        u, v = e["uv_offset"]
+        u, v = e.get("uv_offset", (0, 0))
         # corners seen from outside: top left, top right, bottom right, bottom left; then u, v, width, height
         faces = (
             ((x1, y1, z1), (x1, y1, z0), (x1, y0, z0), (x1, y0, z1), u, v + d, d, h),
@@ -109,9 +112,10 @@ def expected(model, name, t, monster=False, cubes=None):
                 out.append((-q[0], 24 - q[1], q[2], tu, tv))
 
     def walk(node, m):
+        node = {**bones.get(node["uuid"], {}), **node} if bones else node
         rot = np.array(node.get("rotation") or (0, 0, 0), float)
-        rot = rot + pose.get((node["name"], "rotation"), np.zeros(3)) * (-1, -1, 1)
-        m = m @ matrix(rot, node["origin"], pose.get((node["name"], "position"), np.zeros(3)) * (-1, 1, 1), order)
+        rot = rot + pose.get((node["name"], "rotation"), np.zeros(3)) * ((1, 1, 1) if new else (-1, -1, 1))
+        m = m @ matrix(rot, node["origin"], pose.get((node["name"], "position"), np.zeros(3)) * ((1, 1, 1) if new else (-1, 1, 1)), order)
         if (node["name"], "scale") in pose:
             o = np.array(node["origin"], float)
             grow = np.diag([*pose[node["name"], "scale"], 1.0])

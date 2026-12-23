@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"delversrealm:dungeon_key",
+		"minecraft:lapis_lazuli"
+	],
+	"result": {
+		"id": "delversrealm:ocean_dungeon_key"
+	}
+}

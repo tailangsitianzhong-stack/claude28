@@ -74,6 +74,7 @@ public final class ModItems {
 	public static final Item RUINS_DUNGEON_KEY = themeKey(DungeonTheme.RUINS);
 	public static final Item CRYSTAL_DUNGEON_KEY = themeKey(DungeonTheme.CRYSTAL);
 	public static final Item EMBER_DUNGEON_KEY = themeKey(DungeonTheme.EMBER);
+	public static final Item OCEAN_DUNGEON_KEY = themeKey(DungeonTheme.OCEAN);
 
 	/** Dropped by dungeon bosses; two make the key to the Forgotten Ruins. */
 	public static final Item FORGOTTEN_TABLET = register("forgotten_tablet", props -> new Item(fromBosses(props.rarity(Rarity.RARE))));
@@ -184,6 +185,7 @@ public final class ModItems {
 			output.accept(RUINS_DUNGEON_KEY);
 			output.accept(CRYSTAL_DUNGEON_KEY);
 			output.accept(EMBER_DUNGEON_KEY);
+			output.accept(OCEAN_DUNGEON_KEY);
 			output.accept(FORGOTTEN_KEY);
 			output.accept(ABYSS_KEY);
 			output.accept(RECALL_STONE);

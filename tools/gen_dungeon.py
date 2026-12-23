@@ -99,6 +99,7 @@ REWARD = [(4, 6, [item("diamond", 20, 2, 5), item("emerald", 14, 4, 10), item("g
           (1, 1, [item(mod("companion_contract"), 3), item(mod("contract_warrior"), 2), item(mod("contract_priest"), 2), item(mod("contract_miner"), 2)])]
 for theme, crest in (("ruins", "citadel_crest"), ("crystal", "colossus_heart"), ("ember", "forge_spark")):
     chest(f"dungeon_reward_{theme}", *REWARD, (1, 1, [item(mod(crest), 1)]))
+chest("dungeon_reward_ocean", *REWARD)  # its weapon is still to come
 
 # ------------------------------------------------------------------ models
 write(f"{ASSETS}/blockstates/dungeon_gate.json", {"variants": {"axis=x": {"model": mod("block/dungeon_gate_ns")}, "axis=z": {"model": mod("block/dungeon_gate_ew")}}})
@@ -179,8 +180,8 @@ for lit in (False, True):
 
 # ================================================================== Phase 3-3: traps
 # Every trap looks like the theme's floor (or wall) with a small tell on top. "theme" is the DungeonTheme's ordinal.
-FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles")]
-WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks")]
+FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles"), mc("block/polished_tuff")]
+WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks"), mc("block/prismarine_bricks")]
 
 
 def trap_model(name, base, overlay, face="up", extra=None):
@@ -282,11 +283,13 @@ ENEMIES = {
     "ruins": {"front": ["zombie", "spider"], "ranged": ["skeleton", "bogged"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["vindicator"], "boss": ["ravager"]},
     "crystal": {"front": ["zombie", "cave_spider"], "ranged": ["stray"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["stray"], "boss": ["evoker"]},
     "ember": {"front": ["husk"], "ranged": ["skeleton", "blaze"], "heavy": ["wither_skeleton"], "support": ["witch"], "guardian": ["wither_skeleton"], "boss": ["wither_skeleton"]},
+    "ocean": {role: [f"delversrealm:ocean_{name}"] for role, name in (("front", "soldier"), ("ranged", "archer"), ("heavy", "golem"),
+              ("support", "acolyte"), ("guardian", "seraph"), ("boss", "leviathan"))},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():
         path = f"{DATA}/tags/entity_type/dungeon/{theme}/{role}.json"
         # Written only once: the lists are meant to be edited by hand when new enemies are added.
         if not os.path.exists(os.path.join(ROOT, path)):
-            write(path, {"values": [mc(t) for t in types]})
+            write(path, {"values": [t if ":" in t else mc(t) for t in types]})
 print("dungeon data written")

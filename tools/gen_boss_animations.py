@@ -1,4 +1,4 @@
-"""Makes the animations "spawn" and "death" of the three dungeon bosses.
+"""Makes the animations "spawn" and "death" of the dungeon bosses.
 
 The models and all their other animations come from Blockbench (tools/import_bbmodel.py) and are not touched: what is made here goes to
 assets/delversrealm/monster_animations/<name>.json, which the game adds to the model. Every 1/20 s the pose is worked out: a few curves say
@@ -9,6 +9,7 @@ Space of the models: pixels, y down, the floor at 24, the front at -z, the right
 import json
 import math
 import os
+import sys
 
 import numpy as np
 
@@ -773,9 +774,107 @@ class ForgeKing(Colossus):
         return out
 
 
+class Leviathan(Actor):
+    """
+    It lives in the water it stands in: it bursts out of the pool and roars, and in the end sinks back. The poses are put together from its own
+    attacks: the raised anchor of the slam, the raised claw of the call, the head thrown back before the breath.
+    """
+    LIMBS = {"tent_r_a": 1.75, "tent_l_a": 1.9, "tent_b_a": 2.05, "tail_a": 1.65}  # when each comes up
+    DEEP = 118.0
+
+    def __init__(self):
+        self.rig = Rig("ocean_leviathan")
+        self.rest = self.quiet(self.rig.played("idle", 0.0))
+        self.last = self.rest.copy()
+        up = self.rest.copy()
+        borrow(up, self.rig.played("slam", 0.85), self.rig.under("right_arm"))
+        borrow(up, self.rig.played("summon", 1.15), self.rig.under("left_arm"))
+        borrow(up, self.rig.played("breath", 0.8), [n for n in self.rig.under("head") if not n.startswith("fx_")])
+        self.up = up
+
+    def quiet(self, pose):
+        for n in self.rig.effects:
+            pose.set(n, "scale", GONE)
+        return pose
+
+    def water(self, pose, plan):
+        """Columns of water: effect: (to its right, ahead, how high, how wide)."""
+        for n, (side, ahead, high, wide) in plan.items():
+            effect(pose, n, [-side, FLOOR, -ahead], [wide, high, wide] if high > 0.02 else 0.0)
+
+    def limp(self, pose, share):
+        """Head, jaw and arms hanging."""
+        pose.add("head", "rotation", [34 * share, 0, 9 * share])
+        pose.add("jaw", "rotation", [10 * share, 0, 0])
+        pose.add("right_arm", "rotation", [-26 * share, 0, -14 * share])
+        pose.add("left_arm", "rotation", [-20 * share, 0, 14 * share])
+        pose.add("right_forearm", "rotation", [-14 * share, 0, 0])
+        pose.add("left_forearm", "rotation", [-12 * share, 0, 0])
+
+    def spawn(self):
+        end = 4.3
+
+        def at(t):
+            raised = float(curve(t, (0, 1), (2.0, 1), (2.45, 0.25), (2.75, 1), (3.35, 1), (4.1, 0)))
+            pose = self.quiet(self.rest.mixed(self.up, raised))
+            depth = float(curve(t, (1.0, 1), (1.65, -0.08, "out"), (2.15, 0.03), (2.45, 0)))
+            pose.add("body", "position", [0, 1.35 * self.DEEP * depth, 0])  # the raised anchor must be under water as well
+            roar = float(curve(t, (2.75, 0), (2.95, 1, "out"), (3.35, 1), (3.7, 0)))
+            pose.add("belly", "rotation", [float(curve(t, (1.2, 0), (1.7, -9), (2.45, 10), (2.8, -8), (3.35, -6), (4.0, 0))), 0, 0])
+            pose.add("head", "rotation", [2.5 * roar * math.sin(48 * t), 3 * roar * math.sin(31 * t), 0])
+            pose.add("jaw", "rotation", [-9 * roar, 0, 0])
+            for n, start in self.LIMBS.items():
+                rise = float(curve(t, (start, 0), (start + 0.5, 1, "back")))
+                pose.add(n, "position", [0, 56 * (1 - rise), 0])
+            wet = float(curve(t, (0, 0), (0.9, 0.75), (1.1, 1.0), (1.4, 1.35, "out"), (2.4, 1))) * (1 + 0.05 * math.sin(17 * t) * float(curve(t, (0.2, 1), (2.4, 0))))
+            pose.set("splash", "scale", [wet - 1, wet * float(curve(t, (0, 0.4), (1.1, 0.6), (1.4, 1.7, "out"), (2.2, 1))) - 1, wet - 1])
+            first = float(curve(t, (0.95, 0), (1.25, 1.5, "out"), (1.6, 1.3), (2.0, 0, "in")))
+            crash = float(curve(t, (2.4, 0), (2.6, 1.1, "out"), (2.9, 0.9), (3.3, 0, "in")))
+            self.water(pose, {"fx_burst_a": (30, 6, first, 1.0), "fx_burst_b": (-32, 2, first * 0.9, 0.9),
+                              "fx_gate_r": (34, 34, crash, 1.0), "fx_gate_l": (-34, 34, crash, 1.0)})
+            return pose
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 0.35], [1.0, 0.5], [1.7, 0.7], [2.7, 0.7], [2.9, 1.0], [end, 1.0]]
+        return out
+
+    def death(self):
+        end = 5.2
+
+        def at(t):
+            hurt = float(curve(t, (0, 0), (0.2, 0.75, "out"), (0.75, 0.6), (1.5, 0)))
+            pose = self.quiet(self.rest.mixed(self.up, hurt))
+            limp = float(curve(t, (0.7, 0), (1.7, 1, "in"), (1.95, 0.88), (2.3, 1)))
+            self.limp(pose, limp)
+            sway = float(curve(t, (0, 0), (0.3, -8, "out"), (0.8, 7), (1.3, -4), (1.8, 3), (3.0, 8)))
+            pose.add("belly", "rotation", [-10 * hurt + 16 * limp, 0, sway])
+            pose.add("chest", "rotation", [8 * limp, 0, sway * 0.5])
+            pose.add("head", "rotation", [0, 14 * hurt * math.sin(9 * t), 0])
+            sink = float(curve(t, (2.35, 0), (2.7, 0.06), (4.6, 1.05, "smooth")))
+            pose.add("body", "rotation", [10 * sink, 0, 12 * min(1.0, sink * 1.6)])
+            pose.add("body", "position", [0, self.DEEP * sink, 0])
+            for i, n in enumerate(self.LIMBS):
+                slip = float(curve(t, (2.0 + 0.22 * i, 0), (3.6 + 0.2 * i, 1, "in")))
+                pose.add(n, "rotation", [0, 0, 10 * hurt * math.sin(11 * t + i)])
+                pose.add(n, "position", [0, 58 * slip, 0])
+            wet = float(curve(t, (2.2, 1), (3.0, 1.4), (4.4, 1.3), (end, 0, "in")))
+            pose.set("splash", "scale", [wet - 1, wet * float(curve(t, (2.2, 1), (3.0, 1.25), (4.4, 0.7))) - 1, wet - 1])
+            foam = float(curve(t, (3.0, 0), (3.5, 0.75, "out"), (4.2, 0.6), (4.8, 0, "in"))) * (1 + 0.08 * math.sin(21 * t))
+            self.water(pose, {"fx_burst_a": (24, 4, foam, 0.8), "fx_burst_b": (-24, 0, foam, 0.8)})
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.4, 1.0], [0.9, 0.6], [1.1, 0.9], [1.6, 0.4], [2.6, 0.12], [3.4, 0.0]]
+        return out
+
+
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
-    for boss in (King(), Colossus(), ForgeKing()):
+    # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
+    for boss in (King, Colossus, ForgeKing, Leviathan):
+        boss = boss()
+        if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
+            continue
         animations = {"spawn": boss.spawn()}
         boss.last = boss.rest.copy()
         animations["death"] = boss.death()

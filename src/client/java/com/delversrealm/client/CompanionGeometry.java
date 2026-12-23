@@ -77,6 +77,11 @@ public final class CompanionGeometry {
 		}
 	}
 
+	/** Whether parts of it, such as water, can be seen through. */
+	public boolean isTranslucent() {
+		return json.has("translucent");
+	}
+
 	public ModelPart root() {
 		return root;
 	}

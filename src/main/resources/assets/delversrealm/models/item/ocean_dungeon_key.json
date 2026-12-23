@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/handheld",
+	"textures": {
+		"layer0": "delversrealm:item/ocean_dungeon_key"
+	}
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the names and spawn egg pictures of the monsters of the three dungeons. Their models are imported by
+"""Generates the names and spawn egg pictures of the monsters of the dungeons. Their models are imported by
 tools/import_bbmodel.py from models/monsters/, and what they do is in com.delversrealm.enemy.
 
     python3 tools/gen_monsters.py
@@ -41,7 +41,13 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("ember_golem", "熾火のゴーレム", "Ember Golem", "#6a625c", "#ffae2b"),
             ("ember_acolyte", "熾火の侍祭", "Ember Acolyte", "#47242a", "#e0a83c"),
             ("ember_siege_beast", "熾火の攻城獣", "Ember Siege Beast", "#4b4744", "#d8481c"),
-            ("ember_forge_master", "熾火の鍛冶王", "Forge Master", "#3f3b39", "#ff9d1c")]
+            ("ember_forge_master", "熾火の鍛冶王", "Forge Master", "#3f3b39", "#ff9d1c"),
+            ("ocean_soldier", "大海の兵士", "Ocean Soldier", "#465458", "#4fb8e0"),
+            ("ocean_archer", "大海の射手", "Ocean Archer", "#6fb7bd", "#d2574a"),
+            ("ocean_golem", "大海のゴーレム", "Ocean Golem", "#4a5552", "#d95d8a"),
+            ("ocean_acolyte", "大海の侍祭", "Ocean Acolyte", "#2f3568", "#5cc9e8"),
+            ("ocean_seraph", "大海の守護天使", "Ocean Seraph", "#2f6a70", "#e0704f"),
+            ("ocean_leviathan", "大海のリヴァイアサン", "Ocean Leviathan", "#3c4a4e", "#46b4ec")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

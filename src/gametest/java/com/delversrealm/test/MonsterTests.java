@@ -14,6 +14,7 @@ import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.EmberShell;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.SiegeBeast;
+import com.delversrealm.enemy.WaterBolt;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.DungeonMonster.Action;
@@ -66,8 +67,10 @@ public class MonsterTests {
 				{ModEnemies.CRYSTAL_SOLDIER, ModEnemies.CRYSTAL_ARCHER, ModEnemies.CRYSTAL_GOLEM, ModEnemies.CRYSTAL_ACOLYTE,
 						ModEnemies.CRYSTAL_SERAPH, ModEnemies.CRYSTAL_COLOSSUS},
 				{ModEnemies.EMBER_SOLDIER, ModEnemies.EMBER_ARCHER, ModEnemies.EMBER_GOLEM, ModEnemies.EMBER_ACOLYTE,
-						ModEnemies.EMBER_SIEGE_BEAST, ModEnemies.EMBER_FORGE_MASTER}};
-		DungeonTheme[] themes = {DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER};
+						ModEnemies.EMBER_SIEGE_BEAST, ModEnemies.EMBER_FORGE_MASTER},
+				{ModEnemies.OCEAN_SOLDIER, ModEnemies.OCEAN_ARCHER, ModEnemies.OCEAN_GOLEM, ModEnemies.OCEAN_ACOLYTE,
+						ModEnemies.OCEAN_SERAPH, ModEnemies.OCEAN_LEVIATHAN}};
+		DungeonTheme[] themes = {DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER, DungeonTheme.OCEAN};
 		EnemyRole[] roles = {EnemyRole.FRONT, EnemyRole.RANGED, EnemyRole.HEAVY, EnemyRole.SUPPORT, EnemyRole.GUARDIAN, EnemyRole.BOSS};
 		for (int t = 0; t < themes.length; t++) {
 			for (int i = 0; i < roles.length; i++) {
@@ -81,13 +84,13 @@ public class MonsterTests {
 	}
 
 	/** Each soldier and golem, one after the other: nothing before its blow, a hit at it. */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 270)
 	public void everySoldierAndGolemHitsAtItsOwnMoment(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 4.0);
-		var types = java.util.List.of(ModEnemies.RUIN_SOLDIER, ModEnemies.CRYSTAL_SOLDIER, ModEnemies.EMBER_SOLDIER,
-				ModEnemies.RUIN_GOLEM, ModEnemies.CRYSTAL_GOLEM, ModEnemies.EMBER_GOLEM);
-		int[] blows = {7, 7, 8, 11, 10, 11};
+		var types = java.util.List.of(ModEnemies.RUIN_SOLDIER, ModEnemies.CRYSTAL_SOLDIER, ModEnemies.EMBER_SOLDIER, ModEnemies.OCEAN_SOLDIER,
+				ModEnemies.RUIN_GOLEM, ModEnemies.CRYSTAL_GOLEM, ModEnemies.EMBER_GOLEM, ModEnemies.OCEAN_GOLEM);
+		int[] blows = {7, 7, 8, 8, 11, 10, 11, 11};
 		for (int i = 0; i < types.size(); i++) {
 			int n = i;
 			int start = 1 + i * 30;
@@ -96,7 +99,7 @@ public class MonsterTests {
 				player.setHealth(player.getMaxHealth());
 				player.invulnerableTime = 0;
 				place(ctx, player, 3.5, 4.0);
-				mob[0] = monster(ctx, types.get(n), 3.5, n < 3 ? 2.8 : 2.2, false);
+				mob[0] = monster(ctx, types.get(n), 3.5, n < 4 ? 2.8 : 2.2, false);
 				mob[0].attack();
 			});
 			ctx.runAfterDelay(start + blows[i] - 2, () -> ctx.assertTrue(!hurt(player), n + ": too early"));
@@ -105,7 +108,7 @@ public class MonsterTests {
 				mob[0].discard();
 			});
 		}
-		ctx.runAfterDelay(190, ctx::succeed);
+		ctx.runAfterDelay(250, ctx::succeed);
 	}
 
 	@GameTest(maxTicks = 100)
@@ -128,7 +131,8 @@ public class MonsterTests {
 		return ctx.getLevel().getEntitiesOfClass(AbstractArrow.class, from.getBoundingBox().inflate(12.0), a -> a.getOwner() == from);
 	}
 
-	private static final java.util.List<EntityType<Boss>> BOSSES = java.util.List.of(ModEnemies.RUIN_KNIGHT_LORD, ModEnemies.CRYSTAL_COLOSSUS, ModEnemies.EMBER_FORGE_MASTER);
+	private static final java.util.List<EntityType<Boss>> BOSSES = java.util.List.of(ModEnemies.RUIN_KNIGHT_LORD, ModEnemies.CRYSTAL_COLOSSUS, ModEnemies.EMBER_FORGE_MASTER,
+			ModEnemies.OCEAN_LEVIATHAN);
 
 	@GameTest
 	public void theScenesOfTheBossesLastAsLongAsTheirAnimations(GameTestHelper ctx) {
@@ -159,6 +163,95 @@ public class MonsterTests {
 	@GameTest(maxTicks = 260)
 	public void theForgeMasterMakesHisEntranceAndFallsApart(GameTestHelper ctx) {
 		entranceAndEnd(ctx, ModEnemies.EMBER_FORGE_MASTER);
+	}
+
+	@GameTest(maxTicks = 260)
+	public void theLeviathanRisesFromTheWaterAndSinksBack(GameTestHelper ctx) {
+		entranceAndEnd(ctx, ModEnemies.OCEAN_LEVIATHAN);
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theOceanArcherShootsWater(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 7.0);
+		player.igniteForSeconds(10.0f);
+		Archer archer = monster(ctx, ModEnemies.OCEAN_ARCHER, 3.5, 1.0, false);
+		archer.setTarget(player);
+		archer.draw();
+		ctx.runAfterDelay(8, () -> ctx.assertTrue(player.isOnFire() && bolts(ctx, archer) == 0, "not yet"));
+		ctx.runAfterDelay(11, () -> ctx.assertTrue(bolts(ctx, archer) == 1, "a ball of water"));
+		ctx.runAfterDelay(25, () -> {
+			ctx.assertTrue(hurt(player) && !player.isOnFire(), "hits, and puts out the fire");
+			ctx.assertTrue(bolts(ctx, archer) == 0, "and is gone");
+			archer.discard();
+			ctx.succeed();
+		});
+	}
+
+	private static int bolts(GameTestHelper ctx, DungeonMonster from) {
+		return ctx.getLevel().getEntitiesOfClass(WaterBolt.class, from.getBoundingBox().inflate(12.0), b -> b.getOwner() == from).size();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theOceanSeraphThrustsAndCallsTheTide(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer front = player(ctx, 3.5, 6.0);
+		ServerPlayer beside = player(ctx, 6.5, 4.5);
+		Seraph seraph = monster(ctx, ModEnemies.OCEAN_SERAPH, 3.5, 2.5, false);
+		seraph.slash();
+		ctx.assertTrue(seraph.shownAction() == Action.THRUST, "a thrust");
+		ctx.runAfterDelay(6, () -> ctx.assertTrue(!hurt(front), "the spear is still drawn back"));
+		ctx.runAfterDelay(10, () -> {
+			ctx.assertTrue(hurt(front), "hit from afar");
+			ctx.assertTrue(!hurt(beside), "but only straight ahead: " + beside.getHealth());
+			front.setHealth(front.getMaxHealth());
+			front.invulnerableTime = 0;
+			place(ctx, front, 3.5, 5.9);
+		});
+		ctx.runAfterDelay(25, () -> {
+			place(ctx, front, 3.5, 5.9);
+			seraph.judge(front.position());
+			ctx.assertTrue(seraph.shownAction() == Action.TIDE, "the tide");
+		});
+		ctx.runAfterDelay(40, () -> ctx.assertTrue(!hurt(front), "only marked so far"));
+		ctx.runAfterDelay(44, () -> {
+			ctx.assertTrue(hurt(front), "the water breaks out");
+			seraph.discard();
+			ctx.succeed();
+		});
+	}
+
+	/** The jet sweeps from its right to its left: one after the other is hit, those at its feet and behind it are not. */
+	@GameTest(maxTicks = 100)
+	public void theLeviathansBreathSweepsAcross(GameTestHelper ctx) {
+		floor(ctx);
+		// it looks along +z, so its right is at lower x
+		ServerPlayer right = player(ctx, 1.4, 6.0);
+		ServerPlayer left = player(ctx, 5.6, 6.0);
+		ServerPlayer below = player(ctx, 3.5, 3.4);
+		Boss boss = monster(ctx, ModEnemies.OCEAN_LEVIATHAN, 3.5, 1.0, false);
+		boss.breathe();
+		ctx.runAfterDelay(19, () -> ctx.assertTrue(!hurt(right) && !hurt(left), "drawing breath"));
+		ctx.runAfterDelay(27, () -> ctx.assertTrue(hurt(right) && !hurt(left), "its right first: " + right.getHealth() + ", " + left.getHealth()));
+		ctx.runAfterDelay(38, () -> {
+			ctx.assertTrue(hurt(left), "then its left");
+			ctx.assertTrue(!hurt(below), "it passes over whoever stands at its feet");
+			boss.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void theLeviathanBreathesAtThoseWhoKeepAway(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 7.5);
+		Boss boss = monster(ctx, ModEnemies.OCEAN_LEVIATHAN, 3.5, 1.5, true);
+		boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+		boss.setTarget(player);
+		ctx.succeedWhen(() -> {
+			ctx.assertTrue(boss.shownAction() == Action.BREATH, "a breath, not " + boss.shownAction());
+			boss.discard();
+		});
 	}
 
 	private static void entranceAndEnd(GameTestHelper ctx, EntityType<Boss> type) {
