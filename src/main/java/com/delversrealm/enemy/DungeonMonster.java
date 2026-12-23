@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, HARVEST;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -57,6 +57,8 @@ public abstract class DungeonMonster extends Monster {
 	private int actionSeenAt = -1000;
 
 	private final Look look;
+	/** When it last drew life: one blow does so once, however many it hits. */
+	private int drankAt = -1;
 
 	protected DungeonMonster(EntityType<? extends DungeonMonster> type, Level level, Look look) {
 		super(type, level);
@@ -246,10 +248,15 @@ public abstract class DungeonMonster extends Monster {
 		}
 	}
 
-	/** One hit with {@code strength} times the attack damage that pushes by {@code push}. */
+	/** One hit with {@code strength} times the attack damage that pushes by {@code push}; it mends those who thirst for it. */
 	protected boolean strike(ServerLevel level, LivingEntity target, float strength, double push) {
 		float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * strength;
 		boolean hurt = target.hurtServer(level, this.damageSources().mobAttack(this), damage);
+		if (hurt && look.thirst() > 0 && this.isAlive() && drankAt != this.tickCount) {
+			drankAt = this.tickCount;
+			this.heal(damage * look.thirst());
+			Blood.drain(level, target, this);
+		}
 		if (hurt && push > 0) {
 			target.knockback(push, this.getX() - target.getX(), this.getZ() - target.getZ());
 			target.hurtMarked = true;

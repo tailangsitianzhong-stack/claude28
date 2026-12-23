@@ -23,6 +23,9 @@
 		"delversrealm:abyss_brick_wall",
 		"delversrealm:thunder_crystal_ore",
 		"delversrealm:sun_iron_ore",
-		"delversrealm:umbral_crystal_ore"
+		"delversrealm:umbral_crystal_ore",
+		"delversrealm:blood_crystal",
+		"delversrealm:blood_cluster",
+		"delversrealm:blood_lamp"
 	]
 }

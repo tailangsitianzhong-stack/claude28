@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "delversrealm:item/blood_soldier_spawn_egg"
+	}
+}

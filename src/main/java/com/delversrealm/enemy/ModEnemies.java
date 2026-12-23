@@ -106,7 +106,7 @@ public final class ModEnemies {
 	public static final EntityType<Seraph> OCEAN_SERAPH = seraph("ocean_seraph", 1.6f, 3.9f, swims(Seraph.attributes()),
 			new Look(SoundEvents.GUARDIAN_HURT_LAND, SoundEvents.GUARDIAN_DEATH_LAND),
 			new Seraph.Blade(DungeonMonster.Action.THRUST, DungeonMonster.Action.TIDE, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 19, 8, 3.7, 22,
-					30, 17, 3.4, 2.0, ParticleTypes.GLOW, ParticleTypes.SPLASH, false));
+					30, 17, 3.4, 2.0, ParticleTypes.GLOW, ParticleTypes.SPLASH, Seraph.Shape.CIRCLE));
 	public static final EntityType<Boss> OCEAN_LEVIATHAN = boss("ocean_leviathan", 3.0f, 6.0f, swims(Boss.attributes()),
 			new Look(SoundEvents.ELDER_GUARDIAN_HURT_LAND, SoundEvents.ELDER_GUARDIAN_DEATH_LAND),
 			new Boss.Style(new Boss.Sweep(40, 18, 3.0, 100),
@@ -125,11 +125,11 @@ public final class ModEnemies {
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
 			new Brawler.Swing(24, 12, 40, 1.95, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.7f)), 1.6f, 1.8f, Brawler.golem());
 	public static final EntityType<Acolyte> STORM_ACOLYTE = register("storm_acolyte", (type, level) -> new Acolyte(type, level,
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK), true), 0.9f, 1.8f, Acolyte.attributes());
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK), Acolyte.Gift.SPEED), 0.9f, 1.8f, Acolyte.attributes());
 	public static final EntityType<Seraph> STORM_SERAPH = seraph("storm_seraph", 1.8f, 3.9f,
 			new Look(SoundEvents.COPPER_HIT, SoundEvents.BEACON_DEACTIVATE),
 			new Seraph.Blade(DungeonMonster.Action.THRUST, DungeonMonster.Action.JUDGMENT, SoundEvents.LIGHTNING_BOLT_IMPACT, 21, 9, 4.5, 22, 34, 18,
-					4.5, 1.8, Sparks.VIOLET, ParticleTypes.ELECTRIC_SPARK, true));
+					4.5, 1.8, Sparks.VIOLET, ParticleTypes.ELECTRIC_SPARK, Seraph.Shape.BOLTS));
 	/** Its name is from before its model was there: it is a knight with a morning star. */
 	public static final EntityType<Boss> STORM_SWORDMASTER = boss("storm_swordmaster", 3.0f, 5.6f,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
@@ -138,6 +138,30 @@ public final class ModEnemies {
 					new Boss.Call(56, 24, 3.9, 1.0, () -> ModEnemies.STORM_SOLDIER, () -> ModEnemies.STORM_ACOLYTE, ParticleTypes.ELECTRIC_SPARK),
 					null, new Boss.Flash(44, 30, 24, 9, 4, 14.0, 5.0), new Boss.Flurry(48, List.of(16, 23, 30), 4.6, 5.8, 75), BossScene.STORM_LORD, SoundEvents.BEACON_AMBIENT, 1.2f));
 
+	// ---- crimson soul: their blows mend them ----
+	public static final EntityType<BloodSoldier> BLOOD_SOLDIER = register("blood_soldier", (type, level) -> new BloodSoldier(type, level,
+			Look.thirsty(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f),
+			new Brawler.Swing(14, 7, 22, 1.8, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.8f)), 0.7f, 1.6f, Brawler.soldier());
+	public static final EntityType<Archer> BLOOD_ARCHER = archer("blood_archer", 0.7f, 1.6f,
+			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK), new Archer.Bow(30, 20, Archer.Missile.SPIKES));
+	public static final EntityType<BloodGolem> BLOOD_GOLEM = register("blood_golem", (type, level) -> new BloodGolem(type, level,
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.IRON_GOLEM_DEATH),
+			new Brawler.Swing(24, 13, 40, 2.0, 55, 0.9, 0.25, true, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2f, 0.4f)), 1.4f, 1.8f, Brawler.golem());
+	public static final EntityType<Acolyte> BLOOD_ACOLYTE = register("blood_acolyte", (type, level) -> new Acolyte(type, level,
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK), Acolyte.Gift.BLOOD), 0.7f, 1.7f, Acolyte.attributes());
+	public static final EntityType<Seraph> BLOOD_SERAPH = seraph("blood_seraph", 1.4f, 3.7f,
+			Look.thirsty(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.BEACON_DEACTIVATE, 1.0f),
+			new Seraph.Blade(DungeonMonster.Action.SLASH, DungeonMonster.Action.HARVEST, SoundEvents.PLAYER_ATTACK_SWEEP, 18, 9, 2.8, 80, 32, 22,
+					0.0, 6.5, Blood.RED, Blood.BRIGHT, Seraph.Shape.HARVEST));
+	public static final EntityType<Boss> BLOOD_REAPER = boss("blood_reaper", 2.6f, 5.6f,
+			Look.thirsty(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_DEATH, 0.8f),
+			new Boss.Style(new Boss.Sweep(40, 16, 4.6, 110),
+					new Boss.Slam(48, 22, 0.0, 5.0, false, Blood.RED, Blood.RED, 9.0),
+					new Boss.Call(48, 22, 2.8, 1.0, () -> ModEnemies.BLOOD_SOLDIER, () -> ModEnemies.BLOOD_ACOLYTE, Blood.RED),
+					BossScene.REAPER, SoundEvents.SOUL_ESCAPE.value(), 0.5f));
+
+	public static final EntityType<CrystalSpike> CRYSTAL_SPIKE = register("crystal_spike",
+			EntityType.Builder.<CrystalSpike>of(CrystalSpike::new, MobCategory.MISC).noSave().sized(0.5f, 1.5f).clientTrackingRange(8).updateInterval(20));
 	public static final EntityType<EmberShell> EMBER_SHELL = missile("ember_shell", EmberShell::new, 0.6f);
 	public static final EntityType<WaterBolt> WATER_BOLT = missile("water_bolt", WaterBolt::new, 0.4f);
 
@@ -161,7 +185,7 @@ public final class ModEnemies {
 	}
 
 	private static EntityType<Acolyte> acolyte(String name, float width, float height, AttributeSupplier.Builder attributes, Look look) {
-		return register(name, (type, level) -> new Acolyte(type, level, look, false), width, height, attributes);
+		return register(name, (type, level) -> new Acolyte(type, level, look, Acolyte.Gift.NONE), width, height, attributes);
 	}
 
 	private static EntityType<Seraph> seraph(String name, float width, float height, Look look, Seraph.Blade blade) {
@@ -197,9 +221,12 @@ public final class ModEnemies {
 	}
 
 	private static <T extends Entity> EntityType<T> missile(String name, EntityType.EntityFactory<T> factory, float size) {
+		return register(name, EntityType.Builder.of(factory, MobCategory.MISC).sized(size, size).clientTrackingRange(8).updateInterval(2));
+	}
+
+	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, DelversRealm.id(name));
-		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
-				EntityType.Builder.of(factory, MobCategory.MISC).sized(size, size).clientTrackingRange(8).updateInterval(2).build(key));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
 	}
 
 	public static void init() {

@@ -104,7 +104,7 @@ section("caverns", ("水晶の洞窟界", "Crystal Caverns"), (
 section("dungeons", ("迷宮への入り方", "Entering Dungeons"), (
     "洞窟界の「封印の祭壇」で迷宮の鍵(魔水晶5+アメジストの欠片+鉄インゴット)を使う。鍵は1回で無くなる。\n\n"
     "鍵を空中で使うと、近くの祭壇の方向と距離がわかる。\n\n"
-    "行き先を選ぶには、次を足して作る(足さなければランダム):\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジストの欠片: 晶石の霊廟(大鎌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)",
+    "行き先を選ぶには、次を足して作る(足さなければランダム):\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジスト: 晶石の霊廟(大鎌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)\n・レッドストーン: 血晶の魂",
     "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with (else random):\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst: Mausoleum\n- Lapis: Ocean Droplet\n- Copper: Violet Flash"))
 section("rules", ("迷宮のきまり", "Dungeon Rules"), (
     "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"

@@ -71,6 +71,9 @@ public final class DungeonTraps {
 		if (theme == DungeonTheme.STORM) {
 			return roll < 2 ? Kind.SPIKES : roll < 3 ? Kind.DARTS : roll < 7 ? Kind.BOLTS : Kind.ARCS;
 		}
+		if (theme == DungeonTheme.BLOOD) {
+			return roll < 7 ? Kind.SPIKES : Kind.DARTS;
+		}
 		// The keep likes fire.
 		return theme == DungeonTheme.EMBER ? (roll < 5 ? Kind.FLAMES : roll < 8 ? Kind.SPIKES : Kind.DARTS)
 				: roll < 5 ? Kind.SPIKES : roll < 8 ? Kind.DARTS : Kind.FLAMES;
@@ -148,7 +151,7 @@ public final class DungeonTraps {
 
 	/** A few traps on the battlefield, for both sides to step into. */
 	private void arena(Room room, BlockPos origin) {
-		if (random.nextInt(100) >= (theme == DungeonTheme.OCEAN || theme == DungeonTheme.STORM ? 60 : 40)) {
+		if (random.nextInt(100) >= (theme == DungeonTheme.OCEAN || theme == DungeonTheme.STORM || theme == DungeonTheme.BLOOD ? 60 : 40)) {
 			return;
 		}
 		Kind kind = kind();

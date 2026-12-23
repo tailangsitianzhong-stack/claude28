@@ -28,13 +28,15 @@ def along(z0, z1, half_x, half_y, y=0, colour=(150, 150, 150)):
 
 
 GOLD, GRIP, ICE, SUN, DARK, RED = (190, 150, 70), (50, 40, 60), (130, 200, 250), (235, 110, 50), (50, 45, 60), (216, 40, 80)
-WOOD, LEAF = (96, 70, 44), (70, 160, 80)
+WOOD, LEAF, VIOLET = (96, 70, 44), (70, 160, 80), (143, 104, 230)
 WEAPONS = {
     # at rotation 0 the blade (or pole) points forward and its cutting side down
     "thunder_sword": [along(-3, 5, 1, 1, colour=GRIP), along(-5, -3, 1, 4, colour=GOLD), along(-21, -5, 1, 2, colour=ICE)],
     "sun_greatsword": [along(-3, 9, 1, 1, colour=GRIP), along(-5, -3, 1, 6, colour=GOLD), along(-33, -5, 1, 3, colour=SUN)],
     "umbral_scythe": [along(-24, 14, 1, 1, colour=DARK), along(-26, -22, 1, 2, colour=GOLD),
                       along(-25, -22, 1, 4, y=-6, colour=RED), along(-21, -18, 1, 3, y=-11, colour=RED)],
+    # head and shaft of the great hammer; the head's flat side strikes
+    "crystal_hammer": [along(-22, 12, 1, 1, colour=DARK), along(-30, -20, 4, 7, y=-1, colour=VIOLET), along(-31, -29, 3, 5, y=-1, colour=GOLD)],
     # the coiled whip; its lash is a model of its own (whip_lash)
     "verdant_whip": [along(-5, 6, 1, 1, colour=WOOD), along(-7, -5, 2, 2, colour=GOLD), along(-9, -1, 1, 3, y=-5, colour=LEAF)],
 }

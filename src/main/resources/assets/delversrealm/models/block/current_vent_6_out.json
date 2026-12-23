@@ -1,0 +1,127 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "minecraft:block/deepslate_tiles",
+		"base": "minecraft:block/deepslate_tiles",
+		"overlay": "delversrealm:block/current_vent_wet",
+		"sheet": "delversrealm:block/current"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"down": {
+					"texture": "#base",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#base",
+					"cullface": "up"
+				},
+				"north": {
+					"texture": "#base",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#base",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#base",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#base",
+					"cullface": "east"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"up": {
+					"texture": "#overlay",
+					"cullface": "up"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				16,
+				0
+			],
+			"to": [
+				16,
+				19,
+				16
+			],
+			"shade": false,
+			"faces": {
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#sheet"
+				},
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#sheet"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#sheet"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#sheet"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#sheet"
+				}
+			}
+		}
+	]
+}

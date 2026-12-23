@@ -640,6 +640,16 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 0.3, centre.z, 12, slam.radius() / 2.0, 0.1, slam.radius() / 2.0, 0.0);
 		level.sendParticles(slam.burst(), centre.x, centre.y + 0.3, centre.z, 40, slam.radius() / 2.0, 0.5, slam.radius() / 2.0, 0.02);
 		this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.0f, 0.6f);
+		if (slam.burst() == Blood.RED) { // as far as it hits, crystal comes out of the floor
+			for (double radius = 2.2; radius < slam.radius(); radius += 1.2) {
+				int count = (int) Math.round(radius * 3.0);
+				for (int i = 0; i < count; i++) {
+					double angle = Math.PI * 2.0 * i / count + radius;
+					CrystalSpike.grow(level, centre.add(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius), 0.9f + this.random.nextFloat() * 0.8f);
+				}
+			}
+			this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.8f, 0.5f);
+		}
 	}
 
 	private void callBlow(ServerLevel level) {

@@ -32,10 +32,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
 
-/** The monsters of the three dungeons: their blows come after a wind-up, land where the animation shows them and can be stepped out of. */
+/** The monsters of the dungeons: their blows come after a wind-up, land where the animation shows them and can be stepped out of. */
 public class MonsterTests {
 	/** A monster looking towards +z. Without AI it only does what the test tells it to. */
-	private static <T extends DungeonMonster> T monster(GameTestHelper ctx, EntityType<T> type, double x, double z, boolean ai) {
+	static <T extends DungeonMonster> T monster(GameTestHelper ctx, EntityType<T> type, double x, double z, boolean ai) {
 		T mob = type.create(ctx.getLevel(), EntitySpawnReason.MOB_SUMMONED);
 		Vec3 at = ctx.absoluteVec(new Vec3(x, 1.0, z));
 		mob.snapTo(at.x, at.y, at.z, 0.0f, 0.0f);
@@ -46,19 +46,19 @@ public class MonsterTests {
 		return mob;
 	}
 
-	private static ServerPlayer player(GameTestHelper ctx, double x, double z) {
+	static ServerPlayer player(GameTestHelper ctx, double x, double z) {
 		ServerPlayer player = owner(ctx);
 		place(ctx, player, x, z);
 		return player;
 	}
 
-	private static void place(GameTestHelper ctx, ServerPlayer player, double x, double z) {
+	static void place(GameTestHelper ctx, ServerPlayer player, double x, double z) {
 		Vec3 at = ctx.absoluteVec(new Vec3(x, 1.0, z));
 		player.snapTo(at.x, at.y, at.z, 0.0f, 0.0f);
 		player.setOnGround(true);
 	}
 
-	private static boolean hurt(ServerPlayer player) {
+	static boolean hurt(ServerPlayer player) {
 		return player.getHealth() < player.getMaxHealth();
 	}
 
@@ -74,8 +74,10 @@ public class MonsterTests {
 				{ModEnemies.OCEAN_SOLDIER, ModEnemies.OCEAN_ARCHER, ModEnemies.OCEAN_GOLEM, ModEnemies.OCEAN_ACOLYTE,
 						ModEnemies.OCEAN_SERAPH, ModEnemies.OCEAN_LEVIATHAN},
 				{ModEnemies.STORM_SOLDIER, ModEnemies.STORM_ARCHER, ModEnemies.STORM_GOLEM, ModEnemies.STORM_ACOLYTE,
-						ModEnemies.STORM_SERAPH, ModEnemies.STORM_SWORDMASTER}};
-		DungeonTheme[] themes = {DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER, DungeonTheme.OCEAN, DungeonTheme.STORM};
+						ModEnemies.STORM_SERAPH, ModEnemies.STORM_SWORDMASTER},
+				{ModEnemies.BLOOD_SOLDIER, ModEnemies.BLOOD_ARCHER, ModEnemies.BLOOD_GOLEM, ModEnemies.BLOOD_ACOLYTE,
+						ModEnemies.BLOOD_SERAPH, ModEnemies.BLOOD_REAPER}};
+		DungeonTheme[] themes = {DungeonTheme.RUINS, DungeonTheme.CRYSTAL, DungeonTheme.EMBER, DungeonTheme.OCEAN, DungeonTheme.STORM, DungeonTheme.BLOOD};
 		EnemyRole[] roles = {EnemyRole.FRONT, EnemyRole.RANGED, EnemyRole.HEAVY, EnemyRole.SUPPORT, EnemyRole.GUARDIAN, EnemyRole.BOSS};
 		for (int t = 0; t < themes.length; t++) {
 			for (int i = 0; i < roles.length; i++) {
@@ -137,7 +139,7 @@ public class MonsterTests {
 	}
 
 	private static final java.util.List<EntityType<Boss>> BOSSES = java.util.List.of(ModEnemies.RUIN_KNIGHT_LORD, ModEnemies.CRYSTAL_COLOSSUS, ModEnemies.EMBER_FORGE_MASTER,
-			ModEnemies.OCEAN_LEVIATHAN, ModEnemies.STORM_SWORDMASTER);
+			ModEnemies.OCEAN_LEVIATHAN, ModEnemies.STORM_SWORDMASTER, ModEnemies.BLOOD_REAPER);
 
 	@GameTest
 	public void theScenesOfTheBossesLastAsLongAsTheirAnimations(GameTestHelper ctx) {
@@ -532,7 +534,7 @@ public class MonsterTests {
 		});
 	}
 
-	private static void entranceAndEnd(GameTestHelper ctx, EntityType<Boss> type) {
+	static void entranceAndEnd(GameTestHelper ctx, EntityType<Boss> type) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 5.5);
 		Boss boss = monster(ctx, type, 3.5, 3.0, true);

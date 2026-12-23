@@ -24,19 +24,28 @@ public class Seraph extends DungeonMonster {
 	private static final int JUDGMENT_EVERY = 140;
 
 	/**
+	 * The judgment is one circle; or lightning, which also falls to both sides of there, so that only a way towards the
+	 * seraph or back is safe; or a harvest all around the seraph, out of which one gets by coming closer.
+	 */
+	public enum Shape { CIRCLE, BOLTS, HARVEST }
+
+	/** Whoever is nearer than this is safe from a harvest. */
+	private static final double HARVEST_FROM = 2.8;
+
+	/**
 	 * @param cut    the action of the ordinary attack, and {@code judge} that of the judgment
 	 * @param crash  the sound of the judgment
 	 * @param ahead  0: the judgment falls on the target. Otherwise it breaks out this many blocks in front.
 	 * @param radius of the marked circle
-	 * @param bolts  whether it is lightning, which also falls to both sides of there: only a way towards the seraph or back is safe
+	 * @param shape  what is hit there
 	 */
 	public record Blade(Action cut, Action judge, SoundEvent crash, int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow,
-			double ahead, double radius, ParticleOptions mark, ParticleOptions burst, boolean bolts) {
+			double ahead, double radius, ParticleOptions mark, ParticleOptions burst, Shape shape) {
 		/** A seraph with a great sword. */
 		public Blade(int slashLength, int slashBlow, double reach, double arc, int judgmentLength, int judgmentBlow, double ahead, double radius,
 				ParticleOptions mark, ParticleOptions burst) {
 			this(Action.SLASH, Action.JUDGMENT, SoundEvents.LIGHTNING_BOLT_IMPACT, slashLength, slashBlow, reach, arc, judgmentLength, judgmentBlow, ahead,
-					radius, mark, burst, false);
+					radius, mark, burst, Shape.CIRCLE);
 		}
 	}
 
@@ -69,7 +78,7 @@ public class Seraph extends DungeonMonster {
 		if (this.level().isClientSide() || busy() || --judgmentIn > 0 || target == null || !target.isAlive()) {
 			return;
 		}
-		double range = blade.ahead() > 0 ? blade.ahead() + blade.radius() : 14.0;
+		double range = blade.shape() == Shape.HARVEST ? blade.radius() - 0.5 : blade.ahead() > 0 ? blade.ahead() + blade.radius() : 14.0;
 		if (this.distanceTo(target) <= range && this.hasLineOfSight(target)) {
 			judge(target.position());
 		}
@@ -86,7 +95,7 @@ public class Seraph extends DungeonMonster {
 			this.setYBodyRot(yaw);
 			judged = ahead();
 		} else {
-			judged = List.of(target);
+			judged = List.of(blade.shape() == Shape.HARVEST ? this.position() : target);
 		}
 		startAction(blade.judge(), blade.judgmentLength(), blade.judgmentBlow());
 	}
@@ -94,7 +103,7 @@ public class Seraph extends DungeonMonster {
 	private List<Vec3> ahead() {
 		Vec3 middle = before(blade.ahead(), 0.0);
 		double side = blade.radius() * 2.0;
-		return blade.bolts() ? List.of(middle, before(blade.ahead(), side), before(blade.ahead(), -side)) : List.of(middle);
+		return blade.shape() == Shape.BOLTS ? List.of(middle, before(blade.ahead(), side), before(blade.ahead(), -side)) : List.of(middle);
 	}
 
 	@Override
@@ -105,6 +114,11 @@ public class Seraph extends DungeonMonster {
 			}
 			if (ticks % 3 == 1) {
 				judged.forEach(at -> ring(level, blade.mark(), at, blade.radius()));
+				if (blade.shape() == Shape.HARVEST) {
+					ring(level, blade.mark(), this.position(), HARVEST_FROM);
+					// closing in, from the outer ring to the inner one
+					ring(level, blade.burst(), this.position(), blade.radius() - (blade.radius() - HARVEST_FROM) * ticks / blade.judgmentBlow());
+				}
 			}
 		}
 	}
@@ -116,15 +130,39 @@ public class Seraph extends DungeonMonster {
 			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f);
 			return;
 		}
+		if (blade.shape() == Shape.HARVEST) {
+			harvest(level);
+			return;
+		}
 		for (Vec3 at : judged) {
 			foesAround(level, at, blade.radius()).forEach(e -> strike(level, e, 1.3f, 0.4));
 			for (int i = 0; i < 8; i++) {
 				level.sendParticles(blade.burst(), at.x, at.y + i * 0.6, at.z, 6, blade.radius() / 2.5, 0.2, blade.radius() / 2.5, 0.01);
 			}
-			if (blade.bolts()) {
+			if (blade.shape() == Shape.BOLTS) {
 				Sparks.bolt(level, at.add(0.0, 6.0, 0.0), at);
 			}
 		}
 		level.playSound(null, BlockPos.containing(judged.get(0)), blade.crash(), this.getSoundSource(), 0.8f, 0.8f);
+	}
+
+	private void harvest(ServerLevel level) {
+		for (LivingEntity e : foesAround(level, this.position(), blade.radius())) {
+			Vec3 way = e.position().subtract(this.position());
+			if (way.horizontalDistance() >= HARVEST_FROM && this.hasLineOfSight(e) && strike(level, e, 1.3f, 0.0)) {
+				Vec3 pull = way.multiply(-0.12, 0.0, -0.12); // the scythe drags them in
+				e.push(pull.x, 0.2, pull.z);
+				e.hurtMarked = true;
+			}
+		}
+		double middle = (HARVEST_FROM + blade.radius()) / 2.0;
+		for (int i = 0; i < 14; i++) {
+			double angle = Math.PI * 2.0 * i / 14.0;
+			level.sendParticles(ParticleTypes.SWEEP_ATTACK, this.getX() + Math.cos(angle) * middle, this.getY() + 0.9, this.getZ() + Math.sin(angle) * middle, 1, 0.0, 0.0, 0.0, 0.0);
+		}
+		for (double radius = HARVEST_FROM + 0.4; radius < blade.radius(); radius += 0.9) {
+			ring(level, blade.burst(), this.position().add(0.0, 0.7, 0.0), radius);
+		}
+		level.playSound(null, this.blockPosition(), blade.crash(), this.getSoundSource(), 1.2f, 0.5f);
 	}
 }

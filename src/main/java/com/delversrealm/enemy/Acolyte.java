@@ -13,15 +13,18 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-/** Has no weapon against anybody; it mends the others (see DungeonFight) and keeps out of reach. Some also make them faster. */
+/** Has no weapon against anybody; it mends the others (see DungeonFight) and keeps out of reach. Some also have a {@link Gift} for them. */
 public class Acolyte extends DungeonMonster {
-	private static final double QUICKENS_WITHIN = 8.0;
+	private static final double GIVES_WITHIN = 8.0;
 
-	private final boolean quickens;
+	/** What the others get when it mends one of them: speed, or a skin of blood that takes eight points of damage. */
+	public enum Gift { NONE, SPEED, BLOOD }
 
-	public Acolyte(EntityType<? extends Acolyte> type, Level level, Look look, boolean quickens) {
+	private final Gift gift;
+
+	public Acolyte(EntityType<? extends Acolyte> type, Level level, Look look, Gift gift) {
 		super(type, level, look);
-		this.quickens = quickens;
+		this.gift = gift;
 		this.xpReward = 8;
 		if (level instanceof ServerLevel) {
 			this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 8.0f, 1.0, 1.15));
@@ -43,12 +46,17 @@ public class Acolyte extends DungeonMonster {
 
 	@Override
 	protected void blow(ServerLevel level, Action what) {
-		if (!quickens) {
+		if (gift == Gift.NONE) {
 			return;
 		}
-		for (DungeonMonster m : level.getEntitiesOfClass(DungeonMonster.class, this.getBoundingBox().inflate(QUICKENS_WITHIN), m -> m != this && m.isAlive() && !(m instanceof Boss))) {
-			m.addEffect(new MobEffectInstance(MobEffects.SPEED, 100, 1));
-			Sparks.line(level, this.getEyePosition(), m.getBoundingBox().getCenter());
+		for (DungeonMonster m : level.getEntitiesOfClass(DungeonMonster.class, this.getBoundingBox().inflate(GIVES_WITHIN), m -> m != this && m.isAlive() && !(m instanceof Boss))) {
+			if (gift == Gift.SPEED) {
+				m.addEffect(new MobEffectInstance(MobEffects.SPEED, 100, 1));
+				Sparks.line(level, this.getEyePosition(), m.getBoundingBox().getCenter());
+			} else {
+				m.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 160, 1));
+				Blood.drain(level, this, m);
+			}
 		}
 	}
 }

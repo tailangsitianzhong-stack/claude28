@@ -5,7 +5,7 @@ Minecraft の MOD「Delvers' Realm」のアイテムの絵（インベントリ�
 ## 形式
 - PNG、**16×16ピクセル**、背景は透明
 - バニラのアイテムの絵に合わせ、暗い色の輪郭線を付ける
-- ファイル名は下の表のとおり。30枚（鍵の5枚は任意）
+- ファイル名は下の表のとおり。31枚（鍵の6枚は任意）
 
 ## 世界観と色
 | 迷宮 | 色の方向 | できる武器 |
@@ -60,6 +60,7 @@ Minecraft の MOD「Delvers' Realm」のアイテムの絵（インベントリ�
 | `crystal_dungeon_key.png` | 霊廟の迷宮の鍵 | 紫 |
 | `ocean_dungeon_key.png` | 大海の迷宮の鍵 | 青 |
 | `storm_dungeon_key.png` | 紫電の迷宮の鍵 | 青紫 |
+| `blood_dungeon_key.png` | 血晶の迷宮の鍵 | 深い赤 |
 
 ## 納品
 PNG をまとめた ZIP を1つ。

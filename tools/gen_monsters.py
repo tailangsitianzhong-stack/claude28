@@ -53,7 +53,13 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("storm_golem", "紫電のゴーレム", "Storm Golem", "#54496e", "#e08a4c"),
             ("storm_acolyte", "紫電の侍祭", "Storm Acolyte", "#4a2f78", "#ffe98a"),
             ("storm_seraph", "紫電の守護天使", "Storm Seraph", "#3a3466", "#a86cff"),
-            ("storm_swordmaster", "紫電の騎士王", "Lord of the Storm", "#231c3a", "#b47cff")]
+            ("storm_swordmaster", "紫電の騎士王", "Lord of the Storm", "#231c3a", "#b47cff"),
+            ("blood_soldier", "血晶の兵士", "Crimson Soldier", "#5a1f28", "#e8d5c4"),
+            ("blood_archer", "血晶の射手", "Crimson Archer", "#3a121c", "#ff5468"),
+            ("blood_golem", "血晶のゴーレム", "Crimson Golem", "#6a2a30", "#ff8a7a"),
+            ("blood_acolyte", "血晶の侍祭", "Crimson Acolyte", "#7a1528", "#f0dcd6"),
+            ("blood_seraph", "血晶の守護天使", "Crimson Seraph", "#401018", "#ff3a54"),
+            ("blood_reaper", "血晶の死神", "Crimson Reaper", "#1e0a10", "#d42440")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

@@ -107,6 +107,24 @@
 		},
 		"armed=false,phase=2,theme=5": {
 			"model": "delversrealm:block/geyser_vent_5_off"
+		},
+		"armed=true,phase=0,theme=6": {
+			"model": "delversrealm:block/geyser_vent_6"
+		},
+		"armed=true,phase=1,theme=6": {
+			"model": "delversrealm:block/geyser_vent_6_wet"
+		},
+		"armed=true,phase=2,theme=6": {
+			"model": "delversrealm:block/geyser_vent_6_out"
+		},
+		"armed=false,phase=0,theme=6": {
+			"model": "delversrealm:block/geyser_vent_6_off"
+		},
+		"armed=false,phase=1,theme=6": {
+			"model": "delversrealm:block/geyser_vent_6_off"
+		},
+		"armed=false,phase=2,theme=6": {
+			"model": "delversrealm:block/geyser_vent_6_off"
 		}
 	}
 }

@@ -200,6 +200,7 @@ public final class DungeonBuilder {
 				feature();
 				shallows();
 				masts();
+				graves();
 				pots(1 + random.nextInt(3));
 			}
 			case TREASURE -> treasure();
@@ -384,6 +385,46 @@ public final class DungeonBuilder {
 				set(centre.offset(x, 2, z), Blocks.WAXED_LIGHTNING_ROD);
 				masts++;
 			}
+		}
+	}
+
+	/** The catacombs have graves with skulls and candles on them, and fangs of red crystal that grow between them. */
+	private void graves() {
+		if (layout.theme != DungeonTheme.BLOOD) {
+			return;
+		}
+		for (int tries = 0, done = 0; tries < 200 && done < 6; tries++) {
+			int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
+			int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
+			boolean grave = done % 2 == 0;
+			boolean free = true;
+			for (int dx = -1; dx <= 1 && free; dx++) {
+				for (int dz = -1; dz <= (grave ? 2 : 1) && free; dz++) {
+					free = isFree(x + dx, z + dz) && isPlain(x + dx, z + dz);
+				}
+			}
+			if (!free) {
+				continue;
+			}
+			if (grave) {
+				set(centre.offset(x, 0, z), Blocks.BONE_BLOCK);
+				set(centre.offset(x, 0, z + 1), Blocks.POLISHED_DEEPSLATE_SLAB);
+				if (random.nextBoolean()) {
+					set(centre.offset(x, 1, z), Blocks.SKELETON_SKULL.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, random.nextInt(16)));
+				} else {
+					set(centre.offset(x, 1, z), Blocks.RED_CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 1 + random.nextInt(4))
+							.setValue(BlockStateProperties.LIT, true));
+				}
+			} else {
+				set(centre.offset(x, 0, z), layout.theme.crystal.get());
+				if (random.nextBoolean()) {
+					set(centre.offset(x, 1, z), layout.theme.crystal.get());
+					set(centre.offset(x, 2, z), layout.theme.cluster.get());
+				} else {
+					set(centre.offset(x, 1, z), layout.theme.cluster.get());
+				}
+			}
+			done++;
 		}
 	}
 

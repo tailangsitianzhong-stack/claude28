@@ -564,7 +564,8 @@ public class DungeonClientTest implements FabricClientGameTest {
 		for (int i = 0; i < 18; i++) {
 			DungeonLayout plan = DungeonLayout.generate(1000 + i);
 			// the fortress was seen while playing; of the sea and the storm, which have something of their own in them, every kind of room
-			boolean own = plan.theme == com.delversrealm.dungeon.DungeonTheme.OCEAN || plan.theme == com.delversrealm.dungeon.DungeonTheme.STORM;
+			boolean own = plan.theme == com.delversrealm.dungeon.DungeonTheme.OCEAN || plan.theme == com.delversrealm.dungeon.DungeonTheme.STORM
+					|| plan.theme == com.delversrealm.dungeon.DungeonTheme.BLOOD;
 			if (plan.theme == com.delversrealm.dungeon.DungeonTheme.EMBER || !own && taken.stream().filter(n -> !n.contains(":")).count() >= 3) {
 				continue;
 			}

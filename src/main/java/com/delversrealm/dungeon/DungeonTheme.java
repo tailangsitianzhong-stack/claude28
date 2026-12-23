@@ -43,10 +43,16 @@ public enum DungeonTheme {
 			() -> new Block[] {Blocks.PURPUR_BLOCK, Blocks.PURPUR_BLOCK, Blocks.PURPUR_BLOCK, Blocks.PURPUR_PILLAR},
 			() -> new Block[] {Blocks.POLISHED_DEEPSLATE, Blocks.POLISHED_DEEPSLATE, Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES},
 			() -> Blocks.WAXED_CHISELED_COPPER, () -> Blocks.WAXED_CUT_COPPER_STAIRS, () -> Blocks.PEARLESCENT_FROGLIGHT,
-			() -> ModBlocks.VIOLET_CRYSTAL, () -> Blocks.AMETHYST_CLUSTER, () -> Blocks.WAXED_COPPER_GRATE);
+			() -> ModBlocks.VIOLET_CRYSTAL, () -> Blocks.AMETHYST_CLUSTER, () -> Blocks.WAXED_COPPER_GRATE),
+	/** Catacombs in which red crystal drinks the life of whoever comes: as hard as the storm temple. */
+	BLOOD("blood", ChatFormatting.DARK_RED,
+			() -> new Block[] {Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.NETHER_BRICKS, Blocks.CRACKED_NETHER_BRICKS},
+			() -> new Block[] {Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES, Blocks.DEEPSLATE_BRICKS},
+			() -> Blocks.BONE_BLOCK, () -> Blocks.RED_NETHER_BRICK_STAIRS, () -> ModBlocks.BLOOD_LAMP,
+			() -> ModBlocks.BLOOD_CRYSTAL, () -> ModBlocks.BLOOD_CLUSTER, () -> Blocks.NETHER_WART_BLOCK);
 
 	/** What the altars of the Crystal Caverns lead to. Adding to this list changes the plan of every seed. */
-	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER, OCEAN, STORM);
+	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER, OCEAN, STORM, BLOOD);
 
 	public final String id;
 	public final ChatFormatting color;
@@ -76,12 +82,12 @@ public enum DungeonTheme {
 
 	/** How many times as much its monsters can take as those of the first dungeons. */
 	public double toughness() {
-		return this == STORM ? 1.25 : 1.0;
+		return this == STORM || this == BLOOD ? 1.25 : 1.0;
 	}
 
 	/** How many times as hard its monsters hit. */
 	double force() {
-		return this == STORM ? 1.15 : 1.0;
+		return this == STORM || this == BLOOD ? 1.15 : 1.0;
 	}
 
 	public Component title() {

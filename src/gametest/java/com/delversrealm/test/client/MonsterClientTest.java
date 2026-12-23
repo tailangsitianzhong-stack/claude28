@@ -65,8 +65,9 @@ public class MonsterClientTest implements FabricClientGameTest {
 					"mausoleum_crystal_golem"},
 			{"ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast", "ember_forge_master"},
 			{"ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan"},
-			{"storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster"}};
-	private static final String[] THEME_NAMES = {"ruins", "crystal", "ember", "ocean", "storm"};
+			{"storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster"},
+			{"blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph", "blood_reaper"}};
+	private static final String[] THEME_NAMES = {"ruins", "crystal", "ember", "ocean", "storm", "blood"};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -93,6 +94,9 @@ public class MonsterClientTest implements FabricClientGameTest {
 				walking(context, server, six, prefix);
 				small(context, server, six, prefix);
 				guardian(context, server, six, prefix);
+				if (prefix.equals("blood_")) {
+					crystals(context, server);
+				}
 				if (prefix.equals("storm_")) {
 					lightning(context, server);
 				}
@@ -178,6 +182,46 @@ public class MonsterClientTest implements FabricClientGameTest {
 		server.runCommand("execute as @e[type=!player] run damage @s 1 minecraft:generic");
 		context.waitTicks(3);
 		context.takeScreenshot(prefix + "hurt");
+		clear(context, server);
+	}
+
+	/** The circles and lines of the Crimson Soul, and the spikes that come out of them. */
+	private static void crystals(ClientGameTestContext context, TestServerContext server) {
+		summon(server, "blood_archer", -4.0, 9, 200);
+		summon(server, "blood_golem", 1.0, 9, 180);
+		summon(server, "blood_soldier", 4.5, 4, 180);
+		server.runCommand("summon minecraft:pig -3.5 -60 3 {NoAI:1b,Silent:1b}");
+		server.runCommand("tp @p 0.0 -55.0 -4.0 0 35");
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			var pig = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.animal.pig.Pig.class, new AABB(-40, -70, -40, 40, -30, 40)).get(0);
+			s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(m -> {
+				if (m instanceof Archer archer) {
+					archer.setTarget(pig);
+					archer.draw();
+				} else if (m instanceof com.delversrealm.enemy.BloodGolem golem) {
+					golem.attack();
+				} else {
+					m.hurtServer(s.overworld(), s.overworld().damageSources().genericKill(), 1000.0f);
+				}
+			});
+		});
+		context.waitTicks(11);
+		context.takeScreenshot("blood_marks");
+		context.waitTicks(8);
+		context.takeScreenshot("blood_row");
+		context.waitTicks(4);
+		context.takeScreenshot("blood_spikes");
+		clear(context, server);
+		summon(server, "blood_seraph", 0.0, 8, 180);
+		server.runCommand("tp @p 0.0 -52.0 -3.0 0 40");
+		context.waitTicks(20);
+		server.runOnServer(s -> s.overworld().getEntitiesOfClass(com.delversrealm.enemy.Seraph.class, new AABB(-40, -70, -40, 40, -30, 40))
+				.forEach(seraph -> seraph.judge(seraph.position())));
+		context.waitTicks(17);
+		context.takeScreenshot("blood_harvest_mark");
+		context.waitTicks(7);
+		context.takeScreenshot("blood_harvest");
 		clear(context, server);
 	}
 

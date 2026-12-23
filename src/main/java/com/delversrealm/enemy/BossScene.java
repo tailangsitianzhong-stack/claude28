@@ -308,6 +308,20 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** Red crystal breaks out of the floor where he comes and where he goes. The rest is that of the {@link #KING}, whose animations he borrows for now. */
+	static final BossScene REAPER = new BossScene(KING.spawnTicks, KING.deathTicks, (stage, t) -> {
+		KING.spawn.at(stage, t);
+		if (t == 15 || t == 80) {
+			stage.crystals(t == 15 ? 2.6 : 4.2, t == 15 ? 9 : 14);
+		}
+	}, (stage, t) -> {
+		KING.death.at(stage, t);
+		if (t == 84) {
+			stage.crystals(2.2, 10);
+			stage.sparks(Blood.RED, 1.5, 1.2, 1.2, 80, 0.1);
+		}
+	});
+
 	/** Where it plays: around a boss. */
 	record Stage(ServerLevel level, Boss boss) {
 		Vec3 at(double side, double up, double ahead) {
@@ -333,6 +347,15 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		void crackle(double side, double ahead) {
 			sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.0f, 1.5f);
 			Sparks.strike(level, at(side, 0.0, ahead));
+		}
+
+		/** A ring of crystal spikes around it. */
+		void crystals(double radius, int count) {
+			sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.8f, 0.5f);
+			for (int i = 0; i < count; i++) {
+				double angle = Math.PI * 2.0 * i / count;
+				CrystalSpike.grow(level, at(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius), 1.4f + i % 3 * 0.4f);
+			}
 		}
 
 		void dust(double wide, int count) {

@@ -4,6 +4,7 @@ import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.enemy.Blood;
 import com.delversrealm.enemy.Sparks;
 import java.util.HashMap;
 import java.util.List;
@@ -197,6 +198,7 @@ final class BossHazards {
 					continue;
 				}
 				level.sendParticles(fire ? ParticleTypes.FLAME : theme == DungeonTheme.CRYSTAL ? ParticleTypes.END_ROD : theme == DungeonTheme.ABYSS ? ParticleTypes.SOUL_FIRE_FLAME
+						: theme == DungeonTheme.BLOOD ? Blood.RED
 						: ParticleTypes.CRIT,
 						pos.getX() + 0.5, pos.getY() + 1.7, pos.getZ() + 0.5, fire ? 8 : 2, 0.25, 0.6, 0.25, 0.02);
 			}

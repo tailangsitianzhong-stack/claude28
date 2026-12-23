@@ -43,6 +43,10 @@ public class Brawler extends DungeonMonster {
 				.add(Attributes.MOVEMENT_SPEED, 0.21).add(Attributes.ARMOR, 6.0).add(Attributes.KNOCKBACK_RESISTANCE, 0.6);
 	}
 
+	protected Swing swing() {
+		return swing;
+	}
+
 	public void attack() {
 		startAction(Action.ATTACK, swing.length(), swing.blow());
 	}

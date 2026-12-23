@@ -81,7 +81,8 @@ public class WeaponPartsTests {
 	public void keysLeadToTheirTheme(GameTestHelper ctx) {
 		Object[][] keys = {{ModItems.RUINS_DUNGEON_KEY, Items.COBBLESTONE, DungeonTheme.RUINS}, {ModItems.CRYSTAL_DUNGEON_KEY, Items.AMETHYST_SHARD, DungeonTheme.CRYSTAL},
 				{ModItems.EMBER_DUNGEON_KEY, Items.COAL, DungeonTheme.EMBER}, {ModItems.OCEAN_DUNGEON_KEY, Items.LAPIS_LAZULI, DungeonTheme.OCEAN},
-				{ModItems.STORM_DUNGEON_KEY, Items.COPPER_INGOT, DungeonTheme.STORM}};
+				{ModItems.STORM_DUNGEON_KEY, Items.COPPER_INGOT, DungeonTheme.STORM},
+				{ModItems.BLOOD_DUNGEON_KEY, Items.REDSTONE, DungeonTheme.BLOOD}};
 		for (Object[] k : keys) {
 			Item key = (Item) k[0];
 			ctx.assertTrue(craft(ctx, ModItems.DUNGEON_KEY, (Item) k[1], null, null).is(key), "recipe of " + key);

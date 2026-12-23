@@ -37,6 +37,12 @@ public final class ModBlocks {
 
 	public static final Block AMBER_CLUSTER = cluster("amber_cluster", MapColor.COLOR_ORANGE);
 
+	/** The red crystal of the Crimson Soul, from tools/gen_blood_crystal.py. */
+	public static final Block BLOOD_CRYSTAL = crystal("blood_crystal", MapColor.COLOR_RED);
+	public static final Block BLOOD_CLUSTER = cluster("blood_cluster", MapColor.COLOR_RED);
+	public static final Block BLOOD_LAMP = register("blood_lamp", Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+			.requiresCorrectToolForDrops().strength(1.5f).sound(SoundType.GLASS).lightLevel(s -> 15), true);
+
 	/** Drops mana crystals, the material of the Crystal Caverns. */
 	public static final Block MANA_CRYSTAL_ORE = register("mana_crystal_ore", p -> new DropExperienceBlock(UniformInt.of(3, 7), p),
 			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5f, 3.0f)
@@ -111,6 +117,9 @@ public final class ModBlocks {
 			output.accept(AZURE_CLUSTER);
 			output.accept(ROSE_CLUSTER);
 			output.accept(AMBER_CLUSTER);
+			output.accept(BLOOD_CRYSTAL);
+			output.accept(BLOOD_CLUSTER);
+			output.accept(BLOOD_LAMP);
 			output.accept(MANA_CRYSTAL_ORE);
 			output.accept(MANA_CRYSTAL_BLOCK);
 			output.accept(ANCIENT_ORE);
