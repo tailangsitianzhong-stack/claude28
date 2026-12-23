@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.server.level.ServerPlayer;
 import org.lwjgl.glfw.GLFW;
 
@@ -71,6 +72,7 @@ public class GuideClientTest implements FabricClientGameTest {
 			context.takeScreenshot("guide_ja_0");
 			readThrough(context, "ja");
 			check(context.computeOnClient(client -> book(client).attacksFit()), "the attacks fit on their pages in Japanese");
+			named(context);
 			attacks(context);
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 			context.waitFor(client -> client.screen == null);
@@ -78,6 +80,7 @@ public class GuideClientTest implements FabricClientGameTest {
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitFor(client -> client.screen instanceof GuideScreen);
 			check(context.computeOnClient(client -> book(client).attacksFit()), "the attacks fit on their pages in English");
+			named(context);
 			for (int i = context.computeOnClient(client -> book(client).spreads()); i > 0; i--) {
 				context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
 				context.waitTick();
@@ -199,6 +202,18 @@ public class GuideClientTest implements FabricClientGameTest {
 
 	private static GuideScreen book(Minecraft client) {
 		return (GuideScreen) client.screen;
+	}
+
+	/** A key without a text would be shown as it is. */
+	private static void named(ClientGameTestContext context) {
+		context.runOnClient(client -> {
+			for (Bestiary.Entry entry : Bestiary.Entry.values()) {
+				for (Bestiary.Attack attack : entry.attacks) {
+					check(I18n.exists("guide.delversrealm.attack." + attack.id()), "a name for " + attack.id());
+					check(I18n.exists("guide.delversrealm.boss." + entry.id + "." + attack.id()), "a text for " + attack.id() + " of " + entry.id);
+				}
+			}
+		});
 	}
 
 	private static void check(boolean ok, String what) {

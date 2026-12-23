@@ -72,7 +72,7 @@ final class BossPortrait {
 			}
 		}
 		// wings reach beyond the hitbox, raised hammers and fists farther, and the beast is longer than it is high
-		float room = entry == Bestiary.Entry.EMBER_SIEGE_BEAST ? 2.1f : entry == Bestiary.Entry.OCEAN_SERAPH || entry == Bestiary.Entry.STORM_SERAPH ? 1.9f : entry.boss && entry != Bestiary.Entry.ABYSS_KING ? 1.85f : 1.45f;
+		float room = entry == Bestiary.Entry.EMBER_SIEGE_BEAST ? 2.1f : entry == Bestiary.Entry.OCEAN_SERAPH || entry == Bestiary.Entry.STORM_SERAPH || entry == Bestiary.Entry.BLOOD_SERAPH ? 1.9f : entry.boss && entry != Bestiary.Entry.ABYSS_KING ? 1.85f : 1.45f;
 		float scale = (y1 - y0) / (state.boundingBoxHeight * room);
 		graphics.entity(state, scale, new Vector3f(0.0f, state.boundingBoxHeight / 2.0f + 0.0625f, 0.0f),
 				new Quaternionf().rotateZ((float) Math.PI).rotateX(0.12f), null, x0, y0, x1, y1);

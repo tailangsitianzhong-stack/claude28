@@ -104,8 +104,8 @@ section("caverns", ("水晶の洞窟界", "Crystal Caverns"), (
 section("dungeons", ("迷宮への入り方", "Entering Dungeons"), (
     "洞窟界の「封印の祭壇」で迷宮の鍵(魔水晶5+アメジストの欠片+鉄インゴット)を使う。鍵は1回で無くなる。\n\n"
     "鍵を空中で使うと、近くの祭壇の方向と距離がわかる。\n\n"
-    "行き先を選ぶには、次を足して作る(足さなければランダム):\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジスト: 晶石の霊廟(金槌・大鎌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)\n・レッドストーン: 血晶の魂",
-    "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, craft the key with (else random):\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst: Mausoleum\n- Lapis: Ocean Droplet\n- Copper: Violet Flash"))
+    "次を足すと行き先を選べる:\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジスト: 晶石の霊廟(金槌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)\n・レッドストーン: 血晶の魂(大鎌)",
+    "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, add to the key:\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst: Mausoleum\n- Lapis: Ocean Droplet\n- Copper: Violet Flash\n- Redstone: Crimson Soul"))
 section("rules", ("迷宮のきまり", "Dungeon Rules"), (
     "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"
     "・倒れると、中で手に入れた物は消える。持ち込んだ物は残る。門から出れば確定\n・罠はしゃがめば作動しない。鉱夫がそばにいると罠が光る",
@@ -126,6 +126,13 @@ section("storm", ("紫電の一閃の雷", "Violet Flash"), (
     "A castle full of lightning. Its foes are stronger than elsewhere, its chests richer.\n\n"
     "- Bolt plates glow, then lightning strikes. The next plate is always safe\n- Arc coils: a current at knee height. Jump it, wait, or break one coil\n\n"
     "Step aside from a line of light on the floor. Jump the rings that spread."))
+section("blood", ("血晶の魂の結晶", "Crimson Soul"), (
+    "赤い結晶が命を吸う地下墓地。紫電の一閃と同じ強さで、敵は当てた分だけ回復する。\n\n"
+    "・棘の床: 4列が波のように順に出る。引っ込んだ時に渡る\n・命を吸う結晶: 7マス以内で見えていると吸われる。壊すか、柱の陰へ\n\n"
+    "兵士は倒れた1秒後に弾ける。すぐ離れる。",
+    "Catacombs where red crystal drinks life. As hard as the Violet Flash, and foes heal by hitting you.\n\n"
+    "- Spikes rise row by row. Cross while they are down\n- Leech crystals drain whoever they see within 7 blocks. Break them or hide\n\n"
+    "Soldiers burst 1 s after they fall. Back off."))
 section("rewards", ("ボスと報酬", "Bosses & Rewards"), (
     "一番奥でボスが待つ。体力が減ると3段階に変わり、光った床は少し後に攻撃される。\n\n"
     "勝つと宝箱が人数分出る:\n・ドリルコア(必ず)\n・忘却の石板(次の世界の鍵の材料)\n・仲間の証(たまに。種類ごとの初勝利では必ず)\n・武器のパーツの素材",
@@ -141,10 +148,11 @@ section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
     "最後に深淵の王が待つ。鍵を空中で使うと城と塔の方向がわかる。冥晶はここで採れる。",
     "Abyss Key: 4 Royal Seals, 4 ancient shards, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
 section("parts", ("迷宮の武器", "Dungeon Weapons"), (
-    "パーツを3つ作り、作業台で縦に 刃・鍔(継ぎ手・口金)・柄の順に並べる。\n\n"
+    "パーツを3つ作り、作業台で縦に 刃・鍔・柄の順に並べる。鉱石は下の( )の物。\n\n"
     "・刃: 兵士と射手の素材8+鉱石1\n・鍔: ボスの素材2+鉱石4\n・柄: ゴーレムと侍祭の素材4+棒2\n\n"
-    "苔むした遺跡=緑王の鞭(鉱石はエメラルド)\n熾火の砦=陽鉄の大剣\n晶石の霊廟=大晶の金槌(鉱石はアメジストブロック)、冥晶の大鎌\n大海の雫=ポセイドンの三叉槍(鉱石はダイヤ)\n紫電の一閃=雷晶の剣",
-    "Make three parts and stack them: blade, guard, grip.\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\nRuins: Whip (emeralds)\nFortress: Sun Greatsword\nMausoleum: Prism Hammer (amethyst blocks), Umbral Scythe\nOcean: Trident (diamonds)\nStorm: Thunder Sword"))
+    "苔むした遺跡: 鞭(エメラルド)\n熾火の砦: 大剣(陽鉄)\n晶石の霊廟: 金槌(アメジストブロック)\n大海の雫: 三叉槍(ダイヤ)\n紫電の一閃: 剣(雷晶)\n血晶の魂: 大鎌(冥晶)",
+    "Stack blade, guard, grip:\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\n"
+    "Ruins: Whip (emeralds)\nFortress: Greatsword\nMausoleum: Hammer (amethyst blocks)\nOcean: Trident (diamonds)\nStorm: Thunder Sword\nCrimson: Umbral Scythe"))
 section("thunder", ("雷晶の剣", "Thunder Sword"), (
     "速い片手剣。\n\n左クリック: 斬る(押し続けると連続)\n\n右クリック: 照準の相手(12マスまで)へ瞬間移動して斬り、元の場所へ戻る。4秒ごと。その間は傷を受けない。\n\n4回当てるごとに、周りの3体まで雷が飛ぶ。",
     "A fast one-handed sword.\n\nLeft click: cut (hold to keep going)\n\nRight click: flash to the foe you aim at (up to 12 blocks), strike and return. Every 4 s; you cannot be hurt meanwhile.\n\nEvery 4th hit throws lightning at up to 3 foes nearby."))
@@ -194,7 +202,8 @@ section("revival", ("気絶と蘇生", "Knocked Out"), (
 
 for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き", "Judgment"), "gore": ("突き上げ", "Gore"), "stomp": ("踏みつけ", "Stomp"),
                       "cannon": ("大砲", "Cannon"), "thrust": ("突き", "Thrust"), "tide": ("水柱", "Tide"), "breath": ("水のブレス", "Water breath"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),
-                      "flurry": ("連続打ち", "Flurry"), "flash": ("一閃", "Flash"),
+                      "flurry": ("連続打ち", "Flurry"), "flash": ("一閃", "Flash"), "bloom": ("翼の開花", "Unfolding wings"), "reap": ("大鎌投げ", "Scythe throw"), "hurl": ("鎖斧投げ", "Axe throw"),
+                      "shatter": ("結晶砕き", "Shattering"), "crystals": ("命を吸う結晶", "Leech crystals"),
                       "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wrath": ("王の怒り", "The king's wrath")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
@@ -246,6 +255,15 @@ ATTACKS = {
         "flash": ("光る2本の線を駆け抜ける。横へ避け、線に戻らない。", "Rushes down two lines. Get off them; bolts follow."),
         "call": ("2/3から兵士、1/3から侍祭。", "Soldiers, then a healer."),
         "floor": ("2/3から落雷。1/3からは床の半分ずつ。光らない床へ。", "Bolts. At 1/3 half the floor, then the rest.")},
+    "blood_seraph": {
+        "bloom": ("翼で身を包む間は傷が3割になる。開くと周り3.6マスを裂くので、輪の外へ出て待つ。", "Wrapped in its wings it takes only 30%. Then they open: wait outside the ring."),
+        "reap": ("大鎌を投げ、行きと帰りで2回当たる。光る線の外へ、横によける。", "Throws its scythe, which hits going out and coming back. Step sideways out of the lines.")},
+    "blood_reaper": {
+        "sweep": ("正面へ地割れの列。2/3から長く、1/3から3方向。横へ。", "Spikes ahead, 3 rows at 1/3. Go aside."),
+        "hurl": ("離れると鎖斧を投げ、当たると引き寄せる。横へ一歩。", "Hooks the far. Take one step aside."),
+        "shatter": ("左右に柱が落ちる。背の結晶が無い約1秒は1.5倍効く。", "Pillars beside him. Then hit: 1.5x."),
+        "crystals": ("2/3から手下と命を吸う結晶。結晶を先に壊す。", "From 2/3, with helpers. Break them."),
+        "floor": ("2/3から光る床に棘。光らない床へ。", "From 2/3. Spikes where it glows.")},
     "abyss_king": {
         "sword": ("斬られると衰弱する。間合いを取り、盾で防ぐ。", "Its cuts wither you. Keep your distance and use a shield."),
         "floor": ("最初から来る。光った床から槍が出て、衰弱する。体力2/3からは輪の形、1/3からは帯の形も。間の光らない床へ。", "From the start: spikes that wither you. Rings from 2/3 health, strips from 1/3. Stand on the floor between."),

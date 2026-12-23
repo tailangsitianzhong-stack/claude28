@@ -60,7 +60,7 @@ public class WeaponPartsTests {
 		Item[][] weapons = {
 				{ModItems.THUNDER_CRYSTAL, ModItems.STORM_SHARD, ModItems.STORM_CORE, ModItems.STORM_CREST, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT},
 				{ModItems.SUN_IRON, ModItems.EMBER_IRON, ModItems.EMBER_CORE, ModItems.FORGE_SPARK, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT},
-				{ModItems.UMBRAL_CRYSTAL, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT,
+				{ModItems.UMBRAL_CRYSTAL, ModItems.BLOOD_SHARD, ModItems.BLOOD_CORE, ModItems.REAPER_SKULL, ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT,
 						ModItems.UMBRAL_SHAFT},
 				{Items.DIAMOND, ModItems.OCEAN_SCALE, ModItems.TIDE_CORE, ModItems.LEVIATHAN_PEARL, ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR,
 						ModItems.TRIDENT_SHAFT},
@@ -73,9 +73,7 @@ public class WeaponPartsTests {
 			Item b = w[3];
 			ctx.assertTrue(craft(ctx, s, s, s, s, o, s, s, s, s).is(w[4]), "blade " + w[4]);
 			ctx.assertTrue(craft(ctx, o, b, o, o, b, o, null, null, null).is(w[5]), "guard " + w[5]);
-			ItemStack hilt = w[6] == ModItems.PRISM_HANDLE ? craft(ctx, c, c, null, Items.STICK, Items.STICK, null, c, c, null)
-					: craft(ctx, c, Items.STICK, c, c, Items.STICK, c, null, null, null);
-			ctx.assertTrue(hilt.is(w[6]), "hilt " + w[6]);
+			ctx.assertTrue(craft(ctx, c, Items.STICK, c, c, Items.STICK, c, null, null, null).is(w[6]), "hilt " + w[6]);
 		}
 		ctx.succeed();
 	}
@@ -146,6 +144,12 @@ public class WeaponPartsTests {
 	public void monstersOfTheVioletFlashLeaveTheirs(GameTestHelper ctx) {
 		drops(ctx, ModEnemies.STORM_SOLDIER, ModEnemies.STORM_ARCHER, ModEnemies.STORM_GOLEM, ModEnemies.STORM_ACOLYTE, ModEnemies.STORM_SERAPH,
 				ModEnemies.STORM_SWORDMASTER, ModItems.STORM_SHARD, ModItems.STORM_CORE);
+	}
+
+	@GameTest
+	public void monstersOfTheCrimsonSoulLeaveTheirs(GameTestHelper ctx) {
+		drops(ctx, ModEnemies.BLOOD_SOLDIER, ModEnemies.BLOOD_ARCHER, ModEnemies.BLOOD_GOLEM, ModEnemies.BLOOD_ACOLYTE, ModEnemies.BLOOD_SERAPH,
+				ModEnemies.BLOOD_REAPER, ModItems.BLOOD_SHARD, ModItems.BLOOD_CORE);
 	}
 
 	@GameTest

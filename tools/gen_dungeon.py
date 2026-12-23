@@ -101,7 +101,7 @@ for theme, crest in (("ruins", "citadel_crest"), ("crystal", "colossus_heart"), 
     chest(f"dungeon_reward_{theme}", *REWARD, (1, 1, [item(mod(crest), 1)]))
 # harder, so there is more in it
 chest("dungeon_reward_storm", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWARD[2:], (1, 1, [item(mod("storm_crest"), 1)]))
-chest("dungeon_reward_blood", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWARD[2:])  # its own material follows
+chest("dungeon_reward_blood", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWARD[2:], (1, 1, [item(mod("reaper_skull"), 1)]))
 
 # ------------------------------------------------------------------ models
 write(f"{ASSETS}/blockstates/dungeon_gate.json", {"variants": {"axis=x": {"model": mod("block/dungeon_gate_ns")}, "axis=z": {"model": mod("block/dungeon_gate_ew")}}})

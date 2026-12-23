@@ -56,6 +56,10 @@ public final class Bestiary {
 				() -> guardian(ModItems.STORM_SHARD, ModItems.STORM_CORE), Attacks.STORM_SERAPH),
 		STORM_SWORDMASTER(DungeonTheme.STORM, true, () -> ModEnemies.STORM_SWORDMASTER, 400,
 				() -> boss(ModItems.STORM_CREST), Attacks.STORM_LORD),
+		BLOOD_SERAPH(DungeonTheme.BLOOD, false, () -> ModEnemies.BLOOD_SERAPH, 100,
+				() -> guardian(ModItems.BLOOD_SHARD, ModItems.BLOOD_CORE), Attacks.BLOOD_SERAPH),
+		BLOOD_REAPER(DungeonTheme.BLOOD, true, () -> ModEnemies.BLOOD_REAPER, 400,
+				() -> boss(ModItems.REAPER_SKULL), Attacks.REAPER),
 		/** Only the one on the throne, which {@link BossFight} reports; a vanilla monster stands in for it. */
 		ABYSS_KING(DungeonTheme.ABYSS, true, () -> EntityType.WITHER_SKELETON, (int) BossFight.STAND_IN_KING_HEALTH,
 				() -> List.of(new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(Items.NETHERITE_INGOT), new ItemStack(ModItems.ABYSS_CROWN),
@@ -114,6 +118,9 @@ public final class Bestiary {
 		static final List<Attack> STORM_SERAPH = List.of(new Attack("thrust", Action.THRUST), new Attack("judgment", Action.JUDGMENT));
 		static final List<Attack> STORM_LORD = List.of(new Attack("sweep", Action.SLASH), new Attack("flurry", Action.FLURRY), new Attack("slam", Action.SLAM),
 				new Attack("flash", Action.DASH), new Attack("call", Action.SUMMON), new Attack("floor", null));
+		static final List<Attack> BLOOD_SERAPH = List.of(new Attack("bloom", Action.BLOOM), new Attack("reap", Action.REAP));
+		static final List<Attack> REAPER = List.of(new Attack("sweep", Action.SLASH), new Attack("hurl", Action.SLAM), new Attack("shatter", Action.SUMMON),
+				new Attack("crystals", null), new Attack("floor", null));
 		static final List<Attack> KING = List.of(new Attack("sword", Action.ATTACK), new Attack("floor", null), new Attack("wrath", null));
 	}
 

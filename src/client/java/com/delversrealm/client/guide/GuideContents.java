@@ -65,6 +65,7 @@ public final class GuideContents {
 						new Section("rules", Items.CAMPFIRE),
 						new Section("ocean", ModItems.OCEAN_DUNGEON_KEY),
 						new Section("storm", ModItems.STORM_DUNGEON_KEY),
+						new Section("blood", ModItems.BLOOD_DUNGEON_KEY),
 						new Section("rewards", ModItems.DRILL_CORE),
 						new Section("ruins", ModItems.FORGOTTEN_KEY),
 						new Section("abyss", ModItems.ABYSS_KEY))),

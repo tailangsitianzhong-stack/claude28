@@ -169,6 +169,23 @@ o13344422444331o
 .......oso......
 ........o.......
 ................""",
+    "skull": """
+................
+....oooooooo....
+...o22222221o...
+..o2222222211o..
+..o2222222111o..
+..o2ooo22ooo1o..
+..o2o34oo34o1o..
+..o2o33oo33o1o..
+..o22oo22oo11o..
+...o222oo111o...
+....o22oo11o....
+....o222111so...
+....o1o1o1oso...
+....o1o1o1oo....
+.....ooooooo....
+................""",
     "sword_blade": """
 ................
 .............ooo
@@ -376,6 +393,8 @@ UMBRAL = palette("#120a10", "#37282f", "#77606a", "#b31637", "#ff5a72", "#22171d
 OCEAN = palette("#0c1c2c", "#1f5f86", "#8fe6e8", "#2fb4c4", "#e6ffff", "#143f5c")
 TRIDENT = palette("#0b1a2e", "#1d3a6e", "#7fe0d8", "#c8963c", "#d8fbff", "#13254a")
 STORM = palette("#150f26", "#46406a", "#b9a8f2", "#8a4fe0", "#f0e4ff", "#2a2544")
+BLOOD = palette("#22060c", "#8c1a30", "#e8c9bd", "#d42440", "#ffb0b8", "#560f1f")
+BONE = palette("#24100f", "#b9a08f", "#efe0d0", "#d42440", "#ff8090", "#7d6458")
 VERDANT = palette("#0f2214", "#2f7d43", "#7fd07a", "#35c98b", "#d8ffe8", "#1c4a2a")
 VERDANT_GOLD = palette("#241704", "#b8862f", "#f2cf68", "#2fbf83", "#d8ffe8", "#744f18")
 PRISM = palette("#1c1033", "#5a3d8c", "#c9a6f5", "#e07fd0", "#fff0ff", "#3a2563")
@@ -396,12 +415,12 @@ ITEMS = {
                    "Ember Core", "Left by the golems and acolytes of the Ember Fortress. For the sun hilt"),
     "forge_spark": ("spark", EMBER, "鍛冶王の火種", "熾火の鍛冶王を倒すと宝箱に入っている。陽鉄の鍔の材料",
                     "Forge Spark", "Found in the chest after the Forge King falls. For the sun guard"),
-    "mausoleum_shard": ("shard", MAUSOLEUM, "霊廟の晶片", "晶石の霊廟の兵士と射手が落とす。大晶の頭と冥晶の鎌刃の材料",
-                        "Mausoleum Shard", "Left by the soldiers and archers of the Crystal Mausoleum. For the hammer head and the scythe blade"),
-    "mausoleum_soul": ("core", MAUSOLEUM, "霊廟の魂晶", "晶石の霊廟のゴーレムと侍祭が落とす。大晶の柄と冥晶の長柄の材料",
-                       "Mausoleum Soul", "Left by the golems and acolytes of the Crystal Mausoleum. For the hammer handle and the scythe shaft"),
-    "colossus_heart": ("heart", MAUSOLEUM, "巨像の心晶", "霊廟の晶石巨像を倒すと宝箱に入っている。大晶の帯と冥晶の継ぎ手の材料",
-                       "Colossus Heart", "Found in the chest after the Crystal Colossus falls. For the hammer band and the scythe joint"),
+    "mausoleum_shard": ("shard", MAUSOLEUM, "霊廟の晶片", "晶石の霊廟の兵士と射手が落とす。大晶の頭の材料",
+                        "Mausoleum Shard", "Left by the soldiers and archers of the Crystal Mausoleum. For the hammer head"),
+    "mausoleum_soul": ("core", MAUSOLEUM, "霊廟の魂晶", "晶石の霊廟のゴーレムと侍祭が落とす。大晶の柄の材料",
+                       "Mausoleum Soul", "Left by the golems and acolytes of the Crystal Mausoleum. For the hammer handle"),
+    "colossus_heart": ("heart", MAUSOLEUM, "巨像の心晶", "霊廟の晶石巨像を倒すと宝箱に入っている。大晶の帯の材料",
+                       "Colossus Heart", "Found in the chest after the Crystal Colossus falls. For the hammer band"),
     "thunder_blade": ("sword_blade", THUNDER, "雷晶の刃", "雷晶の剣のパーツ。鍔・柄と縦に並べて完成",
                       "Thunder Blade", "A part of the Thunder Sword. Put it above the guard and the hilt"),
     "thunder_guard": ("guard", GOLD, "雷晶の鍔", "雷晶の剣のパーツ。刃と柄の間に置く",
@@ -438,6 +457,12 @@ ITEMS = {
                    "Storm Core", "Left by the golems and acolytes of the Violet Flash. For the thunder hilt"),
     "storm_crest": ("crest", STORM, "騎士王の雷紋", "紫電の騎士王を倒すと宝箱に入っている。雷晶の鍔の材料",
                     "Storm Crest", "Found in the chest after the Lord of the Storm falls. For the thunder guard"),
+    "blood_shard": ("shard", BLOOD, "血晶の欠片", "血晶の魂の兵士と射手が落とす。冥晶の鎌刃の材料",
+                    "Crimson Shard", "Left by the soldiers and archers of the Crimson Soul. For the umbral scythe blade"),
+    "blood_core": ("core", BLOOD, "血晶の脈核", "血晶の魂のゴーレムと侍祭が落とす。冥晶の長柄の材料",
+                   "Crimson Core", "Left by the golems and acolytes of the Crimson Soul. For the umbral shaft"),
+    "reaper_skull": ("skull", BONE, "死神の髑髏", "血晶の死神を倒すと宝箱に入っている。冥晶の継ぎ手の材料",
+                     "Reaper's Skull", "Found in the chest after the Crimson Reaper falls. For the umbral joint"),
     "verdant_lash": ("lash", VERDANT, "緑王の鞭ひも", "緑王の鞭のパーツ。冠飾り・柄と縦に並べて完成",
                      "Verdant Lash", "A part of the Whip of the Verdant King. Put it above the crown and the grip"),
     "verdant_crown": ("crown", VERDANT_GOLD, "緑王の冠飾り", "緑王の鞭のパーツ。鞭ひもと柄の間に置く",
@@ -505,7 +530,7 @@ def part(name, pattern, key):
 WEAPONS = {
     "thunder_sword": ("thunder_crystal", "storm_shard", "storm_core", "storm_crest", "thunder_blade", "thunder_guard", "thunder_hilt"),
     "sun_greatsword": ("sun_iron", "ember_iron", "ember_core", "forge_spark", "sun_blade", "sun_guard", "sun_hilt"),
-    "umbral_scythe": ("umbral_crystal", "mausoleum_shard", "mausoleum_soul", "colossus_heart", "umbral_blade", "umbral_joint", "umbral_shaft"),
+    "umbral_scythe": ("umbral_crystal", "blood_shard", "blood_core", "reaper_skull", "umbral_blade", "umbral_joint", "umbral_shaft"),
     # no ore of its own: the dungeon has none, and diamonds are easy to come by
     "poseidon_trident": (mc("diamond"), "ocean_scale", "tide_core", "leviathan_pearl", "trident_prongs", "trident_collar", "trident_shaft"),
     "verdant_whip": (mc("emerald"), "mossy_shard", "mossy_core", "citadel_crest", "verdant_lash", "verdant_crown", "verdant_grip"),
@@ -515,8 +540,7 @@ for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
     ore = ore if ":" in ore else mod(ore)
     part(blade, ["SSS", "SOS", "SSS"], {"S": mod(shard), "O": ore})
     part(guard, ["OBO", "OBO"], {"O": ore, "B": mod(crest)})
-    # the scythe's shaft is made of the same things as the hammer's handle: the sticks lie across there
-    part(hilt, ["CC", "SS", "CC"] if hilt == "prism_handle" else ["CSC", "CSC"], {"C": mod(core), "S": mc("stick")})
+    part(hilt, ["CSC", "CSC"], {"C": mod(core), "S": mc("stick")})
 
 
 # ------------------------------------------------------------------ what the monsters leave
@@ -542,6 +566,7 @@ MONSTERS = {
                 ("mausoleum_shard", "mausoleum_soul")),
     "ocean": (("ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph"), ("ocean_scale", "tide_core")),
     "storm": (("storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph"), ("storm_shard", "storm_core")),
+    "blood": (("blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph"), ("blood_shard", "blood_core")),
 }
 for (soldier, archer, golem, acolyte, guardian), (shard, core) in MONSTERS.values():
     drops(soldier, pool(shard, chance=0.4))
