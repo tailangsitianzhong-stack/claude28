@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the imported motions against points the maker of the thunder sword's motions gave (in the rig's coordinates).
+"""Checks the imported motions against points their maker gave (in the rig's coordinates).
 
     python3 tools/check_weapon_motions.py
 """
@@ -10,13 +10,22 @@ import numpy as np
 
 from import_bbmodel import ASSETS, axis_turn, sample
 
-EXPECTED = [  # motion, seconds, hand, tip of the blade (20.6 in front of the hand)
-    ("slash", 0.15, (2.7, 18.6, -15.9), (-11.1, 19.3, -31.2)),
-    ("dash_slash", 0.10, (-12.4, 17.4, -15.0), (-30.8, 18.5, -5.9)),
-]
+# for each weapon: how far in front of the hand the points after the hand are, then motion, seconds, hand, those points
+EXPECTED = {
+    "thunder_sword": ((20.6,), [
+        ("slash", 0.15, (2.7, 18.6, -15.9), (-11.1, 19.3, -31.2)),
+        ("dash_slash", 0.10, (-12.4, 17.4, -15.0), (-30.8, 18.5, -5.9)),
+    ]),
+    "sun_greatsword": ((31.5, 61.0), [  # the tip of the blade and of the flames
+        ("swing1", 0.40, (5.7, 12.6, -12.9), (0.2, 11.0, -43.8), (-4.9, 9.4, -72.8)),
+        ("swing2", 0.40, (-5.5, 13.1, -12.3), (0.0, 11.4, -43.3), (5.1, 9.9, -72.3)),
+        ("slam", 0.55, (2.5, 5.7, -15.1), (2.5, -1.1, -45.8), (2.5, -7.4, -74.6)),
+        ("ignite", 0.40, (-1.2, 30.4, -2.4), (-1.2, 61.8, -4.5), (-1.2, 91.2, -6.5)),
+    ]),
+}
 
 
-def points(rig, motion, t):
+def points(rig, motion, t, ahead):
     m, bones = np.eye(4), rig["animations"][motion]["bones"]
     parts = rig["parts"]
     for name in ("base", "body", "right_arm", "weapon"):
@@ -28,17 +37,18 @@ def points(rig, motion, t):
         local[:3, :3] = axis_turn("Z", rot[2]) @ axis_turn("Y", rot[1]) @ axis_turn("X", rot[0])
         local[:3, 3] = at
         m, parts = m @ local, node["children"]
-    for p in ((0, 0, 0, 1), (0, 0, -20.6, 1)):
+    for p in [(0, 0, 0, 1)] + [(0, 0, -z, 1) for z in ahead]:
         x, y, z = (m @ np.array(p))[:3]
         yield np.array([x, 24 - y, z])  # back into the rig's coordinates
 
 
-rig = json.loads((ASSETS / "weapon_motions/thunder_sword.json").read_text())
 worst = 0.0
-for motion, t, *expected in EXPECTED:
-    for got, want in zip(points(rig, motion, t), expected):
-        gap = float(np.abs(got - want).max())
-        worst = max(worst, gap)
-        print(motion, t, np.round(got, 2), "expected", want)
+for weapon, (ahead, moments) in EXPECTED.items():
+    rig = json.loads((ASSETS / f"weapon_motions/{weapon}.json").read_text())
+    for motion, t, *expected in moments:
+        for got, want in zip(points(rig, motion, t, ahead), expected, strict=True):
+            gap = float(np.abs(got - want).max())
+            worst = max(worst, gap)
+            print(weapon, motion, t, np.round(got, 2), "expected", want)
 print(f"largest difference {worst:.3f} px")
 sys.exit(worst > 0.06)

@@ -27,7 +27,9 @@ public abstract class ItemInHandLayerMixin<S extends ArmedEntityRenderState, M e
 	private void delversrealm$drawWeapon(S state, ItemStackRenderState item, ItemStack stack, HumanoidArm arm, PoseStack poseStack, SubmitNodeCollector collector,
 			int light, CallbackInfo ci) {
 		HeldWeapon weapon = state.getData(HeldWeapon.KEY);
-		if (weapon != null && arm == state.mainArm) {
+		if (weapon != null && arm != state.mainArm && weapon.rig().twoHanded()) {
+			ci.cancel(); // that hand is on the weapon
+		} else if (weapon != null && arm == state.mainArm) {
 			poseStack.pushPose();
 			this.getParentModel().translateToHand(state, arm, poseStack);
 			weapon.submit(poseStack, collector, light, state.outlineColor);

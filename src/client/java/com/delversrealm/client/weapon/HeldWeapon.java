@@ -13,7 +13,25 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. */
-public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item) {
+public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, Flame flame) {
+	/** Flames on the blade: which of their animations and how far in, in ticks. */
+	public record Flame(String motion, float time) {
+		/** How the flames of the sun greatsword look so long after it was set alight: they grow, then burn on. */
+		static Flame after(float ticks) {
+			return ticks < GROWING ? new Flame("grow", ticks) : new Flame("burn", ticks - GROWING);
+		}
+
+		private static final float GROWING = 16.0f;
+
+		/** From the leading arm: after the weapon, so that it shows through. */
+		void submit(PoseStack poseStack, SubmitNodeCollector collector, WeaponRig.Pose pose) {
+			poseStack.pushPose();
+			poseStack.mulPose(WeaponRig.blocks(pose.weapon()));
+			WeaponEffects.submitOnWeapon("sun_flame", motion, time, poseStack, collector);
+			poseStack.popPose();
+		}
+	}
+
 	public static final RenderStateDataKey<HeldWeapon> KEY = RenderStateDataKey.create(() -> "delversrealm:held_weapon");
 
 	/** Puts the player's model (or armour, which is posed the same way) into the pose, after the game has posed it. */
@@ -56,7 +74,12 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 
 	/** Draws the weapon, starting from the leading arm. */
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
+		poseStack.pushPose();
 		rig.toWeapon(poseStack, pose);
 		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);
+		poseStack.popPose();
+		if (flame != null) {
+			flame.submit(poseStack, collector, pose);
+		}
 	}
 }

@@ -1,8 +1,11 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.ThunderDash;
 import com.delversrealm.network.DashPayload;
+import com.delversrealm.network.WeaponMotionPayload;
+import com.delversrealm.storage.ModComponents;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +67,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 			others(context, server);
 			own(context, server);
 			dash(context, server);
+			greatswordOthers(context, server);
+			greatswordOwn(context, server);
 		}
 	}
 
@@ -186,6 +191,137 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.takeScreenshot("moves_own_with_shield");
 		server.runCommand("item replace entity @p weapon.offhand with minecraft:air");
 		context.waitTicks(10);
+	}
+
+	// ------------------------------------------------------------------ the sun greatsword
+
+	private static void greatswordOthers(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p 0.0 -60 -6.2 0 8");
+		context.runOnClient(client -> client.options.hideGui = true);
+		context.runOnClient(client -> {
+			float[] yaws = {180.0f, 90.0f, -90.0f, 0.0f};
+			for (int i = 0; i < yaws.length; i++) {
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "other" + i));
+				other.setId(FIRST_ID + i);
+				other.snapTo(4.5 - i * 3.0, -60.0, 0.0, yaws[i], 0.0f);
+				other.setYBodyRot(yaws[i]);
+				other.setYHeadRot(yaws[i]);
+				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SUN_GREATSWORD));
+				client.level.addEntity(other);
+			}
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("moves_sun_idle");
+		int[][] shots = {{3, 6, 8, 11, 15}, {3, 6, 8, 11, 15}, {5, 9, 11, 13, 18}, {3, 8, 10, 14}};
+		String[] names = {"swing1", "swing2", "slam", "ignite"};
+		for (int motion = 0; motion < 4; motion++) {
+			if (motion == 3) {
+				everyone(context, other -> {
+					ItemStack sword = new ItemStack(ModItems.SUN_GREATSWORD);
+					sword.set(ModComponents.SUN_IGNITED, other.level().getGameTime() + 1);
+					other.setItemInHand(InteractionHand.MAIN_HAND, sword);
+				});
+			}
+			int which = motion;
+			server.runOnServer(s -> {
+				for (int i = 0; i < 4; i++) {
+					ServerPlayNetworking.send(player(s), new WeaponMotionPayload(FIRST_ID + i, which));
+				}
+			});
+			context.waitTicks(1);
+			int now = 0;
+			for (int time : shots[motion]) {
+				context.waitTicks(time - now);
+				now = time;
+				context.takeScreenshot("moves_sun_" + names[motion] + "_" + time);
+			}
+			context.waitTicks(20);
+		}
+		context.takeScreenshot("moves_sun_burning");
+		context.runOnClient(client -> {
+			for (int i = 0; i < 4; i++) {
+				client.level.removeEntity(FIRST_ID + i, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+			}
+			client.options.hideGui = false;
+		});
+	}
+
+	/** Holding the attack key runs the combo; a full gauge is set alight with the use key; animals and blocks stay as they were. */
+	private static void greatswordOwn(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:sun_greatsword");
+		server.runCommand("item replace entity @p weapon.offhand with minecraft:torch");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 10");
+		server.runCommand("summon minecraft:husk 0.5 -60 -2.8 {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		context.waitTicks(30);
+		context.takeScreenshot("moves_sun_own_idle");
+		context.getInput().holdKey(options -> options.keyAttack);
+		float health = 1024.0f;
+		int blows = 0;
+		// the key stays down until the third blow has landed
+		for (int tick = 1; tick <= 90 && blows < 3; tick++) {
+			context.waitTicks(1);
+			float now = server.computeOnServer(s -> husk(s).getHealth());
+			if (now < health - 3.0f) {
+				blows++;
+				context.takeScreenshot("moves_sun_own_blow_" + blows);
+			} else if (tick == 3 || tick == 14 || tick == 22 || tick == 32 || tick == 41 || tick == 46) {
+				context.takeScreenshot("moves_sun_own_" + (tick < 10 ? "0" : "") + tick);
+			}
+			health = now;
+		}
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(30);
+		check(blows == 3, "three blows one after the other while the key is held: " + blows);
+		check(server.computeOnServer(s -> husk(s).getHealth()) > health - 5.0f, "and none after letting go (the fire aside)");
+		check(server.computeOnServer(s -> SunCombo.charge(player(s).getMainHandItem())) == 3, "the gauge is half full");
+
+		// the rest of the gauge, then the flames
+		server.runOnServer(s -> player(s).getMainHandItem().set(ModComponents.SUN_CHARGE, SunCombo.CHARGE_FULL));
+		context.waitTicks(10);
+		context.takeScreenshot("moves_sun_own_full");
+		context.getInput().pressKey(options -> options.keyUse);
+		int now = 0;
+		for (int time : new int[] {3, 7, 10, 20}) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_sun_own_ignite_" + (time < 10 ? "0" : "") + time);
+		}
+		check(server.computeOnServer(s -> SunCombo.flaming(player(s).getMainHandItem(), s.overworld().getGameTime())), "set alight by the use key");
+		context.getInput().holdKey(options -> options.keyAttack);
+		now = 0;
+		for (int time : new int[] {4, 9, 27, 49}) {
+			context.waitTicks(time - now);
+			now = time;
+			context.takeScreenshot("moves_sun_own_flaming_" + (time < 10 ? "0" : "") + time);
+		}
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(20);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(5);
+		context.takeScreenshot("moves_sun_behind_flaming");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runCommand("kill @e[type=minecraft:husk]");
+		context.waitTicks(20);
+
+		// a cow is struck as ever, and a block is still broken
+		server.runCommand("summon minecraft:cow 0.5 -60 -3.5 {NoAI:1b}");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(3);
+		check(server.computeOnServer(s -> s.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.animal.cow.Cow.class), c -> true)
+				.stream().allMatch(c -> c.getHealth() < c.getMaxHealth() || !c.isAlive())), "the cow is hit at once");
+		server.runCommand("kill @e[type=minecraft:cow]");
+		server.runCommand("setblock 0 -59 -4 minecraft:slime_block"); // breaks at one click
+		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(5);
+		check(server.computeOnServer(s -> s.overworld().getBlockState(new net.minecraft.core.BlockPos(0, -59, -4)).isAir()), "blocks can still be broken");
+		server.runCommand("clear @p");
 	}
 
 	// ------------------------------------------------------------------ the dash

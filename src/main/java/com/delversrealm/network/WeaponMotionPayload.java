@@ -1,0 +1,24 @@
+package com.delversrealm.network;
+
+import com.delversrealm.DelversRealm;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+/** Server -> Client: a player starts a motion with the sun greatsword: the blows 0, 1 and 2, or setting it alight. */
+public record WeaponMotionPayload(int player, int motion) implements CustomPacketPayload {
+	public static final int IGNITE = 3;
+
+	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
+
+	public static final StreamCodec<RegistryFriendlyByteBuf, WeaponMotionPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, WeaponMotionPayload::player,
+			ByteBufCodecs.VAR_INT, WeaponMotionPayload::motion,
+			WeaponMotionPayload::new);
+
+	@Override
+	public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+		return TYPE;
+	}
+}

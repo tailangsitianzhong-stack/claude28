@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -28,9 +29,8 @@ public final class WeaponEffects {
 		private final float length;
 		private final Identifier texture;
 
-		EffectModel(String name, CompanionGeometry geometry) {
+		EffectModel(String name, CompanionGeometry geometry, String motion) {
 			super(geometry.root(), RenderTypes::eyes);
-			String motion = geometry.animations().iterator().next();
 			this.animation = geometry.animation(motion, (part, channel) -> true);
 			this.length = geometry.length(motion) * 20.0f;
 			this.texture = DelversRealm.id("textures/effect/" + name + ".png");
@@ -43,7 +43,7 @@ public final class WeaponEffects {
 		}
 	}
 
-	private record Effect(EffectModel model, Vec3 at, float yaw, float pitch, float roll, float stretch, int start) {}
+	private record Effect(EffectModel model, Vec3 at, float yaw, float pitch, float roll, float size, float stretch, int start) {}
 
 	private static final Map<String, EffectModel> MODELS = new HashMap<>();
 	private static final List<Effect> EFFECTS = new ArrayList<>();
@@ -62,8 +62,28 @@ public final class WeaponEffects {
 
 	/** Shows an effect with its origin at that place and its front turned that way (angles as those of entities), stretched along its front. */
 	static void add(String name, Vec3 at, float yaw, float pitch, float roll, float stretch) {
-		EffectModel model = MODELS.computeIfAbsent(name, n -> new EffectModel(n, CompanionGeometry.weapon("effect", n)));
-		EFFECTS.add(new Effect(model, at, yaw, pitch, roll, stretch, WeaponMotions.ticks()));
+		add(name, null, at, yaw, pitch, roll, 1.0f, stretch);
+	}
+
+	static void add(String name, String motion, Vec3 at, float yaw, float pitch, float roll, float size, float stretch) {
+		EFFECTS.add(new Effect(model(name, motion), at, yaw, pitch, roll, size, stretch, WeaponMotions.ticks()));
+	}
+
+	/** The model {@code name} playing {@code motion}, or its only one. */
+	private static EffectModel model(String name, String motion) {
+		return MODELS.computeIfAbsent(name + "/" + motion, key -> {
+			CompanionGeometry geometry = CompanionGeometry.weapon("effect", name);
+			return new EffectModel(name, geometry, motion != null ? motion : geometry.animations().iterator().next());
+		});
+	}
+
+	/** Draws a model that is part of a weapon: its origin is where the weapon is held, {@code poseStack} is there. */
+	static void submitOnWeapon(String name, String motion, float time, PoseStack poseStack, SubmitNodeCollector collector) {
+		EffectModel model = model(name, motion);
+		poseStack.pushPose();
+		poseStack.translate(0.0f, -1.5f, 0.0f);
+		collector.submitModel(model, time, poseStack, model.renderType(model.texture), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0, null);
+		poseStack.popPose();
 	}
 
 	private static void draw(LevelRenderContext context) {
@@ -83,7 +103,7 @@ public final class WeaponEffects {
 			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - effect.yaw));
 			poseStack.mulPose(Axis.XP.rotationDegrees(-effect.pitch));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f + effect.roll)); // the models are y down
-			poseStack.scale(1.0f, 1.0f, effect.stretch);
+			poseStack.scale(effect.size, effect.size, effect.size * effect.stretch);
 			poseStack.translate(0.0f, -1.5f, 0.0f);
 			context.submitNodeCollector().submitModel(effect.model, time, poseStack, effect.model.renderType(effect.model.texture), LightCoordsUtil.FULL_BRIGHT,
 					OverlayTexture.NO_OVERLAY, 0, null);

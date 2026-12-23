@@ -92,7 +92,7 @@ public final class ModItems {
 	/** The weapons made of them; {@link RealmWeapons} says what they do. Attack 7, 10 and 9, speed 1.8, 1.1 and 1.6. */
 	public static final Item THUNDER_SWORD = register("thunder_sword", props -> new Item(lore(props.sword(ToolMaterial.DIAMOND, 3.0f, -2.2f)
 			.durability(1400).enchantable(14).repairable(THUNDER_CRYSTAL).rarity(Rarity.UNCOMMON), "item.delversrealm.thunder_sword.lore")));
-	public static final Item SUN_GREATSWORD = register("sun_greatsword", props -> new Item(lore(props.sword(ToolMaterial.NETHERITE, 5.0f, -2.9f)
+	public static final Item SUN_GREATSWORD = register("sun_greatsword", props -> new SunGreatswordItem(lore(props.sword(ToolMaterial.NETHERITE, 5.0f, -2.9f)
 			.durability(1900).repairable(SUN_IRON).rarity(Rarity.RARE).fireResistant(), "item.delversrealm.sun_greatsword.lore")));
 	public static final Item UMBRAL_SCYTHE = register("umbral_scythe", props -> new Item(lore(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.4f)
 			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.umbral_scythe.lore")));

@@ -17,7 +17,9 @@ public abstract class ItemInHandRendererMixin {
 	@Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
 	private void delversrealm$drawWeapon(AbstractClientPlayer player, float partialTick, float xRot, InteractionHand hand, float attack, ItemStack stack, float lowered,
 			PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-		if (hand == InteractionHand.MAIN_HAND && !player.isScoping()
+		if (hand == InteractionHand.OFF_HAND && WeaponMotions.hidesOffHand(player)) {
+			ci.cancel();
+		} else if (hand == InteractionHand.MAIN_HAND && !player.isScoping()
 				&& WeaponMotions.drawOwn((ItemInHandRenderer) (Object) this, player, partialTick, stack, lowered, poseStack, collector, light)) {
 			ci.cancel();
 		}

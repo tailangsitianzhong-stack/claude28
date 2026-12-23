@@ -10,6 +10,8 @@ import java.util.Set;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * How the player's body, arms and weapon move with one weapon. For each motion there is a second one, "_fp", for the
@@ -22,6 +24,17 @@ public final class WeaponRig {
 	/** Where everything is at one moment; the weapon relative to the arm that leads it. */
 	public record Pose(Matrix4f body, Matrix4f head, Matrix4f rightArm, Matrix4f leftArm, Matrix4f rightLeg, Matrix4f leftLeg, Matrix4f weapon,
 			boolean legs) {
+		/** Partway from this pose ({@code share} 0) to another (1). */
+		Pose towards(Pose to, float share) {
+			return new Pose(mix(body, to.body, share), mix(head, to.head, share), mix(rightArm, to.rightArm, share), mix(leftArm, to.leftArm, share),
+					mix(rightLeg, to.rightLeg, share), mix(leftLeg, to.leftLeg, share), mix(weapon, to.weapon, share), legs || to.legs);
+		}
+
+		private static Matrix4f mix(Matrix4f a, Matrix4f b, float share) {
+			Vector3f at = a.getTranslation(new Vector3f()).lerp(b.getTranslation(new Vector3f()), share);
+			return new Matrix4f().translationRotate(at, a.getNormalizedRotation(new Quaternionf()).slerp(b.getNormalizedRotation(new Quaternionf()), share));
+		}
+
 		/** The same for somebody who leads with the left hand. */
 		Pose mirrored() {
 			return new Pose(mirror(body), mirror(head), mirror(leftArm), mirror(rightArm), mirror(leftLeg), mirror(rightLeg), mirror(weapon), legs);
@@ -38,8 +51,11 @@ public final class WeaponRig {
 	/** The size of the item's model in the hand, and the height in it (in pixels) of the middle of the leading fist. */
 	private final float size;
 	private final float grip;
+	/** Whether both hands are on it, so that there is no room for anything in the other hand. */
+	private final boolean twoHanded;
 
-	public WeaponRig(String name, float size, float grip) {
+	public WeaponRig(String name, float size, float grip, boolean twoHanded) {
+		this.twoHanded = twoHanded;
 		this.geometry = CompanionGeometry.weapon("motion", name);
 		this.size = size;
 		this.grip = grip;
@@ -51,6 +67,10 @@ public final class WeaponRig {
 				return true;
 			}));
 		}
+	}
+
+	public boolean twoHanded() {
+		return twoHanded;
 	}
 
 	/** Length of a motion in ticks. */

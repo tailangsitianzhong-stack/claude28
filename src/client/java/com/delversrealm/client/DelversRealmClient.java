@@ -2,6 +2,7 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.monster.MonsterRenderer;
+import com.delversrealm.client.weapon.SunGauge;
 import com.delversrealm.client.weapon.WeaponEffects;
 import com.delversrealm.client.weapon.WeaponMotions;
 import com.delversrealm.enemy.ModEnemies;
@@ -65,6 +66,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 		WeaponMotions.init();
 		WeaponEffects.init();
+		SunGauge.init();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (TOGGLE_VEIN_MINE.consumeClick()) {

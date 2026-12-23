@@ -10,7 +10,7 @@ Writes assets/delversrealm/weapon_motions/<weapon>.json, weapon_effects/<name>.j
 Coordinates. The rig has the right arm at -x with the front at -z and y up. Seen in Blockbench that is a left arm; the
 game's model space has the right arm at -x as well, but with y down. So everything is mirrored in y alone:
     position (x, y, z) -> (x, 24 - y, z)        rotation (x, y, z) -> (-x, y, -z)
-and a cube gets its texture mirrored with it. (Companions and monsters are turned instead, see import_bbmodel.py.)
+and a cube gets its texture mirrored with it (one that was mirrored already comes out plain). (Companions and monsters are turned instead, see import_bbmodel.py.)
 Files saved by Blockbench 5 hold the values of keyframes as they are, older ones with x (and for rotations y) negated.
 """
 import base64
@@ -41,11 +41,11 @@ def turn(rot):
 
 def cube(e, origin):
     size = [b - a for a, b in zip(e["from"], e["to"])]
-    if not e.get("box_uv") or e.get("mirror_uv"):
-        sys.exit(f"{e['name']}: only plain box UV is supported")
+    if not e.get("box_uv"):
+        sys.exit(f"{e['name']}: only box UV is supported")
     return {"name": e["name"], "origin": [r(e["from"][0] - origin[0]), r(origin[1] - e["to"][1]), r(e["from"][2] - origin[2])],
             "size": [r(v) for v in size], "uv_size": [r(v) for v in size], "uv": e.get("uv_offset", [0, 0]),
-            "inflate": r(e.get("inflate", 0)), "mirror": True}
+            "inflate": r(e.get("inflate", 0)), "mirror": not e.get("mirror_uv", False)}
 
 
 def part(node, elements, parent):

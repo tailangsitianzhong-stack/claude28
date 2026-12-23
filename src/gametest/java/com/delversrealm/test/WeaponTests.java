@@ -2,9 +2,7 @@ package com.delversrealm.test;
 
 import static com.delversrealm.test.EquipmentTests.floor;
 
-import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionGear;
-import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.RealmWeapons;
 import java.util.Arrays;
@@ -145,35 +143,17 @@ public class WeaponTests {
 
 	@GameTest
 	public void weakBlowsDoNotCount(GameTestHelper ctx) {
-		ServerPlayer player = fighter(ctx, ModItems.SUN_GREATSWORD);
+		ServerPlayer player = fighter(ctx, ModItems.THUNDER_SWORD);
 		Mob target = PerkTests.husk(ctx, 4, 6, 200);
 		Mob beside = PerkTests.husk(ctx, 6, 5, 50);
-		strike(player, target);
-		float after = beside.getHealth();
-		ctx.assertTrue(after < 50, "a full blow cuts both");
-		target.invulnerableTime = 0;
-		beside.invulnerableTime = 0;
-		player.attack(target); // without winding up
-		ctx.assertTrue(beside.getHealth() == after, "a hasty one only its target");
-		ctx.succeed();
-	}
-
-	@GameTest
-	public void greatswordCutsAndBurnsAllAround(GameTestHelper ctx) {
-		ServerPlayer player = fighter(ctx, ModItems.SUN_GREATSWORD);
-		CompanionEntity friend = PerkTests.companion(ctx, player, CompanionJob.PRIEST, 1, 5, 4);
-		Mob target = PerkTests.husk(ctx, 4, 6, 200);
-		Mob behind = PerkTests.husk(ctx, 4, 2, 50);
-		Mob beside = PerkTests.husk(ctx, 2, 4, 50);
-		Mob far = PerkTests.husk(ctx, 0, 0, 50);
-		Mob cow = ctx.spawn(EntityType.COW, new BlockPos(6, 1, 4));
-		cow.setNoAi(true);
-		strike(player, target);
-		for (Mob m : List.of(target, behind, beside)) {
-			ctx.assertTrue(m.getHealth() < m.getMaxHealth() && m.isOnFire(), "cut and burning: " + m.blockPosition() + " " + m.getHealth());
+		for (int hit = 1; hit < RealmWeapons.THUNDER_HITS; hit++) {
+			strike(player, target);
 		}
-		ctx.assertTrue(far.getHealth() == 50 && !far.isOnFire(), "out of reach");
-		ctx.assertTrue(cow.getHealth() == cow.getMaxHealth() && friend.getHealth() == friend.getMaxHealth() && !friend.isOnFire(), "friends and cattle are spared");
+		target.invulnerableTime = 0;
+		player.attack(target); // without winding up
+		ctx.assertTrue(beside.getHealth() == 50, "a hasty blow does not count");
+		strike(player, target);
+		ctx.assertTrue(beside.getHealth() < 50, "a full one does");
 		ctx.succeed();
 	}
 

@@ -29,9 +29,8 @@ public final class RealmWeapons {
 	public static final int THUNDER_TARGETS = 3;
 	public static final double THUNDER_RANGE = 6.0;
 	public static final float THUNDER_DAMAGE = 5.0f;
-	/** Sun greatsword: share of the damage that everybody around the player takes, and how long they burn. */
+	/** Sun greatsword ({@link SunCombo}): share of the damage that those take who are not aimed at, and how long all burn. */
 	public static final float CLEAVE_SHARE = 0.6f;
-	public static final double CLEAVE_RANGE = 3.5;
 	public static final float BURN_SECONDS = 4.0f;
 	/** Umbral scythe: health for each kill. In dungeons it comes out of the limited healing like any other. */
 	public static final float REAP_HEALING = 4.0f;
@@ -43,6 +42,7 @@ public final class RealmWeapons {
 
 	public static void init() {
 		ThunderDash.init();
+		SunCombo.init();
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof Enemy && source.getEntity() instanceof ServerPlayer player && source.getDirectEntity() == player
 					&& player.isAlive() && player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE)) {
@@ -59,8 +59,6 @@ public final class RealmWeapons {
 		ItemStack weapon = player.getMainHandItem();
 		if (weapon.is(ModItems.THUNDER_SWORD)) {
 			charge(player, target);
-		} else if (weapon.is(ModItems.SUN_GREATSWORD)) {
-			cleave(player, target);
 		}
 	}
 
@@ -101,25 +99,6 @@ public final class RealmWeapons {
 			Vec3 p = from.lerp(to, (double) i / steps);
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 2, wobble, wobble, wobble, 0.0);
 		}
-	}
-
-	private static void cleave(ServerPlayer player, Entity target) {
-		ServerLevel level = player.level();
-		float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * CLEAVE_SHARE;
-		target.igniteForSeconds(BURN_SECONDS);
-		for (LivingEntity enemy : others(player, player, target, CLEAVE_RANGE)) {
-			if (enemy.hurtServer(level, level.damageSources().playerAttack(player), damage)) {
-				enemy.knockback(0.4, player.getX() - enemy.getX(), player.getZ() - enemy.getZ());
-				enemy.igniteForSeconds(BURN_SECONDS);
-			}
-		}
-		for (int i = 0; i < 24; i++) {
-			double angle = Math.PI * 2.0 * i / 24;
-			level.sendParticles(ParticleTypes.FLAME, player.getX() + Math.cos(angle) * 2.4, player.getY(0.5), player.getZ() + Math.sin(angle) * 2.4,
-					1, 0.05, 0.1, 0.05, 0.01);
-		}
-		level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.7f);
-		level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.4f, 1.2f);
 	}
 
 	private static void reap(ServerPlayer player, LivingEntity killed) {
