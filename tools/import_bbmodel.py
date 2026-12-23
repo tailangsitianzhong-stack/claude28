@@ -42,7 +42,10 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
             "crystal_soldier", "crystal_archer", "crystal_golem", "crystal_mausoleum_acolyte", "crystal_mausoleum_seraph",
             "mausoleum_crystal_golem", "ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast",
             "ember_forge_master", "ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan",
-            "storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster"]
+            "storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster",
+            "blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph", "blood_reaper"]
+# Animations the game calls by another name.
+CALLED = {"blood_reaper": {"rend": "slash", "hurl": "slam", "shatter": "summon"}}
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
 # Keyframes per second when an animation has to be turned into another order, which only works point by point.
@@ -327,7 +330,7 @@ def run(job):
             bones += g["children"]
     parts = [part(g, elements, [0, 24, 0], monster) for g in model["outliner"] if not isinstance(g, str)]
     out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
-           "animations": {a["name"]: animation(a, rests, order) for a in model["animations"]}}
+           "animations": {CALLED.get(job, {}).get(a["name"], a["name"]): animation(a, rests, order) for a in model["animations"]}}
     texture = base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
     if monster and any(Image.open(io.BytesIO(texture)).convert("RGBA").getchannel("A").histogram()[1:255]):
         out["translucent"] = True  # water, which can be seen through

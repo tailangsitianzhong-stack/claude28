@@ -572,5 +572,8 @@
 	"entity.delversrealm.blood_reaper": "血晶の死神",
 	"item.delversrealm.blood_reaper_spawn_egg": "血晶の死神のスポーンエッグ",
 	"item.delversrealm.blood_dungeon_key": "血晶の迷宮の鍵",
-	"item.delversrealm.blood_dungeon_key.lore": "封印の祭壇で使うと、血晶の魂の迷宮が開く"
+	"item.delversrealm.blood_dungeon_key.lore": "封印の祭壇で使うと、血晶の魂の迷宮が開く",
+	"entity.delversrealm.blood_arrow": "血晶の矢",
+	"block.delversrealm.blood_spikes": "血晶の棘の床",
+	"block.delversrealm.leech_crystal": "命を吸う結晶"
 }

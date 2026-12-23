@@ -1,0 +1,203 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "minecraft:block/polished_deepslate",
+		"base": "minecraft:block/polished_deepslate",
+		"overlay": "delversrealm:block/blood_spikes_warn",
+		"points": "delversrealm:block/blood_points"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"down": {
+					"texture": "#base",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#base",
+					"cullface": "up"
+				},
+				"north": {
+					"texture": "#base",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#base",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#base",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#base",
+					"cullface": "east"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"up": {
+					"texture": "#overlay",
+					"cullface": "up"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				16,
+				4
+			],
+			"to": [
+				16,
+				32,
+				4
+			],
+			"shade": false,
+			"light_emission": 10,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				16,
+				12
+			],
+			"to": [
+				16,
+				32,
+				12
+			],
+			"shade": false,
+			"light_emission": 10,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				}
+			}
+		},
+		{
+			"from": [
+				4,
+				16,
+				0
+			],
+			"to": [
+				4,
+				32,
+				16
+			],
+			"shade": false,
+			"light_emission": 10,
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				}
+			}
+		},
+		{
+			"from": [
+				12,
+				16,
+				0
+			],
+			"to": [
+				12,
+				32,
+				16
+			],
+			"shade": false,
+			"light_emission": 10,
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#points"
+				}
+			}
+		}
+	]
+}

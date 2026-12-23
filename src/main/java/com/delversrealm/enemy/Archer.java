@@ -26,7 +26,7 @@ public class Archer extends DungeonMonster {
 	private static final double IN_RANGE = 14.0;
 
 	/** What it shoots. */
-	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPIKES }
+	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS }
 
 	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
 	public record Bow(int length, int loose, Missile missile) {}
@@ -36,12 +36,12 @@ public class Archer extends DungeonMonster {
 	private static final double BOLT_WIDTH = 0.25;
 	private static final int BOLT_AIMED = 7;
 
-	/** Spikes: how wide the circle is out of which they break, and how long before it no longer follows the target. */
-	private static final double SPIKES_RADIUS = 1.5;
-	private static final int SPIKES_AIMED = 9;
+	/** Splinters: it turns a cartwheel and shoots one at each of these ticks, wherever the bow is then (blocks ahead, to the right, up). */
+	private static final int[] SPLINTERS = {8, 11, 13};
+	private static final double[][] BOW = {{0.6, -0.25, 0.85}, {0.5, 0.4, 1.25}, {0.5, 0.05, 1.8}};
 
 	private final Bow bow;
-	/** Where the lightning will go, or the spikes will come from. */
+	/** Where the lightning will go. */
 	private Vec3 aim;
 
 	public Archer(EntityType<? extends Archer> type, Level level, Look look, Bow bow) {
@@ -65,17 +65,18 @@ public class Archer extends DungeonMonster {
 
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
-		if (bow.missile() != Missile.LIGHTNING && bow.missile() != Missile.SPIKES || ticks >= bow.loose()) {
+		LivingEntity target = this.getTarget();
+		if (bow.missile() == Missile.SPLINTERS) {
+			for (int i = 0; i < SPLINTERS.length; i++) {
+				if (ticks == SPLINTERS[i] && target != null && target.isAlive()) {
+					Vec3 from = before(BOW[i][0], BOW[i][1]).add(0.0, BOW[i][2], 0.0);
+					level.addFreshEntity(BloodArrow.shoot(level, this, from, target));
+					this.playSound(SoundEvents.SKELETON_SHOOT, 0.8f, 1.4f + i * 0.1f);
+				}
+			}
 			return;
 		}
-		LivingEntity target = this.getTarget();
-		if (bow.missile() == Missile.SPIKES) {
-			if (target != null && target.isAlive() && (aim == null || ticks < bow.loose() - SPIKES_AIMED)) {
-				aim = Blood.floorBelow(level, target.position(), this);
-			}
-			if (aim != null && ticks % 3 == 1) {
-				ring(level, Blood.RED, aim, SPIKES_RADIUS);
-			}
+		if (bow.missile() != Missile.LIGHTNING || ticks >= bow.loose()) {
 			return;
 		}
 		if (target != null && target.isAlive() && (aim == null || ticks < bow.loose() - BOLT_AIMED)) {
@@ -120,17 +121,7 @@ public class Archer extends DungeonMonster {
 			}
 			return;
 		}
-		if (bow.missile() == Missile.SPIKES) {
-			if (aim != null) {
-				Blood.erupt(level, aim, SPIKES_RADIUS);
-				for (LivingEntity e : foesAround(level, aim, SPIKES_RADIUS)) {
-					if (strike(level, e, 1.0f, 0.0)) {
-						e.push(0.0, 0.4, 0.0);
-						e.hurtMarked = true;
-					}
-				}
-				aim = null;
-			}
+		if (bow.missile() == Missile.SPLINTERS) {
 			return;
 		}
 		LivingEntity target = this.getTarget();

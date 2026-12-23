@@ -8,6 +8,8 @@ import com.delversrealm.enemy.Blood;
 import com.delversrealm.enemy.Sparks;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,6 +27,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -54,6 +58,8 @@ final class BossHazards {
 	private boolean answered;
 	/** A great wave on its way across the room, or null. */
 	private Wave wave;
+	/** Crystals the boss let grow; they drain life until they are broken. */
+	private final Set<BlockPos> leeches = new HashSet<>();
 
 	BossHazards(ServerLevel level, Dungeon dungeon, Room room) {
 		this.level = level;
@@ -95,6 +101,49 @@ final class BossHazards {
 		}
 	}
 
+	/** Lets crystals grow when the boss asks for them, one for each phase, and clears away the broken ones. */
+	void crystals(List<ServerPlayer> players, int phase, Entity boss) {
+		leeches.removeIf(pos -> {
+			BlockState state = level.getBlockState(pos);
+			if (DungeonTrapBlock.isArmed(state)) {
+				return false;
+			}
+			if (state.is(ModBlocks.LEECH_CRYSTAL)) {
+				remove(pos);
+			}
+			return true;
+		});
+		if (!(boss instanceof DungeonBoss special) || !special.growsCrystals()) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		for (int tries = 0; tries < 60 && leeches.size() < phase; tries++) {
+			int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
+			int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
+			BlockPos pos = centre.offset(x, 0, z);
+			Vec3 at = Vec3.atBottomCenterOf(pos);
+			if (!room.contains(x, z) || !level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir() || floor.containsKey(pos.below())
+					|| !level.getBlockState(pos.below()).isSolidRender() || boss.distanceToSqr(at) < 16.0
+					|| leeches.stream().anyMatch(other -> other.distSqr(pos) < 25.0) || players.stream().anyMatch(p -> p.distanceToSqr(at) < 6.0)
+					|| !level.noCollision(new AABB(pos))) {
+				continue;
+			}
+			level.setBlock(pos, ModBlocks.LEECH_CRYSTAL.defaultBlockState().setValue(DungeonTrapBlock.THEME, theme.ordinal()), Block.UPDATE_ALL);
+			leeches.add(pos);
+			splinter(pos);
+		}
+	}
+
+	private void remove(BlockPos pos) {
+		level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		splinter(pos);
+	}
+
+	private void splinter(BlockPos pos) {
+		level.sendParticles(Blood.splinters(), pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.1);
+		level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1.5f, 0.6f);
+	}
+
 	/** Every other square of three by three. */
 	private void checkers(int which) {
 		squares = which;
@@ -117,7 +166,7 @@ final class BossHazards {
 		RandomSource random = level.getRandom();
 		lanes = phase >= 3 && !lanes; // every other time in the last phase
 		attacks++;
-		if (theme == DungeonTheme.ABYSS && phase >= 2 && !lanes && attacks % 2 == 0) {
+		if ((theme == DungeonTheme.ABYSS || theme == DungeonTheme.BLOOD) && phase >= 2 && !lanes && attacks % 2 == 0) {
 			// Rings around the middle, with safe rings of the same width between them.
 			int shift = random.nextInt(6);
 			for (int x = -room.hx(); x <= room.hx(); x++) {
@@ -173,7 +222,8 @@ final class BossHazards {
 			return;
 		}
 		floor.put(pos, before);
-		level.setBlock(pos, trap(theme == DungeonTheme.EMBER ? ModBlocks.FLAME_VENT : theme == DungeonTheme.STORM ? ModBlocks.BOLT_PLATE : ModBlocks.RUNE_PLATE, 1), FLAGS);
+		level.setBlock(pos, trap(theme == DungeonTheme.EMBER ? ModBlocks.FLAME_VENT : theme == DungeonTheme.STORM ? ModBlocks.BOLT_PLATE
+				: theme == DungeonTheme.BLOOD ? ModBlocks.BLOOD_SPIKES : ModBlocks.RUNE_PLATE, 1), FLAGS);
 	}
 
 	private BlockState trap(Block block, int phase) {
@@ -186,7 +236,8 @@ final class BossHazards {
 		for (BlockPos pos : floor.keySet()) {
 			// Somebody may have broken, and so disarmed, a block in time.
 			if (DungeonTrapBlock.isArmed(level.getBlockState(pos))) {
-				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : theme == DungeonTheme.OCEAN ? ModBlocks.GEYSER_VENT : theme == DungeonTheme.STORM ? ModBlocks.BOLT_PLATE : ModBlocks.SPIKE_TRAP, 2), FLAGS);
+				level.setBlock(pos, trap(fire ? ModBlocks.FLAME_VENT : theme == DungeonTheme.OCEAN ? ModBlocks.GEYSER_VENT : theme == DungeonTheme.STORM ? ModBlocks.BOLT_PLATE
+						: theme == DungeonTheme.BLOOD ? ModBlocks.BLOOD_SPIKES : ModBlocks.SPIKE_TRAP, 2), FLAGS);
 				if (theme == DungeonTheme.STORM) {
 					if (level.getRandom().nextInt(6) == 0) {
 						Sparks.strike(level, Vec3.upFromBottomCenterOf(pos, 1.0));
@@ -230,7 +281,8 @@ final class BossHazards {
 				default -> DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 			}
 		}
-		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : theme == DungeonTheme.STORM ? SoundEvents.LIGHTNING_BOLT_IMPACT : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
+		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : theme == DungeonTheme.STORM ? SoundEvents.LIGHTNING_BOLT_IMPACT
+				: theme == DungeonTheme.BLOOD ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
 	}
 
 	/** Everybody but the boss who is less than {@code height} blocks above the floor. */
@@ -319,12 +371,22 @@ final class BossHazards {
 		wave = null;
 	}
 
+	/** When the fight is over, whoever won. */
+	void end() {
+		stop();
+		leeches.stream().filter(pos -> level.getBlockState(pos).is(ModBlocks.LEECH_CRYSTAL)).forEach(this::remove);
+		leeches.clear();
+	}
+
 	/** After a crash in the middle of an attack nobody remembers the old floor; plain floor will do. */
 	static void repair(ServerLevel level, Dungeon dungeon, Room room) {
 		BlockPos centre = dungeon.origin().offset(room.floor());
 		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-room.hx(), -1, -room.hz()), centre.offset(room.hx(), -1, room.hz()))) {
 			if (level.getBlockState(pos).getBlock() instanceof DungeonTrapBlock) {
 				level.setBlock(pos, dungeon.layout().theme.floor(level.getRandom()).defaultBlockState(), FLAGS);
+			}
+			if (level.getBlockState(pos.above()).is(ModBlocks.LEECH_CRYSTAL)) {
+				level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), FLAGS);
 			}
 		}
 	}

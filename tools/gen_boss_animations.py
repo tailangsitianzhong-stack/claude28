@@ -1012,6 +1012,104 @@ class StormLord(Colossus):
                                (1.6, 1.1), (1.75, 1.3), (2.4, 2.3)], body)
 
 
+class Reaper(Colossus):
+    """
+    He comes up inside a ring of crystal, which bursts, and cleaves the floor and the air. In the end the mountain on his back grows
+    until it has swallowed him, and flies to pieces.
+    """
+    SHELL = {"fx_gate_r": (30, 2, 20), "fx_gate_l": (-30, 2, 200), "fx_quake": (0, 28, 0), "fx_rift_1": (20, -24, 70), "fx_rift_2": (-20, -26, 160), "fx_rift_3": (0, -30, 250)}
+
+    def __init__(self):
+        Actor.__init__(self, "blood_reaper")
+
+    def shell(self, pose, size, near=1.0):
+        """Crystals all around him; {size}: by part, or one for all."""
+        for i, (n, (x, z, yaw)) in enumerate(self.SHELL.items()):
+            effect(pose, n, [-x * near, FLOOR, -z * near], size[i] if np.ndim(size) else size, [0, yaw, 0])
+
+    def quiet(self, pose):
+        for n in self.rig.effects:
+            pose.set(n, "scale", GONE)
+
+    def spawn(self):
+        bursts = 2.2
+
+        def at(t):
+            if t >= bursts:
+                return self.rig.played("slash", t - bursts)
+            pose = self.begin()
+            self.quiet(pose)
+            up = float(curve(t, (0.85, 0), (1.9, 1, "out")))
+            low = float(curve(t, (1.3, 1), (bursts, 0)))
+            self.body(pose, [0, 7 * low, 0], [15 * low, 0, 0])
+            self.foot(pose, "right")
+            self.foot(pose, "left")
+            pose.set("head", "rotation", [float(curve(t, (1.5, 26), (2.05, -14), (bursts, 0))), 0, 0])
+            shake = float(curve(t, (0.85, 0), (1.0, 1), (1.7, 1), (1.95, 0)))
+            self.solved = pose.copy()
+            shift(pose, self.BODY, [1.0 * shake * noise(t, 1, 4), 104 * (1 - up), 0])
+            self.shell(pose, [float(curve(t, (0.1 + 0.1 * i, 0), (0.35 + 0.1 * i, 6.6, "back"), (2.1, 7.0), (bursts, 0, "in"))) for i in range(6)])
+            return pose
+
+        out = record(self, bursts + 2.2, at, backwards=True)
+        out["glow"] = [[0, 0.2], [1.6, 0.25], [2.1, 0.6], [2.2, 1.0]]
+        return out
+
+    def death(self):
+        bursts, end = 3.7, 4.8
+        roots = ("body", "right_leg", "left_leg")
+        axe = Loose(self, "axe", 0.75, (30, -40, -10), rot([90, 40, 0]), 0.5, bounce=0.15)
+        beats = (1.5, 2.0, 2.4, 2.75, 3.05, 3.3, 3.5)
+
+        def at(t):
+            pose = self.begin()
+            self.quiet(pose)
+            for n in roots:  # from the start: a value holds before its first key, too
+                pose.set(n, "scale", [0, 0, 0])
+            down = float(curve(t, (0.5, 0), (1.1, 1, "in")))
+            jolt = math.exp(-6 * max(0, t - 1.1)) * math.sin(22 * max(0, t - 1.1))
+            pain = sum(math.exp(-7 * (t - b)) for b in beats if t >= b)
+            lean = float(curve(t, (0, 0), (0.22, -14, "out"), (0.5, -8), (1.1, 18, "in"), (1.6, 12), (2.6, 30), (3.5, 38), (bursts, -10, "out"))) + 4 * jolt - 6 * pain
+            self.body(pose, [0, 17 * down, 4 * down], [lean * 0.5, 0, float(curve(t, (0, 0), (0.25, 5), (0.8, -4), (1.2, 0))) + 2 * pain * noise(t, 2, 4)])
+            self.foot(pose, "right", [0, -5 * down, 15 * down], 64 * down)
+            self.foot(pose, "left", [0, -5 * down, 13 * down], 60 * down)
+            pose.add("chest", "rotation", [lean * 0.5, 4 * pain * noise(t, 3, 3), 0])
+            pose.set("head", "rotation", curve(t, (0, (0, 0, 0)), (0.2, (-22, 12, 0), "out"), (1.1, (22, 0, 0)), (1.6, (4, 0, 0)), (3.4, (-16, 0, 0)), (bursts, (-34, 0, 0), "out")))
+            pose.add("jaw", "rotation", [-14 * min(1.0, pain) * down, 0, 0])
+            pose.add("cloth_front", "rotation", [-lean * 0.6 - 28 * down, 0, 0])
+            pose.add("cloth_back", "rotation", [20 * down, 0, 0])
+            limp = float(curve(t, (0.4, 0), (1.3, 1)))
+            pose.add("right_arm", "rotation", [-lean * 0.8 * limp, 0, 6 * limp])
+            pose.add("left_arm", "rotation", [-lean * 0.8 * limp, 0, -4 * limp])
+            # what is on his back beats like a heart and gets bigger every time
+            grown = 1 + 0.62 * smooth((t - 1.4) / 2.2) + 0.13 * pain
+            pose.set("crag", "scale", np.full(3, grown - 1))
+            self.solved = pose.copy()
+            where = axe.step(pose, t)
+            if where is not None:
+                pose.place("axe", where, self.rig.turn["axe"] + self.last.get("axe", "rotation"))
+            over = [float(curve(t, (1.95 + 0.22 * i, 0), (2.2 + 0.22 * i, 5.0, "back"), (3.5, 8.2), (bursts - 0.02, 8.6), (bursts, 0))) for i in range(6)]
+            self.shell(pose, over, float(curve(t, (2.0, 1.0), (3.5, 0.55))))
+            if t >= bursts:
+                s = t - bursts
+                left = max(0.0, 1 - smooth((s - 0.35) / 0.7))
+                for n in roots:  # all that is left of him lies around in pieces
+                    pose.set(n, "scale", GONE)
+                for i in range(6):
+                    a = math.radians(60 * i + 25)
+                    high = max(4.0, 44 + 95 * s - 190 * s * s)
+                    out = 14 + 78 * min(s, 0.72)
+                    effect(pose, f"fx_fly_{i + 1}", [math.cos(a) * out, FLOOR - high, math.sin(a) * out], 5.5 * left, [260 * min(s, 0.72) + 40 * i, 60 * i, 190 * min(s, 0.72)])
+            return pose
+
+        out = record(self, end, at)
+        glow = [[0, 1.0], [0.12, 0.2], [0.3, 1.0], [1.1, 0.3]]
+        for b in beats:
+            glow += [[b - 0.02, 0.3], [b + 0.05, 1.0]]
+        out["glow"] = [*glow, [end, 1.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1041,7 +1139,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

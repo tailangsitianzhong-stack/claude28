@@ -41,7 +41,11 @@ public class Acolyte extends DungeonMonster {
 	@Override
 	public void swing(InteractionHand hand) {
 		super.swing(hand);
-		startAction(Action.HEAL, 20, 8);
+		if (gift == Gift.BLOOD) { // it crushes one of its rings in its hands
+			startAction(Action.HEAL, 30, 14);
+		} else {
+			startAction(Action.HEAL, 20, 8);
+		}
 	}
 
 	@Override

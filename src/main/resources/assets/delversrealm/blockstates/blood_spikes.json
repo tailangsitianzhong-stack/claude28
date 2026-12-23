@@ -1,0 +1,130 @@
+{
+	"variants": {
+		"armed=true,phase=0,theme=0": {
+			"model": "delversrealm:block/blood_spikes_0"
+		},
+		"armed=true,phase=1,theme=0": {
+			"model": "delversrealm:block/blood_spikes_0_warn"
+		},
+		"armed=true,phase=2,theme=0": {
+			"model": "delversrealm:block/blood_spikes_0_out"
+		},
+		"armed=false,phase=0,theme=0": {
+			"model": "delversrealm:block/blood_spikes_0_off"
+		},
+		"armed=false,phase=1,theme=0": {
+			"model": "delversrealm:block/blood_spikes_0_off"
+		},
+		"armed=false,phase=2,theme=0": {
+			"model": "delversrealm:block/blood_spikes_0_off"
+		},
+		"armed=true,phase=0,theme=1": {
+			"model": "delversrealm:block/blood_spikes_1"
+		},
+		"armed=true,phase=1,theme=1": {
+			"model": "delversrealm:block/blood_spikes_1_warn"
+		},
+		"armed=true,phase=2,theme=1": {
+			"model": "delversrealm:block/blood_spikes_1_out"
+		},
+		"armed=false,phase=0,theme=1": {
+			"model": "delversrealm:block/blood_spikes_1_off"
+		},
+		"armed=false,phase=1,theme=1": {
+			"model": "delversrealm:block/blood_spikes_1_off"
+		},
+		"armed=false,phase=2,theme=1": {
+			"model": "delversrealm:block/blood_spikes_1_off"
+		},
+		"armed=true,phase=0,theme=2": {
+			"model": "delversrealm:block/blood_spikes_2"
+		},
+		"armed=true,phase=1,theme=2": {
+			"model": "delversrealm:block/blood_spikes_2_warn"
+		},
+		"armed=true,phase=2,theme=2": {
+			"model": "delversrealm:block/blood_spikes_2_out"
+		},
+		"armed=false,phase=0,theme=2": {
+			"model": "delversrealm:block/blood_spikes_2_off"
+		},
+		"armed=false,phase=1,theme=2": {
+			"model": "delversrealm:block/blood_spikes_2_off"
+		},
+		"armed=false,phase=2,theme=2": {
+			"model": "delversrealm:block/blood_spikes_2_off"
+		},
+		"armed=true,phase=0,theme=3": {
+			"model": "delversrealm:block/blood_spikes_3"
+		},
+		"armed=true,phase=1,theme=3": {
+			"model": "delversrealm:block/blood_spikes_3_warn"
+		},
+		"armed=true,phase=2,theme=3": {
+			"model": "delversrealm:block/blood_spikes_3_out"
+		},
+		"armed=false,phase=0,theme=3": {
+			"model": "delversrealm:block/blood_spikes_3_off"
+		},
+		"armed=false,phase=1,theme=3": {
+			"model": "delversrealm:block/blood_spikes_3_off"
+		},
+		"armed=false,phase=2,theme=3": {
+			"model": "delversrealm:block/blood_spikes_3_off"
+		},
+		"armed=true,phase=0,theme=4": {
+			"model": "delversrealm:block/blood_spikes_4"
+		},
+		"armed=true,phase=1,theme=4": {
+			"model": "delversrealm:block/blood_spikes_4_warn"
+		},
+		"armed=true,phase=2,theme=4": {
+			"model": "delversrealm:block/blood_spikes_4_out"
+		},
+		"armed=false,phase=0,theme=4": {
+			"model": "delversrealm:block/blood_spikes_4_off"
+		},
+		"armed=false,phase=1,theme=4": {
+			"model": "delversrealm:block/blood_spikes_4_off"
+		},
+		"armed=false,phase=2,theme=4": {
+			"model": "delversrealm:block/blood_spikes_4_off"
+		},
+		"armed=true,phase=0,theme=5": {
+			"model": "delversrealm:block/blood_spikes_5"
+		},
+		"armed=true,phase=1,theme=5": {
+			"model": "delversrealm:block/blood_spikes_5_warn"
+		},
+		"armed=true,phase=2,theme=5": {
+			"model": "delversrealm:block/blood_spikes_5_out"
+		},
+		"armed=false,phase=0,theme=5": {
+			"model": "delversrealm:block/blood_spikes_5_off"
+		},
+		"armed=false,phase=1,theme=5": {
+			"model": "delversrealm:block/blood_spikes_5_off"
+		},
+		"armed=false,phase=2,theme=5": {
+			"model": "delversrealm:block/blood_spikes_5_off"
+		},
+		"armed=true,phase=0,theme=6": {
+			"model": "delversrealm:block/blood_spikes_6"
+		},
+		"armed=true,phase=1,theme=6": {
+			"model": "delversrealm:block/blood_spikes_6_warn"
+		},
+		"armed=true,phase=2,theme=6": {
+			"model": "delversrealm:block/blood_spikes_6_out"
+		},
+		"armed=false,phase=0,theme=6": {
+			"model": "delversrealm:block/blood_spikes_6_off"
+		},
+		"armed=false,phase=1,theme=6": {
+			"model": "delversrealm:block/blood_spikes_6_off"
+		},
+		"armed=false,phase=2,theme=6": {
+			"model": "delversrealm:block/blood_spikes_6_off"
+		}
+	}
+}

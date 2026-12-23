@@ -21,6 +21,11 @@ public interface DungeonBoss {
 	/** Called again and again: whether such a wave is announced or on its way. */
 	default void onWave(boolean coming) {}
 
+	/** Called again and again: true once when crystals that drain life should grow out of the floor of the room. */
+	default boolean growsCrystals() {
+		return false;
+	}
+
 	/** False when the boss calls its own helpers. */
 	default boolean usesRoomHelpers() {
 		return true;

@@ -115,7 +115,7 @@ final class BossFight extends DungeonFight {
 			if (king) {
 				players().forEach(p -> Bestiary.beat(p, Bestiary.Entry.ABYSS_KING));
 			}
-			hazards.stop();
+			hazards.end();
 			bar.setProgress(0.0f);
 			for (Mob helper : monsters()) {
 				level.sendParticles(ParticleTypes.POOF, helper.getX(), helper.getY() + helper.getBbHeight() / 2.0, helper.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
@@ -153,6 +153,7 @@ final class BossFight extends DungeonFight {
 		}
 		if ((phase > 1 || king) && (!(boss instanceof DungeonBoss special) || special.usesRoomHazards())) {
 			hazards.tick(players, phase, boss);
+			hazards.crystals(players, phase, boss);
 			if (boss instanceof DungeonBoss special) {
 				special.onWave(hazards.hasWave());
 			}
@@ -192,6 +193,6 @@ final class BossFight extends DungeonFight {
 	@Override
 	void stop() {
 		super.stop();
-		hazards.stop();
+		hazards.end();
 	}
 }

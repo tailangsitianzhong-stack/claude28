@@ -36,7 +36,7 @@ public final class DungeonTraps {
 	/** Traps each player has already been told about. */
 	private static final Map<UUID, Set<BlockPos>> NOTICED = new HashMap<>();
 
-	private enum Kind { SPIKES, DARTS, FLAMES, GEYSERS, CURRENT, BOLTS, ARCS }
+	private enum Kind { SPIKES, DARTS, FLAMES, GEYSERS, CURRENT, BOLTS, ARCS, WAVES, LEECHES }
 
 	private final LevelAccessor level;
 	private final DungeonTheme theme;
@@ -72,7 +72,7 @@ public final class DungeonTraps {
 			return roll < 2 ? Kind.SPIKES : roll < 3 ? Kind.DARTS : roll < 7 ? Kind.BOLTS : Kind.ARCS;
 		}
 		if (theme == DungeonTheme.BLOOD) {
-			return roll < 7 ? Kind.SPIKES : Kind.DARTS;
+			return roll < 1 ? Kind.SPIKES : roll < 2 ? Kind.DARTS : roll < 6 ? Kind.WAVES : Kind.LEECHES;
 		}
 		// The keep likes fire.
 		return theme == DungeonTheme.EMBER ? (roll < 5 ? Kind.FLAMES : roll < 8 ? Kind.SPIKES : Kind.DARTS)
@@ -126,12 +126,16 @@ public final class DungeonTraps {
 				wall(row.relative(side, 2).above(2), side.getOpposite());
 				wall(row.relative(side, -2).above(2), side);
 			}
-			case BOLTS -> {
+			case BOLTS, WAVES -> {
 				for (int i = 0; i < rows.size() && i < 6; i++) {
 					for (int w = -1; w <= 1; w++) {
-						floor(rows.get(i).relative(side, w), ModBlocks.BOLT_PLATE);
+						floor(rows.get(i).relative(side, w), kind == Kind.BOLTS ? ModBlocks.BOLT_PLATE : ModBlocks.BLOOD_SPIKES);
 					}
 				}
+			}
+			case LEECHES -> { // in the wall, where one has to stop to break it
+				BlockPos row = rows.get(random.nextInt(rows.size()));
+				level.setBlock(row.relative(side, random.nextBoolean() ? 2 : -2).above(2), trap(ModBlocks.LEECH_CRYSTAL), FLAGS);
 			}
 			case ARCS -> {
 				for (int i = 0; i < rows.size() && i < 5; i += 2) {
@@ -161,8 +165,11 @@ public final class DungeonTraps {
 		if (kind == Kind.ARCS && arcs(room, origin)) {
 			return;
 		}
-		if (kind == Kind.BOLTS || kind == Kind.ARCS) {
-			field(room, origin);
+		if (kind == Kind.LEECHES && leeches(room, origin)) {
+			return;
+		}
+		if (kind == Kind.BOLTS || kind == Kind.ARCS || kind == Kind.WAVES || kind == Kind.LEECHES) {
+			field(room, origin, kind == Kind.BOLTS || kind == Kind.ARCS ? ModBlocks.BOLT_PLATE : ModBlocks.BLOOD_SPIKES);
 			return;
 		}
 		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : ModBlocks.SPIKE_TRAP;
@@ -177,8 +184,23 @@ public final class DungeonTraps {
 		}
 	}
 
-	/** Two patches of the floor on which lightning falls. */
-	private void field(Room room, BlockPos origin) {
+	/** One or two crystals that drain life, standing free in the room. False if there is no room for any. */
+	private boolean leeches(Room room, BlockPos origin) {
+		BlockPos centre = origin.offset(room.floor());
+		int wanted = 1 + random.nextInt(2);
+		int placed = 0;
+		for (int tries = 0; tries < 80 && placed < wanted; tries++) {
+			BlockPos pos = centre.offset(random.nextInt(room.hx() * 2 + 1) - room.hx(), 0, random.nextInt(room.hz() * 2 + 1) - room.hz());
+			if (post(room, centre, pos)) {
+				level.setBlock(pos, trap(ModBlocks.LEECH_CRYSTAL), FLAGS);
+				placed++;
+			}
+		}
+		return placed > 0;
+	}
+
+	/** Two patches of the floor on which lightning falls, or where crystal rises. */
+	private void field(Room room, BlockPos origin, Block trap) {
 		BlockPos centre = origin.offset(room.floor()).below();
 		for (int patch = 0; patch < 2; patch++) {
 			int cx = random.nextInt(room.hx() * 2 - 1) - room.hx() + 1;
@@ -186,7 +208,7 @@ public final class DungeonTraps {
 			for (int x = cx - 2; x <= cx + 2; x++) {
 				for (int z = cz - 2; z <= cz + 2; z++) {
 					if (isArena(room, x, z)) {
-						floor(centre.offset(x, 0, z), ModBlocks.BOLT_PLATE);
+						floor(centre.offset(x, 0, z), trap);
 					}
 				}
 			}
@@ -293,7 +315,8 @@ public final class DungeonTraps {
 			spikesAcross(front.relative(in, -2), in.getClockWise());
 			return;
 		}
-		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : kind == Kind.BOLTS || kind == Kind.ARCS ? ModBlocks.BOLT_PLATE : ModBlocks.SPIKE_TRAP;
+		Block trap = kind == Kind.FLAMES ? ModBlocks.FLAME_VENT : kind == Kind.GEYSERS ? ModBlocks.GEYSER_VENT : kind == Kind.BOLTS || kind == Kind.ARCS ? ModBlocks.BOLT_PLATE
+				: kind == Kind.WAVES || kind == Kind.LEECHES ? ModBlocks.BLOOD_SPIKES : ModBlocks.SPIKE_TRAP;
 		List<Integer> places = new ArrayList<>(List.of(-1, 0, 1));
 		Collections.shuffle(places, random);
 		for (int row = 0; row < 2; row++) {

@@ -5,7 +5,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
-/** A soldier who is dangerous once more when it falls: a second later the crystal in it bursts, inside a marked circle. */
+/**
+ * A soldier whose blade comes apart and swings all the way around it. It is dangerous once more when it falls: a second
+ * later the crystal in it bursts, inside a marked circle.
+ */
 public class BloodSoldier extends Brawler {
 	private static final double RADIUS = 2.2;
 	/** A body is gone after 20 ticks. */

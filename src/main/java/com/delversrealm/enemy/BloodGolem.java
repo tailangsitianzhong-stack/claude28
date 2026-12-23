@@ -12,10 +12,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A golem from whose blow a row of crystal spikes runs straight ahead over the floor, as far as the line it drew while
- * raising its arms. Whoever keeps away from it gets the same.
+ * A golem that grabs who stands before it, pulls them close and knocks them into the air; and from its blow a row of
+ * crystal spikes runs straight ahead over the floor, as far as the line it drew before. Whoever keeps away from it gets
+ * the same.
  */
 public class BloodGolem extends Brawler {
+	private static final int GRABS = 8;
 	private static final int EVERY = 90;
 	private static final double FIRST = 1.6;
 	private static final double LAST = 8.5;
@@ -40,6 +42,9 @@ public class BloodGolem extends Brawler {
 
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
+		if (what == Action.ATTACK && ticks == GRABS) {
+			grab(level);
+		}
 		if (what == Action.ATTACK && from == null && ticks % 3 == 1 && ticks < swing().blow()) {
 			for (int side = -1; side <= 1; side += 2) {
 				for (double away = FIRST; away <= LAST; away += 0.6) {
@@ -48,6 +53,18 @@ public class BloodGolem extends Brawler {
 				}
 			}
 		}
+	}
+
+	/** Whoever is in reach of its claw is pulled right before it, where its fist will be. */
+	private void grab(ServerLevel level) {
+		for (LivingEntity e : foesInFront(level, 1.8, 45)) {
+			if (strike(level, e, 0.35f, 0.0)) {
+				Vec3 way = before(1.1, 0.0).subtract(e.position()).multiply(0.35, 0.0, 0.35);
+				e.setDeltaMovement(way.x, 0.1, way.z);
+				e.hurtMarked = true;
+			}
+		}
+		this.playSound(SoundEvents.CHAIN_PLACE, 1.0f, 0.5f);
 	}
 
 	@Override

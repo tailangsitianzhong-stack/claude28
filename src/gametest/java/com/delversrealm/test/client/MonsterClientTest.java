@@ -185,12 +185,12 @@ public class MonsterClientTest implements FabricClientGameTest {
 		clear(context, server);
 	}
 
-	/** The circles and lines of the Crimson Soul, and the spikes that come out of them. */
+	/** The circles and lines of the Crimson Soul, and what comes after them. */
 	private static void crystals(ClientGameTestContext context, TestServerContext server) {
-		summon(server, "blood_archer", -4.0, 9, 200);
+		summon(server, "blood_archer", -4.5, 9, 200);
 		summon(server, "blood_golem", 1.0, 9, 180);
 		summon(server, "blood_soldier", 4.5, 4, 180);
-		server.runCommand("summon minecraft:pig -3.5 -60 3 {NoAI:1b,Silent:1b}");
+		server.runCommand("summon minecraft:pig -4.0 -60 3 {NoAI:1b,Silent:1b}");
 		server.runCommand("tp @p 0.0 -55.0 -4.0 0 35");
 		context.waitTicks(20);
 		server.runOnServer(s -> {
@@ -206,23 +206,62 @@ public class MonsterClientTest implements FabricClientGameTest {
 				}
 			});
 		});
-		context.waitTicks(11);
+		context.waitTicks(12);
 		context.takeScreenshot("blood_marks");
 		context.waitTicks(8);
+		context.takeScreenshot("blood_burst");
+		context.waitTicks(5);
 		context.takeScreenshot("blood_row");
-		context.waitTicks(4);
-		context.takeScreenshot("blood_spikes");
 		clear(context, server);
-		summon(server, "blood_seraph", 0.0, 8, 180);
-		server.runCommand("tp @p 0.0 -52.0 -3.0 0 40");
+		summon(server, "blood_seraph", 0.0, 9, 180);
+		server.runCommand("tp @p 5.0 -54.0 -3.0 25 28");
 		context.waitTicks(20);
-		server.runOnServer(s -> s.overworld().getEntitiesOfClass(com.delversrealm.enemy.Seraph.class, new AABB(-40, -70, -40, 40, -30, 40))
-				.forEach(seraph -> seraph.judge(seraph.position())));
-		context.waitTicks(17);
-		context.takeScreenshot("blood_harvest_mark");
-		context.waitTicks(7);
-		context.takeScreenshot("blood_harvest");
+		act(server, m -> ((com.delversrealm.enemy.BloodSeraph) m).reap());
+		for (int[] shot : new int[][] {{9, 9}, {7, 16}, {4, 20}, {5, 25}}) {
+			context.waitTicks(shot[0]);
+			context.takeScreenshot("blood_scythe_" + shot[1]);
+		}
 		clear(context, server);
+		// the reaper's blows in the last phase, from above
+		String[] names = {"cleave", "hurl", "shatter"};
+		int[][] shots = {{14, 21, 26, 30}, {14, 22, 32}, {14, 24, 34}};
+		for (int blow = 0; blow < names.length; blow++) {
+			int what = blow;
+			summon(server, "blood_reaper", 0.0, 12, 180);
+			server.runCommand("tp @p 0.0 -50.0 -5.0 0 35");
+			context.waitTicks(20);
+			act(server, m -> {
+				Boss boss = (Boss) m;
+				boss.onDungeonPhase(3);
+				if (what == 0) {
+					boss.sweep();
+				} else if (what == 1) {
+					boss.slam();
+				} else {
+					boss.call();
+				}
+			});
+			int now = 0;
+			for (int shot : shots[blow]) {
+				context.waitTicks(shot - now);
+				now = shot;
+				context.takeScreenshot("blood_reaper_" + names[blow] + "_" + shot);
+			}
+			clear(context, server);
+		}
+		// the traps: a floor out of which crystal rises, and crystals that drain life, one of them dead
+		server.runCommand("fill -5 -61 5 -1 -61 9 delversrealm:blood_spikes[theme=6]");
+		server.runCommand("setblock 2 -60 7 delversrealm:leech_crystal[theme=6]");
+		server.runCommand("setblock 5 -60 7 delversrealm:leech_crystal[theme=6,armed=false]");
+		server.runCommand("tp @p 0.5 -56.5 1.0 0 38");
+		BlockPos at = new BlockPos(-3, -61, 7);
+		for (int i = 0; i < 300 && server.computeOnServer(s -> s.overworld().getBlockState(at).getValue(DungeonTrapBlock.PHASE)) != 2; i++) {
+			context.waitTick();
+		}
+		context.waitTicks(8);
+		context.takeScreenshot("trap_blood");
+		server.runCommand("fill -5 -61 5 -1 -61 9 minecraft:grass_block");
+		server.runCommand("fill 2 -60 7 5 -60 7 minecraft:air");
 	}
 
 	/** What a player has to see in time: the line of the dash and that of the archer, the ring of the golem. */
@@ -323,6 +362,12 @@ public class MonsterClientTest implements FabricClientGameTest {
 			act(server, m -> ((SiegeBeast) m).stomp());
 			context.waitTicks(22);
 			context.takeScreenshot(prefix + "guardian_stomp");
+		} else if (prefix.equals("blood_")) {
+			act(server, m -> ((com.delversrealm.enemy.BloodSeraph) m).bloom());
+			context.waitTicks(17);
+			context.takeScreenshot(prefix + "guardian_wrapped");
+			context.waitTicks(9);
+			context.takeScreenshot(prefix + "guardian_bloom");
 		} else {
 			act(server, m -> ((Seraph) m).slash());
 			context.waitTicks(10);
@@ -383,7 +428,7 @@ public class MonsterClientTest implements FabricClientGameTest {
 		act(server, m -> ((Boss) m).call());
 		context.waitTicks(28);
 		context.takeScreenshot(prefix + "boss_summon");
-		context.waitTicks(30);
+		context.waitTicks(32);
 		context.takeScreenshot(prefix + "boss_summoned");
 		server.runOnServer(s -> {
 			int soldiers = s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40),

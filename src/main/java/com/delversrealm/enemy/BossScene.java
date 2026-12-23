@@ -308,17 +308,65 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
-	/** Red crystal breaks out of the floor where he comes and where he goes. The rest is that of the {@link #KING}, whose animations he borrows for now. */
-	static final BossScene REAPER = new BossScene(KING.spawnTicks, KING.deathTicks, (stage, t) -> {
-		KING.spawn.at(stage, t);
-		if (t == 15 || t == 80) {
-			stage.crystals(t == 15 ? 2.6 : 4.2, t == 15 ? 9 : 14);
+	/** When the crystals around him break out of the floor, and when his own on his back beat. */
+	private static final Set<Integer> GROWS = Set.of(3, 5, 7, 9, 11, 13);
+	private static final Set<Integer> THROBS = Set.of(30, 40, 48, 55, 61, 66, 70);
+
+	/** Crystals break out of the floor, he comes up among them, they burst, he cleaves the ground. In the end his own crystals swallow him. */
+	static final BossScene REAPER = new BossScene(88, 96, (stage, t) -> {
+		if (t < 42 && t % 3 == 1) {
+			DungeonMonster.ring(stage.level, Blood.RED, stage.at(0, 0, 0), 3.4);
+		}
+		if (GROWS.contains(t)) {
+			stage.sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.8f, 0.4f + t * 0.03f);
+			stage.sparks(Blood.splinters(), 0.4, 1.6, 0.3, 14, 0.15);
+		}
+		if (t > 17 && t < 38) {
+			stage.rubble(1.8, 14);
+			if (t % 6 == 0) {
+				stage.sound(SoundEvents.DEEPSLATE_BRICKS_BREAK, 1.5f, 0.5f);
+			}
+		}
+		switch (t) {
+			case 1 -> stage.sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0f, 0.5f);
+			case 41 -> stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.4f);
+			case 44 -> {
+				stage.sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 3.0f, 0.5f);
+				stage.sound(SoundEvents.GENERIC_EXPLODE.value(), 1.2f, 0.8f);
+				stage.sparks(Blood.splinters(), 2.0, 1.8, 1.4, 160, 0.4);
+				stage.shove(5.5, 1.0);
+			}
+			case 64 -> {
+				stage.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0f, 0.4f);
+				stage.sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2.0f, 0.4f);
+				stage.shove(6.5, 1.0);
+			}
+			case 66, 68 -> stage.sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2.0f, 0.5f);
+			default -> {}
 		}
 	}, (stage, t) -> {
-		KING.death.at(stage, t);
-		if (t == 84) {
-			stage.crystals(2.2, 10);
-			stage.sparks(Blood.RED, 1.5, 1.2, 1.2, 80, 0.1);
+		if (THROBS.contains(t)) {
+			stage.sound(SoundEvents.WARDEN_HEARTBEAT, 3.0f, 0.6f + t * 0.01f);
+			stage.sound(SoundEvents.AMETHYST_CLUSTER_HIT, 2.0f, 0.4f + t * 0.01f);
+			stage.sparks(Blood.RED, 3.5, 1.0, 1.0, 10 + t / 3, 0.0);
+		}
+		switch (t) {
+			case 22 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.2f, 0.4f);
+				stage.dust(2.2, 20);
+			}
+			case 26 -> stage.sound(SoundEvents.CHAIN_FALL, 2.0f, 0.5f);
+			case 40, 45, 50, 54, 58, 62 -> stage.sound(SoundEvents.AMETHYST_BLOCK_PLACE, 2.0f, 0.4f + t * 0.008f);
+			case 74 -> {
+				stage.sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 3.0f, 0.4f);
+				stage.sound(SoundEvents.GENERIC_EXPLODE.value(), 2.0f, 0.7f);
+				stage.sparks(ParticleTypes.EXPLOSION, 2.0, 1.0, 1.0, 5, 0.0);
+				stage.sparks(Blood.splinters(), 2.0, 1.4, 1.8, 220, 0.5);
+				stage.sparks(Blood.RED, 2.0, 2.0, 1.6, 90, 0.0);
+				stage.shove(5.0, 0.8);
+			}
+			case 78 -> stage.sound(SoundEvents.SOUL_ESCAPE.value(), 3.0f, 0.5f);
+			default -> {}
 		}
 	});
 
@@ -347,15 +395,6 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		void crackle(double side, double ahead) {
 			sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.0f, 1.5f);
 			Sparks.strike(level, at(side, 0.0, ahead));
-		}
-
-		/** A ring of crystal spikes around it. */
-		void crystals(double radius, int count) {
-			sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.8f, 0.5f);
-			for (int i = 0; i < count; i++) {
-				double angle = Math.PI * 2.0 * i / count;
-				CrystalSpike.grow(level, at(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius), 1.4f + i % 3 * 0.4f);
-			}
 		}
 
 		void dust(double wide, int count) {

@@ -2,6 +2,8 @@ package com.delversrealm.block;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.enemy.Blood;
+import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.Sparks;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -26,6 +28,7 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -551,6 +554,118 @@ public abstract class DungeonTrapBlock extends Block {
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.12), Entity::isAlive)) {
 				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
 			}
+		}
+	}
+
+	// ---------------------------------------------------------------- red crystal
+
+	/**
+	 * Crystal that rises and sinks in rows, one after the other, so that a wave runs over the floor. Between two rows all of
+	 * it is down for a moment; it can also be jumped over.
+	 */
+	public static class BloodSpikes extends Rhythmic {
+		public static final MapCodec<BloodSpikes> CODEC = simpleCodec(BloodSpikes::new);
+		public static final int CYCLE = 120;
+		private static final int ROWS = 4;
+		private static final float DAMAGE_AMOUNT = 6.0f;
+
+		public BloodSpikes(BlockBehaviour.Properties properties) {
+			super(properties, CYCLE, 75, 100);
+		}
+
+		@Override
+		public MapCodec<BloodSpikes> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected int offset(BlockPos pos) {
+			return Math.floorMod(pos.getX() + pos.getZ(), ROWS) * (CYCLE / ROWS);
+		}
+
+		@Override
+		public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+			if (level instanceof ServerLevel serverLevel && state.getValue(ARMED) && state.getValue(PHASE) == 2) {
+				hurt(serverLevel, entity, trapDamage(serverLevel), DAMAGE_AMOUNT / 2);
+			}
+		}
+
+		@Override
+		protected void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top) {
+			level.sendParticles(Blood.RED, top.x, top.y + 0.1, top.z, 1, 0.25, 0.02, 0.25, 0.0);
+		}
+
+		@Override
+		protected void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins) {
+			if (!begins) {
+				return;
+			}
+			if (level.getRandom().nextInt(3) == 0) {
+				sound(level, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.7f);
+			}
+			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos.above()).setMaxY(pos.getY() + 1.8).deflate(0.1, 0.0, 0.1), Entity::isAlive)) {
+				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
+			}
+		}
+	}
+
+	/** A crystal that drinks the life of the people who see it and gives it to the monsters around, until it is broken. */
+	public static class Leech extends Rhythmic {
+		public static final MapCodec<Leech> CODEC = simpleCodec(Leech::new);
+		public static final int CYCLE = 60;
+		public static final double RANGE = 7.0;
+		private static final float DAMAGE_AMOUNT = 2.0f;
+		/** What a monster gets: that much, or this part of its full health if that is more. */
+		private static final float MENDS = 3.0f;
+		private static final float MENDS_PART = 0.01f;
+
+		public Leech(BlockBehaviour.Properties properties) {
+			super(properties, CYCLE, 30, 45);
+		}
+
+		@Override
+		public MapCodec<Leech> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void warn(ServerLevel level, BlockPos pos, BlockState state, Vec3 top) {
+			level.sendParticles(Blood.RED, top.x, top.y - 0.4, top.z, 5, 0.45, 0.45, 0.45, 0.0);
+		}
+
+		@Override
+		protected void act(ServerLevel level, BlockPos pos, BlockState state, Vec3 top, boolean begins) {
+			if (!begins) {
+				return;
+			}
+			Vec3 heart = Vec3.atCenterOf(pos);
+			boolean drank = false;
+			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(RANGE), Leech::isPrey)) {
+				Vec3 body = e.getBoundingBox().getCenter();
+				if (body.distanceTo(heart) > RANGE || !sees(level, pos, heart, e)) {
+					continue;
+				}
+				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
+				Blood.drain(level, body, heart);
+				drank = true;
+			}
+			if (!drank) {
+				return;
+			}
+			sound(level, pos, SoundEvents.WARDEN_HEARTBEAT, 1.4f);
+			for (DungeonMonster m : level.getEntitiesOfClass(DungeonMonster.class, new AABB(pos).inflate(RANGE + 3.0), m -> m.isAlive() && m.getHealth() < m.getMaxHealth())) {
+				m.heal(Math.max(MENDS, m.getMaxHealth() * MENDS_PART));
+				Blood.drain(level, heart, m.getBoundingBox().getCenter());
+			}
+		}
+
+		private static boolean isPrey(LivingEntity e) {
+			return e.isAlive() && (e instanceof Player player && !player.isCreative() && !player.isSpectator() || e instanceof CompanionEntity companion && !companion.isDowned());
+		}
+
+		private static boolean sees(ServerLevel level, BlockPos pos, Vec3 heart, LivingEntity e) {
+			var hit = level.clip(new ClipContext(e.getEyePosition(), heart, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+			return hit.getBlockPos().equals(pos);
 		}
 	}
 }

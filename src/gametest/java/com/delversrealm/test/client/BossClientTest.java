@@ -87,6 +87,17 @@ public class BossClientTest implements FabricClientGameTest {
 		return monsters(s).stream().filter(EnemyRole.BOSS::isRoleOf).findFirst().orElse(null);
 	}
 
+	/** The crystals that drain life. */
+	private static java.util.List<BlockPos> leeches(MinecraftServer s) {
+		java.util.List<BlockPos> found = new java.util.ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(last(s).inside(dungeon(s).origin()))) {
+			if (s.getLevel(Dungeons.DUNGEON).getBlockState(pos).is(ModBlocks.LEECH_CRYSTAL)) {
+				found.add(pos.immutable());
+			}
+		}
+		return found;
+	}
+
 	/** Blocks of the floor that are attacking (or about to) with at least this phase. */
 	static int attacking(MinecraftServer s, int phase) {
 		BlockPos c = dungeon(s).origin().offset(last(s).floor());
@@ -232,6 +243,12 @@ public class BossClientTest implements FabricClientGameTest {
 		// at once from the room, or after its call when the boss brings its own
 		waitUntil(context, server, 100, "helpers come", s -> monsters(s).size() >= 3);
 		waitUntil(context, server, 80, "the shield ends", s -> !boss(s).isInvulnerable());
+		if (theme == DungeonTheme.BLOOD) {
+			waitUntil(context, server, 60, "crystals grow", s -> leeches(s).size() == 2);
+			context.takeScreenshot("boss_blood_1_crystals");
+			server.runOnServer(s -> check(DungeonTrapBlock.disarm(s.getLevel(Dungeons.DUNGEON), leeches(s).get(0)), "it breaks"));
+			waitUntil(context, server, 40, "the broken one is gone", s -> leeches(s).size() == 1);
+		}
 
 		waitUntil(context, server, 300, "the floor lights up", s -> attacking(s, 1) > 0);
 		// somebody who stays where it glows
@@ -330,7 +347,7 @@ public class BossClientTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		server.runOnServer(s -> {
 			check(!dungeon(s).cleared(index), "it is still falling");
-			check(monsters(s).stream().noneMatch(Mob::isAlive) && attacking(s, 0) == 0, "its helpers and the floor gave up");
+			check(monsters(s).stream().noneMatch(Mob::isAlive) && attacking(s, 0) == 0 && leeches(s).isEmpty(), "its helpers and the floor gave up");
 		});
 		context.waitTicks(45);
 		context.takeScreenshot("boss_" + theme.id + "_5_falling");

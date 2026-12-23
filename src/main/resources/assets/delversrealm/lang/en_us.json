@@ -572,5 +572,8 @@
 	"entity.delversrealm.blood_reaper": "Crimson Reaper",
 	"item.delversrealm.blood_reaper_spawn_egg": "Crimson Reaper Spawn Egg",
 	"item.delversrealm.blood_dungeon_key": "Crimson Dungeon Key",
-	"item.delversrealm.blood_dungeon_key.lore": "At a sealed altar it opens a dungeon of the Crimson Soul"
+	"item.delversrealm.blood_dungeon_key.lore": "At a sealed altar it opens a dungeon of the Crimson Soul",
+	"entity.delversrealm.blood_arrow": "Crystal Splinter",
+	"block.delversrealm.blood_spikes": "Rising Crystal",
+	"block.delversrealm.leech_crystal": "Leech Crystal"
 }
