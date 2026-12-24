@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"B",
+		"G",
+		"H"
+	],
+	"key": {
+		"B": "delversrealm:sand_blades",
+		"G": "delversrealm:sand_guards",
+		"H": "delversrealm:sand_hilts"
+	},
+	"result": {
+		"id": "delversrealm:sand_king_twinblades"
+	}
+}

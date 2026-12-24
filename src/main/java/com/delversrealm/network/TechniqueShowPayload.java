@@ -22,6 +22,10 @@ public record TechniqueShowPayload(int player, int what, Vec3 at, Vec3 to, float
 	/** That of the umbral scythe, which breaks apart there; and one of the five it breaks into. */
 	public static final int UMBRAL_CUT = 5;
 	public static final int SHARD = 6;
+	/** The player has vanished from {@code at} and comes out of the sand at {@code to}, facing {@code turn}. */
+	public static final int APPEAR = 7;
+	/** A cloud of sand hangs at {@code at} for so many {@code ticks}. */
+	public static final int CLOUD = 8;
 
 	public static final CustomPacketPayload.Type<TechniqueShowPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("technique_show"));
 

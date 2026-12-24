@@ -6,6 +6,7 @@
 		"FoodDataMixin",
 		"LivingEntityAccessor",
 		"LivingEntityMixin",
+		"MobMixin",
 		"PlayerMixin"
 	],
 	"injectors": {

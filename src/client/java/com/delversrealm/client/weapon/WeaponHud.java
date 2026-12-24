@@ -5,6 +5,7 @@ import com.delversrealm.client.DelversRealmClient;
 import com.delversrealm.item.HammerThrow;
 import com.delversrealm.item.HammerWave;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SandDance;
 import com.delversrealm.item.SunBreak;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.Targets;
@@ -33,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
  * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident, the whip and the
- * hammer have two, one for each technique, the others three.
+ * hammer have two, one for each technique, the twin blades four, the others three.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -80,6 +81,11 @@ public final class WeaponHud {
 	private static final int THROW = 0xFFFF8FD0;
 	private static final int THROW_DIM = 0xFF7A3A63;
 
+	private static final int VEIL = 0xFFF2D27A;
+	private static final int FRENZY = 0xFFFFB03A;
+	private static final int CLOUD = 0xFFCDB58A;
+	private static final int BLADES = 0xFFFFE9B0;
+
 	private static Style held;
 	private static int since;
 	/** Whether somebody is where the dash would go. */
@@ -95,14 +101,18 @@ public final class WeaponHud {
 				held = now;
 				since = WeaponMotions.ticks();
 			}
-			aimed = (now == Style.THUNDER || now == Style.WHIP) && Targets.aimedAt(client.player, now == Style.WHIP ? WhipPull.RANGE : ThunderDash.RANGE) != null;
+			aimed = now == Style.TWIN ? SandDance.target(client.player) != null : (now == Style.THUNDER || now == Style.WHIP) && Targets.aimedAt(client.player, now == Style.WHIP ? WhipPull.RANGE : ThunderDash.RANGE) != null;
 		});
 	}
 
-	/** The key for the skill of the greatsword, the trident, the whip or the hammer: asks the server for it, or says why nothing happens. */
+	/** The key for the skill of the greatsword, the trident, the whip, the hammer or the twin blades: asks the server for it, or says why nothing happens. */
 	public static void skill(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.screen != null || !ClientPlayNetworking.canSend(WeaponSkillPayload.TYPE)) {
+			return;
+		}
+		if (Style.of(player.getMainHandItem()) == Style.TWIN) {
+			WeaponMotions.press(client, player, WeaponSwings.SKILL);
 			return;
 		}
 		if (player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT) || player.getMainHandItem().is(ModItems.VERDANT_WHIP)
@@ -134,7 +144,7 @@ public final class WeaponHud {
 		}
 		int left = graphics.guiWidth() / 2 - WIDTH / 2;
 		int top = graphics.guiHeight() / 2 + TOP;
-		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.HAMMER ? 8 : 12), DARK);
+		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.HAMMER ? 8 : style == Style.TWIN ? 16 : 12), DARK);
 		float ready = 1.0f - player.getCooldowns().getCooldownPercent(stack, delta.getGameTimeDeltaPartialTick(false));
 		switch (style) {
 			// bright when a click would do something
@@ -164,6 +174,13 @@ public final class WeaponHud {
 				float away = 1.0f - HammerThrow.waiting(player, delta.getGameTimeDeltaPartialTick(false));
 				bar(graphics, left, top + 4, away, away >= 1.0f ? THROW : THROW_DIM);
 			}
+			case TWIN -> {
+				float partialTick = delta.getGameTimeDeltaPartialTick(false);
+				wait(graphics, left, top, Technique.VANISH.waiting(player, partialTick), aimed, VEIL);
+				wait(graphics, left, top + 4, Technique.FRENZY.waiting(player, partialTick), true, FRENZY);
+				wait(graphics, left, top + 8, Technique.SANDSTORM.waiting(player, partialTick), true, CLOUD);
+				wait(graphics, left, top + 12, Technique.BLADES.waiting(player, partialTick), true, BLADES);
+			}
 			case SUN -> sun(client, player, stack, graphics, left, top);
 		}
 		if (style == Style.THUNDER || style == Style.SCYTHE || style == Style.SUN) {
@@ -172,7 +189,7 @@ public final class WeaponHud {
 		int age = WeaponMotions.ticks() - since;
 		if (style == held && age < SHOWN && WeaponMotions.gatheredFor(player) < 0) {
 			int alpha = Math.clamp((SHOWN - age) * 255 / FADING, 8, 255);
-			int line = top + 18;
+			int line = top + (style == Style.TWIN ? 22 : 18);
 			for (Component text : controls(style, client.options)) {
 				centred(client, graphics, text, line, alpha << 24 | 0xFFFFFF);
 				line += 10;
@@ -245,6 +262,11 @@ public final class WeaponHud {
 
 	private static void bar(GuiGraphicsExtractor graphics, int left, int top, float share, int colour) {
 		graphics.fill(left, top, left + Math.round(WIDTH * Math.clamp(share, 0.0f, 1.0f)), top + 3, colour);
+	}
+
+	/** The bar of something with {@code left} of its wait still to go, bright when the key would do something. */
+	private static void wait(GuiGraphicsExtractor graphics, int left, int top, float waiting, boolean possible, int colour) {
+		bar(graphics, left, top, 1.0f - waiting, waiting <= 0.0f && possible ? colour : dim(colour));
 	}
 
 	private static void centred(Minecraft client, GuiGraphicsExtractor graphics, Component text, int y, int colour) {

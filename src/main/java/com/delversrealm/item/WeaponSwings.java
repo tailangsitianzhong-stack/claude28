@@ -57,6 +57,9 @@ public final class WeaponSwings {
 	/** Steps that ask for the strokes with keys of their own instead of the next one of the left click. */
 	public static final int SECOND = -1;
 	public static final int THIRD = -2;
+	/** The keys that only techniques have: the one for the weapon's skill, and the use key. */
+	public static final int SKILL = -3;
+	public static final int USE = -4;
 	/** From the start of one flurry of the whip to the next, in ticks. */
 	public static final int FLURRY_COOLDOWN = 100;
 
@@ -73,7 +76,9 @@ public final class WeaponSwings {
 						new Blow(15, 5.0, 45.0, 0.5f), new Blow(23, 6.5, 22.0, 1.0f))),
 		/** All across; with another key down on the ground, where it shakes everybody around. */
 		HAMMER(0.7f, 1, new Stroke(WeaponMotionPayload.KNOCK, 19, new Blow(8, 3.5, 80.0, 1.0f)),
-				new Stroke(WeaponMotionPayload.SMASH, 25, new Blow(12, SMASH_AHEAD + SMASH_RADIUS, 45.0, 1.5f)));
+				new Stroke(WeaponMotionPayload.SMASH, 25, new Blow(12, SMASH_AHEAD + SMASH_RADIUS, 45.0, 1.5f))),
+		/** Two blades, one after the other: fast, near, and hardest from behind. */
+		TWIN(7, 2, 3.0, 70.0, 0.6f, WeaponMotionPayload.TWIN1, WeaponMotionPayload.TWIN2, WeaponMotionPayload.TWIN3, WeaponMotionPayload.TWIN4);
 
 		/** From the first swing to the next and until its blade gets there, in ticks. */
 		public final int pace;
@@ -110,7 +115,7 @@ public final class WeaponSwings {
 			Item item = stack.getItem();
 			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE
 					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : item == ModItems.VERDANT_WHIP ? WHIP
-					: item == ModItems.PRISM_HAMMER ? HAMMER : null;
+					: item == ModItems.PRISM_HAMMER ? HAMMER : item == ModItems.SAND_KING_TWINBLADES ? TWIN : null;
 		}
 
 		/** Whether it takes both hands, so that the other one cannot do anything. */
@@ -190,7 +195,7 @@ public final class WeaponSwings {
 	public static boolean swing(ServerPlayer player, int step, int aimed) {
 		Style style = Style.of(player.getMainHandItem());
 		if (style == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || ThunderDash.isDashing(player)
-				|| style == Style.TRIDENT && TridentThrow.isAway(player) || (style == Style.HAMMER || style == Style.SCYTHE) && HammerThrow.isAway(player)) {
+				|| style == Style.TRIDENT && TridentThrow.isAway(player) || (style == Style.HAMMER || style == Style.SCYTHE || style == Style.TWIN) && HammerThrow.isAway(player)) {
 			return false;
 		}
 		Stroke stroke = style.stroke(step);
@@ -254,6 +259,11 @@ public final class WeaponSwings {
 		Style style = swing.style;
 		ItemStack weapon = player.getMainHandItem();
 		boolean flaming = style == Style.SUN && SunCombo.flaming(weapon, player.level().getGameTime());
+		if (style == Style.TWIN) {
+			sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.5f);
+			cuts(player, reached(player, blow.range, blow.halfAngle, swing.aimed), blow.force);
+			return;
+		}
 		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
 				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : 1.3f);
 		boolean smash = swing.stroke.motion == WeaponMotionPayload.SMASH;
@@ -271,6 +281,26 @@ public final class WeaponSwings {
 		}
 		if (style == Style.HAMMER) {
 			heavy(player, struck, smash);
+		}
+	}
+
+	/** A cut of one of the twin blades, at those it reaches. */
+	static void cuts(ServerPlayer player, double range, double halfAngle, float force) {
+		cuts(player, reached(player, range, halfAngle, -1), force);
+	}
+
+	/** They follow one another so fast that each may push only a little, or nobody would stay in reach. */
+	private static void cuts(ServerPlayer player, List<LivingEntity> reached, float force) {
+		Map<LivingEntity, Vec3> moving = new HashMap<>();
+		reached.forEach(enemy -> moving.put(enemy, enemy.getDeltaMovement()));
+		List<LivingEntity> behind = reached.stream().filter(enemy -> SandDance.isBehind(player, enemy)).toList();
+		for (LivingEntity enemy : hit(player, reached, e -> behind.contains(e) ? force * SandDance.BEHIND_FORCE : force, Style.TWIN.share, 0.0)) {
+			if (!(enemy instanceof Player)) {
+				enemy.setDeltaMovement(moving.get(enemy).lerp(enemy.getDeltaMovement(), 0.25));
+			}
+			if (behind.contains(enemy)) {
+				SandDance.stabbed(player, enemy);
+			}
 		}
 	}
 

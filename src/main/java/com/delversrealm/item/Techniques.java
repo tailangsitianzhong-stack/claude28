@@ -42,6 +42,7 @@ public final class Techniques {
 		long mark;
 		Vec3 at;
 		float yaw;
+		LivingEntity target;
 
 		Run(Technique technique, ServerPlayer player) {
 			this.technique = technique;
@@ -89,6 +90,7 @@ public final class Techniques {
 		ThunderStorm.init();
 		SunBreak.init();
 		GreatCut.init();
+		SandDance.init();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			RUNS.entrySet().removeIf(entry -> {
 				ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
@@ -160,6 +162,9 @@ public final class Techniques {
 			return false;
 		}
 		Run run = new Run(technique, player);
+		if (style == Style.TWIN && !SandDance.start(player, run)) {
+			return false;
+		}
 		RUNS.put(player.getUUID(), run);
 		if (technique == Technique.SURGE && surging(player, 0.0f) > 0.0f) {
 			run.step = ThunderStorm.BLINKS;
@@ -170,6 +175,8 @@ public final class Techniques {
 			case STORM, SURGE -> ThunderStorm.start(player, run);
 			case FISSURE, SUN_BREAK -> SunBreak.start(player, run);
 			case WHIRL, GREAT_REAP -> UmbralStorm.start(player, run);
+			case VANISH, FRENZY, SANDSTORM, BLADES -> {
+			}
 		}
 		return true;
 	}
@@ -200,6 +207,7 @@ public final class Techniques {
 			case STORM, SURGE -> ThunderStorm.tick(player, run);
 			case FISSURE, SUN_BREAK -> SunBreak.tick(player, run);
 			case WHIRL, GREAT_REAP -> UmbralStorm.tick(player, run);
+			case VANISH, FRENZY, SANDSTORM, BLADES -> SandDance.tick(player, run);
 		};
 		if (!on) {
 			player.getCooldowns().removeCooldown(BUSY);

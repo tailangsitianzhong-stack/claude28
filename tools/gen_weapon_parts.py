@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates what the six weapons are put together from: what the monsters of each dungeon leave behind, the parts
+"""Generates what the weapons are put together from: what the monsters of each dungeon (and of the Forgotten Ruins) leave behind, the parts
 crafted from that, the keys that lead to the dungeon of one theme, and the pictures of all of these.
 The last step, parts to weapon, is in gen_weapons.py; the crests of the bosses are in the reward chests (gen_dungeon.py).
 
@@ -322,6 +322,40 @@ o12o..o34o..o21o
 ..osssssssssso..
 ...oooooooooo...
 ................""",
+    "gear": """
+................
+......oooo......
+..oo..o22o..oo..
+.o22oo2211oo21o.
+.o221222211111o.
+..o1221111111o..
+.oo221oooo11soo.
+o2221o3443o1111o
+o2211o4433o111so
+.oo11oo33o11soo.
+..o1111oo111so..
+.o111111111111o.
+.o11oo1111oo1so.
+..oo..o1so..oo..
+......oooo......
+................""",
+    "twin_blades": """
+................
+ooo..........ooo
+o32o........o22o
+o332o......o221o
+.o332o....o221o.
+..o332o..o221o..
+...o332oo221o...
+....o33o221o....
+.....oo221o.....
+.....o221oo.....
+..o.o221o3o.o...
+..oo221oo33oo...
+...oo1o..o3oo...
+..o2ooo.ooo3o...
+.o2o........o3o.
+.oo..........oo.""",
     "hammer_head": """
 ................
 .....oooooo.....
@@ -399,6 +433,10 @@ VERDANT = palette("#0f2214", "#2f7d43", "#7fd07a", "#35c98b", "#d8ffe8", "#1c4a2
 VERDANT_GOLD = palette("#241704", "#b8862f", "#f2cf68", "#2fbf83", "#d8ffe8", "#744f18")
 PRISM = palette("#1c1033", "#5a3d8c", "#c9a6f5", "#e07fd0", "#fff0ff", "#3a2563")
 PRISM_GOLD = palette("#241606", "#a87a34", "#efcf78", "#c78bf0", "#fbe6ff", "#6b4a1a")
+SAND = palette("#2b1c10", "#9c7a4e", "#e6cf9d", "#d99a2b", "#fff0b8", "#64492b")
+SAND_KING = palette("#2a1b0c", "#8f8674", "#d9cfb6", "#e2a52f", "#fff0b0", "#5d5444")
+SENTINEL = palette("#221a12", "#7d6a4c", "#c0a873", "#c0682c", "#ffb25e", "#4d3f2c")
+WARDEN = palette("#211d1a", "#7a746c", "#b9b0a2", "#e08a22", "#ffd27a", "#4a4640")
 GOLD = palette("#2a1a08", "#b78a32", "#f1d479", "#57c8ea", "#f4feff", "#77551c")
 
 # name: (shape, palette, stack, Japanese name, Japanese lore, English name, English lore)
@@ -475,6 +513,19 @@ ITEMS = {
                    "Prism Hammer Band", "A part of the Great Prism Hammer. Goes between head and handle"),
     "prism_handle": ("shaft", PRISM_GOLD, "大晶の柄", "大晶の金槌のパーツ。頭・帯の下に置く",
                      "Prism Hammer Handle", "A part of the Great Prism Hammer. Goes below head and band"),
+    # from the Forgotten Ruins (gen_forgotten_ruins.py says who leaves them)
+    "tomb_steel": ("shard", SAND, "王墓の鋼片", "砂塵の王墓の墓守の戦士と砂の射手が落とす。砂王の双刃の材料",
+                   "Tomb Steel", "Left by the warriors and archers of the Buried Dunes. For the sand king's blades"),
+    "sentinel_gear": ("gear", SENTINEL, "番兵の歯車", "苔むした都の石の番兵と石弓の番兵が落とす。砂王の双柄の材料",
+                      "Sentinel Gear", "Left by the sentinels and arbalists of the Forgotten City. For the sand king's hilts"),
+    "warden_core": ("core", WARDEN, "大番人の核", "大遺跡の遺跡の大番人が必ず落とす。砂王の鍔の材料",
+                    "Colossus Core", "Always left by the Ruin Colossus of the great ruins. For the sand king's guards"),
+    "sand_blades": ("twin_blades", SAND_KING, "砂王の双刃", "砂王の双剣のパーツ。鍔・双柄と縦に並べて完成",
+                    "Sand King's Blades", "A part of the Sand King's Twin Blades. Put them above the guards and the hilts"),
+    "sand_guards": ("guard", SAND_KING, "砂王の鍔", "砂王の双剣のパーツ。双刃と双柄の間に置く",
+                    "Sand King's Guards", "A part of the Sand King's Twin Blades. Go between blades and hilts"),
+    "sand_hilts": ("hilt", SAND_KING, "砂王の双柄", "砂王の双剣のパーツ。双刃・鍔の下に置く",
+                   "Sand King's Hilts", "A part of the Sand King's Twin Blades. Go below blades and guards"),
 }
 
 
@@ -535,6 +586,7 @@ WEAPONS = {
     "poseidon_trident": (mc("diamond"), "ocean_scale", "tide_core", "leviathan_pearl", "trident_prongs", "trident_collar", "trident_shaft"),
     "verdant_whip": (mc("emerald"), "mossy_shard", "mossy_core", "citadel_crest", "verdant_lash", "verdant_crown", "verdant_grip"),
     "prism_hammer": (mc("amethyst_block"), "mausoleum_shard", "mausoleum_soul", "colossus_heart", "prism_head", "prism_band", "prism_handle"),
+    "sand_king_twinblades": ("sun_iron", "tomb_steel", "sentinel_gear", "warden_core", "sand_blades", "sand_guards", "sand_hilts"),
 }
 for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
     ore = ore if ":" in ore else mod(ore)

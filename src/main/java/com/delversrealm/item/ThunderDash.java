@@ -185,7 +185,7 @@ public final class ThunderDash {
 				&& clear(player, player.getEyePosition(), eye) && clear(player, eye, target.getBoundingBox().getCenter());
 	}
 
-	private static boolean clear(ServerPlayer player, Vec3 from, Vec3 to) {
+	static boolean clear(ServerPlayer player, Vec3 from, Vec3 to) {
 		return player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
 	}
 

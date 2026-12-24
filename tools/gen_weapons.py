@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the data of the six weapons of the realms (Phases 4-2, 6-3, 7-3 and 7-7): recipes, tags and names.
+"""Generates the data of the weapons of the realms (Phases 4-2, 6-3, 7-3, 7-7 and 9-1): recipes, tags and names.
 What the weapons do is in com.delversrealm.item.RealmWeapons. Their models and pictures are made by somebody else
 (docs/WEAPON_MODELS.md); the sources are in models/weapons/.
 
@@ -31,16 +31,17 @@ WEAPONS = {"thunder_sword": ("thunder_blade", "thunder_guard", "thunder_hilt"),
            "umbral_scythe": ("umbral_blade", "umbral_joint", "umbral_shaft"),
            "poseidon_trident": ("trident_prongs", "trident_collar", "trident_shaft"),
            "verdant_whip": ("verdant_lash", "verdant_crown", "verdant_grip"),
-           "prism_hammer": ("prism_head", "prism_band", "prism_handle")}
+           "prism_hammer": ("prism_head", "prism_band", "prism_handle"),
+           "sand_king_twinblades": ("sand_blades", "sand_guards", "sand_hilts")}
 for name, (blade, guard, hilt) in WEAPONS.items():
     write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["B", "G", "H"],
           "key": {"B": mod(blade), "G": mod(guard), "H": mod(hilt)}, "result": {"id": mod(name)}})
 
 # ------------------------------------------------------------------ tags
-# The greatsword and the hammer strike all around by themselves, so they are no "swords" (those sweep), but take the same enchantments.
+# The greatsword, the hammer and the twin blades strike all around by themselves, so they are no "swords" (those sweep), but take the same enchantments.
 write("data/minecraft/tags/item/swords.json", {"values": [mod("thunder_sword"), mod("umbral_scythe"), mod("poseidon_trident"), mod("verdant_whip")]})
-write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer")]})
-write("data/minecraft/tags/item/enchantable/durability.json", {"values": [mod("sun_greatsword"), mod("prism_hammer")]})
+write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades")]})
+write("data/minecraft/tags/item/enchantable/durability.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades")]})
 write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WEAPONS]})
 
 # ------------------------------------------------------------------ names
@@ -78,7 +79,14 @@ NAMES = {
               "prism_hammer.lore1": "左クリック: 横殴りで吹き飛ばし、叩きつけで打ち上げる（押しっぱなしで連続）",
               "prism_hammer.lore2": "右クリック長押し: 力を溜め、離すと衝撃波。最大まで溜めると結晶の列が走る（6〜14ブロック）",
               "prism_hammer.lore3": "溜めている間は結晶に守られ、受けるダメージが半分",
-              "prism_hammer.lore4": "%s キー: 投げる。弧を描いて戻り、行きと帰りに当たる（約11ブロック・6秒ごと）"},
+              "prism_hammer.lore4": "%s キー: 投げる。弧を描いて戻り、行きと帰りに当たる（約11ブロック・6秒ごと）",
+              "sand_king_twinblades": "砂王の双剣",
+              "sand_king_twinblades.lore1": "左クリック: 左右交互の速い斬り（押しっぱなしで連続）",
+              "sand_king_twinblades.lore2": "背後から斬ると威力1.5倍",
+              "sand_king_twinblades.lore3": "右クリック: 砂に消え、狙った敵の背後へ回って斬る（10ブロックまで・5秒ごと）",
+              "sand_king_twinblades.lore4": "%1$s キー: 8連の乱れ斬りと、とどめの一撃（10秒ごと）",
+              "sand_king_twinblades.lore5": "%2$s キー: 砂煙を巻き上げ、周り8ブロックの敵の狙いを4秒間外す（ボスを除く・15秒ごと）",
+              "sand_king_twinblades.lore6": "%3$s キー: 両方の刃を投げる。弧を描いて戻り、行きと帰りに当たる（約9ブロック・8秒ごと）"},
     "en_us": {"thunder_sword": "Thunder Sword",
               "thunder_sword.lore1": "Left click: slash (hold to go on)",
               "thunder_sword.lore2": "Right click: blink to whoever you aim at, strike and return (up to 12 blocks, every 4 s)",
@@ -112,7 +120,14 @@ NAMES = {
               "prism_hammer.lore1": "Left click: a blow across, then one on the ground that throws foes up (hold to go on)",
               "prism_hammer.lore2": "Hold right click: gather force; let go to send a wave, with rows of crystal at full force (6 to 14 blocks)",
               "prism_hammer.lore3": "While gathering, crystal halves the damage you take",
-              "prism_hammer.lore4": "%s key: throw it; it strikes on its way out and back (about 11 blocks, every 6 s)"},
+              "prism_hammer.lore4": "%s key: throw it; it strikes on its way out and back (about 11 blocks, every 6 s)",
+              "sand_king_twinblades": "Sand King's Twin Blades",
+              "sand_king_twinblades.lore1": "Left click: quick cuts from either side (hold to go on)",
+              "sand_king_twinblades.lore2": "Cuts from behind do 1.5 times the damage",
+              "sand_king_twinblades.lore3": "Right click: vanish into sand and strike your target from behind (up to 10 blocks, every 5 s)",
+              "sand_king_twinblades.lore4": "%1$s key: eight wild cuts, then a final blow (every 10 s)",
+              "sand_king_twinblades.lore5": "%2$s key: a cloud of sand; foes within 8 blocks lose you for 4 s (not bosses, every 15 s)",
+              "sand_king_twinblades.lore6": "%3$s key: throw both blades; they strike on their way out and back (about 9 blocks, every 8 s)"},
 }
 # lines of text no longer in use
 OLD = [f"item.{MOD}.{w}.lore" for w in ("thunder_sword", "sun_greatsword", "umbral_scythe")]

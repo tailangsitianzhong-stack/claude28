@@ -77,6 +77,7 @@ public class SwimClientTest implements FabricClientGameTest {
 			others(context, server, "trident", ModItems.POSEIDON_TRIDENT);
 			others(context, server, "whip", ModItems.VERDANT_WHIP);
 			others(context, server, "hammer", ModItems.PRISM_HAMMER);
+			others(context, server, "twin", ModItems.SAND_KING_TWINBLADES);
 			context.runOnClient(client -> client.options.fov().set(70));
 			own(context, server);
 		}
@@ -146,6 +147,18 @@ public class SwimClientTest implements FabricClientGameTest {
 				play(context, server, "whip_lash", WeaponMotionPayload.LASH, 5, 7, 9);
 				play(context, server, "whip_sweep", WeaponMotionPayload.SWEEP, 6, 8);
 				play(context, server, "whip_flurry", WeaponMotionPayload.FLURRY, 8, 12, 20);
+			}
+			case "twin" -> {
+				play(context, server, "twin_slash1", WeaponMotionPayload.TWIN1, 3);
+				play(context, server, "twin_slash4", WeaponMotionPayload.TWIN4, 3);
+				play(context, server, "twin_vanish", WeaponMotionPayload.VANISH, 3);
+				play(context, server, "twin_backstab", WeaponMotionPayload.BACKSTAB, 3);
+				play(context, server, "twin_flurry", WeaponMotionPayload.FRENZY, 3, 14, 24);
+				play(context, server, "twin_sandstorm", WeaponMotionPayload.SANDSTORM, 7, 12);
+				play(context, server, "twin_throw", WeaponMotionPayload.BLADES, 5);
+				toAll(server, i -> new HammerPayload(FIRST_ID + i, HammerPayload.THROWN_SUN, PLACES[i], ahead(i).scale(3.0), 0.6f, 24));
+				toAll(server, i -> new HammerPayload(FIRST_ID + i, HammerPayload.THROWN_WIND, PLACES[i], ahead(i).scale(3.0), -0.6f, 24));
+				shots(context, "twin_thrown", 8, 18, 26);
 			}
 			default -> {
 				play(context, server, "hammer_sweep", WeaponMotionPayload.KNOCK, 7, 9);

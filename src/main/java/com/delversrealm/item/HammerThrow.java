@@ -3,8 +3,10 @@ package com.delversrealm.item;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.WeaponMotionPayload;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -28,15 +30,16 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Throwing the great prism hammer: it flies out in a bow to the right and comes back from the left, spinning, and strikes
+ * Throwing the great prism hammer, and in the same way some other weapons: it flies out in a bow to the right and comes back from the left, spinning, and strikes
  * everybody in its way once on the way out and once on the way back. The item never leaves the player; the client shows
  * the hand empty meanwhile. The times follow the motions "throw", "throw_wait" and "catch".
  */
 public final class HammerThrow {
-	/** What flies: the hammer, or at the end of its whirl the umbral scythe, which goes in a wider bow. */
+	/** What flies: the hammer, or at the end of its whirl the umbral scythe, which goes in a wider bow, or the two blades of the sand king, which cross where they turn. */
 	public enum Kind {
 		HAMMER(REACH, BOW, FLIGHT, SHARE, GIRTH, HammerPayload.THROWN, WeaponMotionPayload.HURL),
-		SCYTHE(11.0, 3.2, 36, 0.9f, 1.7, HammerPayload.THROWN_SCYTHE, WeaponMotionPayload.WHIRL_THROW);
+		SCYTHE(11.0, 3.2, 36, 0.9f, 1.7, HammerPayload.THROWN_SCYTHE, WeaponMotionPayload.WHIRL_THROW),
+		BLADES(7.8, 2.5, 24, 0.8f, 1.0, HammerPayload.THROWN_SUN, WeaponMotionPayload.BLADES);
 
 		final double reach;
 		final double bow;
@@ -54,6 +57,51 @@ public final class HammerThrow {
 			this.girth = girth;
 			this.step = step;
 			this.motion = motion;
+		}
+
+		/** When it leaves the hand, how long that motion takes, and the one with which it is caught. */
+		public int release() {
+			return this == BLADES ? 6 : RELEASE;
+		}
+
+		public int throwTicks() {
+			return this == BLADES ? 12 : THROW_TICKS;
+		}
+
+		public int catchTicks() {
+			return this == BLADES ? 10 : CATCH_TICKS;
+		}
+
+		private Vec3 leaves(boolean other) {
+			return this == BLADES ? new Vec3(1.66, other ? -0.41 : 0.41, other ? 0.68 : 0.76) : LEAVES;
+		}
+
+		private Vec3 caught(boolean other) {
+			return this == BLADES ? new Vec3(1.12, other ? -0.88 : 0.88, 1.3) : CAUGHT;
+		}
+
+		/** What this step of the payload shows, and null for anything that does not come back. */
+		public static Kind of(int step) {
+			return switch (step) {
+				case HammerPayload.THROWN -> HAMMER;
+				case HammerPayload.THROWN_SCYTHE -> SCYTHE;
+				case HammerPayload.THROWN_SUN, HammerPayload.THROWN_WIND -> BLADES;
+				default -> null;
+			};
+		}
+	}
+
+	/** One of the things in the air; only the blades are two, the second of which leaves the other hand and flies the other way round. */
+	private static final class Blade {
+		final boolean other;
+		Vec3 from;
+		float width;
+		Vec3 at;
+		final Set<Integer> out = new HashSet<>();
+		final Set<Integer> back = new HashSet<>();
+
+		Blade(boolean other) {
+			this.other = other;
 		}
 	}
 
@@ -82,17 +130,14 @@ public final class HammerThrow {
 		final ServerLevel level;
 		final ItemStack weapon;
 		final long start;
-		Vec3 from;
+		/** Empty until it has left the hand. */
+		final List<Blade> blades = new ArrayList<>();
 		Vec3 way;
-		float width;
 		int ticks;
 		long left;
 		float damage;
-		Vec3 at;
 		boolean worn;
 		boolean caught;
-		final Set<Integer> out = new HashSet<>();
-		final Set<Integer> back = new HashSet<>();
 
 		Thrown(Kind kind, ServerLevel level, ItemStack weapon) {
 			this.kind = kind;
@@ -149,8 +194,10 @@ public final class HammerThrow {
 	static void launch(ServerPlayer player, Kind kind) {
 		ItemStack weapon = player.getMainHandItem();
 		THROWN.put(player.getUUID(), new Thrown(kind, player.level(), weapon));
-		player.getCooldowns().addCooldown(weapon, THROW_TICKS); // both sides know from that that there is nothing to raise
-		WeaponSwings.occupy(player, THROW_TICKS);
+		if (kind != Kind.BLADES) {
+			player.getCooldowns().addCooldown(weapon, THROW_TICKS); // both sides know from that that there is nothing to raise
+		}
+		WeaponSwings.occupy(player, kind.throwTicks());
 		WeaponSwings.show(player, kind.motion, true);
 	}
 
@@ -164,8 +211,8 @@ public final class HammerThrow {
 	}
 
 	/** Where that player will catch it, turned like {@code yaw}. */
-	public static Vec3 hand(Player player, float yaw, float partialTick) {
-		return place(player, yaw, partialTick, CAUGHT, Swimming.Shift.CATCH);
+	public static Vec3 hand(Player player, Kind kind, boolean other, float yaw, float partialTick) {
+		return place(player, yaw, partialTick, kind.caught(other), Swimming.Shift.CATCH);
 	}
 
 	private static Vec3 place(Player player, float yaw, float partialTick, Vec3 offset, Swimming.Shift shift) {
@@ -178,8 +225,8 @@ public final class HammerThrow {
 	/** False when it is all over. */
 	private static boolean tick(ServerPlayer player, Thrown thrown) {
 		long now = thrown.level.getGameTime();
-		if (thrown.from == null) {
-			if (now - thrown.start >= RELEASE) {
+		if (thrown.blades.isEmpty()) {
+			if (now - thrown.start >= thrown.kind.release()) {
 				if (player.getMainHandItem() != thrown.weapon) {
 					return false; // put away before it was thrown
 				}
@@ -189,19 +236,21 @@ public final class HammerThrow {
 		}
 		long since = now - thrown.left;
 		if (since <= thrown.ticks) {
-			Vec3 to = at(thrown.from, thrown.way, thrown.width, hand(player, player.getYRot(), 1.0f), since / (float) thrown.ticks);
-			strike(player, thrown, thrown.at, to, since * 2 <= thrown.ticks ? thrown.out : thrown.back);
-			thrown.at = to;
-			if (since % 4 == 0) {
-				thrown.level.playSound(null, to.x, to.y, to.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5f, 0.6f);
+			for (Blade blade : thrown.blades) {
+				Vec3 to = at(blade.from, thrown.way, blade.width, hand(player, thrown.kind, blade.other, player.getYRot(), 1.0f), since / (float) thrown.ticks);
+				strike(player, thrown, blade, blade.at, to, since * 2 <= thrown.ticks ? blade.out : blade.back);
+				blade.at = to;
+				if (since % 4 == 0 && !blade.other) {
+					thrown.level.playSound(null, to.x, to.y, to.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5f, thrown.kind == Kind.BLADES ? 1.5f : 0.6f);
+				}
 			}
 			if (since == thrown.ticks && !thrown.caught) {
 				thrown.caught = true;
 				WeaponSwings.sound(player, thrown.kind == Kind.HAMMER ? SoundEvents.AMETHYST_BLOCK_HIT : SoundEvents.TRIDENT_RETURN, 1.2f, 0.6f);
-				WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.6f, 0.6f);
+				WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.6f, thrown.kind == Kind.BLADES ? 1.3f : 0.6f);
 			}
 		}
-		return since < thrown.ticks + CATCH_TICKS - CATCH_AT;
+		return since < thrown.ticks + thrown.kind.catchTicks() - CATCH_AT;
 	}
 
 	private static boolean left(Player player) {
@@ -212,26 +261,39 @@ public final class HammerThrow {
 		float swims = Swimming.amount(player, 1.0f);
 		Vec3 start = swims > 0.0f ? Swimming.middle(player.position(), swims) : player.position().add(0.0, LEAVES.z, 0.0);
 		// not through a wall right in front
-		thrown.from = ScytheReap.clip(player, start, place(player, player.getYRot(), 1.0f, LEAVES, Swimming.Shift.of(WeaponSwings.Style.HAMMER)));
-		Vec3 way = aim(player, thrown.from, thrown.kind.reach);
-		double ahead = room(player, thrown.from, way, thrown.kind.reach);
+		Blade first = new Blade(false);
+		first.from = ScytheReap.clip(player, start, place(player, player.getYRot(), 1.0f, thrown.kind.leaves(false), Swimming.Shift.of(WeaponSwings.Style.HAMMER)));
+		thrown.blades.add(first);
+		Vec3 way = aim(player, first.from, thrown.kind.reach);
+		double ahead = room(player, first.from, way, thrown.kind.reach);
 		thrown.way = way.scale(ahead);
 		double bow = thrown.kind.bow * ahead / thrown.kind.reach;
 		Vec3 flat = WeaponSwings.flat(way).normalize();
 		Vec3 right = new Vec3(-flat.z, 0.0, flat.x);
 		// it is farthest to either side about halfway
-		Vec3 middle = thrown.from.add(thrown.way.scale(0.7));
+		Vec3 middle = first.from.add(thrown.way.scale(0.7));
 		bow = Math.min(bow, Math.min(room(player, middle, right, bow), room(player, middle, right.scale(-1.0), bow)));
-		thrown.width = (float) (left(player) ? -bow : bow);
+		first.width = (float) (left(player) ? -bow : bow);
+		if (thrown.kind == Kind.BLADES) {
+			Blade second = new Blade(true);
+			second.from = ScytheReap.clip(player, start, place(player, player.getYRot(), 1.0f, thrown.kind.leaves(true), Swimming.Shift.of(WeaponSwings.Style.TWIN)));
+			second.width = -first.width;
+			thrown.blades.add(second);
+		}
 		thrown.ticks = Math.max(SHORTEST, (int) Math.round(thrown.kind.flight * ahead / thrown.kind.reach));
 		thrown.left = thrown.level.getGameTime();
-		thrown.at = thrown.from;
 		thrown.damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * thrown.kind.share;
-		WeaponSwings.occupy(player, thrown.ticks + CATCH_TICKS - CATCH_AT);
-		player.getCooldowns().addCooldown(thrown.weapon, thrown.ticks + CATCH_TICKS - CATCH_AT);
-		WeaponSwings.send(player, new HammerPayload(player.getId(), thrown.kind.step, thrown.from, thrown.way, thrown.width, thrown.ticks), true);
-		WeaponSwings.sound(player, SoundEvents.TRIDENT_THROW.value(), 1.0f, 0.5f);
-		strike(player, thrown, start, thrown.from, thrown.out);
+		int busy = thrown.ticks + thrown.kind.catchTicks() - CATCH_AT;
+		WeaponSwings.occupy(player, busy);
+		if (thrown.kind != Kind.BLADES) {
+			player.getCooldowns().addCooldown(thrown.weapon, busy);
+		}
+		WeaponSwings.sound(player, SoundEvents.TRIDENT_THROW.value(), 1.0f, thrown.kind == Kind.BLADES ? 1.2f : 0.5f);
+		for (Blade blade : thrown.blades) {
+			blade.at = blade.from;
+			WeaponSwings.send(player, new HammerPayload(player.getId(), blade.other ? HammerPayload.THROWN_WIND : thrown.kind.step, blade.from, thrown.way, blade.width, thrown.ticks), true);
+			strike(player, thrown, blade, start, blade.from, blade.out);
+		}
 	}
 
 	/** Level, unless the player aims higher or at something that is lower. */
@@ -253,7 +315,7 @@ public final class HammerThrow {
 		return Mth.clamp(free - 1.0, 0.0, range);
 	}
 
-	private static void strike(ServerPlayer player, Thrown thrown, Vec3 a, Vec3 b, Set<Integer> passed) {
+	private static void strike(ServerPlayer player, Thrown thrown, Blade blade, Vec3 a, Vec3 b, Set<Integer> passed) {
 		double girth = thrown.kind.girth;
 		for (LivingEntity enemy : thrown.level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(girth + 1.0, 1.5, girth + 1.0),
 				e -> !passed.contains(e.getId()) && Targets.mayHit(player, e))) {
@@ -267,9 +329,14 @@ public final class HammerThrow {
 			}
 			passed.add(enemy.getId());
 			enemy.invulnerableTime = 0;
-			if (enemy.hurtServer(thrown.level, thrown.level.damageSources().playerAttack(player), thrown.damage)) {
-				Vec3 way = b.subtract(a);
-				enemy.knockback(0.4, -way.x, -way.z);
+			// blades that come back into somebody's back strike it like any other cut from behind
+			Vec3 way = b.subtract(a);
+			boolean behind = thrown.kind == Kind.BLADES && Vec3.directionFromRotation(0.0f, enemy.yBodyRot).dot(WeaponSwings.flat(way).normalize()) > 0.4;
+			if (enemy.hurtServer(thrown.level, thrown.level.damageSources().playerAttack(player), behind ? thrown.damage * SandDance.BEHIND_FORCE : thrown.damage)) {
+				if (behind) {
+					SandDance.stabbed(player, enemy);
+				}
+				enemy.knockback(thrown.kind == Kind.BLADES ? 0.15 : 0.4, -way.x, -way.z);
 				if (thrown.kind == Kind.HAMMER) {
 					HammerWave.splinters(thrown.level, middle, 10, 0.3);
 					thrown.level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);

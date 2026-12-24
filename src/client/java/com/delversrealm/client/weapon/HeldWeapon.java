@@ -13,8 +13,8 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them, or if there is a {@code lash} instead. */
-public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, List<Attached> attached, Lash lash) {
+/** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them, or if there is a {@code lash} instead; {@code other} is what the other hand holds, or null. */
+public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, ItemStackRenderState other, List<Attached> attached, Lash lash) {
 	/** Something glowing on the weapon: which of its animations and how far in, in ticks; how far ahead of the grip and towards the cutting edge (in blocks) and how large. */
 	public record Attached(String model, String motion, float time, float ahead, float down, float size) {
 		/** How the flames of the sun greatsword look so long after it was set alight: they grow, then burn on. */
@@ -110,9 +110,17 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 			return;
 		}
 		poseStack.pushPose();
-		rig.toWeapon(poseStack, pose);
+		rig.toWeapon(poseStack, pose, false);
 		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);
 		poseStack.popPose();
 		attached.forEach(glowing -> glowing.submit(poseStack, collector, pose));
+	}
+
+	/** Draws the second weapon, if there is one, starting from the other arm. */
+	public void submitOther(PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
+		if (other != null) {
+			rig.toWeapon(poseStack, pose, true);
+			other.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);
+		}
 	}
 }

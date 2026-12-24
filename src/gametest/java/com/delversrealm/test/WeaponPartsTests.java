@@ -65,7 +65,8 @@ public class WeaponPartsTests {
 				{Items.DIAMOND, ModItems.OCEAN_SCALE, ModItems.TIDE_CORE, ModItems.LEVIATHAN_PEARL, ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR,
 						ModItems.TRIDENT_SHAFT},
 				{Items.EMERALD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP},
-				{Items.AMETHYST_BLOCK, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE}};
+				{Items.AMETHYST_BLOCK, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE},
+				{ModItems.SUN_IRON, ModItems.TOMB_STEEL, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.SAND_BLADES, ModItems.SAND_GUARDS, ModItems.SAND_HILTS}};
 		for (Item[] w : weapons) {
 			Item o = w[0];
 			Item s = w[1];
@@ -97,6 +98,26 @@ public class WeaponPartsTests {
 			seen.add(theme);
 		}
 		ctx.assertTrue(seen.equals(EnumSet.copyOf(DungeonTheme.ORDINARY)), "all come up: " + seen);
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void theGuardsOfTheRuinsLeaveMaterials(GameTestHelper ctx) {
+		floor(ctx);
+		Object[][] guards = {{ModEnemies.TOMB_WARRIOR, ModItems.TOMB_STEEL}, {ModEnemies.SAND_ARCHER, ModItems.TOMB_STEEL},
+				{ModEnemies.MOSS_SENTINEL, ModItems.SENTINEL_GEAR}, {ModEnemies.MOSS_ARBALIST, ModItems.SENTINEL_GEAR}};
+		for (Object[] g : guards) {
+			int found = 0;
+			for (int i = 0; i < 60; i++) {
+				@SuppressWarnings("unchecked")
+				EntityType<? extends Mob> type = (EntityType<? extends Mob>) g[0];
+				found += left(ctx, type, (Item) g[1]);
+			}
+			ctx.assertTrue(found > 10 && found < 40, "about two in five: " + found + " of 60 " + g[0]);
+		}
+		for (int i = 0; i < 5; i++) {
+			ctx.assertTrue(left(ctx, ModEnemies.RUIN_COLOSSUS, ModItems.WARDEN_CORE) == 1, "the colossus always leaves its core");
+		}
 		ctx.succeed();
 	}
 

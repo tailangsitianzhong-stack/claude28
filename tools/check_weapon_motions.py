@@ -56,13 +56,30 @@ EXPECTED = {
         ("flurry", 0.60, (1.7, 18.4, -13.9)),
         ("slam", 0.50, (-1.9, 6.5, -20.7)),
     ]),
+    "sand_king_twinblades": (((0, 20.6),), [
+        ("slash1", 0.12, (-1.0, 11.3, -15.2), (-7.3, 11.6, -34.8)),
+        ("slash2", 0.12, (-11.0, 13.2, -2.5), (-27.1, 19.1, -14.0)),
+        ("backstab", 0.12, (-5.4, 11.0, -15.2), (-14.4, 13.1, -33.6)),
+        ("flurry", 1.14, (-3.2, 7.5, -21.4), (-1.6, 8.1, -41.9)),
+        ("throw", 0.30, (-5.4, 11.5, -17.7), (-8.3, 13.0, -38.1)),
+    ]),
+}
+# the same for the weapon in the left hand
+LEFT = {
+    "sand_king_twinblades": (((0, 20.6),), [
+        ("slash1", 0.12, (11.0, 13.1, -2.6), (27.0, 19.1, -14.0)),
+        ("slash2", 0.12, (1.0, 11.3, -15.2), (7.3, 11.6, -34.8)),
+        ("backstab", 0.12, (5.4, 9.3, -14.3), (14.5, 8.8, -32.8)),
+        ("flurry", 1.14, (3.2, 6.1, -20.3), (1.6, 5.3, -40.9)),
+        ("throw", 0.30, (5.4, 10.3, -17.1), (8.3, 11.7, -37.5)),
+    ]),
 }
 
 
-def points(rig, motion, t, ahead):
+def points(rig, motion, t, ahead, hand):
     m, bones = np.eye(4), rig["animations"][motion]["bones"]
     parts = rig["parts"]
-    for name in ("base", "body", "right_arm", "weapon"):
+    for name in ("base", "body", *hand):
         node = next(p for p in parts if p["name"] == name)
         keys = bones.get(name, {})
         at = np.array(node["pivot"], float) + (sample(keys["position"], t) if "position" in keys else 0)
@@ -77,10 +94,10 @@ def points(rig, motion, t, ahead):
 
 
 worst = 0.0
-for weapon, (ahead, moments) in EXPECTED.items():
+for weapon, hand, (ahead, moments) in [(w, ("right_arm", "weapon"), e) for w, e in EXPECTED.items()] + [(w, ("left_arm", "weapon_left"), e) for w, e in LEFT.items()]:
     rig = json.loads((ASSETS / f"weapon_motions/{weapon}.json").read_text())
     for motion, t, *expected in moments:
-        for got, want in zip(points(rig, motion, t, ahead), expected):  # of some moments only the first points are known
+        for got, want in zip(points(rig, motion, t, ahead, hand), expected):  # of some moments only the first points are known
             gap = float(np.abs(got - want).max())
             worst = max(worst, gap)
             print(weapon, motion, t, np.round(got, 2), "expected", want)

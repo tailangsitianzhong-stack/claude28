@@ -172,6 +172,17 @@ public final class ModItems {
 			.durability(2000).repairable(MAUSOLEUM_SHARD).rarity(Rarity.EPIC).fireResistant()
 			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5f)), "prism_hammer", 5)));
 
+	// from here on what the guards of the Forgotten Ruins leave, and the weapon made of it
+	public static final Item TOMB_STEEL = material("tomb_steel", 64, Rarity.COMMON);
+	public static final Item SENTINEL_GEAR = material("sentinel_gear", 64, Rarity.UNCOMMON);
+	public static final Item WARDEN_CORE = material("warden_core", 16, Rarity.EPIC);
+	public static final Item SAND_BLADES = material("sand_blades", 16, Rarity.RARE);
+	public static final Item SAND_GUARDS = material("sand_guards", 16, Rarity.RARE);
+	public static final Item SAND_HILTS = material("sand_hilts", 16, Rarity.RARE);
+	/** Both blades in one item; the fastest, and stronger from behind. Attack 6, speed 2.9. */
+	public static final Item SAND_KING_TWINBLADES = register("sand_king_twinblades", props -> new SandKingTwinbladesItem(weapon(props.sword(ToolMaterial.NETHERITE, 1.0f, -1.1f)
+			.durability(2400).repairable(TOMB_STEEL).rarity(Rarity.EPIC).fireResistant(), "sand_king_twinblades", 6)));
+
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
@@ -255,7 +266,8 @@ public final class ModItems {
 			for (Item item : new Item[] {MOSSY_SHARD, MOSSY_CORE, CITADEL_CREST, EMBER_IRON, EMBER_CORE, FORGE_SPARK, MAUSOLEUM_SHARD, MAUSOLEUM_SOUL,
 					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT,
 					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT,
-					STORM_SHARD, STORM_CORE, STORM_CREST, BLOOD_SHARD, BLOOD_CORE, REAPER_SKULL, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP, PRISM_HEAD, PRISM_BAND, PRISM_HANDLE}) {
+					STORM_SHARD, STORM_CORE, STORM_CREST, BLOOD_SHARD, BLOOD_CORE, REAPER_SKULL, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP, PRISM_HEAD, PRISM_BAND, PRISM_HANDLE,
+					TOMB_STEEL, SENTINEL_GEAR, WARDEN_CORE, SAND_BLADES, SAND_GUARDS, SAND_HILTS}) {
 				output.accept(item);
 			}
 		});
@@ -266,6 +278,7 @@ public final class ModItems {
 			output.accept(POSEIDON_TRIDENT);
 			output.accept(VERDANT_WHIP);
 			output.accept(PRISM_HAMMER);
+			output.accept(SAND_KING_TWINBLADES);
 			output.accept(ABYSS_CROWN);
 			for (ArmorSet set : ArmorSet.values()) {
 				set.items().forEach(output::accept);

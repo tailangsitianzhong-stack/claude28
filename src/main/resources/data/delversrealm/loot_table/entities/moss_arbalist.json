@@ -23,6 +23,21 @@
 			"entries": [
 				{
 					"type": "minecraft:item",
+					"name": "delversrealm:sentinel_gear",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:empty",
+					"weight": 3
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
 					"name": "minecraft:arrow",
 					"weight": 3,
 					"functions": [

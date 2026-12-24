@@ -6,7 +6,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Client -> Server: the player pressed or let go of the key for one of the techniques of the weapon in hand ({@code WeaponSwings.SECOND} or {@code THIRD}). */
+/** Client -> Server: the player pressed or let go of the key for one of the techniques of the weapon in hand ({@code WeaponSwings.SECOND}, {@code THIRD} or {@code SKILL}). */
 public record TechniquePayload(int key, boolean down) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<TechniquePayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("technique"));
 

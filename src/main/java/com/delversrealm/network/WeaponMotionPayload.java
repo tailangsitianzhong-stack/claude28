@@ -38,6 +38,16 @@ public record WeaponMotionPayload(int player, int motion) implements CustomPacke
 	public static final int GREAT_REAP = 26;
 	/** What the player was doing is over before its time. */
 	public static final int STOP = 27;
+	/** The four cuts of the twin blades and what else they do. */
+	public static final int TWIN1 = 28;
+	public static final int TWIN2 = 29;
+	public static final int TWIN3 = 30;
+	public static final int TWIN4 = 31;
+	public static final int VANISH = 32;
+	public static final int BACKSTAB = 33;
+	public static final int FRENZY = 34;
+	public static final int SANDSTORM = 35;
+	public static final int BLADES = 36;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 

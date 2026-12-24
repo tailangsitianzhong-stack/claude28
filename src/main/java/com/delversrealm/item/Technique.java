@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.UseCooldown;
 
-/** The techniques of the first three weapons with keys of their own, and the waits between them. Both sides know all of this. */
+/** The techniques of the weapons with keys of their own, and the waits between them. Both sides know all of this. */
 public enum Technique {
 	/** Thunder sword: five cuts from all sides three blocks ahead, then down from above. */
 	STORM(Style.THUNDER, WeaponSwings.SECOND, 200, false),
@@ -24,10 +24,18 @@ public enum Technique {
 	/** Umbral scythe: whirled around for as long as the key is held, then thrown. */
 	WHIRL(Style.SCYTHE, WeaponSwings.SECOND, 240, true),
 	/** Umbral scythe: a great flying cut, for which force is gathered, and which breaks into five. */
-	GREAT_REAP(Style.SCYTHE, WeaponSwings.THIRD, 240, true);
+	GREAT_REAP(Style.SCYTHE, WeaponSwings.THIRD, 240, true),
+	/** Twin blades: gone, and behind the enemy aimed at; with the use key. */
+	VANISH(Style.TWIN, WeaponSwings.USE, 100, false),
+	/** Twin blades: eight cuts, faster and faster, and one with both. */
+	FRENZY(Style.TWIN, WeaponSwings.SKILL, 200, false),
+	/** Twin blades: a cloud of sand in which enemies lose sight of everybody. */
+	SANDSTORM(Style.TWIN, WeaponSwings.SECOND, 300, false),
+	/** Twin blades: both are thrown and come back. */
+	BLADES(Style.TWIN, WeaponSwings.THIRD, 160, false);
 
 	public final Style style;
-	/** Which of the two keys, and how long it is until the next one, in ticks. */
+	/** Which of the keys, and how long it is until the next one, in ticks. */
 	public final int key;
 	public final int cooldown;
 	/** Whether it goes on until the key is let go. */

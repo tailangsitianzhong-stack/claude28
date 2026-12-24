@@ -17,7 +17,7 @@ public final class Swimming {
 		public static Shift of(Style style) {
 			return switch (style) {
 				case THUNDER, TRIDENT -> new Shift(1.2, 0.1);
-				case SUN, SCYTHE, HAMMER -> new Shift(0.9, 0.2);
+				case SUN, SCYTHE, HAMMER, TWIN -> new Shift(0.9, 0.2);
 				case WHIP -> new Shift(1.2, 0.2);
 			};
 		}

@@ -21,15 +21,15 @@ public final class WeaponRig {
 	/** The rig has its waist here; the game turns the body about the neck. */
 	private static final float WAIST = 12.0f;
 	/** Motions that take the whole body off the ground or around, where the legs have to go too, even in the middle of a step. */
-	private static final Set<String> WHOLE = Set.of("flurry", "fissure", "whirl_start", "whirl", "whirl_throw");
+	private static final Set<String> WHOLE = Set.of("flurry", "fissure", "whirl_start", "whirl", "whirl_throw", "sandstorm");
 
 	/** What comes before the name of a motion for somebody who lies in the water; the game goes on laying them down, the motion does not. */
 	public static final String SWIM = "swim_";
 	/** The legs of a swimmer take so many ticks from their own strokes to a motion and back. */
 	private static final float LEGS_EASE = 3.0f;
 
-	/** Where everything is at one moment; the weapon relative to the arm that leads it. {@code legs} is how far the legs go along, {@code swims} how much of it is a swimmer's. */
-	public record Pose(Matrix4f body, Matrix4f head, Matrix4f rightArm, Matrix4f leftArm, Matrix4f rightLeg, Matrix4f leftLeg, Matrix4f weapon,
+	/** Where everything is at one moment; the weapon relative to the arm that leads it, and what the other arm holds, if anything, relative to that. {@code legs} is how far the legs go along, {@code swims} how much of it is a swimmer's. */
+	public record Pose(Matrix4f body, Matrix4f head, Matrix4f rightArm, Matrix4f leftArm, Matrix4f rightLeg, Matrix4f leftLeg, Matrix4f weapon, Matrix4f other,
 			float legs, boolean whole, float swims) {
 		/** Partway from this pose ({@code share} 0) to another (1). */
 		Pose towards(Pose to, float share) {
@@ -39,14 +39,14 @@ public final class WeaponRig {
 		/** Partway from this pose, on one's feet, to that of a swimmer. */
 		Pose laid(Pose swimmer, float share) {
 			// legs that only one of them has are taken from that one
-			Pose from = legs == 0.0f ? new Pose(body, head, rightArm, leftArm, swimmer.rightLeg, swimmer.leftLeg, weapon, legs, whole, swims) : this;
-			Pose to = swimmer.legs == 0.0f ? new Pose(swimmer.body, swimmer.head, swimmer.rightArm, swimmer.leftArm, rightLeg, leftLeg, swimmer.weapon, 0.0f, whole, 1.0f) : swimmer;
+			Pose from = legs == 0.0f ? new Pose(body, head, rightArm, leftArm, swimmer.rightLeg, swimmer.leftLeg, weapon, other, legs, whole, swims) : this;
+			Pose to = swimmer.legs == 0.0f ? new Pose(swimmer.body, swimmer.head, swimmer.rightArm, swimmer.leftArm, rightLeg, leftLeg, swimmer.weapon, swimmer.other, 0.0f, whole, 1.0f) : swimmer;
 			return from.mixed(to, share, legs + (to.legs - legs) * share, whole);
 		}
 
 		private Pose mixed(Pose to, float share, float legs, boolean whole) {
 			return new Pose(mix(body, to.body, share), mix(head, to.head, share), mix(rightArm, to.rightArm, share), mix(leftArm, to.leftArm, share),
-					mix(rightLeg, to.rightLeg, share), mix(leftLeg, to.leftLeg, share), mix(weapon, to.weapon, share), legs, whole, swims + (to.swims - swims) * share);
+					mix(rightLeg, to.rightLeg, share), mix(leftLeg, to.leftLeg, share), mix(weapon, to.weapon, share), mix(other, to.other, share), legs, whole, swims + (to.swims - swims) * share);
 		}
 
 		private static Matrix4f mix(Matrix4f a, Matrix4f b, float share) {
@@ -56,7 +56,7 @@ public final class WeaponRig {
 
 		/** The same for somebody who leads with the left hand. */
 		Pose mirrored() {
-			return new Pose(mirror(body), mirror(head), mirror(leftArm), mirror(rightArm), mirror(leftLeg), mirror(rightLeg), mirror(weapon), legs, whole, swims);
+			return new Pose(mirror(body), mirror(head), mirror(leftArm), mirror(rightArm), mirror(leftLeg), mirror(rightLeg), mirror(weapon), mirror(other), legs, whole, swims);
 		}
 
 		private static Matrix4f mirror(Matrix4f m) {
@@ -75,12 +75,15 @@ public final class WeaponRig {
 	private final float grip;
 	/** Whether both hands are on it, so that there is no room for anything in the other hand. */
 	private final boolean twoHanded;
+	/** Whether there is a second weapon, in the other hand. */
+	private final boolean pair;
 
 	public WeaponRig(String name, float size, float grip, boolean twoHanded) {
 		this.twoHanded = twoHanded;
 		this.geometry = CompanionGeometry.weapon("motion", name);
 		this.size = size;
 		this.grip = grip;
+		this.pair = geometry.find("weapon_left") != null;
 		for (String motion : geometry.animations()) {
 			motions.put(motion, geometry.animation(motion, (part, channel) -> {
 				if (part.endsWith("_leg")) {
@@ -139,7 +142,7 @@ public final class WeaponRig {
 		Matrix4f base = place(new Matrix4f(), "base");
 		Matrix4f body = place(base, "body");
 		return new Pose(new Matrix4f(body).translate(0.0f, -WAIST, 0.0f), place(body, "head"), place(body, "right_arm"), place(body, "left_arm"),
-				place(base, "right_leg"), place(base, "left_leg"), place(new Matrix4f(), "weapon"), legs(motion, Math.max(ticks, 0.0f)),
+				place(base, "right_leg"), place(base, "left_leg"), place(new Matrix4f(), "weapon"), pair ? place(new Matrix4f(), "weapon_left") : new Matrix4f(), legs(motion, Math.max(ticks, 0.0f)),
 				WHOLE.contains(motion), motion.startsWith(SWIM) ? 1.0f : 0.0f);
 	}
 
@@ -148,9 +151,9 @@ public final class WeaponRig {
 		return new Matrix4f(parent).translate(part.x, part.y, part.z).rotateZYX(part.zRot, part.yRot, part.xRot);
 	}
 
-	/** From the leading arm to where an item drawn without a display transform is the weapon: blade forward, one edge down. */
-	public void toWeapon(PoseStack poseStack, Pose pose) {
-		poseStack.mulPose(blocks(pose.weapon()));
+	/** From the leading arm, or from the other one, to where an item drawn without a display transform is the weapon: blade forward, one edge down. */
+	public void toWeapon(PoseStack poseStack, Pose pose, boolean other) {
+		poseStack.mulPose(blocks(other ? pose.other() : pose.weapon()));
 		placeItem(poseStack);
 	}
 

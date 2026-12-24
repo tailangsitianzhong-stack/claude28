@@ -28,7 +28,12 @@ public abstract class ItemInHandLayerMixin<S extends ArmedEntityRenderState, M e
 			int light, CallbackInfo ci) {
 		HeldWeapon weapon = state.getData(HeldWeapon.KEY);
 		if (weapon != null && arm != state.mainArm && weapon.rig().twoHanded()) {
-			ci.cancel(); // that hand is on the weapon
+			// that hand is on the weapon, or holds a second one
+			poseStack.pushPose();
+			this.getParentModel().translateToHand(state, arm, poseStack);
+			weapon.submitOther(poseStack, collector, light, state.outlineColor);
+			poseStack.popPose();
+			ci.cancel();
 		} else if (weapon != null && arm == state.mainArm) {
 			poseStack.pushPose();
 			this.getParentModel().translateToHand(state, arm, poseStack);

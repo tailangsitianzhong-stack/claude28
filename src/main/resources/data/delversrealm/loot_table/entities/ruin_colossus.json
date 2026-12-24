@@ -30,6 +30,17 @@
 			"entries": [
 				{
 					"type": "minecraft:item",
+					"name": "delversrealm:warden_core",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
 					"name": "minecraft:iron_ingot",
 					"weight": 2,
 					"functions": [

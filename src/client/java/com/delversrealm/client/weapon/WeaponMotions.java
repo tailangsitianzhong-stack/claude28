@@ -1,9 +1,11 @@
 package com.delversrealm.client.weapon;
 
+import com.delversrealm.DelversRealm;
 import com.delversrealm.client.DelversRealmClient;
 import com.delversrealm.item.HammerThrow;
 import com.delversrealm.item.HammerWave;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SandDance;
 import com.delversrealm.item.ScytheReap;
 import com.delversrealm.item.SunBreak;
 import com.delversrealm.item.SunCombo;
@@ -51,6 +53,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -100,6 +103,13 @@ public final class WeaponMotions {
 	private static final float FLAMES_OUT = 12.0f;
 	private static final float FLAMES_SHRINK = 8.0f;
 
+	/** The cloud of sand is so wide, from its middle, with a little room. */
+	private static final double CLOUD = 3.8;
+	/** The flurry of the twin blades: when the light of each cut shows, in ticks, how far it is tilted (left side up), and when that of the last one does. */
+	private static final int[] FRENZY_AT = {1, 4, 6, 8, 10, 12, 14, 16};
+	private static final float[] FRENZY_TILT = {0.0f, 0.0f, -40.0f, 40.0f, 40.0f, -40.0f, 0.0f, 0.0f};
+	private static final int FRENZY_LAST = 22;
+
 	/** The model of the flying cut is 3 blocks wide. */
 	private static final float SLASH_SIZE = (float) ScytheReap.WIDTH / 3.0f;
 
@@ -122,7 +132,13 @@ public final class WeaponMotions {
 		SUN_GATHER(Style.SUN, "charge", 0, 0), SUN_BREAK(Style.SUN, "sun_break", SunBreak.BREAK_TICKS, 0),
 		WHIRL(Style.SCYTHE, "whirl_start", 0, 0), WHIRL_THROW(Style.SCYTHE, "whirl_throw", HammerThrow.THROW_TICKS, 0),
 		CATCH_SCYTHE(Style.SCYTHE, "catch", HammerThrow.CATCH_TICKS, 0),
-		UMBRAL_GATHER(Style.SCYTHE, "charge", 0, 0), GREAT_REAP(Style.SCYTHE, "great_reap", UmbralStorm.REAP_TICKS, 4);
+		UMBRAL_GATHER(Style.SCYTHE, "charge", 0, 0), GREAT_REAP(Style.SCYTHE, "great_reap", UmbralStorm.REAP_TICKS, 4),
+		TWIN1(Style.TWIN, "slash1", Style.TWIN.pace, 1), TWIN2(Style.TWIN, "slash2", Style.TWIN.pace, 1),
+		TWIN3(Style.TWIN, "slash3", Style.TWIN.pace, 1), TWIN4(Style.TWIN, "slash4", Style.TWIN.pace, 1),
+		// waits a little longer than it takes for what follows
+		VANISH(Style.TWIN, "vanish", SandDance.BLINK + 6, 0), BACKSTAB(Style.TWIN, "backstab", SandDance.BACKSTAB_TICKS, 1),
+		FRENZY(Style.TWIN, "flurry", SandDance.FRENZY_TICKS, 0), SANDSTORM(Style.TWIN, "sandstorm", SandDance.SANDSTORM_TICKS, 0),
+		BLADES(Style.TWIN, "throw", HammerThrow.Kind.BLADES.throwTicks(), 0), CATCH_BLADES(Style.TWIN, "catch", HammerThrow.Kind.BLADES.catchTicks(), 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -136,6 +152,11 @@ public final class WeaponMotions {
 			this.motion = motion;
 			this.length = length;
 			this.arcAt = arcAt;
+		}
+
+		/** Whether it ends with something in the air, for which the player waits. */
+		boolean throwing() {
+			return this == HURL || this == WHIRL_THROW || this == BLADES;
 		}
 
 		/** Whether it goes on for as long as the use key is held. */
@@ -185,6 +206,15 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.WHIRL_THROW -> WHIRL_THROW;
 				case WeaponMotionPayload.UMBRAL_GATHER -> UMBRAL_GATHER;
 				case WeaponMotionPayload.GREAT_REAP -> GREAT_REAP;
+				case WeaponMotionPayload.TWIN1 -> TWIN1;
+				case WeaponMotionPayload.TWIN2 -> TWIN2;
+				case WeaponMotionPayload.TWIN3 -> TWIN3;
+				case WeaponMotionPayload.TWIN4 -> TWIN4;
+				case WeaponMotionPayload.VANISH -> VANISH;
+				case WeaponMotionPayload.BACKSTAB -> BACKSTAB;
+				case WeaponMotionPayload.FRENZY -> FRENZY;
+				case WeaponMotionPayload.SANDSTORM -> SANDSTORM;
+				case WeaponMotionPayload.BLADES -> BLADES;
 				default -> SWING1;
 			};
 		}
@@ -281,6 +311,8 @@ public final class WeaponMotions {
 				whirl(player, motion);
 			} else if (act == Act.STORM && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 				WeaponEffects.later(ThunderStorm.GONE, "thunder_burst", null, middle(player, player.position()), 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
+			} else if (act == Act.VANISH && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player && !ownView(player)) {
+				WeaponEffects.later(1, "sand_veil", "vanish", player.position(), player.getYRot(), 0.0f, 0.0f, 1.0f, 1.0f);
 			}
 			if (own) {
 				free = motion.start + act.length;
@@ -316,14 +348,34 @@ public final class WeaponMotions {
 		return ticks;
 	}
 
-	private static WeaponRig rig(ItemStack stack) {
+	/** Whether that is the own player, looking out of their own eyes: what is close around the body would only be in the way. */
+	private static boolean ownView(Entity player) {
+		Minecraft client = Minecraft.getInstance();
+		return player == client.player && client.options.getCameraType().isFirstPerson();
+	}
+
+	/** The blade in the leading or the other hand, of a stack that is both; any other stack as it is. */
+	static ItemStack blade(ItemStack stack, boolean other) {
+		if (!stack.is(ModItems.SAND_KING_TWINBLADES)) {
+			return stack;
+		}
+		ItemStack one = stack.copy();
+		one.set(DataComponents.ITEM_MODEL, other ? WIND : SUN);
+		return one;
+	}
+
+	private static final Identifier SUN = DelversRealm.id("sand_king_sun");
+	private static final Identifier WIND = DelversRealm.id("sand_king_wind");
+
+	static WeaponRig rig(ItemStack stack) {
 		if (rigs == null) {
 			rigs = Map.of(ModItems.THUNDER_SWORD, new WeaponRig("thunder_sword", 0.56f, -6.1f, false),
 					ModItems.SUN_GREATSWORD, new WeaponRig("sun_greatsword", 0.88f, -4.55f, true),
 					ModItems.UMBRAL_SCYTHE, new WeaponRig("umbral_scythe", 0.9f, 0.3f, true),
 					ModItems.POSEIDON_TRIDENT, new WeaponRig("poseidon_trident", 0.85f, -1.9f, true),
 					ModItems.VERDANT_WHIP, new WeaponRig("verdant_whip", 0.6f, 0.0f, false),
-					ModItems.PRISM_HAMMER, new WeaponRig("prism_hammer", 0.85f, 2.1f, true));
+					ModItems.PRISM_HAMMER, new WeaponRig("prism_hammer", 0.85f, 2.1f, true),
+					ModItems.SAND_KING_TWINBLADES, new WeaponRig("sand_king_twinblades", 0.56f, -5.7f, true));
 		}
 		return rigs.get(stack.getItem());
 	}
@@ -331,15 +383,6 @@ public final class WeaponMotions {
 	/** For drawing a trident that is in nobody's hand. */
 	static WeaponRig trident() {
 		return rig(new ItemStack(ModItems.POSEIDON_TRIDENT));
-	}
-
-	/** The same for a hammer. */
-	static WeaponRig hammer() {
-		return rig(new ItemStack(ModItems.PRISM_HAMMER));
-	}
-
-	static WeaponRig scythe() {
-		return rig(new ItemStack(ModItems.UMBRAL_SCYTHE));
 	}
 
 	// ------------------------------------------------------------------ what players do
@@ -369,13 +412,13 @@ public final class WeaponMotions {
 		});
 		ThrownHammers.tick(client, player -> {
 			Style style = Style.of(player.getMainHandItem());
-			if (style != Style.HAMMER && style != Style.SCYTHE) {
+			if (style != Style.HAMMER && style != Style.SCYTHE && style != Style.TWIN) {
 				return;
 			}
 			Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
-			start(motion, style == Style.HAMMER ? Act.CATCH_HAMMER : Act.CATCH_SCYTHE);
+			start(motion, style == Style.HAMMER ? Act.CATCH_HAMMER : style == Style.SCYTHE ? Act.CATCH_SCYTHE : Act.CATCH_BLADES);
 			if (player == client.player) {
-				free = motion.start + HammerThrow.CATCH_TICKS;
+				free = motion.start + motion.act.length;
 			}
 		});
 		if (holding != 0 && (client.player == null || client.screen != null || !(holding == WeaponSwings.SECOND ? DelversRealmClient.WEAPON_SECOND : DelversRealmClient.WEAPON_THIRD).isDown())) {
@@ -396,7 +439,8 @@ public final class WeaponMotions {
 	/** Whether the player's trident or hammer is in the air, so that there is nothing to strike with. */
 	private static boolean thrown(AbstractClientPlayer player) {
 		return ThrownTridents.away(player.getId()) && player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT)
-				|| ThrownHammers.away(player.getId()) && (player.getMainHandItem().is(ModItems.PRISM_HAMMER) || player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE));
+				|| ThrownHammers.away(player.getId()) && (player.getMainHandItem().is(ModItems.PRISM_HAMMER) || player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE)
+						|| player.getMainHandItem().is(ModItems.SAND_KING_TWINBLADES));
 	}
 
 	/** Carries the own player along in a rush; walls, steps and ledges are left to the game. */
@@ -556,7 +600,10 @@ public final class WeaponMotions {
 			}
 			return;
 		}
-		if ((motion.act == Act.HURL || motion.act == Act.WHIRL_THROW) && ThrownHammers.away(player.getId())) {
+		if (motion.act == Act.FRENZY) {
+			frenzy(player, ticks - motion.start);
+		}
+		if (motion.act.throwing() && ThrownHammers.away(player.getId())) {
 			return; // waits for it, hand outstretched
 		}
 		if (motion.act.open()) {
@@ -616,7 +663,10 @@ public final class WeaponMotions {
 		if (storm >= 0 && storm < ThunderStorm.BACK || fissure >= 0 && fissure < SunBreak.FISSURE_BLOW + 9) {
 			return 0.0f;
 		}
-		return gatheredFor(player) >= 0 ? 0.5f : age(player, Act.WHIRL) >= 0 ? 0.8f : 1.0f;
+		if (age(player, Act.VANISH) >= 0) {
+			return 0.0f;
+		}
+		return gatheredFor(player) >= 0 || age(player, Act.SANDSTORM) >= 0 ? 0.5f : age(player, Act.FRENZY) >= 0 ? 0.7f : age(player, Act.WHIRL) >= 0 ? 0.8f : 1.0f;
 	}
 
 	/** A place on a player who may be swimming, turned like {@code yaw}: see {@link Swimming#spot}. */
@@ -706,6 +756,19 @@ public final class WeaponMotions {
 						1 + Math.round(payload.ticks() * SunBreak.PIECE_DELAY), SunBreak.CRACK_LASTS);
 			}
 			case TechniqueShowPayload.SUN_CUT -> WeaponEffects.fly("sun_giant", "fly", "fade", payload.at(), payload.to(), SunBreak.SPEED, yaw, pitch, payload.turn(), payload.size(), 0);
+			case TechniqueShowPayload.APPEAR -> {
+				if (client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player && !ownView(player)) {
+					WeaponEffects.add("sand_veil", "appear", payload.to(), payload.turn(), 0.0f, 0.0f, 1.0f, 1.0f);
+				}
+			}
+			case TechniqueShowPayload.CLOUD -> {
+				Entity raiser = client.level.getEntity(payload.player());
+				double up = raiser instanceof AbstractClientPlayer player ? Swimming.middle(Vec3.ZERO, Swimming.amount(player, 1.0f)).y - 1.0 : 0.0;
+				Vec3 at = payload.at().add(0.0, up, 0.0);
+				// whoever raised it sees out while inside
+				WeaponEffects.staged("sand_storm", "burst", "drift", "fade", (time, partialTick) -> raiser != null && ownView(raiser) && raiser.position().distanceTo(at) < CLOUD ? null : at,
+						payload.turn(), 1.0f, 1.0f, 0, payload.ticks());
+			}
 			case TechniqueShowPayload.UMBRAL_CUT -> WeaponEffects.fly("umbral_great", "fly", "split", payload.at(), payload.to(), UmbralStorm.SPEED, yaw, pitch, 0.0f, payload.size(), 0);
 			case TechniqueShowPayload.SHARD -> WeaponEffects.fly("umbral_slash", "fly", "fade", payload.at(), payload.to(), UmbralStorm.SHARD_SPEED, yaw, pitch, 0.0f, payload.size(), UmbralStorm.BREAKS);
 			default -> {
@@ -731,6 +794,30 @@ public final class WeaponMotions {
 		}
 	}
 
+	/** The light of one of the twin blades: that in the leading hand is gold and goes to the other side, that in the other comes back; {@code raised} is how far the left side is up. */
+	private static void cut(AbstractClientPlayer player, boolean other, float raised) {
+		boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+		double up = raised == 0.0f ? 11.5 : Math.abs(raised) > 41.0f ? 14.0 : 13.0;
+		WeaponEffects.add(other ? "sand_slash_wind" : "sand_slash_sun", "flash", spot(player, 1.0f, player.getYRot(), 2.0 / 16.0, 0.0, up / 16.0, Shift.of(Style.TWIN)), player.getYRot(),
+				tilt(player, 1.0f), right ? -raised : 180.0f + raised, 1.0f, 1.0f);
+	}
+
+	/** Both blades at once, in the shape of an X. */
+	private static void cross(AbstractClientPlayer player, double ahead, double up, float size) {
+		WeaponEffects.add("sand_cross", "flash", spot(player, 1.0f, player.getYRot(), ahead / 16.0, 0.0, up / 16.0, Shift.of(Style.TWIN)), player.getYRot(), tilt(player, 1.0f), 0.0f, size, 1.0f);
+	}
+
+	private static void frenzy(AbstractClientPlayer player, int age) {
+		for (int i = 0; i < FRENZY_AT.length; i++) {
+			if (age == FRENZY_AT[i]) {
+				cut(player, i % 2 == 1, FRENZY_TILT[i]);
+			}
+		}
+		if (age == FRENZY_LAST) {
+			cross(player, 36.0, 13.0, 1.3f);
+		}
+	}
+
 	private static void arc(Minecraft client, AbstractClientPlayer player, Motion motion) {
 		boolean right = player.getMainArm() == HumanoidArm.RIGHT;
 		float yaw = player.getYRot();
@@ -742,6 +829,10 @@ public final class WeaponMotions {
 		Shift shift = Shift.of(motion.act.style);
 		switch (motion.act) {
 			case SLASH -> WeaponEffects.add("thunder_arc", spot(player, 1.0f, yaw, 1.6, 0.0, 1.2, shift), yaw, tilt, right ? 0.0f : 180.0f, 1.0f);
+			case TWIN1, TWIN2 -> cut(player, motion.act == Act.TWIN2, 0.0f);
+			case TWIN3 -> cut(player, false, -42.0f);
+			case TWIN4 -> cut(player, true, 42.0f);
+			case BACKSTAB -> cross(player, 31.0, 12.0, 1.0f);
 			case SWING1, SWING2 -> WeaponEffects.add("sun_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.7, shift), yaw, tilt, over, flaming ? 1.5f : 1.0f, 1.0f);
 			case REAP, REAP_BACK -> WeaponEffects.add("umbral_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.75, shift), yaw, tilt, over, 1.0f, 1.0f);
 			case THRUST -> {
@@ -865,6 +956,19 @@ public final class WeaponMotions {
 		return client.hitResult == null || client.hitResult.getType() != HitResult.Type.BLOCK;
 	}
 
+	/** One press, one technique; pressed in the middle of another one or of a swing, it waits. */
+	static void press(Minecraft client, LocalPlayer player, int which) {
+		if (busy(player) || !technique(player, which).ready(player)) {
+			return;
+		}
+		if (ticks + 1 >= free && !thrown(player) && ready(player, which)) {
+			queued = NOTHING;
+			act(client, player, which);
+		} else if (holding == 0) {
+			queued = which;
+		}
+	}
+
 	/** One of the keys for a stroke of its own, at the end of a tick: like the left click it goes on while it is held, and pressed too early it waits. */
 	public static void stroke(Minecraft client, KeyMapping key, int which) {
 		boolean pressed = false;
@@ -875,16 +979,9 @@ public final class WeaponMotions {
 		if (!pressed && !key.isDown() || player == null || client.screen != null || Style.of(player.getMainHandItem()) == null || busy(player)) {
 			return;
 		}
-		Technique technique = technique(player, which);
-		if (technique != null) {
-			// one press, one technique; pressed in the middle of another one or of a swing, it waits
-			if (pressed && technique.ready(player)) {
-				if (ticks + 1 >= free && !thrown(player) && ready(player, which)) {
-					queued = NOTHING;
-					act(client, player, which);
-				} else if (holding == 0) {
-					queued = which;
-				}
+		if (technique(player, which) != null) {
+			if (pressed) {
+				press(client, player, which);
 			}
 			return;
 		}
@@ -983,9 +1080,9 @@ public final class WeaponMotions {
 			} else if (motion.act.open() && acting >= motion.act.loopAt()) {
 				name = motion.act.loop();
 				time = acting - motion.act.loopAt();
-			} else if ((motion.act == Act.HURL || motion.act == Act.WHIRL_THROW) && acting >= HammerThrow.THROW_TICKS) {
+			} else if (motion.act.throwing() && acting >= motion.act.length) {
 				name = "throw_wait";
-				time = acting - HammerThrow.THROW_TICKS;
+				time = acting - motion.act.length;
 			} else if (motion.act.motion != null) {
 				name = motion.act.motion;
 				time = Math.min(acting, rig.length(name));
@@ -1102,11 +1199,16 @@ public final class WeaponMotions {
 		}
 		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "", state.swimAmount);
 		ItemStackRenderState item = null;
+		ItemStackRenderState other = null;
 		if (lash == null && !thrown(player)) {
 			item = new ItemStackRenderState();
-			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
+			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, blade(stack, false), ItemDisplayContext.NONE, player);
+			if (stack.is(ModItems.SAND_KING_TWINBLADES)) {
+				other = new ItemStackRenderState();
+				Minecraft.getInstance().getItemModelResolver().updateForLiving(other, blade(stack, true), ItemDisplayContext.NONE, player);
+			}
 		}
-		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, "", state.swimAmount), item, attached(player, stack, partialTick, false), lash);
+		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, "", state.swimAmount), item, other, attached(player, stack, partialTick, false), lash);
 	}
 
 	/** Whether the player's other hand is on the weapon, so that nothing it holds is shown. */
@@ -1138,14 +1240,21 @@ public final class WeaponMotions {
 				arm(player, right ? pose.leftArm() : pose.rightArm(), !right, poseStack, collector, light);
 			}
 		}
+		if (stack.is(ModItems.SAND_KING_TWINBLADES) && !thrown(player)) {
+			poseStack.pushPose();
+			poseStack.mulPose(WeaponRig.blocks(right ? pose.leftArm() : pose.rightArm()));
+			rig.toWeapon(poseStack, pose, true);
+			renderer.renderItem(player, blade(stack, true), ItemDisplayContext.NONE, poseStack, collector, light);
+			poseStack.popPose();
+		}
 		poseStack.mulPose(WeaponRig.blocks(right ? pose.rightArm() : pose.leftArm()));
 		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "_fp", 0.0f);
 		if (lash != null) {
 			lash.submit(poseStack, collector, pose, light, 0);
 		} else if (!thrown(player)) {
 			poseStack.pushPose();
-			rig.toWeapon(poseStack, pose);
-			renderer.renderItem(player, stack, ItemDisplayContext.NONE, poseStack, collector, light);
+			rig.toWeapon(poseStack, pose, false);
+			renderer.renderItem(player, blade(stack, false), ItemDisplayContext.NONE, poseStack, collector, light);
 			poseStack.popPose();
 		}
 		attached(player, stack, partialTick, true).forEach(glowing -> glowing.submit(poseStack, collector, pose));
