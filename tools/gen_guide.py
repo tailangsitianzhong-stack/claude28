@@ -351,13 +351,13 @@ ATTACKS = {
         "floor": ("2/3から光る床に棘。光らない床へ。", "From 2/3. Spikes where it glows.")},
     "abyss_royal_guard": {
         "slash": ("大鉈で前と左右を広く斬る。振りかぶったら後ろへ回るか、離れる。", "Cuts wide to the front and sides. Get behind it or back off as it winds up."),
-        "thrust": ("青い2本線の間を7.5マス先まで貫き、衰弱させる。線の外へ、横によける。体力が半分を切ると、狙い直して2回続ける。", "Pierces 7.5 blocks between two blue lines; it withers. Step sideways out of them. Below half health it aims again and thrusts twice.")},
+        "thrust": ("青い2本線の間を7.5マス先まで貫き、衰弱させる。線の外へ、横によける。体力が半分を切ると、狙い直して2回続ける。", "Thrusts 7.5 blocks between blue lines; it withers. Step aside. Twice below half health.")},
     "abyss_king": {
-        "sword": ("前を薙ぐ。全ての攻撃に衰弱。", "Wide. All he does withers you."),
-        "flurry": ("正面へ3回。最後は遠くまで。", "Three ahead, the last one far."),
-        "slam": ("足元の輪の外へ。2/3からは床を走る裂け目の間に立つ。", "Leave the ring. From 2/3, stand between the cracks."),
-        "wave": ("胸の火から広がる輪を跳ぶ。段階ごとに1つ増える。", "Jump the rings, one more per phase."),
-        "floor": ("光る床に槍。2/3から輪、1/3から帯の形。光らない床へ。", "Spears where it glows. Rings, then strips."),
+        "sword": ("前を薙ぐ。全ての攻撃に衰弱。", "Wide. All withers you."),
+        "flurry": ("正面へ3回。最後は遠くまで。", "Three ahead, far."),
+        "slam": ("足元の輪の外へ。2/3からは床を走る裂け目の間に立つ。", "Leave ring and cracks."),
+        "wave": ("胸の火から広がる輪を跳ぶ。段階ごとに1つ増える。", "Jump each ring."),
+        "floor": ("光る床に槍。2/3から輪、1/3から帯の形。光らない床へ。", "Step off the glow."),
         "call": ("2/3から兵士、1/3から司祭。", "Soldiers, then a priest.")},
 }
 for boss, attacks in ATTACKS.items():
