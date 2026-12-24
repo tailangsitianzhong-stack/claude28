@@ -387,7 +387,9 @@ public abstract class DungeonTrapBlock extends Block {
 			column(level, top);
 			for (LivingEntity e : above(level, pos)) {
 				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
-				lift(e, LIFT);
+				if (e.getY() < pos.getY() + 2.0) { // not again whoever is still coming down from the last time
+					lift(e, LIFT);
+				}
 			}
 		}
 
