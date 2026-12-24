@@ -61,7 +61,7 @@ public class CompanionWheelScreen extends Screen {
 			send(CompanionCommand.values()[key - GLFW.GLFW_KEY_1]);
 			return true;
 		}
-		if (key == GLFW.GLFW_KEY_G) {
+		if (DelversRealmClient.OPEN_COMPANION_WHEEL.matches(event)) { // the key that opened it, whatever it has been set to
 			this.onClose();
 			return true;
 		}
