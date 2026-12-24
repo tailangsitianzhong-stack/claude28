@@ -19,8 +19,8 @@ import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 
 /**
- * The armour of the dungeons, four pieces for each. Its look is a model of its own for every piece (RealmArmorRenderer);
- * those whose model has not been made yet have a flat texture like other armour. Names, tags and item models come from tools/gen_armor.py.
+ * The armour of the dungeons, four pieces for each. Its look is a model of its own for every piece (RealmArmorRenderer),
+ * not the flat texture other armour has. Names, tags and item models come from tools/gen_armor.py.
  */
 public enum ArmorSet {
 	/** Of the mossy ruins: as good as diamond, like the next three. */

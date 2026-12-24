@@ -47,7 +47,7 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
             "blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph", "blood_reaper"]
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.
-ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king",) for piece in ("helmet", "chestplate", "leggings", "boots")]
+ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king", "sun_iron", "prism", "sea_king", "thunder", "umbral") for piece in ("helmet", "chestplate", "leggings", "boots")]
 PLAYER_BONES = {"head": (0, 24, 0), "hat": (0, 24, 0), "body": (0, 24, 0), "right_arm": (5, 22, 0), "left_arm": (-5, 22, 0),
                 "right_leg": (1.9, 12, 0), "left_leg": (-1.9, 12, 0)}
 # Animations the game calls by another name.

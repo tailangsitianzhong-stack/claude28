@@ -1,7 +1,6 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.client.CompanionGeometry;
-import com.delversrealm.client.RealmArmorRenderer;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import com.mojang.authlib.GameProfile;
@@ -51,11 +50,8 @@ public class ArmorClientTest implements FabricClientGameTest {
 					"fill -12 -61 -12 12 -61 12 minecraft:smooth_stone"}) {
 				server.runCommand(cmd);
 			}
-			flat(context, server);
+			together(context, server);
 			for (ArmorSet set : ArmorSet.values()) {
-				if (!modelled(set)) {
-					continue;
-				}
 				others(context, server, set);
 				anybody(context, server, set);
 				own(context, server, set);
@@ -64,23 +60,16 @@ public class ArmorClientTest implements FabricClientGameTest {
 		}
 	}
 
-	private static boolean modelled(ArmorSet set) {
-		return set.pieces().stream().allMatch(piece -> RealmArmorRenderer.hasModel(set, piece));
-	}
-
-	/** The sets whose model is not there yet, next to each other: from the front and from behind, then as items with what they tell. */
-	private static void flat(ClientGameTestContext context, TestServerContext server) {
-		java.util.List<ArmorSet> sets = java.util.Arrays.stream(ArmorSet.values()).filter(set -> !modelled(set)).toList();
-		if (sets.isEmpty()) {
-			return;
-		}
-		server.runCommand("tp @p 0.0 -60 -4.0 0 8");
+	/** All sets next to each other: from the front and from behind, then as items with what they tell. */
+	private static void together(ClientGameTestContext context, TestServerContext server) {
+		java.util.List<ArmorSet> sets = java.util.List.of(ArmorSet.values());
+		server.runCommand("tp @p 0.0 -60 -7.0 0 6");
 		context.runOnClient(client -> {
 			client.options.hideGui = true;
 			for (int i = 0; i < sets.size(); i++) {
-				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "flat" + i));
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "set" + i));
 				other.setId(FIRST_ID + i);
-				other.snapTo((sets.size() - 1) * 0.65 - i * 1.3, -60.0, 0.0, 180.0f, 0.0f);
+				other.snapTo((sets.size() - 1) * 1.1 - i * 2.2, -60.0, 0.0, 180.0f, 0.0f);
 				wear(other, sets.get(i));
 				client.level.addEntity(other);
 			}
@@ -92,7 +81,7 @@ public class ArmorClientTest implements FabricClientGameTest {
 				other.setYHeadRot(yaw);
 			});
 			context.waitTicks(20);
-			context.takeScreenshot("armor_flat_" + (yaw > 0 ? "front" : "back"));
+			context.takeScreenshot("armor_all_" + (yaw > 0 ? "front" : "back"));
 		}
 		context.runOnClient(client -> {
 			for (int i = 0; i < sets.size(); i++) {
@@ -114,7 +103,7 @@ public class ArmorClientTest implements FabricClientGameTest {
 			for (int i = 0; i < sets.size(); i++) {
 				context.getInput().setCursorPos(281 + i * 36, 256); // the first row of the inventory
 				context.waitTicks(3);
-				context.takeScreenshot("armor_flat_tip_" + language + "_" + sets.get(i).id);
+				context.takeScreenshot("armor_all_tip_" + language + "_" + sets.get(i).id);
 			}
 		}
 		context.runOnClient(client -> client.setScreen(null));
@@ -159,7 +148,7 @@ public class ArmorClientTest implements FabricClientGameTest {
 				}
 			});
 			context.waitTicks(3);
-			context.takeScreenshot("armor_flat_effect_" + set.id);
+			context.takeScreenshot("armor_effect_" + set.id);
 			server.runCommand("kill @e[type=!player]");
 			context.waitTicks(25);
 		}
@@ -301,22 +290,26 @@ public class ArmorClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.setScreen(new InventoryScreen(client.player)));
 		context.waitTicks(5);
 		context.takeScreenshot(name + "inventory");
-		for (String language : new String[] {"en_us", "ja_jp"}) {
-			GuideClientTest.language(context, language);
-			context.getInput().setCursorPos(281, 142); // the chestplate
-			context.waitTicks(3);
-			context.takeScreenshot(name + "tooltip_" + language);
+		if (set == ArmorSet.VERDANT_KING) { // what is green and what is grey is the same for all
+			for (String language : new String[] {"en_us", "ja_jp"}) {
+				GuideClientTest.language(context, language);
+				context.getInput().setCursorPos(281, 142); // the chestplate
+				context.waitTicks(3);
+				context.takeScreenshot(name + "tooltip_" + language);
+			}
+			server.runCommand("item replace entity @p armor.head with minecraft:air"); // half of what it does is asleep
+			context.waitTicks(5);
+			context.takeScreenshot(name + "tooltip_three_pieces");
+			server.runCommand("item replace entity @p armor.head with delversrealm:" + set.id + "_helmet");
+			GuideClientTest.language(context, "en_us");
 		}
-		server.runCommand("item replace entity @p armor.head with minecraft:air"); // half of what it does is asleep
-		context.waitTicks(5);
-		context.takeScreenshot(name + "tooltip_three_pieces");
-		server.runCommand("item replace entity @p armor.head with delversrealm:" + set.id + "_helmet");
-		GuideClientTest.language(context, "en_us");
 		context.runOnClient(client -> {
 			client.setScreen(null);
 			client.options.setCameraType(CameraType.FIRST_PERSON);
 		});
-		struck(context, server, set);
+		if (set == ArmorSet.VERDANT_KING) { // the others are in effects()
+			struck(context, server, set);
+		}
 		server.runCommand("clear @p");
 		server.runCommand("gamemode creative @p");
 	}
