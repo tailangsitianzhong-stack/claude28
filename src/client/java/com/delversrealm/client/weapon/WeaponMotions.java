@@ -6,6 +6,7 @@ import com.delversrealm.item.HammerThrow;
 import com.delversrealm.item.HammerWave;
 import com.delversrealm.item.KingAxe;
 import com.delversrealm.item.MistBow;
+import com.delversrealm.item.SoulFire;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SandDance;
 import com.delversrealm.item.ScytheReap;
@@ -29,6 +30,7 @@ import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.ScytheSlashPayload;
 import com.delversrealm.network.SnarePayload;
+import com.delversrealm.network.SoulBallPayload;
 import com.delversrealm.network.TechniquePayload;
 import com.delversrealm.network.TechniqueShowPayload;
 import com.delversrealm.network.TridentPayload;
@@ -148,7 +150,9 @@ public final class WeaponMotions {
 		CLEAVE1(Style.AXE, "cleave1", Style.AXE.stroke(0).length(), 9), CLEAVE2(Style.AXE, "cleave2", Style.AXE.stroke(1).length(), 8),
 		SPIN(Style.AXE, "spin_start", 0, 0), SPIN_END(Style.AXE, "spin_end", KingAxe.SPIN_END, 0),
 		ROOT_BIND(Style.AXE, "root_bind", KingAxe.ROOT_TICKS, 0), GUARD_BREAK(Style.AXE, "guard_break", KingAxe.GUARD_TICKS, KingAxe.BITE),
-		AXE_THROW(Style.AXE, "throw", HammerThrow.Kind.AXE.throwTicks(), 0), CATCH_AXE(Style.AXE, "catch", HammerThrow.Kind.AXE.catchTicks(), 0);
+		AXE_THROW(Style.AXE, "throw", HammerThrow.Kind.AXE.throwTicks(), 0), CATCH_AXE(Style.AXE, "catch", HammerThrow.Kind.AXE.catchTicks(), 0),
+		BOLT1(Style.STAFF, "bolt1", Style.STAFF.pace, 0), BOLT2(Style.STAFF, "bolt2", Style.STAFF.pace, 0), PILLAR(Style.STAFF, "pillar", SoulFire.PILLAR_TICKS, 0),
+		HEAL(Style.STAFF, "heal", SoulFire.HEAL_TICKS, 0), EMPOWER(Style.STAFF, "empower", SoulFire.MIGHT_TICKS, 0), FLAME_RING(Style.STAFF, "flame_ring", SoulFire.RING_TICKS, 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -238,6 +242,12 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.ROOT_BIND -> ROOT_BIND;
 				case WeaponMotionPayload.GUARD_BREAK -> GUARD_BREAK;
 				case WeaponMotionPayload.AXE_THROW -> AXE_THROW;
+				case WeaponMotionPayload.BOLT1 -> BOLT1;
+				case WeaponMotionPayload.BOLT2 -> BOLT2;
+				case WeaponMotionPayload.PILLAR -> PILLAR;
+				case WeaponMotionPayload.HEAL -> HEAL;
+				case WeaponMotionPayload.EMPOWER -> EMPOWER;
+				case WeaponMotionPayload.FLAME_RING -> FLAME_RING;
 				default -> SWING1;
 			};
 		}
@@ -252,7 +262,7 @@ public final class WeaponMotions {
 		int raised;
 		/** For the end of the spinning axe: how far its last turn was over when that began, in ticks; below 0 it was not yet. */
 		float over;
-		/** When the vortex on the axe was at the beginning of its motion, in ticks. */
+		/** When the vortex on the axe or the flame on the staff was at the beginning of its motion, in ticks. */
 		int vortex;
 		/** Where the vine of the whip goes to. */
 		Vec3 vineTo;
@@ -366,6 +376,7 @@ public final class WeaponMotions {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(TechniqueShowPayload.TYPE, (payload, context) -> show(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(BowPayload.TYPE, (payload, context) -> MistBowView.on(context.client(), payload));
+		ClientPlayNetworking.registerGlobalReceiver(SoulBallPayload.TYPE, (payload, context) -> SoulFireView.on(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(ScytheSlashPayload.TYPE, (payload, context) -> {
 			Vec3 way = payload.to().subtract(payload.from());
 			float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
@@ -380,6 +391,7 @@ public final class WeaponMotions {
 			ThrownTridents.clear();
 			ThrownHammers.clear();
 			MistBowView.clear();
+			SoulFireView.clear();
 			glideTo = null;
 			step = -1;
 			free = 0;
@@ -425,7 +437,8 @@ public final class WeaponMotions {
 					ModItems.PRISM_HAMMER, new WeaponRig("prism_hammer", 0.85f, 2.1f, true),
 					ModItems.SAND_KING_TWINBLADES, new WeaponRig("sand_king_twinblades", 0.56f, -5.7f, true),
 					ModItems.MIST_LONGBOW, new WeaponRig("mist_longbow", 0.6f, 4.1f, true),
-					ModItems.WITHERED_KING_AXE, new WeaponRig("withered_king_axe", 0.85f, -0.7f, true));
+					ModItems.WITHERED_KING_AXE, new WeaponRig("withered_king_axe", 0.85f, -0.7f, true),
+					ModItems.SOULFIRE_STAFF, new WeaponRig("soulfire_staff", 0.8f, -1.35f, true));
 		}
 		return rigs.get(stack.getItem());
 	}
@@ -443,6 +456,7 @@ public final class WeaponMotions {
 		}
 		ticks++;
 		MistBowView.tick();
+		SoulFireView.tick(client);
 		MOTIONS.keySet().removeIf(id -> client.level.getEntity(id) == null);
 		for (AbstractClientPlayer player : client.level.players()) {
 			if (rig(player.getMainHandItem()) == null) {
@@ -683,6 +697,13 @@ public final class WeaponMotions {
 				motion.vortex = ticks;
 			}
 		}
+		if (style == Style.STAFF) {
+			int age = ticks - motion.start;
+			SoulFireView.plays(client, player, motion.act.motion, age);
+			if (age == SoulFireView.settles(motion.act.motion)) {
+				motion.vortex = ticks;
+			}
+		}
 		if (motion.act.throwing() && ThrownHammers.away(player.getId())) {
 			return; // waits for it, hand outstretched
 		}
@@ -750,10 +771,10 @@ public final class WeaponMotions {
 		if (age(player, Act.ROOT_BIND) >= 0 && age(player, Act.ROOT_BIND) < KingAxe.ROOT_BLOW + 9) {
 			return 0.0f;
 		}
-		if (age(player, Act.GUARD_BREAK) >= 0) {
+		if (age(player, Act.GUARD_BREAK) >= 0 || age(player, Act.HEAL) >= 0 || age(player, Act.FLAME_RING) >= 0) {
 			return 0.35f;
 		}
-		if (age(player, Act.ARROW_RAIN) >= 0 || age(player, Act.MIST_SHOT) >= 0) {
+		if (age(player, Act.ARROW_RAIN) >= 0 || age(player, Act.MIST_SHOT) >= 0 || age(player, Act.PILLAR) >= 0 || age(player, Act.EMPOWER) >= 0) {
 			return 0.5f;
 		}
 		return gatheredFor(player) >= 0 || age(player, Act.SANDSTORM) >= 0 ? 0.5f : age(player, Act.FRENZY) >= 0 ? 0.7f : age(player, Act.WHIRL) >= 0 || age(player, Act.SPIN) >= 0 || age(player, Act.SPIN_END) >= 0 ? 0.8f : 1.0f;
@@ -861,6 +882,9 @@ public final class WeaponMotions {
 			}
 			case TechniqueShowPayload.ROOT -> KingAxeView.root(payload.at(), payload.to(), payload.turn());
 			case TechniqueShowPayload.ROOTS -> KingAxeView.roots(client.level.getEntity(payload.ticks()), payload.at(), payload.turn(), payload.size());
+			case TechniqueShowPayload.PILLAR -> SoulFireView.pillar(payload);
+			case TechniqueShowPayload.MEND -> SoulFireView.mend(client.level.getEntity(payload.player()), payload.size());
+			case TechniqueShowPayload.MIGHT -> SoulFireView.might(client.level.getEntity(payload.player()), payload.size(), payload.ticks());
 			case TechniqueShowPayload.UMBRAL_CUT -> WeaponEffects.fly("umbral_great", "fly", "split", payload.at(), payload.to(), UmbralStorm.SPEED, yaw, pitch, 0.0f, payload.size(), 0);
 			case TechniqueShowPayload.SHARD -> WeaponEffects.fly("umbral_slash", "fly", "fade", payload.at(), payload.to(), UmbralStorm.SHARD_SPEED, yaw, pitch, 0.0f, payload.size(), UmbralStorm.BREAKS);
 			default -> {
@@ -1274,6 +1298,8 @@ public final class WeaponMotions {
 			if (!thrown(player)) {
 				glowing.add(act == Act.ROOT_BIND || act == Act.GUARD_BREAK ? KingAxeView.vortex(act == Act.ROOT_BIND, acting, turning) : KingAxeView.vortex(turning));
 			}
+		} else if (style == Style.STAFF) {
+			glowing.add(SoulFireView.flame(act == null ? null : act.motion, acting, motion == null ? now(partialTick) : Math.max(0.0f, now(partialTick) - motion.vortex)));
 		} else if (style == Style.SUN) {
 			HeldWeapon.Attached flame = flame(player, stack, partialTick);
 			if (flame == null && act == Act.SUN_GATHER) {

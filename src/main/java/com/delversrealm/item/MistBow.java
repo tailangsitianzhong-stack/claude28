@@ -187,7 +187,7 @@ public final class MistBow {
 	}
 
 	/** The ground below that, or the place itself if there is none for so far. */
-	private static Vec3 ground(ServerPlayer player, Vec3 at, double deep) {
+	static Vec3 ground(ServerPlayer player, Vec3 at, double deep) {
 		BlockHitResult ground = player.level().clip(new ClipContext(at, at.add(0.0, -deep, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		return ground.getType() == HitResult.Type.BLOCK ? ground.getLocation() : at;
 	}

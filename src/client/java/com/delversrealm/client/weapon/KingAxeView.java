@@ -65,10 +65,11 @@ final class KingAxeView {
 				WeaponMotions.tilt(player, 1.0f) + (back ? 5.0f : 10.0f), right ? raised : -raised, back == right ? -1.0f : 1.0f);
 	}
 
-	/** The ring of the axe goes round with the body, and lies down with it in the water. {@code spun} is how far it is turned on. */
-	private record Ring(AbstractClientPlayer player, WeaponEffects.Place around, float spun) implements WeaponEffects.Place {
-		Ring(AbstractClientPlayer player, float spun, BooleanSupplier shown) {
-			this(player, new WeaponMotions.Around(player, RING_UP, RING_UP_SWIMMING, shown), spun);
+	/** A ring that goes round with the body, and lies down with it in the water. {@code spun} is how far it is turned on. */
+	record Ring(AbstractClientPlayer player, WeaponEffects.Place around, float spun) implements WeaponEffects.Place {
+		/** So high up the body of somebody who stands, or who swims. */
+		Ring(AbstractClientPlayer player, double standing, double swimming, float spun, BooleanSupplier shown) {
+			this(player, new WeaponMotions.Around(player, standing, swimming, shown), spun);
 		}
 
 		@Override
@@ -85,7 +86,7 @@ final class KingAxeView {
 
 	/** The axe begins to go round, and does so for as long as {@code on}. */
 	static void spins(AbstractClientPlayer player, BooleanSupplier on) {
-		Ring ring = new Ring(player, 0.0f, on);
+		Ring ring = new Ring(player, RING_UP, RING_UP_SWIMMING, 0.0f, on);
 		float width = right(player) ? 1.0f : -1.0f;
 		WeaponEffects.follow("king_spin", "start", ring, 0.0f, 1.0f, width, 1 + RING, KingAxe.SPIN_START - RING);
 		WeaponEffects.follow("king_spin", "whirl", ring, 0.0f, 1.0f, width, 1 + KingAxe.SPIN_START, Techniques.LONGEST);
@@ -94,7 +95,7 @@ final class KingAxeView {
 	/** Its ring fades after so many ticks of its last turn, from where it is by then. */
 	static void slows(AbstractClientPlayer player, float in) {
 		float side = right(player) ? 1.0f : -1.0f;
-		WeaponEffects.follow("king_spin", "fade", new Ring(player, 90.0f * side, player::isAlive), 0.0f, 1.0f, side, 1 + Mth.ceil(in), 7.0f);
+		WeaponEffects.follow("king_spin", "fade", new Ring(player, RING_UP, RING_UP_SWIMMING, 90.0f * side, player::isAlive), 0.0f, 1.0f, side, 1 + Mth.ceil(in), 7.0f);
 	}
 
 	/** Where the blade bites. */

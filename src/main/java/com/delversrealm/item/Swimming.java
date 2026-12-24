@@ -17,6 +17,8 @@ public final class Swimming {
 		public static final Shift MIST_SHOT = new Shift(0.7, 0.1);
 		/** The axe of the withered king where it bites and is thrown. */
 		public static final Shift AXE_HIGH = new Shift(1.1, 0.2);
+		/** The soulfire staff where its ring of fire bursts. */
+		public static final Shift FLAME_RING = new Shift(0.9, 0.6);
 		public static final Shift SURGE = new Shift(1.6, 0.8);
 
 		public static Shift of(Style style) {
@@ -25,6 +27,7 @@ public final class Swimming {
 				case SUN, SCYTHE, HAMMER, TWIN, AXE -> new Shift(0.9, 0.2);
 				case WHIP -> new Shift(1.2, 0.2);
 				case BOW -> new Shift(1.1, 0.1);
+				case STAFF -> new Shift(0.9, 0.3);
 			};
 		}
 	}

@@ -30,6 +30,12 @@ public record TechniqueShowPayload(int player, int what, Vec3 at, Vec3 to, float
 	public static final int ROOT = 9;
 	/** Roots hold somebody whose feet are at {@code at}: the entity with the id {@code ticks}, for {@code size} times those of a human. */
 	public static final int ROOTS = 10;
+	/** The place of a pillar of fire is marked at {@code at}; when it has come out, it burns for so many {@code ticks}. */
+	public static final int PILLAR = 11;
+	/** The entity with the id {@code player}, {@code size} times as large as a human, has been healed. */
+	public static final int MEND = 12;
+	/** The same is stronger for so many {@code ticks}. */
+	public static final int MIGHT = 13;
 
 	public static final CustomPacketPayload.Type<TechniqueShowPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("technique_show"));
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the data of the weapons of the realms (Phases 4-2, 6-3, 7-3, 7-7 and 11-1 to 11-3): recipes, tags and names.
+"""Generates the data of the weapons of the realms (Phases 4-2, 6-3, 7-3, 7-7 and 11-1 to 11-4): recipes, tags and names.
 What the weapons do is in com.delversrealm.item.RealmWeapons. Their models and pictures are made by somebody else
 (docs/WEAPON_MODELS.md); the sources are in models/weapons/.
 
@@ -34,20 +34,21 @@ WEAPONS = {"thunder_sword": ("thunder_blade", "thunder_guard", "thunder_hilt"),
            "prism_hammer": ("prism_head", "prism_band", "prism_handle"),
            "sand_king_twinblades": ("sand_blades", "sand_guards", "sand_hilts"),
            "mist_longbow": ("mist_string", "mist_pearl", "mist_limbs"),
-           "withered_king_axe": ("king_axe_head", "king_axe_vortex", "king_axe_haft")}
+           "withered_king_axe": ("king_axe_head", "king_axe_vortex", "king_axe_haft"),
+           "soulfire_staff": ("soulfire_claws", "soulfire_orb", "soulfire_haft")}
 for name, (blade, guard, hilt) in WEAPONS.items():
     write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["B", "G", "H"],
           "key": {"B": mod(blade), "G": mod(guard), "H": mod(hilt)}, "result": {"id": mod(name)}})
 
 # ------------------------------------------------------------------ tags
-# The greatsword, the hammer, the twin blades and the axe strike all around by themselves, so they are no "swords" (those sweep), but take the same enchantments.
+# The greatsword, the hammer, the twin blades and the axe strike all around by themselves, and the staff nobody, so they are no "swords" (those sweep), but take the same enchantments.
 write("data/minecraft/tags/item/swords.json", {"values": [mod("thunder_sword"), mod("umbral_scythe"), mod("poseidon_trident"), mod("verdant_whip")]})
 # the longbow takes what bows do (but Infinity, see MistBow)
 write("data/minecraft/tags/item/enchantable/bow.json", {"values": [mod("mist_longbow")]})
-write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades"), mod("withered_king_axe")]})
+write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades"), mod("withered_king_axe"), mod("soulfire_staff")]})
 # gen_armor.py puts the armour in here too: only add what is missing
 durability = json.load(open(os.path.join(ROOT, "data/minecraft/tags/item/enchantable/durability.json"), encoding="utf-8"))["values"]
-write("data/minecraft/tags/item/enchantable/durability.json", {"values": durability + [i for i in map(mod, ("sun_greatsword", "prism_hammer", "sand_king_twinblades", "mist_longbow", "withered_king_axe")) if i not in durability]})
+write("data/minecraft/tags/item/enchantable/durability.json", {"values": durability + [i for i in map(mod, ("sun_greatsword", "prism_hammer", "sand_king_twinblades", "mist_longbow", "withered_king_axe", "soulfire_staff")) if i not in durability]})
 write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WEAPONS]})
 
 # ------------------------------------------------------------------ names
@@ -106,7 +107,14 @@ NAMES = {
               "withered_king_axe.lore3": "%1$s キー: 前へ根を走らせ、敵の足を約3秒止める（5ブロック・10秒ごと）",
               "withered_king_axe.lore4": "%2$s キー: 守りを砕く一撃（威力1.8倍・8秒ごと）",
               "withered_king_axe.lore5": "砕かれた敵は盾を5秒使えず、防具の守りを8秒失う（ボスは半分）",
-              "withered_king_axe.lore6": "%3$s キー: 頭の上から投げる。行きと帰りに当たって戻る（約9ブロック・8秒ごと）"},
+              "withered_king_axe.lore6": "%3$s キー: 頭の上から投げる。行きと帰りに当たって戻る（約9ブロック・8秒ごと）",
+              "soulfire_staff": "魂火の杖",
+              "soulfire_staff.lore1": "左クリック: 敵を少し追いかける火の玉（押しっぱなしで連続）",
+              "soulfire_staff.lore2": "右クリック: 狙った所に火柱を立てる（16ブロックまで・約3秒燃える・6秒ごと）",
+              "soulfire_staff.lore3": "%1$s キー: 自分と周り4ブロックの仲間を回復する（20秒ごと）",
+              "soulfire_staff.lore4": "%2$s キー: 自分と周り8ブロックの仲間の攻撃力を3割上げる（11秒間・25秒ごと）",
+              "soulfire_staff.lore5": "%3$s キー: 炎の輪が周りへ広がり、敵を焼いて遠ざける（約5ブロック・12秒ごと）",
+              "soulfire_staff.lore6": "剣のエンチャントが火の玉に効く"},
     "en_us": {"thunder_sword": "Thunder Sword",
               "thunder_sword.lore1": "Left click: slash (hold to go on)",
               "thunder_sword.lore2": "Right click: blink to whoever you aim at, strike and return (up to 12 blocks, every 4 s)",
@@ -161,7 +169,14 @@ NAMES = {
               "withered_king_axe.lore3": "%1$s key: a root runs ahead and holds foes for about 3 s (5 blocks, every 10 s)",
               "withered_king_axe.lore4": "%2$s key: a blow that shatters their guard (1.8 times as hard, every 8 s)",
               "withered_king_axe.lore5": "They cannot use shields for 5 s, and armour is of no use for 8 s (by half for bosses)",
-              "withered_king_axe.lore6": "%3$s key: throw it over your head; it strikes on its way out and back (about 9 blocks, every 8 s)"},
+              "withered_king_axe.lore6": "%3$s key: throw it over your head; it strikes on its way out and back (about 9 blocks, every 8 s)",
+              "soulfire_staff": "Soulfire Staff",
+              "soulfire_staff.lore1": "Left click: a ball of fire that seeks foes a little (hold to go on)",
+              "soulfire_staff.lore2": "Right click: a pillar of fire where you aim (up to 16 blocks, burns for 3 s, every 6 s)",
+              "soulfire_staff.lore3": "%1$s key: heals you and allies within 4 blocks (every 20 s)",
+              "soulfire_staff.lore4": "%2$s key: you and allies within 8 blocks hit 30 percent harder (11 s, every 25 s)",
+              "soulfire_staff.lore5": "%3$s key: a ring of fire spreads, burns foes and pushes them away (about 5 blocks, every 12 s)",
+              "soulfire_staff.lore6": "Its fire takes the enchantments of swords"},
 }
 # lines of text no longer in use
 OLD = [f"item.{MOD}.{w}.lore" for w in ("thunder_sword", "sun_greatsword", "umbral_scythe")]

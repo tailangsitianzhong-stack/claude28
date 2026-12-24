@@ -68,7 +68,8 @@ public class WeaponPartsTests {
 				{Items.AMETHYST_BLOCK, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE},
 				{ModItems.SUN_IRON, ModItems.TOMB_STEEL, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.SAND_BLADES, ModItems.SAND_GUARDS, ModItems.SAND_HILTS},
 				{ModItems.SUN_IRON, ModItems.MIST_THREAD, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.MIST_STRING, ModItems.MIST_PEARL, ModItems.MIST_LIMBS},
-				{ModItems.UMBRAL_CRYSTAL, ModItems.ASH_EMBER, ModItems.PALE_HEARTWOOD, ModItems.ROYAL_CREST, ModItems.KING_AXE_HEAD, ModItems.KING_AXE_VORTEX, ModItems.KING_AXE_HAFT}};
+				{ModItems.UMBRAL_CRYSTAL, ModItems.ASH_EMBER, ModItems.PALE_HEARTWOOD, ModItems.ROYAL_CREST, ModItems.KING_AXE_HEAD, ModItems.KING_AXE_VORTEX, ModItems.KING_AXE_HAFT},
+				{ModItems.UMBRAL_CRYSTAL, ModItems.SOUL_IRON, ModItems.MIRE_FANG, ModItems.ROYAL_CREST, ModItems.SOULFIRE_CLAWS, ModItems.SOULFIRE_ORB, ModItems.SOULFIRE_HAFT}};
 		for (Item[] w : weapons) {
 			Item o = w[0];
 			Item s = w[1];
@@ -80,7 +81,8 @@ public class WeaponPartsTests {
 				ctx.assertTrue(craft(ctx, c, Items.STICK, null, c, c, null, c, Items.STICK, null).is(w[6]), "limbs " + w[6]);
 				continue;
 			}
-			ctx.assertTrue(craft(ctx, o, b, o, o, b, o, null, null, null).is(w[5]), "guard " + w[5]);
+			boolean orb = w[4] == ModItems.SOULFIRE_CLAWS; // crest and crystal alone make the vortex of the axe
+			ctx.assertTrue(craft(ctx, orb ? s : o, b, orb ? s : o, o, b, o, null, null, null).is(w[5]), "guard " + w[5]);
 			ctx.assertTrue(craft(ctx, c, Items.STICK, c, c, Items.STICK, c, null, null, null).is(w[6]), "hilt " + w[6]);
 		}
 		ctx.succeed();
@@ -114,7 +116,8 @@ public class WeaponPartsTests {
 		Object[][] guards = {{ModEnemies.TOMB_WARRIOR, ModItems.TOMB_STEEL}, {ModEnemies.SAND_ARCHER, ModItems.TOMB_STEEL},
 				{ModEnemies.MOSS_SENTINEL, ModItems.SENTINEL_GEAR}, {ModEnemies.MOSS_ARBALIST, ModItems.SENTINEL_GEAR},
 				{ModEnemies.MIST_STALKER, ModItems.MIST_THREAD}, {ModEnemies.MIST_CALLER, ModItems.MIST_THREAD},
-				{ModEnemies.WITHERED_WALKER, ModItems.PALE_HEARTWOOD}, {ModEnemies.ASH_REVENANT, ModItems.ASH_EMBER}};
+				{ModEnemies.WITHERED_WALKER, ModItems.PALE_HEARTWOOD}, {ModEnemies.ASH_REVENANT, ModItems.ASH_EMBER},
+				{ModEnemies.ABYSS_SOLDIER, ModItems.SOUL_IRON}, {ModEnemies.SOULFIRE_ARCHER, ModItems.SOUL_IRON}, {ModEnemies.MIRE_CRAWLER, ModItems.MIRE_FANG}};
 		for (Object[] g : guards) {
 			int found = 0;
 			for (int i = 0; i < 60; i++) {

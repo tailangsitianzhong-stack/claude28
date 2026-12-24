@@ -35,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
  * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident, the whip and the
- * hammer have two, one for each technique, the twin blades, the bow and the axe four, the others three.
+ * hammer have two, one for each technique, the twin blades, the bow, the axe and the staff four, the others three.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -98,6 +98,11 @@ public final class WeaponHud {
 	private static final int GUARD = 0xFFD8D8E0;
 	private static final int AXE = 0xFF6FF0DC;
 
+	private static final int PILLAR = 0xFF2FD8D0;
+	private static final int HEAL = 0xFFA8FFC8;
+	private static final int MIGHT = 0xFFB58CFF;
+	private static final int FLAMES = 0xFFD6FFFA;
+
 	private static Style held;
 	private static int since;
 	/** Whether somebody is where the dash would go. */
@@ -117,7 +122,7 @@ public final class WeaponHud {
 		});
 	}
 
-	/** The key for the skill of the greatsword, the trident, the whip, the hammer, the twin blades, the bow or the axe: asks the server for it, or says why nothing happens. */
+	/** The key for the skill of the greatsword, the trident, the whip, the hammer, the twin blades, the bow, the axe or the staff: asks the server for it, or says why nothing happens. */
 	public static void skill(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.screen != null || !ClientPlayNetworking.canSend(WeaponSkillPayload.TYPE)) {
@@ -212,6 +217,13 @@ public final class WeaponHud {
 				wait(graphics, left, top + 8, Technique.GUARD_BREAK.waiting(player, partialTick), true, GUARD);
 				wait(graphics, left, top + 12, Technique.AXE_THROW.waiting(player, partialTick), true, AXE);
 			}
+			case STAFF -> {
+				float partialTick = delta.getGameTimeDeltaPartialTick(false);
+				wait(graphics, left, top, Technique.PILLAR.waiting(player, partialTick), true, PILLAR);
+				wait(graphics, left, top + 4, Technique.HEAL.waiting(player, partialTick), true, HEAL);
+				wait(graphics, left, top + 8, Technique.EMPOWER.waiting(player, partialTick), true, MIGHT);
+				wait(graphics, left, top + 12, Technique.FLAME_RING.waiting(player, partialTick), true, FLAMES);
+			}
 			case SUN -> sun(client, player, stack, graphics, left, top);
 		}
 		if (style == Style.THUNDER || style == Style.SCYTHE || style == Style.SUN) {
@@ -251,7 +263,7 @@ public final class WeaponHud {
 
 	/** Whether it has four bars, and a technique with the key for the skill. */
 	private static boolean four(Style style) {
-		return style == Style.TWIN || style == Style.BOW || style == Style.AXE;
+		return style == Style.TWIN || style == Style.BOW || style == Style.AXE || style == Style.STAFF;
 	}
 
 	private static int dim(int colour) {

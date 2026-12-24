@@ -82,7 +82,9 @@ public final class WeaponSwings {
 		/** Not what a bow is made for: it keeps enemies off. */
 		BOW(0.6f, 2, new Stroke(WeaponMotionPayload.SWIPE1, 9, new Blow(3, 3.0, 75.0, 0.7f)), new Stroke(WeaponMotionPayload.SWIPE2, 9, new Blow(3, 3.0, 75.0, 0.7f))),
 		/** Slow, and through everybody in front of it with all its weight. */
-		AXE(1.0f, 2, new Stroke(WeaponMotionPayload.CLEAVE1, 24, new Blow(10, 4.0, 90.0, 1.0f)), new Stroke(WeaponMotionPayload.CLEAVE2, 23, new Blow(10, 4.0, 90.0, 1.0f)));
+		AXE(1.0f, 2, new Stroke(WeaponMotionPayload.CLEAVE1, 24, new Blow(10, 4.0, 90.0, 1.0f)), new Stroke(WeaponMotionPayload.CLEAVE2, 23, new Blow(10, 4.0, 90.0, 1.0f))),
+		/** Strikes nobody itself: each time a ball of fire leaves it, see {@link SoulBall}. */
+		STAFF(13, 4, 0.0, 0.0, 0.0f, WeaponMotionPayload.BOLT1, WeaponMotionPayload.BOLT2);
 
 		/** From the first swing to the next and until its blade gets there, in ticks. */
 		public final int pace;
@@ -120,7 +122,7 @@ public final class WeaponSwings {
 			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE
 					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : item == ModItems.VERDANT_WHIP ? WHIP
 					: item == ModItems.PRISM_HAMMER ? HAMMER : item == ModItems.SAND_KING_TWINBLADES ? TWIN : item == ModItems.MIST_LONGBOW ? BOW
-					: item == ModItems.WITHERED_KING_AXE ? AXE : null;
+					: item == ModItems.WITHERED_KING_AXE ? AXE : item == ModItems.SOULFIRE_STAFF ? STAFF : null;
 		}
 
 		/** Whether it takes both hands, so that the other one cannot do anything. */
@@ -264,6 +266,10 @@ public final class WeaponSwings {
 		Style style = swing.style;
 		ItemStack weapon = player.getMainHandItem();
 		boolean flaming = style == Style.SUN && SunCombo.flaming(weapon, player.level().getGameTime());
+		if (style == Style.STAFF) {
+			SoulBall.leaves(player, swing.stroke.motion == WeaponMotionPayload.BOLT2);
+			return;
+		}
 		if (style == Style.TWIN) {
 			sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.5f);
 			cuts(player, reached(player, blow.range, blow.halfAngle, swing.aimed), blow.force);

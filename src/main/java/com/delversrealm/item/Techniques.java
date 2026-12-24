@@ -93,6 +93,7 @@ public final class Techniques {
 		SandDance.init();
 		MistBow.init();
 		KingAxe.init();
+		SoulFire.init();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			RUNS.entrySet().removeIf(entry -> {
 				ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
@@ -179,6 +180,7 @@ public final class Techniques {
 			case WHIRL, GREAT_REAP -> UmbralStorm.start(player, run);
 			case ARROW_RAIN, BACKSTEP, MIST -> MistBow.start(player, run);
 			case SPIN, ROOT_BIND, GUARD_BREAK, AXE_THROW -> KingAxe.start(player, run);
+			case PILLAR, HEAL, EMPOWER, FLAME_RING -> SoulFire.start(player, run);
 			case VANISH, FRENZY, SANDSTORM, BLADES -> {
 			}
 		}
@@ -214,6 +216,7 @@ public final class Techniques {
 			case VANISH, FRENZY, SANDSTORM, BLADES -> SandDance.tick(player, run);
 			case ARROW_RAIN, BACKSTEP, MIST -> MistBow.tick(player, run);
 			case SPIN, ROOT_BIND, GUARD_BREAK, AXE_THROW -> KingAxe.tick(player, run);
+			case PILLAR, HEAL, EMPOWER, FLAME_RING -> SoulFire.tick(player, run);
 		};
 		if (!on) {
 			player.getCooldowns().removeCooldown(BUSY);

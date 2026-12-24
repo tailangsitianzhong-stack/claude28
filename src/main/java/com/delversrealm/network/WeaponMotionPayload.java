@@ -63,6 +63,13 @@ public record WeaponMotionPayload(int player, int motion) implements CustomPacke
 	public static final int ROOT_BIND = 47;
 	public static final int GUARD_BREAK = 48;
 	public static final int AXE_THROW = 49;
+	/** The soulfire staff: its two throws and its four techniques. */
+	public static final int BOLT1 = 50;
+	public static final int BOLT2 = 51;
+	public static final int PILLAR = 52;
+	public static final int HEAL = 53;
+	public static final int EMPOWER = 54;
+	public static final int FLAME_RING = 55;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 

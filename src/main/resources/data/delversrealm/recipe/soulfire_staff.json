@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"B",
+		"G",
+		"H"
+	],
+	"key": {
+		"B": "delversrealm:soulfire_claws",
+		"G": "delversrealm:soulfire_orb",
+		"H": "delversrealm:soulfire_haft"
+	},
+	"result": {
+		"id": "delversrealm:soulfire_staff"
+	}
+}

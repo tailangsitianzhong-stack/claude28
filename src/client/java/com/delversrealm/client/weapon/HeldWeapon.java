@@ -15,8 +15,12 @@ import org.joml.Vector3f;
 
 /** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them, or if there is a {@code lash} instead; {@code other} is what the other hand holds, or null. */
 public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, ItemStackRenderState other, List<Attached> attached, Lash lash) {
-	/** Something glowing on the weapon: which of its animations and how far in, in ticks; how far ahead of the grip and towards the cutting edge (in blocks) and how large. */
-	public record Attached(String model, String motion, float time, float ahead, float down, float size) {
+	/** Something glowing on the weapon: which of its animations and how far in, in ticks; how far ahead of the grip and towards the cutting edge (in blocks) and how large; {@code tip} if it is where the rig has a bone of its own for it instead. */
+	public record Attached(String model, String motion, float time, float ahead, float down, float size, boolean tip) {
+		Attached(String model, String motion, float time, float ahead, float down, float size) {
+			this(model, motion, time, ahead, down, size, false);
+		}
+
 		/** How the flames of the sun greatsword look so long after it was set alight: they grow, then burn on. */
 		static Attached flames(float ticks) {
 			return ticks < GROWING ? new Attached("sun_flame", "grow", ticks, 0.0f, 0.0f, 1.0f) : new Attached("sun_flame", "burn", ticks - GROWING, 0.0f, 0.0f, 1.0f);
@@ -28,6 +32,9 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		void submit(PoseStack poseStack, SubmitNodeCollector collector, WeaponRig.Pose pose) {
 			poseStack.pushPose();
 			poseStack.mulPose(WeaponRig.blocks(pose.weapon()));
+			if (tip) {
+				poseStack.mulPose(WeaponRig.blocks(pose.flame()));
+			}
 			poseStack.translate(0.0f, down, -ahead);
 			poseStack.scale(size, size, size);
 			WeaponEffects.submitOnWeapon(model, motion, time, poseStack, collector);

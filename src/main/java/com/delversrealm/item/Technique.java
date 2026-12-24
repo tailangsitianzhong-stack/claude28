@@ -46,7 +46,15 @@ public enum Technique {
 	/** Axe of the withered king: a blow that takes shields and armour out of use. */
 	GUARD_BREAK(Style.AXE, WeaponSwings.SECOND, 160, false),
 	/** Axe of the withered king: thrown over the head, it comes back. */
-	AXE_THROW(Style.AXE, WeaponSwings.THIRD, 160, false);
+	AXE_THROW(Style.AXE, WeaponSwings.THIRD, 160, false),
+	/** Soulfire staff: a pillar of fire where the player looks; with the use key. */
+	PILLAR(Style.STAFF, WeaponSwings.USE, 120, false),
+	/** Soulfire staff: a ring that heals the player and those on their side. */
+	HEAL(Style.STAFF, WeaponSwings.SKILL, 400, false),
+	/** Soulfire staff: makes the player and those on their side stronger for a while. */
+	EMPOWER(Style.STAFF, WeaponSwings.SECOND, 500, false),
+	/** Soulfire staff: a ring of fire that spreads all around. */
+	FLAME_RING(Style.STAFF, WeaponSwings.THIRD, 240, false);
 
 	public final Style style;
 	/** Which of the keys, and how long it is until the next one, in ticks. */

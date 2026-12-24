@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"SSS",
+		"SOS",
+		"SSS"
+	],
+	"key": {
+		"S": "delversrealm:soul_iron",
+		"O": "delversrealm:umbral_crystal"
+	},
+	"result": {
+		"id": "delversrealm:soulfire_claws"
+	}
+}

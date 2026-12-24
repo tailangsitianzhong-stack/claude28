@@ -7,6 +7,7 @@ import com.delversrealm.item.ModItems;
 import com.delversrealm.network.BowPayload;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.HammerPayload;
+import com.delversrealm.network.SoulBallPayload;
 import com.delversrealm.network.TechniqueShowPayload;
 import com.delversrealm.network.TridentPayload;
 import com.delversrealm.network.WeaponMotionPayload;
@@ -82,6 +83,7 @@ public class SwimClientTest implements FabricClientGameTest {
 			others(context, server, "twin", ModItems.SAND_KING_TWINBLADES);
 			others(context, server, "bow", ModItems.MIST_LONGBOW);
 			others(context, server, "axe", ModItems.WITHERED_KING_AXE);
+			others(context, server, "staff", ModItems.SOULFIRE_STAFF);
 			context.runOnClient(client -> client.options.fov().set(70));
 			own(context, server);
 		}
@@ -172,6 +174,21 @@ public class SwimClientTest implements FabricClientGameTest {
 				play(context, server, "axe_throw", WeaponMotionPayload.AXE_THROW, 8);
 				toAll(server, i -> new HammerPayload(FIRST_ID + i, HammerPayload.THROWN_AXE, PLACES[i], ahead(i).scale(3.0), 0.6f, 38));
 				shots(context, "axe_thrown", 8, 19, 30, 39);
+			}
+			case "staff" -> {
+				for (int second = 0; second < 2; second++) {
+					int what = second;
+					toAll(server, i -> new WeaponMotionPayload(FIRST_ID + i, what == 0 ? WeaponMotionPayload.BOLT1 : WeaponMotionPayload.BOLT2));
+					shots(context, "staff_bolt" + (second + 1), 4);
+					toAll(server, i -> new SoulBallPayload(FIRST_ID + i, what, FIRST_ID + i, PLACES[i].add(0.0, 0.4, 0.0), ahead(i), -1));
+					shots(context, "staff_ball" + (second + 1), 2);
+					toAll(server, i -> new SoulBallPayload(FIRST_ID + i, SoulBallPayload.HIT, FIRST_ID + i, PLACES[i].add(0.0, 0.4, 0.0).add(ahead(i).scale(3.0)), ahead(i), -1));
+					context.waitTicks(20);
+				}
+				play(context, server, "staff_pillar", WeaponMotionPayload.PILLAR, 11);
+				play(context, server, "staff_heal", WeaponMotionPayload.HEAL, 14, 20);
+				play(context, server, "staff_empower", WeaponMotionPayload.EMPOWER, 12);
+				play(context, server, "staff_flame_ring", WeaponMotionPayload.FLAME_RING, 8, 11, 14, 18, 21, 26);
 			}
 			case "twin" -> {
 				play(context, server, "twin_slash1", WeaponMotionPayload.TWIN1, 3);

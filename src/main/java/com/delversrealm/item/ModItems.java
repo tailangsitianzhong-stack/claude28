@@ -199,6 +199,14 @@ public final class ModItems {
 	/** The heaviest: slow, but everybody in front takes all of it. Attack 18, speed 0.8. */
 	public static final Item WITHERED_KING_AXE = register("withered_king_axe", props -> new WitheredKingAxeItem(weapon(props.sword(ToolMaterial.NETHERITE, 13.0f, -3.2f)
 			.durability(2600).repairable(ASH_EMBER).rarity(Rarity.EPIC).fireResistant(), "withered_king_axe", 6)));
+	public static final Item SOUL_IRON = material("soul_iron", 64, Rarity.COMMON);
+	public static final Item MIRE_FANG = material("mire_fang", 64, Rarity.COMMON);
+	public static final Item SOULFIRE_CLAWS = material("soulfire_claws", 16, Rarity.RARE);
+	public static final Item SOULFIRE_ORB = material("soulfire_orb", 16, Rarity.RARE);
+	public static final Item SOULFIRE_HAFT = material("soulfire_haft", 16, Rarity.RARE);
+	/** Throws balls of fire, and helps those on the player's side. Attack 9 (that of each ball), speed 1.5. */
+	public static final Item SOULFIRE_STAFF = register("soulfire_staff", props -> new SoulfireStaffItem(weapon(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.5f)
+			.durability(2400).repairable(SOUL_IRON).rarity(Rarity.EPIC).fireResistant(), "soulfire_staff", 6)));
 
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
@@ -285,7 +293,8 @@ public final class ModItems {
 					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT,
 					STORM_SHARD, STORM_CORE, STORM_CREST, BLOOD_SHARD, BLOOD_CORE, REAPER_SKULL, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP, PRISM_HEAD, PRISM_BAND, PRISM_HANDLE,
 					TOMB_STEEL, SENTINEL_GEAR, WARDEN_CORE, SAND_BLADES, SAND_GUARDS, SAND_HILTS, MIST_THREAD, MIST_STRING, MIST_PEARL, MIST_LIMBS,
-					PALE_HEARTWOOD, ASH_EMBER, ROYAL_CREST, KING_AXE_HEAD, KING_AXE_VORTEX, KING_AXE_HAFT}) {
+					PALE_HEARTWOOD, ASH_EMBER, ROYAL_CREST, KING_AXE_HEAD, KING_AXE_VORTEX, KING_AXE_HAFT,
+					SOUL_IRON, MIRE_FANG, SOULFIRE_CLAWS, SOULFIRE_ORB, SOULFIRE_HAFT}) {
 				output.accept(item);
 			}
 		});
@@ -299,6 +308,7 @@ public final class ModItems {
 			output.accept(SAND_KING_TWINBLADES);
 			output.accept(MIST_LONGBOW);
 			output.accept(WITHERED_KING_AXE);
+			output.accept(SOULFIRE_STAFF);
 			output.accept(ABYSS_CROWN);
 			for (ArmorSet set : ArmorSet.values()) {
 				set.items().forEach(output::accept);

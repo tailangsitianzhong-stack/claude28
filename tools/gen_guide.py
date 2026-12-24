@@ -232,9 +232,11 @@ section("longbow", ("霧の長弓", "Mist Longbow"), (
     "Takes the enchantments of bows but Infinity."))
 section("abyss_arms", ("深淵の武器", "Abyss Weapons"), (
     "深淵の王国の敵の素材で作る、一番強い武器。作り方は同じで、パーツを3つ作り、作業台で縦に並べる。\n\n"
-    "枯王の大斧(鉱石は冥晶):\n・斧頭: 灰の残り火8+冥晶1(灰の荒野の灰をまとう屍)\n・渦: 近衛の紋章2+冥晶4(王城の近衛騎士が必ず落とす)\n・長柄: 白枯れの芯4+棒2(白枯れの森の枯れ木の亡者)",
+    "枯王の大斧(鉱石は冥晶):\n・斧頭: 灰の残り火8+冥晶1(灰の荒野の灰をまとう屍)\n・渦: 近衛の紋章2+冥晶4(王城の近衛騎士が必ず落とす)\n・長柄: 白枯れの芯4+棒2(白枯れの森の枯れ木の亡者)\n\n"
+    "魂火の杖(鉱石は冥晶):\n・爪冠: 王城の魂鉄8+冥晶1(王城の兵士と射手)\n・宝珠: 近衛の紋章2+冥晶2+王城の魂鉄2\n・長柄: 沼の毒牙4+棒2(蠢く沼原の沼を這うもの)",
     "The strongest weapons, made of what the foes of the Abyssal Kingdom leave. Craft three parts and stack them.\n\n"
-    "Withered King's Axe (umbral crystal):\n- Head: 8 ash embers, 1 crystal (Ashen Waste)\n- Vortex: 2 royal guard's crests, 4 crystals (castle)\n- Haft: 4 pale heartwoods, 2 sticks (Pale Thicket)"))
+    "Withered King's Axe (umbral crystal):\n- Head: 8 ash embers, 1 crystal (Ashen Waste)\n- Vortex: 2 royal guard's crests, 4 crystals (castle)\n- Haft: 4 pale heartwoods, 2 sticks (Pale Thicket)\n\n"
+    "Soulfire Staff (umbral crystal):\n- Claws: 8 castle soul irons, 1 crystal (castle)\n- Orb: 2 crests, 2 crystals, 2 soul irons\n- Haft: 4 mire fangs, 2 sticks (Sculk Fen)"))
 section("king_axe", ("枯王の大斧", "Withered King's Axe"), (
     "遅いが一番重い武器。前の敵すべてに同じ威力で当たる。両手がふさがる。\n\n左クリック: 大振り\n右クリック長押し: 押している間(5秒まで)回り続ける。離してから4秒で再使用。\n\n"
     "%1$sキー: 前へ5マス根を走らせ、敵の足を約3秒止める。大きな敵は鈍足。10秒ごと。\n"
@@ -242,6 +244,13 @@ section("king_axe", ("枯王の大斧", "Withered King's Axe"), (
     "Slow, but the heaviest: hits everybody in front equally hard. Takes both hands.\n\nLeft click: a great swing\nHold right click: spin it for up to 5 s. Again 4 s after letting go.\n\n"
     "%1$s: a root runs 5 blocks ahead and holds foes for 3 s (big ones are slowed). Every 10 s.\n"
     "%2$s: takes shields for 5 s and the use of armour for 8 s (half of it from bosses). Every 8 s.\n%3$s: throw it out and back. Every 8 s."))
+section("soulfire", ("魂火の杖", "Soulfire Staff"), (
+    "仲間を助ける杖。離れた敵を火で攻める。両手がふさがる。\n\n左クリック: 敵を少し追いかける火の玉(24マス)\n右クリック: 狙った所に火柱。約3秒燃える。6秒ごと。\n\n"
+    "%1$sキー: 自分と4マス以内の仲間を回復。20秒ごと。\n%2$sキー: 自分と8マス以内の仲間の攻撃力を11秒間3割上げる。25秒ごと。\n%3$sキー: 炎の輪が5マス広がり、敵を焼いて遠ざける。12秒ごと。\n\n"
+    "迷宮では、杖の回復も回復の上限に数える。",
+    "Helps your allies, and strikes with fire from afar. Takes both hands.\n\nLeft click: a ball of fire that seeks foes a little (24 blocks)\nRight click: a pillar of fire where you aim, for 3 s. Every 6 s.\n\n"
+    "%1$s: heals you and allies within 4 blocks. Every 20 s.\n%2$s: you and allies within 8 blocks hit 30 percent harder for 11 s. Every 25 s.\n%3$s: a ring of fire spreads 5 blocks and pushes foes away. Every 12 s.\n\n"
+    "In dungeons its healing counts towards the limit."))
 section("contracts", ("仲間を迎える", "Companions"), (
     "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"
     "空の契約書を自分の仲間に使うと、そのまま封印して持ち運べる。\n\n"
