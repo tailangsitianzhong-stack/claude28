@@ -755,7 +755,7 @@
 	"item.delversrealm.sand_king_twinblades.lore6": "%3$s key: throw both blades; they strike on their way out and back (about 9 blocks, every 8 s)",
 	"hud.delversrealm.controls.twin": "%1$s: strike from behind  %2$s: flurry",
 	"hud.delversrealm.controls.twin.techniques": "%1$s: cloud of sand  %2$s: throw the blades",
-	"guide.delversrealm.relics.title": "Weapons of the Ruins",
+	"guide.delversrealm.relics.title": "Ruins Weapons",
 	"guide.delversrealm.relics.body": "A step above the dungeon weapons, made of what the guards of the Forgotten Ruins leave. Craft three parts and stack them.\n\nTwin Blades (sun iron):\n- Blades: 8 tomb steel, 1 iron (Buried Dunes)\n- Guards: 2 colossus cores, 4 iron (great ruins)\n- Hilts: 4 sentinel gears, 2 sticks (Forgotten City)",
 	"guide.delversrealm.twinblades.title": "Twin Blades",
 	"guide.delversrealm.twinblades.body": "The fastest; both hands hold one. Cuts from behind do 1.5 times the damage.\n\nLeft click: quick cuts\nRight click: vanish and strike a foe (10 blocks) from behind. Every 5 s.\n\n%1$s: eight cuts and a last blow. Every 10 s.\n%2$s: foes within 8 blocks lose you for 4 s (not bosses). Every 15 s.\n%3$s: throw both out and back. Every 8 s."

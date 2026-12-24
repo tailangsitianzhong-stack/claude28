@@ -206,7 +206,7 @@ section("hammer", ("大晶の金槌", "Prism Hammer"), (
     "右クリック長押し: 溜めて離すと、狙った方へ衝撃波(上下も可)。満タンなら結晶の列が敵を打ち上げる。溜め中は被ダメージ半分。\n\n%1$sキー: 投げる。弧を描いて戻り、行きと帰りに当たる。6秒ごと。",
     "The slowest and heaviest; your other hand stays empty.\n\nLeft click: a blow across\n%2$s: smash the ground, throwing foes up\n\n"
     "Hold right click: let go to send a wave where you aim; at full force crystals throw foes up. You take half damage while holding.\n\n%1$s: throw it out and back. Every 6 s."))
-section("relics", ("遺跡界の武器", "Weapons of the Ruins"), (
+section("relics", ("遺跡界の武器", "Ruins Weapons"), (
     "忘却の遺跡界の守り手の素材で作る、迷宮の武器より一段強い武器。作り方は同じで、パーツを3つ作り、作業台で縦に並べる。\n\n"
     "砂王の双剣(鉱石は陽鉄):\n・双刃: 王墓の鋼片8+陽鉄1(砂塵の王墓の戦士と射手)\n・鍔: 大番人の核2+陽鉄4(大遺跡の大番人が必ず落とす)\n・双柄: 番兵の歯車4+棒2(苔むした都の番兵)",
     "A step above the dungeon weapons, made of what the guards of the Forgotten Ruins leave. Craft three parts and stack them.\n\n"

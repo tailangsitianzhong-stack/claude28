@@ -86,6 +86,14 @@ public class TwinBladeClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(30);
 		context.takeScreenshot("twin_idle");
+		// near enough to see both blades
+		server.runCommand("tp @p 0.0 -59.6 -3.2 0 14");
+		context.waitTicks(5);
+		context.takeScreenshot("twin_near_idle");
+		play(context, server, "near_slash2", WeaponMotionPayload.TWIN2, 3);
+		play(context, server, "near_flurry", WeaponMotionPayload.FRENZY, 22);
+		server.runCommand("tp @p 0.0 -59 -8.5 0 14");
+		context.waitTicks(5);
 		play(context, server, "slash1", WeaponMotionPayload.TWIN1, 2, 3, 5);
 		play(context, server, "slash2", WeaponMotionPayload.TWIN2, 2, 3, 5);
 		play(context, server, "slash3", WeaponMotionPayload.TWIN3, 2, 3, 5);
@@ -257,6 +265,7 @@ public class TwinBladeClientTest implements FabricClientGameTest {
 			client.options.broadcastOptions();
 			client.setScreen(new InventoryScreen(client.player));
 		});
+		context.getInput().setCursorPos(4, 4);
 		context.waitTicks(10);
 		context.takeScreenshot("twin_inventory");
 		context.runOnClient(client -> client.setScreen(null));

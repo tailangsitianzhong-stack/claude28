@@ -28,18 +28,25 @@ public abstract class ItemInHandLayerMixin<S extends ArmedEntityRenderState, M e
 			int light, CallbackInfo ci) {
 		HeldWeapon weapon = state.getData(HeldWeapon.KEY);
 		if (weapon != null && arm != state.mainArm && weapon.rig().twoHanded()) {
-			// that hand is on the weapon, or holds a second one
-			poseStack.pushPose();
-			this.getParentModel().translateToHand(state, arm, poseStack);
-			weapon.submitOther(poseStack, collector, light, state.outlineColor);
-			poseStack.popPose();
-			ci.cancel();
+			ci.cancel(); // that hand is on the weapon, or holds a second one
 		} else if (weapon != null && arm == state.mainArm) {
 			poseStack.pushPose();
 			this.getParentModel().translateToHand(state, arm, poseStack);
 			weapon.submit(poseStack, collector, light, state.outlineColor);
 			poseStack.popPose();
 			ci.cancel();
+		}
+	}
+
+	/** The second weapon. Not above: the game does not get that far for an empty hand. */
+	@Inject(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ArmedEntityRenderState;FF)V", at = @At("TAIL"))
+	private void delversrealm$drawOther(PoseStack poseStack, SubmitNodeCollector collector, int light, S state, float yRot, float xRot, CallbackInfo ci) {
+		HeldWeapon weapon = state.getData(HeldWeapon.KEY);
+		if (weapon != null && weapon.other() != null) {
+			poseStack.pushPose();
+			this.getParentModel().translateToHand(state, state.mainArm.getOpposite(), poseStack);
+			weapon.submitOther(poseStack, collector, light, state.outlineColor);
+			poseStack.popPose();
 		}
 	}
 }
