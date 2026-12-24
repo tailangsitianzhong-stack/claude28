@@ -3,6 +3,8 @@ package com.delversrealm.mixin;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.item.ArmorEffects;
 import com.delversrealm.item.HammerWave;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,6 +25,15 @@ public abstract class LivingEntityMixin {
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
 	private float delversrealm$soften(float amount, ServerLevel level, DamageSource source) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		return amount * ArmorEffects.share(self, source) * (HammerWave.guards(self, source) ? HammerWave.GUARD : 1.0f);
+		return ArmorEffects.soften(self, source, HammerWave.guards(self, source) ? amount * HammerWave.GUARD : amount);
+	}
+
+	/** Some armour makes something of the damage that has really been done. Other players have a method of their own, and are left out. */
+	@WrapMethod(method = "actuallyHurt")
+	private void delversrealm$dealt(ServerLevel level, DamageSource source, float amount, Operation<Void> original) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		float before = self.getHealth() + self.getAbsorptionAmount();
+		original.call(level, source, amount);
+		ArmorEffects.dealt(self, source, before - self.getHealth() - self.getAbsorptionAmount());
 	}
 }

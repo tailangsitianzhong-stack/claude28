@@ -423,7 +423,7 @@ public abstract class DungeonTrapBlock extends Block {
 			if (!state.getValue(ARMED) || state.getValue(PHASE) != 2 || !(entity instanceof LivingEntity e) || entity instanceof Player player && player.getAbilities().flying) {
 				return;
 			}
-			double push = PUSH * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+			double push = PUSH * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)) * ArmorEffects.drift(e);
 			if (e.isSteppingCarefully()) {
 				push *= 0.3;
 			}
@@ -652,7 +652,7 @@ public abstract class DungeonTrapBlock extends Block {
 				if (body.distanceTo(heart) > RANGE || !sees(level, pos, heart, e)) {
 					continue;
 				}
-				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT);
+				hurt(level, e, trapDamage(level), DAMAGE_AMOUNT * ArmorEffects.leechShare(e));
 				Blood.drain(level, body, heart);
 				drank = true;
 			}

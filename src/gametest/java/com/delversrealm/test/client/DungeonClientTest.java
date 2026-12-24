@@ -1,5 +1,6 @@
 package com.delversrealm.test.client;
 
+import com.delversrealm.item.ArmorSet;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
@@ -261,6 +262,18 @@ public class DungeonClientTest implements FabricClientGameTest {
 		context.waitFor(client -> client.level != null && client.level.dimension() == Dungeons.DUNGEON && client.screen == null, 600);
 	}
 
+	/** Strikes a husk in the whole umbral set; returns how much that healed. */
+	private static float drink(ServerPlayer p) {
+		ArmorSet.UMBRAL.pieces().forEach(piece -> p.setItemSlot(piece.getSlot(), new ItemStack(ArmorSet.UMBRAL.get(piece))));
+		var husk = net.minecraft.world.entity.EntityType.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+		husk.snapTo(p.position());
+		float before = p.getHealth();
+		husk.hurtServer(p.level(), p.level().damageSources().playerAttack(p), 19.0f);
+		husk.discard();
+		ArmorSet.UMBRAL.pieces().forEach(piece -> p.setItemSlot(piece.getSlot(), ItemStack.EMPTY));
+		return p.getHealth() - before;
+	}
+
 	/** Food does not heal, other healing runs out, and the campfire restores it once. */
 	private static void healing(ServerPlayer p, Dungeon d) {
 		float full = p.getMaxHealth();
@@ -274,11 +287,16 @@ public class DungeonClientTest implements FabricClientGameTest {
 		check(p.getHealth() == 14.0f && left(p) == DungeonRun.HEALING - 10.0f, "healing uses up the supply: " + left(p));
 		p.heal(100.0f);
 		check(p.getHealth() == full && left(p) == DungeonRun.HEALING - 16.0f, "only what was missing counts: " + left(p));
+		p.setHealth(5.0f);
+		float drunk = drink(p);
+		check(drunk > 1.0f && Math.abs(left(p) - (DungeonRun.HEALING - 16.0f - drunk)) < 0.01f, "what the umbral set drinks counts too: " + drunk + ", " + left(p));
 		for (int i = 0; i < 5; i++) {
 			p.setHealth(1.0f);
 			p.heal(18.0f);
 		}
 		check(left(p) == 0.0f, "used up");
+		p.setHealth(5.0f);
+		check(drink(p) == 0.0f, "nothing left to drink either");
 		p.setHealth(5.0f);
 		p.heal(3.0f);
 		check(p.getHealth() == 5.0f, "no more healing");

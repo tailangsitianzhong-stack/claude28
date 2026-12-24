@@ -623,7 +623,6 @@
 	"armor.delversrealm.verdant_king": "緑王の装束",
 	"armor.delversrealm.verdant_king.2": "罠のダメージが半分",
 	"armor.delversrealm.verdant_king.4": "殴ってきた敵を茨で足止め（8秒ごと）",
-	"armor.delversrealm.later": "セット効果は準備中",
 	"armor.delversrealm.sun_iron": "陽鉄の甲冑",
 	"armor.delversrealm.prism": "大晶の甲冑",
 	"armor.delversrealm.sea_king": "海王の甲冑",
@@ -648,5 +647,15 @@
 	"item.delversrealm.umbral_helmet": "冥晶の兜",
 	"item.delversrealm.umbral_chestplate": "冥晶の鎧",
 	"item.delversrealm.umbral_leggings": "冥晶の脚甲",
-	"item.delversrealm.umbral_boots": "冥晶の靴"
+	"item.delversrealm.umbral_boots": "冥晶の靴",
+	"armor.delversrealm.sun_iron.2": "火のダメージと燃える時間が半分",
+	"armor.delversrealm.sun_iron.4": "近くから殴った敵が燃える",
+	"armor.delversrealm.prism.2": "吹き飛ばされにくい",
+	"armor.delversrealm.prism.4": "大きな一撃を7割防ぐ（10秒ごと）",
+	"armor.delversrealm.sea_king.2": "水に流されにくく、息が長く続く",
+	"armor.delversrealm.sea_king.4": "水中で足が鈍らず、攻撃力+20%%",
+	"armor.delversrealm.thunder.2": "移動が10%%速い",
+	"armor.delversrealm.thunder.4": "走った直後の一撃に雷が落ちる",
+	"armor.delversrealm.umbral.2": "命を吸う結晶のダメージが半分",
+	"armor.delversrealm.umbral.4": "与えたダメージの1割を回復"
 }

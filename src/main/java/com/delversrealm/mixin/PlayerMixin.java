@@ -1,8 +1,10 @@
 package com.delversrealm.mixin;
 
 import com.delversrealm.dungeon.DungeonRun;
+import com.delversrealm.item.ArmorEffects;
 import com.delversrealm.item.RealmWeapons;
 import com.delversrealm.item.WeaponSwings;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -29,6 +31,12 @@ public abstract class PlayerMixin {
 		if (WeaponSwings.Style.of(((Player) (Object) this).getMainHandItem()) != null) {
 			cir.setReturnValue(false);
 		}
+	}
+
+	/** Known to both sides: the client moves its own player. */
+	@ModifyReturnValue(method = "isPushedByFluid", at = @At("RETURN"))
+	private boolean delversrealm$standInStreams(boolean pushed) {
+		return pushed && ArmorEffects.drift((Player) (Object) this) == 1.0;
 	}
 
 	/** Runs for every blow that hurt its target. The strength is only known here: the attack has reset it already. */

@@ -108,15 +108,62 @@ public class ArmorClientTest implements FabricClientGameTest {
 			}
 			server.runCommand("item replace entity @p hotbar." + column + " with delversrealm:" + sets.get(i).id + "_" + pieces[3].getName());
 		}
-		GuideClientTest.language(context, "ja_jp");
 		context.runOnClient(client -> client.setScreen(new InventoryScreen(client.player)));
-		context.getInput().setCursorPos(281 + 4 * 36, 256); // the first row of the inventory
-		context.waitTicks(5);
-		context.takeScreenshot("armor_flat_items");
+		for (String language : new String[] {"en_us", "ja_jp"}) {
+			GuideClientTest.language(context, language);
+			for (int i = 0; i < sets.size(); i++) {
+				context.getInput().setCursorPos(281 + i * 36, 256); // the first row of the inventory
+				context.waitTicks(3);
+				context.takeScreenshot("armor_flat_tip_" + language + "_" + sets.get(i).id);
+			}
+		}
 		context.runOnClient(client -> client.setScreen(null));
 		GuideClientTest.language(context, "en_us");
 		server.runCommand("clear @p");
+		effects(context, server);
+		server.runCommand("clear @p");
 		server.runCommand("gamemode creative @p");
+	}
+
+	/** What the whole sets do when one strikes or is struck, seen from behind the player. */
+	private static void effects(ClientGameTestContext context, TestServerContext server) {
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		for (ArmorSet set : new ArmorSet[] {ArmorSet.SUN_IRON, ArmorSet.PRISM, ArmorSet.THUNDER, ArmorSet.UMBRAL}) {
+			server.runCommand("tp @p 0.0 -60 -4.0 -25 15");
+			server.runCommand("summon minecraft:husk 0.0 -60 -1.6 {NoAI:true,PersistenceRequired:true,Rotation:[180f,0f]}");
+			server.runCommand("summon minecraft:husk 2.6 -60 -0.6 {NoAI:true,PersistenceRequired:true,Rotation:[180f,0f]}");
+			server.runOnServer(s -> {
+				var player = s.getPlayerList().getPlayers().getFirst();
+				wear(player, set);
+				player.setHealth(12.0f);
+			});
+			context.waitTicks(15);
+			if (set == ArmorSet.THUNDER) { // the run
+				context.getInput().holdKey(options -> options.keyUp);
+				context.getInput().holdKey(options -> options.keySprint);
+				server.runCommand("tp @p 0.0 -60 -11.0 0 15");
+				context.waitTicks(40);
+				context.getInput().releaseKey(options -> options.keyUp);
+				context.getInput().releaseKey(options -> options.keySprint);
+				server.runCommand("tp @p 0.0 -60 -4.0 -25 15");
+				context.waitTicks(3);
+			}
+			server.runOnServer(s -> {
+				var player = s.getPlayerList().getPlayers().getFirst();
+				var husk = player.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, player.getBoundingBox().inflate(6.0)).stream()
+						.min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElseThrow();
+				if (set == ArmorSet.SUN_IRON || set == ArmorSet.PRISM) {
+					player.hurtServer(player.level(), player.level().damageSources().mobAttack(husk), 6.0f);
+				} else {
+					husk.hurtServer(player.level(), player.level().damageSources().playerAttack(player), 6.0f);
+				}
+			});
+			context.waitTicks(3);
+			context.takeScreenshot("armor_flat_effect_" + set.id);
+			server.runCommand("kill @e[type=!player]");
+			context.waitTicks(25);
+		}
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 	}
 
 	private static void wear(LivingEntity who, ArmorSet set) {

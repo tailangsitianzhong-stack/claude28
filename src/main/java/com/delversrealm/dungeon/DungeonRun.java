@@ -130,6 +130,11 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		return allowed;
 	}
 
+	/** How much healing is left for the player in this dungeon; no end of it anywhere else. */
+	public static float healingLeft(ServerPlayer player) {
+		return current(player).map(DungeonRun::healing).orElse(Float.MAX_VALUE);
+	}
+
 	/** The campfire of a resting room: full health and healing for the player and their companions, once per fire. */
 	private static void rest(ServerPlayer player, BlockPos fire) {
 		DungeonRun run = current(player).orElse(null);

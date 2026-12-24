@@ -623,7 +623,6 @@
 	"armor.delversrealm.verdant_king": "Garb of the Verdant King",
 	"armor.delversrealm.verdant_king.2": "half the damage from traps",
 	"armor.delversrealm.verdant_king.4": "thorns hold who strikes you (every 8 s)",
-	"armor.delversrealm.later": "What the set does is still to come",
 	"armor.delversrealm.sun_iron": "Armour of Sun Iron",
 	"armor.delversrealm.prism": "Armour of the Great Prism",
 	"armor.delversrealm.sea_king": "Armour of the Sea King",
@@ -648,5 +647,15 @@
 	"item.delversrealm.umbral_helmet": "Umbral Helmet",
 	"item.delversrealm.umbral_chestplate": "Umbral Chestplate",
 	"item.delversrealm.umbral_leggings": "Umbral Leggings",
-	"item.delversrealm.umbral_boots": "Umbral Boots"
+	"item.delversrealm.umbral_boots": "Umbral Boots",
+	"armor.delversrealm.sun_iron.2": "half the damage and time of burning",
+	"armor.delversrealm.sun_iron.4": "who strikes you catches fire",
+	"armor.delversrealm.prism.2": "hard to knock back",
+	"armor.delversrealm.prism.4": "takes 70%% off a heavy blow (every 10 s)",
+	"armor.delversrealm.sea_king.2": "currents hardly move you, breath lasts",
+	"armor.delversrealm.sea_king.4": "in water: full speed, 20%% more damage",
+	"armor.delversrealm.thunder.2": "10%% faster on foot",
+	"armor.delversrealm.thunder.4": "lightning in the blow after a run",
+	"armor.delversrealm.umbral.2": "half the damage from leech crystals",
+	"armor.delversrealm.umbral.4": "heals a tenth of the damage you deal"
 }

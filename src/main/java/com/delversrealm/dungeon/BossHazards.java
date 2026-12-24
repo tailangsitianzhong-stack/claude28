@@ -5,6 +5,7 @@ import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.enemy.Blood;
+import com.delversrealm.item.ArmorEffects;
 import com.delversrealm.enemy.Sparks;
 import java.util.HashMap;
 import java.util.List;
@@ -351,7 +352,7 @@ final class BossHazards {
 				if (floor.containsKey(under) && row(under) < row + THICK && DungeonTrapBlock.isArmed(level.getBlockState(under))) {
 					DungeonTrapBlock.strike(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 					DungeonTrapBlock.Geyser.lift(e, 0.5);
-					double push = 0.9 * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+					double push = 0.9 * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)) * ArmorEffects.drift(e);
 					e.push(to.getStepX() * push, 0.0, to.getStepZ() * push);
 				}
 			}
