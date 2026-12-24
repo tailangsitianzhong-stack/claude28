@@ -26,6 +26,10 @@ public record TechniqueShowPayload(int player, int what, Vec3 at, Vec3 to, float
 	public static final int APPEAR = 7;
 	/** A cloud of sand hangs at {@code at} for so many {@code ticks}. */
 	public static final int CLOUD = 8;
+	/** A root runs through the ground from {@code at} to {@code to}, facing {@code turn}. */
+	public static final int ROOT = 9;
+	/** Roots hold somebody whose feet are at {@code at}: the entity with the id {@code ticks}, for {@code size} times those of a human. */
+	public static final int ROOTS = 10;
 
 	public static final CustomPacketPayload.Type<TechniqueShowPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("technique_show"));
 

@@ -55,6 +55,14 @@ public record WeaponMotionPayload(int player, int motion) implements CustomPacke
 	public static final int RAIN = 40;
 	public static final int BACKSTEP = 41;
 	public static final int MIST_SHOT = 42;
+	/** The axe of the withered king: its two swings, spun until it is let go, and its three techniques. */
+	public static final int CLEAVE1 = 43;
+	public static final int CLEAVE2 = 44;
+	public static final int SPIN = 45;
+	public static final int SPIN_END = 46;
+	public static final int ROOT_BIND = 47;
+	public static final int GUARD_BREAK = 48;
+	public static final int AXE_THROW = 49;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 

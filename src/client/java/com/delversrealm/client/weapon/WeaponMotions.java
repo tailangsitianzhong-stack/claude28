@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.client.DelversRealmClient;
 import com.delversrealm.item.HammerThrow;
 import com.delversrealm.item.HammerWave;
+import com.delversrealm.item.KingAxe;
 import com.delversrealm.item.MistBow;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SandDance;
@@ -143,7 +144,11 @@ public final class WeaponMotions {
 		BLADES(Style.TWIN, "throw", HammerThrow.Kind.BLADES.throwTicks(), 0), CATCH_BLADES(Style.TWIN, "catch", HammerThrow.Kind.BLADES.catchTicks(), 0),
 		SWIPE1(Style.BOW, "swipe1", Style.BOW.pace, 2), SWIPE2(Style.BOW, "swipe2", Style.BOW.pace, 2),
 		DRAW(Style.BOW, "draw", 0, 0), SHOOT(Style.BOW, "shoot", MistBow.SHOOT_TICKS, 0), ARROW_RAIN(Style.BOW, "rain", MistBow.RAIN_TICKS, 0),
-		BACKSTEP(Style.BOW, "backstep", MistBow.BACKSTEP_TICKS, 0), MIST_SHOT(Style.BOW, "mist_shot", MistBow.MIST_TICKS, 0);
+		BACKSTEP(Style.BOW, "backstep", MistBow.BACKSTEP_TICKS, 0), MIST_SHOT(Style.BOW, "mist_shot", MistBow.MIST_TICKS, 0),
+		CLEAVE1(Style.AXE, "cleave1", Style.AXE.stroke(0).length(), 9), CLEAVE2(Style.AXE, "cleave2", Style.AXE.stroke(1).length(), 8),
+		SPIN(Style.AXE, "spin_start", 0, 0), SPIN_END(Style.AXE, "spin_end", KingAxe.SPIN_END, 0),
+		ROOT_BIND(Style.AXE, "root_bind", KingAxe.ROOT_TICKS, 0), GUARD_BREAK(Style.AXE, "guard_break", KingAxe.GUARD_TICKS, KingAxe.BITE),
+		AXE_THROW(Style.AXE, "throw", HammerThrow.Kind.AXE.throwTicks(), 0), CATCH_AXE(Style.AXE, "catch", HammerThrow.Kind.AXE.catchTicks(), 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -161,7 +166,7 @@ public final class WeaponMotions {
 
 		/** Whether it ends with something in the air, for which the player waits. */
 		boolean throwing() {
-			return this == HURL || this == WHIRL_THROW || this == BLADES;
+			return this == HURL || this == WHIRL_THROW || this == BLADES || this == AXE_THROW;
 		}
 
 		/** Whether it goes on for as long as the use key is held. */
@@ -171,16 +176,16 @@ public final class WeaponMotions {
 
 		/** Whether it goes on until the server says what follows. */
 		boolean open() {
-			return this == SUN_GATHER || this == UMBRAL_GATHER || this == WHIRL;
+			return this == SUN_GATHER || this == UMBRAL_GATHER || this == WHIRL || this == SPIN;
 		}
 
 		/** What an open one goes on with after its beginning, and when, in ticks. */
 		String loop() {
-			return this == WHIRL ? "whirl" : "charge_loop";
+			return this == WHIRL ? "whirl" : this == SPIN ? "spin_loop" : "charge_loop";
 		}
 
 		int loopAt() {
-			return this == WHIRL ? UmbralStorm.WHIRL_START : this == SUN_GATHER ? SunBreak.RAISE : UmbralStorm.RAISE;
+			return this == WHIRL ? UmbralStorm.WHIRL_START : this == SPIN ? KingAxe.SPIN_START : this == SUN_GATHER ? SunBreak.RAISE : UmbralStorm.RAISE;
 		}
 
 		static Act of(int motion) {
@@ -226,6 +231,13 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.RAIN -> ARROW_RAIN;
 				case WeaponMotionPayload.BACKSTEP -> BACKSTEP;
 				case WeaponMotionPayload.MIST_SHOT -> MIST_SHOT;
+				case WeaponMotionPayload.CLEAVE1 -> CLEAVE1;
+				case WeaponMotionPayload.CLEAVE2 -> CLEAVE2;
+				case WeaponMotionPayload.SPIN -> SPIN;
+				case WeaponMotionPayload.SPIN_END -> SPIN_END;
+				case WeaponMotionPayload.ROOT_BIND -> ROOT_BIND;
+				case WeaponMotionPayload.GUARD_BREAK -> GUARD_BREAK;
+				case WeaponMotionPayload.AXE_THROW -> AXE_THROW;
 				default -> SWING1;
 			};
 		}
@@ -238,6 +250,10 @@ public final class WeaponMotions {
 		boolean arcShown;
 		/** How long the weapon was raised before the blow; until then, when it was last seen raised. */
 		int raised;
+		/** For the end of the spinning axe: how far its last turn was over when that began, in ticks; below 0 it was not yet. */
+		float over;
+		/** When the vortex on the axe was at the beginning of its motion, in ticks. */
+		int vortex;
 		/** Where the vine of the whip goes to. */
 		Vec3 vineTo;
 		/** The motion that just ended and is to ease into the stance, when, and how far into it that was, in ticks. */
@@ -267,6 +283,8 @@ public final class WeaponMotions {
 	/** The key of the technique that goes on for as long as it is held, or 0; and how long to wait for the server's answer, in ticks. */
 	private static int holding;
 	private static final int ANSWER = 8;
+	/** The start of the last spin with the axe of which the server knows that the use key has been let go. */
+	private static int spinOver = -1;
 	/** Until when the own player hangs beside the enemy; over earlier with the blink back. */
 	private static int awayUntil;
 	/** The own player's rush: when it started and where to; null when there is none. */
@@ -319,6 +337,7 @@ public final class WeaponMotions {
 			}
 			Act act = Act.of(payload.motion());
 			int raised = motion.act != null && motion.act.open() || motion.act == Act.RAISE ? ticks - motion.start : motion.act == Act.CHARGE || motion.act == Act.DRAW ? motion.raised - motion.start : 0;
+			float turned = motion.act == Act.SPIN ? (ticks + 1 - motion.start - KingAxe.SPIN_START) / KingAxe.TURN : 0.0f;
 			start(motion, act);
 			if (act == Act.SLAM) {
 				motion.raised = raised;
@@ -327,6 +346,15 @@ public final class WeaponMotions {
 				motion.raised = raised;
 			} else if (act == Act.WHIRL && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 				whirl(player, motion);
+			} else if (act == Act.SPIN_END) {
+				motion.over = Mth.clamp(turned - Math.round(turned), -0.3f, 0.3f) * KingAxe.TURN;
+				if (context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
+					KingAxeView.slows(player, KingAxeView.SLOWS - motion.over);
+				}
+			} else if (act == Act.SPIN && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
+				int began = motion.start;
+				KingAxeView.spins(player, () -> motion.act == Act.SPIN && motion.start == began && player.isAlive()
+						|| motion.act == Act.SPIN_END && now(0.0f) - motion.start + motion.over < KingAxeView.SLOWS);
 			} else if (act == Act.STORM && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 				WeaponEffects.later(ThunderStorm.GONE, "thunder_burst", null, middle(player, player.position()), 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
 			} else if (act == Act.VANISH && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player && !ownView(player)) {
@@ -396,7 +424,8 @@ public final class WeaponMotions {
 					ModItems.VERDANT_WHIP, new WeaponRig("verdant_whip", 0.6f, 0.0f, false),
 					ModItems.PRISM_HAMMER, new WeaponRig("prism_hammer", 0.85f, 2.1f, true),
 					ModItems.SAND_KING_TWINBLADES, new WeaponRig("sand_king_twinblades", 0.56f, -5.7f, true),
-					ModItems.MIST_LONGBOW, new WeaponRig("mist_longbow", 0.6f, 4.1f, true));
+					ModItems.MIST_LONGBOW, new WeaponRig("mist_longbow", 0.6f, 4.1f, true),
+					ModItems.WITHERED_KING_AXE, new WeaponRig("withered_king_axe", 0.85f, -0.7f, true));
 		}
 		return rigs.get(stack.getItem());
 	}
@@ -434,11 +463,11 @@ public final class WeaponMotions {
 		});
 		ThrownHammers.tick(client, player -> {
 			Style style = Style.of(player.getMainHandItem());
-			if (style != Style.HAMMER && style != Style.SCYTHE && style != Style.TWIN) {
+			if (style != Style.HAMMER && style != Style.SCYTHE && style != Style.TWIN && style != Style.AXE) {
 				return;
 			}
 			Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
-			start(motion, style == Style.HAMMER ? Act.CATCH_HAMMER : style == Style.SCYTHE ? Act.CATCH_SCYTHE : Act.CATCH_BLADES);
+			start(motion, style == Style.HAMMER ? Act.CATCH_HAMMER : style == Style.SCYTHE ? Act.CATCH_SCYTHE : style == Style.AXE ? Act.CATCH_AXE : Act.CATCH_BLADES);
 			if (player == client.player) {
 				free = motion.start + motion.act.length;
 			}
@@ -448,6 +477,11 @@ public final class WeaponMotions {
 				ClientPlayNetworking.send(new TechniquePayload(holding, false));
 			}
 			holding = 0;
+		}
+		Motion own = client.player == null ? null : MOTIONS.get(client.player.getId());
+		if (own != null && own.act == Act.SPIN && spinOver != own.start && (client.screen != null || !client.options.keyUse.isDown()) && ClientPlayNetworking.canSend(TechniquePayload.TYPE)) {
+			spinOver = own.start;
+			ClientPlayNetworking.send(new TechniquePayload(WeaponSwings.USE, false));
 		}
 		if (queued != NOTHING && client.player != null && ticks + 1 >= free && !thrown(client.player)) {
 			int next = queued;
@@ -462,7 +496,7 @@ public final class WeaponMotions {
 	private static boolean thrown(AbstractClientPlayer player) {
 		return ThrownTridents.away(player.getId()) && player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT)
 				|| ThrownHammers.away(player.getId()) && (player.getMainHandItem().is(ModItems.PRISM_HAMMER) || player.getMainHandItem().is(ModItems.UMBRAL_SCYTHE)
-						|| player.getMainHandItem().is(ModItems.SAND_KING_TWINBLADES));
+						|| player.getMainHandItem().is(ModItems.SAND_KING_TWINBLADES) || player.getMainHandItem().is(ModItems.WITHERED_KING_AXE));
 	}
 
 	/** Carries the own player along in a rush; walls, steps and ledges are left to the game. */
@@ -644,6 +678,11 @@ public final class WeaponMotions {
 		} else if (motion.act == Act.BACKSTEP) {
 			MistBowView.leap(player, ticks - motion.start);
 		}
+		if (motion.act == Act.ROOT_BIND || motion.act == Act.GUARD_BREAK) {
+			if (ticks - motion.start == KingAxeView.settles(motion.act == Act.ROOT_BIND)) {
+				motion.vortex = ticks;
+			}
+		}
 		if (motion.act.throwing() && ThrownHammers.away(player.getId())) {
 			return; // waits for it, hand outstretched
 		}
@@ -708,19 +747,25 @@ public final class WeaponMotions {
 		if (age(player, Act.VANISH) >= 0 || age(player, Act.BACKSTEP) >= 0 && age(player, Act.BACKSTEP) < MistBow.LAND) {
 			return 0.0f;
 		}
+		if (age(player, Act.ROOT_BIND) >= 0 && age(player, Act.ROOT_BIND) < KingAxe.ROOT_BLOW + 9) {
+			return 0.0f;
+		}
+		if (age(player, Act.GUARD_BREAK) >= 0) {
+			return 0.35f;
+		}
 		if (age(player, Act.ARROW_RAIN) >= 0 || age(player, Act.MIST_SHOT) >= 0) {
 			return 0.5f;
 		}
-		return gatheredFor(player) >= 0 || age(player, Act.SANDSTORM) >= 0 ? 0.5f : age(player, Act.FRENZY) >= 0 ? 0.7f : age(player, Act.WHIRL) >= 0 ? 0.8f : 1.0f;
+		return gatheredFor(player) >= 0 || age(player, Act.SANDSTORM) >= 0 ? 0.5f : age(player, Act.FRENZY) >= 0 ? 0.7f : age(player, Act.WHIRL) >= 0 || age(player, Act.SPIN) >= 0 || age(player, Act.SPIN_END) >= 0 ? 0.8f : 1.0f;
 	}
 
 	/** A place on a player who may be swimming, turned like {@code yaw}: see {@link Swimming#spot}. */
-	private static Vec3 spot(AbstractClientPlayer player, float partialTick, float yaw, double ahead, double right, double up, Shift shift) {
+	static Vec3 spot(AbstractClientPlayer player, float partialTick, float yaw, double ahead, double right, double up, Shift shift) {
 		return Swimming.spot(player.getPosition(partialTick), yaw, player.getViewXRot(partialTick), Swimming.amount(player, partialTick), ahead, right, up, shift);
 	}
 
 	/** By how much what goes with a player's blows is turned down: those of a swimmer go where they look. */
-	private static float tilt(AbstractClientPlayer player, float partialTick) {
+	static float tilt(AbstractClientPlayer player, float partialTick) {
 		return Swimming.amount(player, partialTick) * player.getViewXRot(partialTick);
 	}
 
@@ -730,7 +775,7 @@ public final class WeaponMotions {
 	}
 
 	/** Something that goes round a player's body so high up it, or {@code swimming} on a swimmer, and lies down with it the way the game does that. */
-	private record Around(AbstractClientPlayer player, double standing, double swimming, java.util.function.BooleanSupplier shown) implements WeaponEffects.Place {
+	record Around(AbstractClientPlayer player, double standing, double swimming, java.util.function.BooleanSupplier shown) implements WeaponEffects.Place {
 		private float turned(float partialTick) {
 			return Swimming.amount(player, partialTick) * (90.0f + player.getViewXRot(partialTick));
 		}
@@ -814,6 +859,8 @@ public final class WeaponMotions {
 				WeaponEffects.staged("sand_storm", "burst", "drift", "fade", (time, partialTick) -> raiser != null && ownView(raiser) && raiser.position().distanceTo(at) < CLOUD ? null : at,
 						payload.turn(), 1.0f, 1.0f, 0, payload.ticks());
 			}
+			case TechniqueShowPayload.ROOT -> KingAxeView.root(payload.at(), payload.to(), payload.turn());
+			case TechniqueShowPayload.ROOTS -> KingAxeView.roots(client.level.getEntity(payload.ticks()), payload.at(), payload.turn(), payload.size());
 			case TechniqueShowPayload.UMBRAL_CUT -> WeaponEffects.fly("umbral_great", "fly", "split", payload.at(), payload.to(), UmbralStorm.SPEED, yaw, pitch, 0.0f, payload.size(), 0);
 			case TechniqueShowPayload.SHARD -> WeaponEffects.fly("umbral_slash", "fly", "fade", payload.at(), payload.to(), UmbralStorm.SHARD_SPEED, yaw, pitch, 0.0f, payload.size(), UmbralStorm.BREAKS);
 			default -> {
@@ -878,6 +925,8 @@ public final class WeaponMotions {
 			case TWIN3 -> cut(player, false, -42.0f);
 			case TWIN4 -> cut(player, true, 42.0f);
 			case BACKSTAB -> cross(player, 31.0, 12.0, 1.0f);
+			case CLEAVE1, CLEAVE2 -> KingAxeView.cleave(player, motion.act == Act.CLEAVE2);
+			case GUARD_BREAK -> KingAxeView.shatter(player);
 			case SWIPE1, SWIPE2 -> MistBowView.sweep(player, motion.act == Act.SWIPE2);
 			case SWING1, SWING2 -> WeaponEffects.add("sun_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.7, shift), yaw, tilt, over, flaming ? 1.5f : 1.0f, 1.0f);
 			case REAP, REAP_BACK -> WeaponEffects.add("umbral_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.75, shift), yaw, tilt, over, 1.0f, 1.0f);
@@ -919,7 +968,7 @@ public final class WeaponMotions {
 	}
 
 	/** The ground there, a step up or down, or null. */
-	private static Vec3 ground(Minecraft client, AbstractClientPlayer player, Vec3 at) {
+	static Vec3 ground(Minecraft client, AbstractClientPlayer player, Vec3 at) {
 		var ground = client.level.clip(new ClipContext(at.add(0.0, 1.5, 0.0), at.add(0.0, -2.5, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		return ground.getType() == HitResult.Type.BLOCK ? new Vec3(at.x, ground.getLocation().y, at.z) : null;
 	}
@@ -1126,6 +1175,10 @@ public final class WeaponMotions {
 			} else if (motion.act == Act.DRAW && acting >= rig.length("draw")) {
 				name = "draw_hold";
 				time = acting - rig.length("draw");
+			} else if (motion.act == Act.SPIN_END) {
+				acting += motion.over;
+				name = acting < 0.0f ? "spin_loop" : "spin_end"; // the turn before it goes on to its end
+				time = acting < 0.0f ? KingAxe.TURN + acting : Math.min(acting, rig.length(name));
 			} else if (motion.act.open() && acting >= motion.act.loopAt()) {
 				name = motion.act.loop();
 				time = acting - motion.act.loopAt();
@@ -1216,6 +1269,11 @@ public final class WeaponMotions {
 		if (style == Style.BOW) {
 			Moment moment = moment(rig(stack), stack, motion, partialTick);
 			glowing.add(MistBowView.ring(moment.motion, moment.time, now(partialTick)));
+		} else if (style == Style.AXE) {
+			float turning = motion == null ? now(partialTick) : now(partialTick) - motion.vortex;
+			if (!thrown(player)) {
+				glowing.add(act == Act.ROOT_BIND || act == Act.GUARD_BREAK ? KingAxeView.vortex(act == Act.ROOT_BIND, acting, turning) : KingAxeView.vortex(turning));
+			}
 		} else if (style == Style.SUN) {
 			HeldWeapon.Attached flame = flame(player, stack, partialTick);
 			if (flame == null && act == Act.SUN_GATHER) {

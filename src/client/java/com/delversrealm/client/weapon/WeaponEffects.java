@@ -56,6 +56,11 @@ public final class WeaponEffects {
 			return null;
 		}
 
+		/** How far it is turned to the left about its own height. */
+		default float spun() {
+			return 0.0f;
+		}
+
 		/** The same for something that starts so many ticks later. */
 		default Place later(float by) {
 			Place first = this;
@@ -68,6 +73,11 @@ public final class WeaponEffects {
 				@Override
 				public Vec2 facing(float partialTick) {
 					return first.facing(partialTick);
+				}
+
+				@Override
+				public float spun() {
+					return first.spun();
 				}
 			};
 		}
@@ -166,14 +176,18 @@ public final class WeaponEffects {
 
 	/** Shows an effect for {@code life} ticks that begins with the motion {@code in}, goes on with {@code loop} and ends with {@code out}. {@code width} below 0 turns left and right around. */
 	static void staged(String name, String in, String loop, String out, Place place, float yaw, float width, float stretch, int delay, int life) {
+		staged(name, in, loop, out, place, yaw, 1.0f, width, stretch, delay, life);
+	}
+
+	static void staged(String name, String in, String loop, String out, Place place, float yaw, float size, float width, float stretch, int delay, int life) {
 		EffectModel first = model(name, in);
 		EffectModel last = model(name, out);
 		int start = WeaponMotions.ticks() + delay;
 		int begun = Math.round(first.length);
 		int ending = Math.max(begun, life - Math.round(last.length));
-		EFFECTS.add(new Effect(first, place, yaw, 0.0f, 0.0f, 1.0f, stretch, start, begun, PLAIN, width));
-		EFFECTS.add(new Effect(model(name, loop), place.later(begun), yaw, 0.0f, 0.0f, 1.0f, stretch, start + begun, ending - begun, PLAIN, width));
-		EFFECTS.add(new Effect(last, place.later(ending), yaw, 0.0f, 0.0f, 1.0f, stretch, start + ending, last.length, PLAIN, width));
+		EFFECTS.add(new Effect(first, place, yaw, 0.0f, 0.0f, size, stretch, start, begun, PLAIN, width));
+		EFFECTS.add(new Effect(model(name, loop), place.later(begun), yaw, 0.0f, 0.0f, size, stretch, start + begun, ending - begun, PLAIN, width));
+		EFFECTS.add(new Effect(last, place.later(ending), yaw, 0.0f, 0.0f, size, stretch, start + ending, last.length, PLAIN, width));
 	}
 
 	/** Shows an effect that flies from {@code from} to {@code to} at {@code speed} blocks a tick, and fades there with the motion {@code fade}. */
@@ -198,7 +212,12 @@ public final class WeaponEffects {
 	}
 
 	static void follow(String name, String motion, Place place, float yaw, float size, int delay, float life) {
-		EFFECTS.add(new Effect(model(name, motion), place, yaw, 0.0f, 0.0f, size, 1.0f, WeaponMotions.ticks() + delay, life, PLAIN));
+		follow(name, motion, place, yaw, size, 1.0f, delay, life);
+	}
+
+	/** {@code width} below 0 turns left and right around. */
+	static void follow(String name, String motion, Place place, float yaw, float size, float width, int delay, float life) {
+		EFFECTS.add(new Effect(model(name, motion), place, yaw, 0.0f, 0.0f, size, 1.0f, WeaponMotions.ticks() + delay, life, PLAIN, width));
 	}
 
 	/** Shows an effect for {@code life} ticks: it grows, stirs a little between {@code from} and {@code to} (ticks of its motion), and ends as it would. */
@@ -272,6 +291,7 @@ public final class WeaponEffects {
 			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - (facing == null ? effect.yaw : facing.y)));
 			poseStack.mulPose(Axis.XP.rotationDegrees(-(facing == null ? effect.pitch : facing.x)));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f + effect.roll)); // the models are y down
+			poseStack.mulPose(Axis.YP.rotationDegrees(-effect.place.spun()));
 			poseStack.scale(effect.size * effect.width, effect.size, effect.size * effect.stretch);
 			poseStack.translate(0.0f, -1.5f, 0.0f);
 			context.submitNodeCollector().submitModel(effect.model, effect.play.at(time), poseStack, effect.model.renderType(effect.model.texture), LightCoordsUtil.FULL_BRIGHT,

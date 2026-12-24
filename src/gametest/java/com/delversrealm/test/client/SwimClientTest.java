@@ -81,6 +81,7 @@ public class SwimClientTest implements FabricClientGameTest {
 			others(context, server, "hammer", ModItems.PRISM_HAMMER);
 			others(context, server, "twin", ModItems.SAND_KING_TWINBLADES);
 			others(context, server, "bow", ModItems.MIST_LONGBOW);
+			others(context, server, "axe", ModItems.WITHERED_KING_AXE);
 			context.runOnClient(client -> client.options.fov().set(70));
 			own(context, server);
 		}
@@ -158,6 +159,19 @@ public class SwimClientTest implements FabricClientGameTest {
 				arrow(context, server, "bow_rain", WeaponMotionPayload.RAIN, MistBow.RAIN_SHOT, BowPayload.RAIN_SHOT);
 				arrow(context, server, "bow_backstep", WeaponMotionPayload.BACKSTEP, MistBow.LEAP_SHOT, BowPayload.BACKSTEP_SHOT);
 				arrow(context, server, "bow_mist_shot", WeaponMotionPayload.MIST_SHOT, MistBow.MIST_SHOT, BowPayload.MIST_SHOT);
+			}
+			case "axe" -> {
+				play(context, server, "axe_cleave1", WeaponMotionPayload.CLEAVE1, 10, 13);
+				play(context, server, "axe_cleave2", WeaponMotionPayload.CLEAVE2, 9, 12);
+				toAll(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.SPIN));
+				shots(context, "axe_spin", 8, 14, 18, 22);
+				context.waitTicks(1);
+				play(context, server, "axe_spin_end", WeaponMotionPayload.SPIN_END, 2, 6);
+				play(context, server, "axe_root_bind", WeaponMotionPayload.ROOT_BIND, 9, 14, 18);
+				play(context, server, "axe_guard_break", WeaponMotionPayload.GUARD_BREAK, 16, 19);
+				play(context, server, "axe_throw", WeaponMotionPayload.AXE_THROW, 8);
+				toAll(server, i -> new HammerPayload(FIRST_ID + i, HammerPayload.THROWN_AXE, PLACES[i], ahead(i).scale(3.0), 0.6f, 38));
+				shots(context, "axe_thrown", 8, 19, 30, 39);
 			}
 			case "twin" -> {
 				play(context, server, "twin_slash1", WeaponMotionPayload.TWIN1, 3);

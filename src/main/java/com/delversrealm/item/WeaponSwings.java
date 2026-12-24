@@ -80,7 +80,9 @@ public final class WeaponSwings {
 		/** Two blades, one after the other: fast, near, and hardest from behind. */
 		TWIN(7, 2, 3.0, 70.0, 0.6f, WeaponMotionPayload.TWIN1, WeaponMotionPayload.TWIN2, WeaponMotionPayload.TWIN3, WeaponMotionPayload.TWIN4),
 		/** Not what a bow is made for: it keeps enemies off. */
-		BOW(0.6f, 2, new Stroke(WeaponMotionPayload.SWIPE1, 9, new Blow(3, 3.0, 75.0, 0.7f)), new Stroke(WeaponMotionPayload.SWIPE2, 9, new Blow(3, 3.0, 75.0, 0.7f)));
+		BOW(0.6f, 2, new Stroke(WeaponMotionPayload.SWIPE1, 9, new Blow(3, 3.0, 75.0, 0.7f)), new Stroke(WeaponMotionPayload.SWIPE2, 9, new Blow(3, 3.0, 75.0, 0.7f))),
+		/** Slow, and through everybody in front of it with all its weight. */
+		AXE(1.0f, 2, new Stroke(WeaponMotionPayload.CLEAVE1, 24, new Blow(10, 4.0, 90.0, 1.0f)), new Stroke(WeaponMotionPayload.CLEAVE2, 23, new Blow(10, 4.0, 90.0, 1.0f)));
 
 		/** From the first swing to the next and until its blade gets there, in ticks. */
 		public final int pace;
@@ -117,7 +119,8 @@ public final class WeaponSwings {
 			Item item = stack.getItem();
 			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE
 					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : item == ModItems.VERDANT_WHIP ? WHIP
-					: item == ModItems.PRISM_HAMMER ? HAMMER : item == ModItems.SAND_KING_TWINBLADES ? TWIN : item == ModItems.MIST_LONGBOW ? BOW : null;
+					: item == ModItems.PRISM_HAMMER ? HAMMER : item == ModItems.SAND_KING_TWINBLADES ? TWIN : item == ModItems.MIST_LONGBOW ? BOW
+					: item == ModItems.WITHERED_KING_AXE ? AXE : null;
 		}
 
 		/** Whether it takes both hands, so that the other one cannot do anything. */
@@ -197,7 +200,7 @@ public final class WeaponSwings {
 	public static boolean swing(ServerPlayer player, int step, int aimed) {
 		Style style = Style.of(player.getMainHandItem());
 		if (style == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || ThunderDash.isDashing(player)
-				|| style == Style.TRIDENT && TridentThrow.isAway(player) || (style == Style.HAMMER || style == Style.SCYTHE || style == Style.TWIN) && HammerThrow.isAway(player)) {
+				|| style == Style.TRIDENT && TridentThrow.isAway(player) || HammerThrow.throwsIt(style) && HammerThrow.isAway(player)) {
 			return false;
 		}
 		Stroke stroke = style.stroke(step);
@@ -267,7 +270,7 @@ public final class WeaponSwings {
 			return;
 		}
 		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
-				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : style == Style.BOW ? 1.1f : 1.3f);
+				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : style == Style.BOW ? 1.1f : style == Style.AXE ? 0.45f : 1.3f);
 		boolean smash = swing.stroke.motion == WeaponMotionPayload.SMASH;
 		List<LivingEntity> struck = hit(player, smash ? SunCombo.slammed(player, SMASH_AHEAD, SMASH_RADIUS)
 				: reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : blow.range, blow.halfAngle, swing.aimed), e -> blow.force * force(player, style, e),

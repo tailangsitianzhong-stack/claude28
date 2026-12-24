@@ -15,12 +15,14 @@ public final class Swimming {
 		/** The mist longbow in the middle of a leap back, and when it shoots its mist. */
 		public static final Shift BACKSTEP = new Shift(1.6, 0.1);
 		public static final Shift MIST_SHOT = new Shift(0.7, 0.1);
+		/** The axe of the withered king where it bites and is thrown. */
+		public static final Shift AXE_HIGH = new Shift(1.1, 0.2);
 		public static final Shift SURGE = new Shift(1.6, 0.8);
 
 		public static Shift of(Style style) {
 			return switch (style) {
 				case THUNDER, TRIDENT -> new Shift(1.2, 0.1);
-				case SUN, SCYTHE, HAMMER, TWIN -> new Shift(0.9, 0.2);
+				case SUN, SCYTHE, HAMMER, TWIN, AXE -> new Shift(0.9, 0.2);
 				case WHIP -> new Shift(1.2, 0.2);
 				case BOW -> new Shift(1.1, 0.1);
 			};

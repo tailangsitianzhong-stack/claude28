@@ -190,6 +190,15 @@ public final class ModItems {
 	public static final Item MIST_LONGBOW = register("mist_longbow", props -> new MistLongbowItem(weapon(props.sword(ToolMaterial.NETHERITE, 2.0f, -1.8f)
 			.durability(2400).repairable(MIST_THREAD).rarity(Rarity.EPIC).fireResistant()
 			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5f)), "mist_longbow", 6)));
+	public static final Item PALE_HEARTWOOD = material("pale_heartwood", 64, Rarity.COMMON);
+	public static final Item ASH_EMBER = material("ash_ember", 64, Rarity.COMMON);
+	public static final Item ROYAL_CREST = material("royal_crest", 16, Rarity.RARE);
+	public static final Item KING_AXE_HEAD = material("king_axe_head", 16, Rarity.RARE);
+	public static final Item KING_AXE_VORTEX = material("king_axe_vortex", 16, Rarity.RARE);
+	public static final Item KING_AXE_HAFT = material("king_axe_haft", 16, Rarity.RARE);
+	/** The heaviest: slow, but everybody in front takes all of it. Attack 18, speed 0.8. */
+	public static final Item WITHERED_KING_AXE = register("withered_king_axe", props -> new WitheredKingAxeItem(weapon(props.sword(ToolMaterial.NETHERITE, 13.0f, -3.2f)
+			.durability(2600).repairable(ASH_EMBER).rarity(Rarity.EPIC).fireResistant(), "withered_king_axe", 6)));
 
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
@@ -275,7 +284,8 @@ public final class ModItems {
 					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT,
 					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT,
 					STORM_SHARD, STORM_CORE, STORM_CREST, BLOOD_SHARD, BLOOD_CORE, REAPER_SKULL, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP, PRISM_HEAD, PRISM_BAND, PRISM_HANDLE,
-					TOMB_STEEL, SENTINEL_GEAR, WARDEN_CORE, SAND_BLADES, SAND_GUARDS, SAND_HILTS, MIST_THREAD, MIST_STRING, MIST_PEARL, MIST_LIMBS}) {
+					TOMB_STEEL, SENTINEL_GEAR, WARDEN_CORE, SAND_BLADES, SAND_GUARDS, SAND_HILTS, MIST_THREAD, MIST_STRING, MIST_PEARL, MIST_LIMBS,
+					PALE_HEARTWOOD, ASH_EMBER, ROYAL_CREST, KING_AXE_HEAD, KING_AXE_VORTEX, KING_AXE_HAFT}) {
 				output.accept(item);
 			}
 		});
@@ -288,6 +298,7 @@ public final class ModItems {
 			output.accept(PRISM_HAMMER);
 			output.accept(SAND_KING_TWINBLADES);
 			output.accept(MIST_LONGBOW);
+			output.accept(WITHERED_KING_AXE);
 			output.accept(ABYSS_CROWN);
 			for (ArmorSet set : ArmorSet.values()) {
 				set.items().forEach(output::accept);

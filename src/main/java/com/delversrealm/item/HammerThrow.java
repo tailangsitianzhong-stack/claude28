@@ -35,11 +35,13 @@ import net.minecraft.world.phys.Vec3;
  * the hand empty meanwhile. The times follow the motions "throw", "throw_wait" and "catch".
  */
 public final class HammerThrow {
-	/** What flies: the hammer, or at the end of its whirl the umbral scythe, which goes in a wider bow, or the two blades of the sand king, which cross where they turn. */
+	/** What flies: the hammer, or at the end of its whirl the umbral scythe, which goes in a wider bow, the two blades of the sand king, which cross where they turn, or the axe of the withered king, which turns end over end. */
 	public enum Kind {
 		HAMMER(REACH, BOW, FLIGHT, SHARE, GIRTH, HammerPayload.THROWN, WeaponMotionPayload.HURL),
 		SCYTHE(11.0, 3.2, 36, 0.9f, 1.7, HammerPayload.THROWN_SCYTHE, WeaponMotionPayload.WHIRL_THROW),
-		BLADES(7.8, 2.5, 24, 0.8f, 1.0, HammerPayload.THROWN_SUN, WeaponMotionPayload.BLADES);
+		BLADES(7.8, 2.5, 24, 0.8f, 1.0, HammerPayload.THROWN_SUN, WeaponMotionPayload.BLADES),
+		/** Over the head and end over end, lowest where it turns. */
+		AXE(7.5, 1.6, 38, 0.8f, 1.1, HammerPayload.THROWN_AXE, WeaponMotionPayload.AXE_THROW);
 
 		final double reach;
 		final double bow;
@@ -61,23 +63,41 @@ public final class HammerThrow {
 
 		/** When it leaves the hand, how long that motion takes, and the one with which it is caught. */
 		public int release() {
-			return this == BLADES ? 6 : RELEASE;
+			return this == BLADES ? 6 : this == AXE ? 9 : RELEASE;
 		}
 
 		public int throwTicks() {
-			return this == BLADES ? 12 : THROW_TICKS;
+			return this == BLADES ? 12 : this == AXE ? 20 : THROW_TICKS;
 		}
 
 		public int catchTicks() {
-			return this == BLADES ? 10 : CATCH_TICKS;
+			return this == BLADES ? 10 : this == AXE ? 18 : CATCH_TICKS;
+		}
+
+		/** How far into that motion the hand has it again. */
+		public int catchAt() {
+			return this == AXE ? 3 : CATCH_AT;
+		}
+
+		/** So far below the straight way it is halfway, if it goes as far as it can, and so far above and below its middle it strikes. */
+		private double dip() {
+			return this == AXE ? 0.95 : 0.0;
+		}
+
+		private double halfHeight() {
+			return this == AXE ? 1.1 : HALF_HEIGHT;
+		}
+
+		private Swimming.Shift shift() {
+			return this == AXE ? Swimming.Shift.AXE_HIGH : Swimming.Shift.of(WeaponSwings.Style.HAMMER);
 		}
 
 		private Vec3 leaves(boolean other) {
-			return this == BLADES ? new Vec3(1.66, other ? -0.41 : 0.41, other ? 0.68 : 0.76) : LEAVES;
+			return this == BLADES ? new Vec3(1.66, other ? -0.41 : 0.41, other ? 0.68 : 0.76) : this == AXE ? new Vec3(1.93, -0.06, 1.75) : LEAVES;
 		}
 
 		private Vec3 caught(boolean other) {
-			return this == BLADES ? new Vec3(1.12, other ? -0.88 : 0.88, 1.3) : CAUGHT;
+			return this == BLADES ? new Vec3(1.12, other ? -0.88 : 0.88, 1.3) : this == AXE ? new Vec3(1.45, 0.21, 2.23) : CAUGHT;
 		}
 
 		/** What this step of the payload shows, and null for anything that does not come back. */
@@ -86,6 +106,7 @@ public final class HammerThrow {
 				case HammerPayload.THROWN -> HAMMER;
 				case HammerPayload.THROWN_SCYTHE -> SCYTHE;
 				case HammerPayload.THROWN_SUN, HammerPayload.THROWN_WIND -> BLADES;
+				case HammerPayload.THROWN_AXE -> AXE;
 				default -> null;
 			};
 		}
@@ -166,6 +187,11 @@ public final class HammerThrow {
 		return THROWN.containsKey(player.getUUID());
 	}
 
+	/** Whether weapons of that style can be thrown like that. */
+	static boolean throwsIt(WeaponSwings.Style style) {
+		return style == WeaponSwings.Style.HAMMER || style == WeaponSwings.Style.SCYTHE || style == WeaponSwings.Style.TWIN || style == WeaponSwings.Style.AXE;
+	}
+
 	private static ItemStack timer() {
 		if (timer == null) {
 			timer = new ItemStack(Items.AMETHYST_SHARD);
@@ -195,7 +221,7 @@ public final class HammerThrow {
 		ItemStack weapon = player.getMainHandItem();
 		THROWN.put(player.getUUID(), new Thrown(kind, player.level(), weapon));
 		if (kind != Kind.BLADES) {
-			player.getCooldowns().addCooldown(weapon, THROW_TICKS); // both sides know from that that there is nothing to raise
+			player.getCooldowns().addCooldown(weapon, kind.throwTicks()); // both sides know from that that there is nothing to raise
 		}
 		WeaponSwings.occupy(player, kind.throwTicks());
 		WeaponSwings.show(player, kind.motion, true);
@@ -204,10 +230,11 @@ public final class HammerThrow {
 	// ------------------------------------------------------------------ the way it flies, the same for both sides
 
 	/** Where its middle is after the share {@code s} of the flight. {@code hand} is where it will be caught, as things are now. */
-	public static Vec3 at(Vec3 from, Vec3 way, float width, Vec3 hand, float s) {
+	public static Vec3 at(Kind kind, Vec3 from, Vec3 way, float width, Vec3 hand, float s) {
 		Vec3 right = WeaponSwings.flat(way).normalize();
 		right = new Vec3(-right.z, 0.0, right.x);
-		return from.lerp(hand, s * s).add(way.scale(Math.sin(Math.PI * s))).add(right.scale(width * Math.sin(2.0 * Math.PI * s)));
+		return from.lerp(hand, s * s).add(way.scale(Math.sin(Math.PI * s))).add(right.scale(width * Math.sin(2.0 * Math.PI * s)))
+				.add(0.0, -kind.dip() * way.length() / kind.reach * Math.sin(Math.PI * s), 0.0);
 	}
 
 	/** Where that player will catch it, turned like {@code yaw}. */
@@ -237,7 +264,7 @@ public final class HammerThrow {
 		long since = now - thrown.left;
 		if (since <= thrown.ticks) {
 			for (Blade blade : thrown.blades) {
-				Vec3 to = at(blade.from, thrown.way, blade.width, hand(player, thrown.kind, blade.other, player.getYRot(), 1.0f), since / (float) thrown.ticks);
+				Vec3 to = at(thrown.kind, blade.from, thrown.way, blade.width, hand(player, thrown.kind, blade.other, player.getYRot(), 1.0f), since / (float) thrown.ticks);
 				strike(player, thrown, blade, blade.at, to, since * 2 <= thrown.ticks ? blade.out : blade.back);
 				blade.at = to;
 				if (since % 4 == 0 && !blade.other) {
@@ -250,7 +277,7 @@ public final class HammerThrow {
 				WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.6f, thrown.kind == Kind.BLADES ? 1.3f : 0.6f);
 			}
 		}
-		return since < thrown.ticks + thrown.kind.catchTicks() - CATCH_AT;
+		return since < thrown.ticks + thrown.kind.catchTicks() - thrown.kind.catchAt();
 	}
 
 	private static boolean left(Player player) {
@@ -262,7 +289,7 @@ public final class HammerThrow {
 		Vec3 start = swims > 0.0f ? Swimming.middle(player.position(), swims) : player.position().add(0.0, LEAVES.z, 0.0);
 		// not through a wall right in front
 		Blade first = new Blade(false);
-		first.from = ScytheReap.clip(player, start, place(player, player.getYRot(), 1.0f, thrown.kind.leaves(false), Swimming.Shift.of(WeaponSwings.Style.HAMMER)));
+		first.from = ScytheReap.clip(player, start, place(player, player.getYRot(), 1.0f, thrown.kind.leaves(false), thrown.kind.shift()));
 		thrown.blades.add(first);
 		Vec3 way = aim(player, first.from, thrown.kind.reach);
 		double ahead = room(player, first.from, way, thrown.kind.reach);
@@ -283,7 +310,7 @@ public final class HammerThrow {
 		thrown.ticks = Math.max(SHORTEST, (int) Math.round(thrown.kind.flight * ahead / thrown.kind.reach));
 		thrown.left = thrown.level.getGameTime();
 		thrown.damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * thrown.kind.share;
-		int busy = thrown.ticks + thrown.kind.catchTicks() - CATCH_AT;
+		int busy = thrown.ticks + thrown.kind.catchTicks() - thrown.kind.catchAt();
 		WeaponSwings.occupy(player, busy);
 		if (thrown.kind != Kind.BLADES) {
 			player.getCooldowns().addCooldown(thrown.weapon, busy);
@@ -317,9 +344,9 @@ public final class HammerThrow {
 
 	private static void strike(ServerPlayer player, Thrown thrown, Blade blade, Vec3 a, Vec3 b, Set<Integer> passed) {
 		double girth = thrown.kind.girth;
-		for (LivingEntity enemy : thrown.level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(girth + 1.0, 1.5, girth + 1.0),
+		for (LivingEntity enemy : thrown.level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(girth + 1.0, 2.0, girth + 1.0),
 				e -> !passed.contains(e.getId()) && Targets.mayHit(player, e))) {
-			AABB box = enemy.getBoundingBox().inflate(girth, HALF_HEIGHT, girth);
+			AABB box = enemy.getBoundingBox().inflate(girth, thrown.kind.halfHeight(), girth);
 			if (!box.contains(a) && !box.contains(b) && box.clip(a, b).isEmpty()) {
 				continue;
 			}

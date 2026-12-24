@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** The great prism hammers, umbral scythes and twin blades that are in the air: they lie flat and spin, on the way that {@link HammerThrow} gives. */
+/** The great prism hammers, umbral scythes, twin blades and axes that are in the air: they lie flat and spin, the axes end over end, on the way that {@link HammerThrow} gives. */
 final class ThrownHammers {
 	/** The hammer spins about a point so far from the grip towards the head, in blocks. */
 	private static final float CENTRE = 9.0f / 16.0f;
@@ -35,6 +35,11 @@ final class ThrownHammers {
 	private static final int FADE = 4;
 	/** The same for the blades: they spin faster. */
 	private static final float BLADE_TURN = 4.0f;
+	/** The axe turns upright, about the middle of its vortex; how far its head is up, in degrees, when it leaves the hand and when it is back. */
+	private static final float VORTEX = 15.4f / 16.0f;
+	private static final float AXE_TURN = 6.0f;
+	private static final float AXE_LEAVES = 39.0f;
+	private static final float AXE_CAUGHT = 53.5f;
 
 	/** {@code other} is the one of two blades that left the other hand. */
 	private record Flight(Kind kind, boolean other, Vec3 from, Vec3 way, float width, int ticks, int start, float yaw, boolean left, boolean[] caught) {}
@@ -69,6 +74,12 @@ final class ThrownHammers {
 		}
 		FLIGHTS.computeIfAbsent(player.getId(), id -> new ArrayList<>()).add(flight);
 		// the ring turns by itself
+		if (kind == Kind.AXE) {
+			WeaponEffects.follow("king_whirl", "fly", (time, partialTick) -> at(player, flight, time, partialTick), flight.yaw, 0, flight.ticks);
+			// over the own hand it would hide everything
+			WeaponEffects.follow("king_whirl", "fade", (time, partialTick) -> WeaponMotions.ownView(player) ? null : at(player, flight, flight.ticks, partialTick), flight.yaw, flight.ticks, FADE);
+			return;
+		}
 		int flying = Math.max(1, flight.ticks - FADE);
 		String ring = kind == Kind.SCYTHE ? "umbral_whirl" : kind == Kind.HAMMER ? "hammer_whirl" : other ? "sand_whirl_wind" : "sand_whirl_sun";
 		float size = kind == Kind.SCYTHE ? 0.62f : 1.0f;
@@ -84,7 +95,7 @@ final class ThrownHammers {
 			if (!(client.level.getEntity(entry.getKey()) instanceof AbstractClientPlayer player)) {
 				return true;
 			}
-			if (!flight.caught[0] && now - flight.start >= flight.ticks - HammerThrow.CATCH_AT - 1) {
+			if (!flight.caught[0] && now - flight.start >= flight.ticks - flight.kind.catchAt() - 1) {
 				flight.caught[0] = true;
 				caught.accept(player);
 			}
@@ -98,7 +109,7 @@ final class ThrownHammers {
 
 	private static Vec3 at(AbstractClientPlayer player, Flight flight, float time, float partialTick) {
 		Vec3 hand = HammerThrow.hand(player, flight.kind, flight.other, yaw(player, partialTick), partialTick);
-		return HammerThrow.at(flight.from, flight.way, flight.width, hand, Mth.clamp(time / flight.ticks, 0.0f, 1.0f));
+		return HammerThrow.at(flight.kind, flight.from, flight.way, flight.width, hand, Mth.clamp(time / flight.ticks, 0.0f, 1.0f));
 	}
 
 	private static void draw(LevelRenderContext context) {
@@ -117,7 +128,8 @@ final class ThrownHammers {
 			Vec3 at = at(player, flight, time, partialTick);
 			ItemStack held = player.getMainHandItem();
 			ItemStackRenderState item = new ItemStackRenderState();
-			Item thrown = flight.kind == Kind.SCYTHE ? ModItems.UMBRAL_SCYTHE : flight.kind == Kind.HAMMER ? ModItems.PRISM_HAMMER : ModItems.SAND_KING_TWINBLADES;
+			Item thrown = flight.kind == Kind.SCYTHE ? ModItems.UMBRAL_SCYTHE : flight.kind == Kind.HAMMER ? ModItems.PRISM_HAMMER
+					: flight.kind == Kind.AXE ? ModItems.WITHERED_KING_AXE : ModItems.SAND_KING_TWINBLADES;
 			ItemStack shown = held.is(thrown) ? held : new ItemStack(thrown);
 			client.getItemModelResolver().updateForLiving(item, WeaponMotions.blade(shown, flight.other), ItemDisplayContext.NONE, player);
 			// anticlockwise seen from above, or the other way from a left hand
@@ -125,10 +137,19 @@ final class ThrownHammers {
 			float turned = Math.max(1, Math.round(flight.ticks / (flight.kind == Kind.BLADES ? BLADE_TURN : TURN))) * 360.0f * Math.min(1.0f, time / flight.ticks);
 			poseStack.pushPose();
 			poseStack.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
-			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - yaw(player, partialTick) + (left ? -turned : turned)));
-			poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f)); // the models are y down
-			poseStack.mulPose(Axis.ZP.rotationDegrees(left ? 90.0f : -90.0f)); // on its side, the striking face ahead of the spin
-			poseStack.translate(0.0f, 0.0f, CENTRE);
+			if (flight.kind == Kind.AXE) {
+				float share = Math.min(1.0f, time / flight.ticks);
+				float turns = Math.max(1, Math.round(flight.ticks / AXE_TURN)) * 360.0f;
+				poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - yaw(player, partialTick)));
+				poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(share, AXE_LEAVES, AXE_CAUGHT - turns))); // from the top to the front
+				poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f));
+				poseStack.translate(0.0f, 0.0f, VORTEX);
+			} else {
+				poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - yaw(player, partialTick) + (left ? -turned : turned)));
+				poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f)); // the models are y down
+				poseStack.mulPose(Axis.ZP.rotationDegrees(left ? 90.0f : -90.0f)); // on its side, the striking face ahead of the spin
+				poseStack.translate(0.0f, 0.0f, CENTRE);
+			}
 			WeaponMotions.rig(shown).placeItem(poseStack);
 			item.submit(poseStack, context.submitNodeCollector(), LevelRenderer.getLightCoords(client.level, BlockPos.containing(at)), OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();

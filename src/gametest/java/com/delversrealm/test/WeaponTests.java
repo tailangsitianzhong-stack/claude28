@@ -72,7 +72,8 @@ public class WeaponTests {
 				{ModItems.VERDANT_WHIP, ModItems.MOSSY_SHARD, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP},
 				{ModItems.PRISM_HAMMER, ModItems.MAUSOLEUM_SHARD, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE},
 				{ModItems.SAND_KING_TWINBLADES, ModItems.TOMB_STEEL, ModItems.SAND_BLADES, ModItems.SAND_GUARDS, ModItems.SAND_HILTS},
-				{ModItems.MIST_LONGBOW, ModItems.MIST_THREAD, ModItems.MIST_STRING, ModItems.MIST_PEARL, ModItems.MIST_LIMBS}};
+				{ModItems.MIST_LONGBOW, ModItems.MIST_THREAD, ModItems.MIST_STRING, ModItems.MIST_PEARL, ModItems.MIST_LIMBS},
+				{ModItems.WITHERED_KING_AXE, ModItems.ASH_EMBER, ModItems.KING_AXE_HEAD, ModItems.KING_AXE_VORTEX, ModItems.KING_AXE_HAFT}};
 		for (Item[] w : weapons) {
 			Item m = w[1];
 			ctx.assertTrue(craft(ctx, null, w[2], null, null, w[3], null, null, w[4], null).is(w[0]), "recipe of " + w[0]);
@@ -103,6 +104,9 @@ public class WeaponTests {
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MIST_LONGBOW));
 		windUp(player);
 		values(ctx, player, 7.0, 2.2);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WITHERED_KING_AXE));
+		windUp(player);
+		values(ctx, player, 18.0, 0.8);
 		ctx.succeed();
 	}
 
@@ -193,7 +197,7 @@ public class WeaponTests {
 
 	@GameTest
 	public void blocksBreakInCreativeMode(GameTestHelper ctx) {
-		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP, ModItems.PRISM_HAMMER, ModItems.SAND_KING_TWINBLADES, ModItems.MIST_LONGBOW)) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP, ModItems.PRISM_HAMMER, ModItems.SAND_KING_TWINBLADES, ModItems.MIST_LONGBOW, ModItems.WITHERED_KING_AXE)) {
 			ServerPlayer player = fighter(ctx, weapon);
 			player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 			ctx.setBlock(4, 2, 6, Blocks.STONE);
@@ -204,7 +208,7 @@ public class WeaponTests {
 
 	@GameTest
 	public void theOtherHandIsBusyWithHeavyWeapons(GameTestHelper ctx) {
-		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP, ModItems.PRISM_HAMMER, ModItems.SAND_KING_TWINBLADES, ModItems.MIST_LONGBOW)) {
+		for (Item weapon : List.of(ModItems.THUNDER_SWORD, ModItems.SUN_GREATSWORD, ModItems.UMBRAL_SCYTHE, ModItems.POSEIDON_TRIDENT, ModItems.VERDANT_WHIP, ModItems.PRISM_HAMMER, ModItems.SAND_KING_TWINBLADES, ModItems.MIST_LONGBOW, ModItems.WITHERED_KING_AXE)) {
 			ServerPlayer player = fighter(ctx, weapon);
 			player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
 			player.gameMode.useItem(player, ctx.getLevel(), player.getOffhandItem(), InteractionHand.OFF_HAND);

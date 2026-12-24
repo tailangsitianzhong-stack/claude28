@@ -67,7 +67,8 @@ public class WeaponPartsTests {
 				{Items.EMERALD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP},
 				{Items.AMETHYST_BLOCK, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE},
 				{ModItems.SUN_IRON, ModItems.TOMB_STEEL, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.SAND_BLADES, ModItems.SAND_GUARDS, ModItems.SAND_HILTS},
-				{ModItems.SUN_IRON, ModItems.MIST_THREAD, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.MIST_STRING, ModItems.MIST_PEARL, ModItems.MIST_LIMBS}};
+				{ModItems.SUN_IRON, ModItems.MIST_THREAD, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.MIST_STRING, ModItems.MIST_PEARL, ModItems.MIST_LIMBS},
+				{ModItems.UMBRAL_CRYSTAL, ModItems.ASH_EMBER, ModItems.PALE_HEARTWOOD, ModItems.ROYAL_CREST, ModItems.KING_AXE_HEAD, ModItems.KING_AXE_VORTEX, ModItems.KING_AXE_HAFT}};
 		for (Item[] w : weapons) {
 			Item o = w[0];
 			Item s = w[1];
@@ -108,11 +109,12 @@ public class WeaponPartsTests {
 	}
 
 	@GameTest
-	public void theGuardsOfTheRuinsLeaveMaterials(GameTestHelper ctx) {
+	public void theGuardsOfTheRuinsAndTheFoesOfTheAbyssLeaveMaterials(GameTestHelper ctx) {
 		floor(ctx);
 		Object[][] guards = {{ModEnemies.TOMB_WARRIOR, ModItems.TOMB_STEEL}, {ModEnemies.SAND_ARCHER, ModItems.TOMB_STEEL},
 				{ModEnemies.MOSS_SENTINEL, ModItems.SENTINEL_GEAR}, {ModEnemies.MOSS_ARBALIST, ModItems.SENTINEL_GEAR},
-				{ModEnemies.MIST_STALKER, ModItems.MIST_THREAD}, {ModEnemies.MIST_CALLER, ModItems.MIST_THREAD}};
+				{ModEnemies.MIST_STALKER, ModItems.MIST_THREAD}, {ModEnemies.MIST_CALLER, ModItems.MIST_THREAD},
+				{ModEnemies.WITHERED_WALKER, ModItems.PALE_HEARTWOOD}, {ModEnemies.ASH_REVENANT, ModItems.ASH_EMBER}};
 		for (Object[] g : guards) {
 			int found = 0;
 			for (int i = 0; i < 60; i++) {
@@ -124,6 +126,7 @@ public class WeaponPartsTests {
 		}
 		for (int i = 0; i < 5; i++) {
 			ctx.assertTrue(left(ctx, ModEnemies.RUIN_COLOSSUS, ModItems.WARDEN_CORE) == 1, "the colossus always leaves its core");
+			ctx.assertTrue(left(ctx, ModEnemies.ABYSS_ROYAL_GUARD, ModItems.ROYAL_CREST) == 1, "and the royal guard its crest");
 		}
 		ctx.succeed();
 	}

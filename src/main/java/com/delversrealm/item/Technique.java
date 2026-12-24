@@ -38,7 +38,15 @@ public enum Technique {
 	/** Mist longbow: a leap back, with a shot in the middle of it. */
 	BACKSTEP(Style.BOW, WeaponSwings.SECOND, 100, false),
 	/** Mist longbow: an arrow that leaves a mist where it ends, in which enemies are slow. */
-	MIST(Style.BOW, WeaponSwings.THIRD, 300, false);
+	MIST(Style.BOW, WeaponSwings.THIRD, 300, false),
+	/** Axe of the withered king: swung around for as long as the use key is held; the wait begins when it is let go. */
+	SPIN(Style.AXE, WeaponSwings.USE, 80, true),
+	/** Axe of the withered king: a root runs ahead and holds everybody in its way. */
+	ROOT_BIND(Style.AXE, WeaponSwings.SKILL, 200, false),
+	/** Axe of the withered king: a blow that takes shields and armour out of use. */
+	GUARD_BREAK(Style.AXE, WeaponSwings.SECOND, 160, false),
+	/** Axe of the withered king: thrown over the head, it comes back. */
+	AXE_THROW(Style.AXE, WeaponSwings.THIRD, 160, false);
 
 	public final Style style;
 	/** Which of the keys, and how long it is until the next one, in ticks. */

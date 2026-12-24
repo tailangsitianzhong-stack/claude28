@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the data of the weapons of the realms (Phases 4-2, 6-3, 7-3, 7-7, 11-1 and 11-2): recipes, tags and names.
+"""Generates the data of the weapons of the realms (Phases 4-2, 6-3, 7-3, 7-7 and 11-1 to 11-3): recipes, tags and names.
 What the weapons do is in com.delversrealm.item.RealmWeapons. Their models and pictures are made by somebody else
 (docs/WEAPON_MODELS.md); the sources are in models/weapons/.
 
@@ -33,20 +33,21 @@ WEAPONS = {"thunder_sword": ("thunder_blade", "thunder_guard", "thunder_hilt"),
            "verdant_whip": ("verdant_lash", "verdant_crown", "verdant_grip"),
            "prism_hammer": ("prism_head", "prism_band", "prism_handle"),
            "sand_king_twinblades": ("sand_blades", "sand_guards", "sand_hilts"),
-           "mist_longbow": ("mist_string", "mist_pearl", "mist_limbs")}
+           "mist_longbow": ("mist_string", "mist_pearl", "mist_limbs"),
+           "withered_king_axe": ("king_axe_head", "king_axe_vortex", "king_axe_haft")}
 for name, (blade, guard, hilt) in WEAPONS.items():
     write(f"{DATA}/recipe/{name}.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": ["B", "G", "H"],
           "key": {"B": mod(blade), "G": mod(guard), "H": mod(hilt)}, "result": {"id": mod(name)}})
 
 # ------------------------------------------------------------------ tags
-# The greatsword, the hammer and the twin blades strike all around by themselves, so they are no "swords" (those sweep), but take the same enchantments.
+# The greatsword, the hammer, the twin blades and the axe strike all around by themselves, so they are no "swords" (those sweep), but take the same enchantments.
 write("data/minecraft/tags/item/swords.json", {"values": [mod("thunder_sword"), mod("umbral_scythe"), mod("poseidon_trident"), mod("verdant_whip")]})
 # the longbow takes what bows do (but Infinity, see MistBow)
 write("data/minecraft/tags/item/enchantable/bow.json", {"values": [mod("mist_longbow")]})
-write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades")]})
+write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades"), mod("withered_king_axe")]})
 # gen_armor.py puts the armour in here too: only add what is missing
 durability = json.load(open(os.path.join(ROOT, "data/minecraft/tags/item/enchantable/durability.json"), encoding="utf-8"))["values"]
-write("data/minecraft/tags/item/enchantable/durability.json", {"values": durability + [i for i in map(mod, ("sun_greatsword", "prism_hammer", "sand_king_twinblades", "mist_longbow")) if i not in durability]})
+write("data/minecraft/tags/item/enchantable/durability.json", {"values": durability + [i for i in map(mod, ("sun_greatsword", "prism_hammer", "sand_king_twinblades", "mist_longbow", "withered_king_axe")) if i not in durability]})
 write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WEAPONS]})
 
 # ------------------------------------------------------------------ names
@@ -98,7 +99,14 @@ NAMES = {
               "mist_longbow.lore3": "左クリック: 弓で払い、近い敵を離す（押しっぱなしで連続）",
               "mist_longbow.lore4": "%1$s キー: 狙った所に矢の雨を降らせる（24ブロックまで・12秒ごと）",
               "mist_longbow.lore5": "%2$s キー: 後ろへ跳びながら強い矢を放つ（5秒ごと）",
-              "mist_longbow.lore6": "%3$s キー: 当たった所に霧を張る矢。中の敵は歩みが鈍る（7秒間・15秒ごと）"},
+              "mist_longbow.lore6": "%3$s キー: 当たった所に霧を張る矢。中の敵は歩みが鈍る（7秒間・15秒ごと）",
+              "withered_king_axe": "枯王の大斧",
+              "withered_king_axe.lore1": "左クリック: 大振り。前の敵すべてに同じ威力で当たる（押しっぱなしで連続）",
+              "withered_king_axe.lore2": "右クリック長押し: 押している間回り続け、周りの敵を斬る（離してから4秒で再使用）",
+              "withered_king_axe.lore3": "%1$s キー: 前へ根を走らせ、敵の足を約3秒止める（5ブロック・10秒ごと）",
+              "withered_king_axe.lore4": "%2$s キー: 守りを砕く一撃（威力1.8倍・8秒ごと）",
+              "withered_king_axe.lore5": "砕かれた敵は盾を5秒使えず、防具の守りを8秒失う（ボスは半分）",
+              "withered_king_axe.lore6": "%3$s キー: 頭の上から投げる。行きと帰りに当たって戻る（約9ブロック・8秒ごと）"},
     "en_us": {"thunder_sword": "Thunder Sword",
               "thunder_sword.lore1": "Left click: slash (hold to go on)",
               "thunder_sword.lore2": "Right click: blink to whoever you aim at, strike and return (up to 12 blocks, every 4 s)",
@@ -146,7 +154,14 @@ NAMES = {
               "mist_longbow.lore3": "Left click: swipe with the bow to keep foes off (hold to go on)",
               "mist_longbow.lore4": "%1$s key: a rain of arrows where you aim (up to 24 blocks, every 12 s)",
               "mist_longbow.lore5": "%2$s key: leap back with a strong shot (every 5 s)",
-              "mist_longbow.lore6": "%3$s key: an arrow that leaves a mist; foes in it are slow (7 s, every 15 s)"},
+              "mist_longbow.lore6": "%3$s key: an arrow that leaves a mist; foes in it are slow (7 s, every 15 s)",
+              "withered_king_axe": "Axe of the Withered King",
+              "withered_king_axe.lore1": "Left click: a great swing that hits everybody in front equally hard (hold to go on)",
+              "withered_king_axe.lore2": "Hold right click: spin it and cut all around (again 4 s after letting go)",
+              "withered_king_axe.lore3": "%1$s key: a root runs ahead and holds foes for about 3 s (5 blocks, every 10 s)",
+              "withered_king_axe.lore4": "%2$s key: a blow that shatters their guard (1.8 times as hard, every 8 s)",
+              "withered_king_axe.lore5": "They cannot use shields for 5 s, and armour is of no use for 8 s (by half for bosses)",
+              "withered_king_axe.lore6": "%3$s key: throw it over your head; it strikes on its way out and back (about 9 blocks, every 8 s)"},
 }
 # lines of text no longer in use
 OLD = [f"item.{MOD}.{w}.lore" for w in ("thunder_sword", "sun_greatsword", "umbral_scythe")]

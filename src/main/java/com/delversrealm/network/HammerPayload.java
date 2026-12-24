@@ -18,6 +18,8 @@ public record HammerPayload(int player, int step, Vec3 from, Vec3 way, float wid
 	/** The two blades of the sand king, each with a flight of its own: that of the leading hand and that of the other. */
 	public static final int THROWN_SUN = 3;
 	public static final int THROWN_WIND = 4;
+	/** Like {@link #THROWN}, but it is the axe of the withered king. */
+	public static final int THROWN_AXE = 5;
 
 	public static final CustomPacketPayload.Type<HammerPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("hammer"));
 

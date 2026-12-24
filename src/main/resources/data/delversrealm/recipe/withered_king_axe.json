@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"B",
+		"G",
+		"H"
+	],
+	"key": {
+		"B": "delversrealm:king_axe_head",
+		"G": "delversrealm:king_axe_vortex",
+		"H": "delversrealm:king_axe_haft"
+	},
+	"result": {
+		"id": "delversrealm:withered_king_axe"
+	}
+}
