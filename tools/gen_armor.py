@@ -4,7 +4,7 @@
     python3 tools/gen_armor.py
 
 The models that are worn come from tools/import_bbmodel.py, the pictures of the items (textures/item/<set>_<piece>.png)
-arrive together with them. tools/gen_weapons.py writes enchantable/durability.json anew, so run this one after it.
+arrive together with them.
 """
 import json, os
 

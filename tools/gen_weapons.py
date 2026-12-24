@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the data of the weapons of the realms (Phases 4-2, 6-3, 7-3, 7-7 and 9-1): recipes, tags and names.
+"""Generates the data of the weapons of the realms (Phases 4-2, 6-3, 7-3, 7-7 and 11-1): recipes, tags and names.
 What the weapons do is in com.delversrealm.item.RealmWeapons. Their models and pictures are made by somebody else
 (docs/WEAPON_MODELS.md); the sources are in models/weapons/.
 
@@ -41,7 +41,9 @@ for name, (blade, guard, hilt) in WEAPONS.items():
 # The greatsword, the hammer and the twin blades strike all around by themselves, so they are no "swords" (those sweep), but take the same enchantments.
 write("data/minecraft/tags/item/swords.json", {"values": [mod("thunder_sword"), mod("umbral_scythe"), mod("poseidon_trident"), mod("verdant_whip")]})
 write("data/minecraft/tags/item/enchantable/melee_weapon.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades")]})
-write("data/minecraft/tags/item/enchantable/durability.json", {"values": [mod("sun_greatsword"), mod("prism_hammer"), mod("sand_king_twinblades")]})
+# gen_armor.py puts the armour in here too: only add what is missing
+durability = json.load(open(os.path.join(ROOT, "data/minecraft/tags/item/enchantable/durability.json"), encoding="utf-8"))["values"]
+write("data/minecraft/tags/item/enchantable/durability.json", {"values": durability + [i for i in map(mod, ("sun_greatsword", "prism_hammer", "sand_king_twinblades")) if i not in durability]})
 write("data/c/tags/item/tools/melee_weapon.json", {"values": [mod(n) for n in WEAPONS]})
 
 # ------------------------------------------------------------------ names
