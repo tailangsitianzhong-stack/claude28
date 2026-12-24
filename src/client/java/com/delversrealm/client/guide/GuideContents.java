@@ -80,9 +80,9 @@ public final class GuideContents {
 						new Section("abyss", ModItems.ABYSS_KEY))),
 				new Chapter("arms", List.of(
 						new Section("parts", ModItems.THUNDER_BLADE),
-						new Section("thunder", ModItems.THUNDER_SWORD),
-						new Section("sun", ModItems.SUN_GREATSWORD, "key.delversrealm.weapon_skill"),
-						new Section("scythe", ModItems.UMBRAL_SCYTHE),
+						new Section("thunder", ModItems.THUNDER_SWORD, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
+						new Section("sun", ModItems.SUN_GREATSWORD, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
+						new Section("scythe", ModItems.UMBRAL_SCYTHE, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
 						new Section("trident", ModItems.POSEIDON_TRIDENT, "key.delversrealm.weapon_skill"),
 						new Section("whip", ModItems.VERDANT_WHIP, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
 						new Section("hammer", ModItems.PRISM_HAMMER, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second"),

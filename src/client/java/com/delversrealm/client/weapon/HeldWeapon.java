@@ -1,6 +1,7 @@
 package com.delversrealm.client.weapon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,12 +14,12 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** A weapon with motions of its own in the hands of a player who is about to be drawn, as others see it. {@code item} is null while it has left them, or if there is a {@code lash} instead. */
-public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, Attached attached, Lash lash) {
-	/** Something glowing on the weapon: which of its animations and how far in, in ticks; how far ahead of the grip (in blocks) and how large. */
-	public record Attached(String model, String motion, float time, float ahead, float size) {
+public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderState item, List<Attached> attached, Lash lash) {
+	/** Something glowing on the weapon: which of its animations and how far in, in ticks; how far ahead of the grip and towards the cutting edge (in blocks) and how large. */
+	public record Attached(String model, String motion, float time, float ahead, float down, float size) {
 		/** How the flames of the sun greatsword look so long after it was set alight: they grow, then burn on. */
 		static Attached flames(float ticks) {
-			return ticks < GROWING ? new Attached("sun_flame", "grow", ticks, 0.0f, 1.0f) : new Attached("sun_flame", "burn", ticks - GROWING, 0.0f, 1.0f);
+			return ticks < GROWING ? new Attached("sun_flame", "grow", ticks, 0.0f, 0.0f, 1.0f) : new Attached("sun_flame", "burn", ticks - GROWING, 0.0f, 0.0f, 1.0f);
 		}
 
 		private static final float GROWING = 16.0f;
@@ -27,7 +28,7 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		void submit(PoseStack poseStack, SubmitNodeCollector collector, WeaponRig.Pose pose) {
 			poseStack.pushPose();
 			poseStack.mulPose(WeaponRig.blocks(pose.weapon()));
-			poseStack.translate(0.0f, 0.0f, -ahead);
+			poseStack.translate(0.0f, down, -ahead);
 			poseStack.scale(size, size, size);
 			WeaponEffects.submitOnWeapon(model, motion, time, poseStack, collector);
 			poseStack.popPose();
@@ -63,24 +64,33 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		set(model.head, look.mul(new Matrix4f(pose.head()).setTranslation(0.0f, 0.0f, 0.0f)));
 		model.head.setPos(neck.x, neck.y + (state.isCrouching ? 1.0f : 0.0f), neck.z);
 
-		if (pose.legs() && !state.isPassenger && !state.isCrouching) {
+		if (pose.legs() && !state.isPassenger && (pose.whole() || !state.isCrouching)) {
 			// lunges, unless the legs are busy walking
-			float share = 1.0f - Mth.clamp(state.walkAnimationSpeed * 1.5f, 0.0f, 1.0f);
+			float share = pose.whole() ? 1.0f : 1.0f - Mth.clamp(state.walkAnimationSpeed * 1.5f, 0.0f, 1.0f);
 			blend(model.rightLeg, pose.rightLeg(), share);
 			blend(model.leftLeg, pose.leftLeg(), share);
 		}
 	}
 
+	/** What {@code rotationZYX} makes that turn of. Of somebody turned right to the side only the sum of two of the angles is known, so one of them is 0 then. */
+	public static Vector3f angles(Matrix4f turn) {
+		if (Math.abs(turn.m02()) > 0.99999f) {
+			float side = -Math.signum(turn.m02());
+			return new Vector3f((float) Math.atan2(side * turn.m10(), turn.m11()), side * Mth.HALF_PI, 0.0f);
+		}
+		return turn.getEulerAnglesZYX(new Vector3f());
+	}
+
 	private static void set(ModelPart part, Matrix4f pose) {
 		Vector3f at = pose.getTranslation(new Vector3f());
-		Vector3f turn = pose.getEulerAnglesZYX(new Vector3f());
+		Vector3f turn = angles(pose);
 		part.setPos(at.x, at.y, at.z);
 		part.setRotation(turn.x, turn.y, turn.z);
 	}
 
 	private static void blend(ModelPart part, Matrix4f pose, float share) {
 		Vector3f at = pose.getTranslation(new Vector3f());
-		Vector3f turn = pose.getEulerAnglesZYX(new Vector3f());
+		Vector3f turn = angles(pose);
 		part.setPos(Mth.lerp(share, part.x, at.x), Mth.lerp(share, part.y, at.y), Mth.lerp(share, part.z, at.z));
 		part.setRotation(Mth.lerp(share, part.xRot, turn.x), Mth.lerp(share, part.yRot, turn.y), Mth.lerp(share, part.zRot, turn.z));
 	}
@@ -97,8 +107,6 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		rig.toWeapon(poseStack, pose);
 		item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, outline);
 		poseStack.popPose();
-		if (attached != null) {
-			attached.submit(poseStack, collector, pose);
-		}
+		attached.forEach(glowing -> glowing.submit(poseStack, collector, pose));
 	}
 }

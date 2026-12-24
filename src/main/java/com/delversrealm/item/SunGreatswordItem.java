@@ -22,6 +22,9 @@ public class SunGreatswordItem extends Item {
 		if (hand != InteractionHand.MAIN_HAND) {
 			return InteractionResult.PASS;
 		}
+		if (Techniques.isBusy(player)) {
+			return InteractionResult.FAIL;
+		}
 		player.startUsingItem(hand);
 		return InteractionResult.CONSUME; // no swing of the arm: the sword is raised instead
 	}

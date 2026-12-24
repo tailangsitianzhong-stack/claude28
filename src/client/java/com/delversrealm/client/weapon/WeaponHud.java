@@ -5,10 +5,14 @@ import com.delversrealm.client.DelversRealmClient;
 import com.delversrealm.item.HammerThrow;
 import com.delversrealm.item.HammerWave;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SunBreak;
 import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.Targets;
+import com.delversrealm.item.Technique;
+import com.delversrealm.item.Techniques;
 import com.delversrealm.item.ThunderDash;
 import com.delversrealm.item.TridentRush;
+import com.delversrealm.item.UmbralStorm;
 import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.item.WhipPull;
@@ -29,7 +33,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
  * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident, the whip and the
- * hammer have two, one for each technique, and the whip a third for its flurry.
+ * hammer have two, one for each technique, the others three.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -61,6 +65,14 @@ public final class WeaponHud {
 
 	private static final int FLURRY = 0xFF6FE0C0;
 	private static final int FLURRY_DIM = 0xFF24604F;
+
+	private static final int STORM = 0xFF9FB4FF;
+	private static final int SURGE = 0xFFFFF27A;
+	private static final int SURGING = 0xFFFFFFFF;
+	private static final int LAVA = 0xFFFF8A2B;
+	private static final int BREAK = 0xFFFFD04A;
+	private static final int WHIRL = 0xFFFF5A78;
+	private static final int REAP = 0xFFE03050;
 
 	private static final int PRISM = 0xFFC79BFF;
 	private static final int PRISM_BRIGHT = 0xFFFFC2EE;
@@ -122,7 +134,7 @@ public final class WeaponHud {
 		}
 		int left = graphics.guiWidth() / 2 - WIDTH / 2;
 		int top = graphics.guiHeight() / 2 + TOP;
-		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.WHIP ? 12 : style == Style.TRIDENT || style == Style.HAMMER ? 8 : 4), DARK);
+		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.HAMMER ? 8 : 12), DARK);
 		float ready = 1.0f - player.getCooldowns().getCooldownPercent(stack, delta.getGameTimeDeltaPartialTick(false));
 		switch (style) {
 			// bright when a click would do something
@@ -154,8 +166,11 @@ public final class WeaponHud {
 			}
 			case SUN -> sun(client, player, stack, graphics, left, top);
 		}
+		if (style == Style.THUNDER || style == Style.SCYTHE || style == Style.SUN) {
+			techniques(client, player, style, delta.getGameTimeDeltaPartialTick(false), graphics, left, top);
+		}
 		int age = WeaponMotions.ticks() - since;
-		if (style == held && age < SHOWN) {
+		if (style == held && age < SHOWN && WeaponMotions.gatheredFor(player) < 0) {
 			int alpha = Math.clamp((SHOWN - age) * 255 / FADING, 8, 255);
 			int line = top + 18;
 			for (Component text : controls(style, client.options)) {
@@ -165,6 +180,31 @@ public final class WeaponHud {
 		}
 	}
 
+	/** The second and third bar: the waits of the two techniques, for as long as it lasts the time left to blink, or the force gathered. */
+	private static void techniques(Minecraft client, LocalPlayer player, Style style, float partialTick, GuiGraphicsExtractor graphics, int left, int top) {
+		int second = style == Style.THUNDER ? STORM : style == Style.SUN ? LAVA : WHIRL;
+		int third = style == Style.THUNDER ? SURGE : style == Style.SUN ? BREAK : REAP;
+		float ready = 1.0f - Technique.of(style, WeaponSwings.SECOND).waiting(player, partialTick);
+		bar(graphics, left, top + 4, ready, ready >= 1.0f ? second : dim(second));
+		float surging = style == Style.THUNDER ? Techniques.surging(player, partialTick) : 0.0f;
+		int gathered = WeaponMotions.gatheredFor(player);
+		if (surging > 0.0f) {
+			bar(graphics, left, top + 8, surging, SURGING);
+		} else if (gathered >= 0) {
+			int full = style == Style.SUN ? SunBreak.FULL : UmbralStorm.FULL;
+			bar(graphics, left, top + 8, gathered / (float) full, gathered >= full ? SURGING : third);
+			String key = "hud.delversrealm." + (style == Style.SUN ? "sun_break" : "great_reap");
+			centred(client, graphics, Component.translatable(gathered >= full ? key + "_full" : key), top + 15, SUN_BRIGHT);
+		} else {
+			ready = 1.0f - Technique.of(style, WeaponSwings.THIRD).waiting(player, partialTick);
+			bar(graphics, left, top + 8, ready, ready >= 1.0f ? third : dim(third));
+		}
+	}
+
+	private static int dim(int colour) {
+		return 0xFF000000 | colour >> 1 & 0x7F7F7F;
+	}
+
 	private static List<Component> controls(Style style, Options options) {
 		Component attack = options.keyAttack.getTranslatedKeyMessage();
 		Component use = options.keyUse.getTranslatedKeyMessage();
@@ -172,9 +212,11 @@ public final class WeaponHud {
 		Component swings = style == Style.WHIP || style == Style.HAMMER
 				? Component.translatable(key + ".strokes", attack, DelversRealmClient.WEAPON_SECOND.getTranslatedKeyMessage(), DelversRealmClient.WEAPON_THIRD.getTranslatedKeyMessage())
 				: Component.translatable("hud.delversrealm.controls.attack", attack);
-		return style == Style.SUN || style == Style.TRIDENT || style == Style.WHIP || style == Style.HAMMER
-				? List.of(swings, Component.translatable(key, use), Component.translatable(key + ".skill", DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage()))
-				: List.of(swings, Component.translatable(key, use));
+		Component skill = DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage();
+		return style == Style.TRIDENT || style == Style.WHIP || style == Style.HAMMER
+				? List.of(swings, Component.translatable(key, use), Component.translatable(key + ".skill", skill))
+				: List.of(swings, Component.translatable(key, use, skill),
+						Component.translatable(key + ".techniques", DelversRealmClient.WEAPON_SECOND.getTranslatedKeyMessage(), DelversRealmClient.WEAPON_THIRD.getTranslatedKeyMessage()));
 	}
 
 	private static void sun(Minecraft client, LocalPlayer player, ItemStack stack, GuiGraphicsExtractor graphics, int left, int top) {
@@ -182,7 +224,7 @@ public final class WeaponHud {
 		if (raised >= 0) {
 			float power = SunCombo.power(raised);
 			bar(graphics, left, top, Math.min(1.0f, raised / (float) SunCombo.SLAM_FULL), power >= 1.0f ? SUN_BRIGHT : SUN);
-			centred(client, graphics, Component.translatable(power >= 1.0f ? "hud.delversrealm.slam_full" : "hud.delversrealm.slam"), top + 7, SUN_BRIGHT);
+			centred(client, graphics, Component.translatable(power >= 1.0f ? "hud.delversrealm.slam_full" : "hud.delversrealm.slam"), top + 15, SUN_BRIGHT);
 			return;
 		}
 		long burning = SunCombo.sinceIgnited(stack, player.level().getGameTime());
@@ -197,7 +239,7 @@ public final class WeaponHud {
 			graphics.fill(left + i * PART, top, left + i * PART + PART - 1, top + 3, i < charge ? lit : SUN_DIM);
 		}
 		if (full) {
-			centred(client, graphics, Component.translatable("hud.delversrealm.sun_ready", DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage()), top + 7, SUN_BRIGHT);
+			centred(client, graphics, Component.translatable("hud.delversrealm.sun_ready", DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage()), top - 12, SUN_BRIGHT);
 		}
 	}
 

@@ -33,6 +33,30 @@ import net.minecraft.world.phys.Vec3;
  * the hand empty meanwhile. The times follow the motions "throw", "throw_wait" and "catch".
  */
 public final class HammerThrow {
+	/** What flies: the hammer, or at the end of its whirl the umbral scythe, which goes in a wider bow. */
+	public enum Kind {
+		HAMMER(REACH, BOW, FLIGHT, SHARE, GIRTH, HammerPayload.THROWN, WeaponMotionPayload.HURL),
+		SCYTHE(11.0, 3.2, 36, 0.9f, 1.7, HammerPayload.THROWN_SCYTHE, WeaponMotionPayload.WHIRL_THROW);
+
+		final double reach;
+		final double bow;
+		final int flight;
+		final float share;
+		final double girth;
+		final int step;
+		final int motion;
+
+		Kind(double reach, double bow, int flight, float share, double girth, int step, int motion) {
+			this.reach = reach;
+			this.bow = bow;
+			this.flight = flight;
+			this.share = share;
+			this.girth = girth;
+			this.step = step;
+			this.motion = motion;
+		}
+	}
+
 	/** When it leaves the hand and how long the motion takes, in ticks. */
 	public static final int RELEASE = 7;
 	public static final int THROW_TICKS = 16;
@@ -54,6 +78,7 @@ public final class HammerThrow {
 	private static final Vec3 CAUGHT = new Vec3(1.3, 0.25, 1.7);
 
 	private static final class Thrown {
+		final Kind kind;
 		final ServerLevel level;
 		final ItemStack weapon;
 		final long start;
@@ -69,7 +94,8 @@ public final class HammerThrow {
 		final Set<Integer> out = new HashSet<>();
 		final Set<Integer> back = new HashSet<>();
 
-		Thrown(ServerLevel level, ItemStack weapon) {
+		Thrown(Kind kind, ServerLevel level, ItemStack weapon) {
+			this.kind = kind;
 			this.level = level;
 			this.weapon = weapon;
 			this.start = level.getGameTime();
@@ -114,12 +140,18 @@ public final class HammerThrow {
 				|| isAway(player) || HammerWave.isSwinging(player) || waiting(player, 0.0f) > 0.0f) {
 			return false;
 		}
-		THROWN.put(player.getUUID(), new Thrown(player.level(), hammer));
 		player.getCooldowns().addCooldown(timer(), COOLDOWN);
-		player.getCooldowns().addCooldown(hammer, THROW_TICKS); // both sides know from that that there is nothing to raise
-		WeaponSwings.occupy(player, THROW_TICKS);
-		WeaponSwings.show(player, WeaponMotionPayload.HURL, true);
+		launch(player, Kind.HAMMER);
 		return true;
+	}
+
+	/** Swings what is in the player's hand to throw it. */
+	static void launch(ServerPlayer player, Kind kind) {
+		ItemStack weapon = player.getMainHandItem();
+		THROWN.put(player.getUUID(), new Thrown(kind, player.level(), weapon));
+		player.getCooldowns().addCooldown(weapon, THROW_TICKS); // both sides know from that that there is nothing to raise
+		WeaponSwings.occupy(player, THROW_TICKS);
+		WeaponSwings.show(player, kind.motion, true);
 	}
 
 	// ------------------------------------------------------------------ the way it flies, the same for both sides
@@ -165,7 +197,7 @@ public final class HammerThrow {
 			}
 			if (since == thrown.ticks && !thrown.caught) {
 				thrown.caught = true;
-				WeaponSwings.sound(player, SoundEvents.AMETHYST_BLOCK_HIT, 1.2f, 0.6f);
+				WeaponSwings.sound(player, thrown.kind == Kind.HAMMER ? SoundEvents.AMETHYST_BLOCK_HIT : SoundEvents.TRIDENT_RETURN, 1.2f, 0.6f);
 				WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.6f, 0.6f);
 			}
 		}
@@ -180,33 +212,33 @@ public final class HammerThrow {
 		Vec3 start = player.position().add(0.0, LEAVES.z, 0.0);
 		// not through a wall right in front
 		thrown.from = ScytheReap.clip(player, start, place(player.position(), player.getYRot(), LEAVES, left(player)));
-		Vec3 way = aim(player, thrown.from);
-		double ahead = room(player, thrown.from, way, REACH);
+		Vec3 way = aim(player, thrown.from, thrown.kind.reach);
+		double ahead = room(player, thrown.from, way, thrown.kind.reach);
 		thrown.way = way.scale(ahead);
-		double bow = BOW * ahead / REACH;
+		double bow = thrown.kind.bow * ahead / thrown.kind.reach;
 		Vec3 flat = WeaponSwings.flat(way).normalize();
 		Vec3 right = new Vec3(-flat.z, 0.0, flat.x);
 		// it is farthest to either side about halfway
 		Vec3 middle = thrown.from.add(thrown.way.scale(0.7));
 		bow = Math.min(bow, Math.min(room(player, middle, right, bow), room(player, middle, right.scale(-1.0), bow)));
 		thrown.width = (float) (left(player) ? -bow : bow);
-		thrown.ticks = Math.max(SHORTEST, (int) Math.round(FLIGHT * ahead / REACH));
+		thrown.ticks = Math.max(SHORTEST, (int) Math.round(thrown.kind.flight * ahead / thrown.kind.reach));
 		thrown.left = thrown.level.getGameTime();
 		thrown.at = thrown.from;
-		thrown.damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * SHARE;
+		thrown.damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * thrown.kind.share;
 		WeaponSwings.occupy(player, thrown.ticks + CATCH_TICKS - CATCH_AT);
 		player.getCooldowns().addCooldown(thrown.weapon, thrown.ticks + CATCH_TICKS - CATCH_AT);
-		WeaponSwings.send(player, new HammerPayload(player.getId(), HammerPayload.THROWN, thrown.from, thrown.way, thrown.width, thrown.ticks), true);
+		WeaponSwings.send(player, new HammerPayload(player.getId(), thrown.kind.step, thrown.from, thrown.way, thrown.width, thrown.ticks), true);
 		WeaponSwings.sound(player, SoundEvents.TRIDENT_THROW.value(), 1.0f, 0.5f);
 		strike(player, thrown, start, thrown.from, thrown.out);
 	}
 
 	/** Level, unless the player aims higher or at something that is lower. */
-	private static Vec3 aim(ServerPlayer player, Vec3 from) {
+	private static Vec3 aim(ServerPlayer player, Vec3 from, double reach) {
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getViewVector(1.0f);
-		LivingEntity target = Targets.aimedAt(player, REACH + 3.0);
-		Vec3 spot = target != null ? target.getBoundingBox().getCenter() : ScytheReap.clip(player, eye, eye.add(look.scale(REACH + 2.0)));
+		LivingEntity target = Targets.aimedAt(player, reach + 3.0);
+		Vec3 spot = target != null ? target.getBoundingBox().getCenter() : ScytheReap.clip(player, eye, eye.add(look.scale(reach + 2.0)));
 		Vec3 to = spot.subtract(from);
 		float pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
 		boolean higher = pitch < -8.0f && to.horizontalDistance() > 1.0;
@@ -221,9 +253,10 @@ public final class HammerThrow {
 	}
 
 	private static void strike(ServerPlayer player, Thrown thrown, Vec3 a, Vec3 b, Set<Integer> passed) {
-		for (LivingEntity enemy : thrown.level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(GIRTH + 1.0, 1.5, GIRTH + 1.0),
+		double girth = thrown.kind.girth;
+		for (LivingEntity enemy : thrown.level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(girth + 1.0, 1.5, girth + 1.0),
 				e -> !passed.contains(e.getId()) && Targets.mayHit(player, e))) {
-			AABB box = enemy.getBoundingBox().inflate(GIRTH, HALF_HEIGHT, GIRTH);
+			AABB box = enemy.getBoundingBox().inflate(girth, HALF_HEIGHT, girth);
 			if (!box.contains(a) && !box.contains(b) && box.clip(a, b).isEmpty()) {
 				continue;
 			}
@@ -236,8 +269,10 @@ public final class HammerThrow {
 			if (enemy.hurtServer(thrown.level, thrown.level.damageSources().playerAttack(player), thrown.damage)) {
 				Vec3 way = b.subtract(a);
 				enemy.knockback(0.4, -way.x, -way.z);
-				HammerWave.splinters(thrown.level, middle, 10, 0.3);
-				thrown.level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
+				if (thrown.kind == Kind.HAMMER) {
+					HammerWave.splinters(thrown.level, middle, 10, 0.3);
+					thrown.level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
+				}
 				if (!thrown.worn && player.getMainHandItem() == thrown.weapon) {
 					thrown.worn = true;
 					thrown.weapon.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);

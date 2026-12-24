@@ -190,7 +190,7 @@ public final class WeaponSwings {
 	public static boolean swing(ServerPlayer player, int step, int aimed) {
 		Style style = Style.of(player.getMainHandItem());
 		if (style == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || ThunderDash.isDashing(player)
-				|| style == Style.TRIDENT && TridentThrow.isAway(player) || style == Style.HAMMER && HammerThrow.isAway(player)) {
+				|| style == Style.TRIDENT && TridentThrow.isAway(player) || (style == Style.HAMMER || style == Style.SCYTHE) && HammerThrow.isAway(player)) {
 			return false;
 		}
 		Stroke stroke = style.stroke(step);
@@ -212,6 +212,12 @@ public final class WeaponSwings {
 		state.free = now + stroke.length;
 		show(player, stroke.motion, false);
 		return true;
+	}
+
+	/** Whether a swing (or anything else the player has been doing with the weapon) is over, as good as. */
+	static boolean isFree(ServerPlayer player) {
+		State state = STATES.get(player.getUUID());
+		return state == null || player.level().getGameTime() >= state.free - EARLY;
 	}
 
 	/** No swing for so many ticks: the player does something else with the weapon. What has been swung still strikes, but a flurry ends. */

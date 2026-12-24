@@ -1,0 +1,74 @@
+package com.delversrealm.item;
+
+import com.delversrealm.DelversRealm;
+import com.delversrealm.item.WeaponSwings.Style;
+import java.util.Locale;
+import java.util.Optional;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.UseCooldown;
+
+/** The techniques of the first three weapons with keys of their own, and the waits between them. Both sides know all of this. */
+public enum Technique {
+	/** Thunder sword: five cuts from all sides three blocks ahead, then down from above. */
+	STORM(Style.THUNDER, WeaponSwings.SECOND, 200, false),
+	/** Thunder sword: for a while each press of the key blinks ahead and cuts. */
+	SURGE(Style.THUNDER, WeaponSwings.THIRD, 900, false),
+	/** Sun greatsword: a crack full of lava runs ahead. */
+	FISSURE(Style.SUN, WeaponSwings.SECOND, 200, false),
+	/** Sun greatsword: a huge flying cut, for which force is gathered. */
+	SUN_BREAK(Style.SUN, WeaponSwings.THIRD, 240, true),
+	/** Umbral scythe: whirled around for as long as the key is held, then thrown. */
+	WHIRL(Style.SCYTHE, WeaponSwings.SECOND, 240, true),
+	/** Umbral scythe: a great flying cut, for which force is gathered, and which breaks into five. */
+	GREAT_REAP(Style.SCYTHE, WeaponSwings.THIRD, 240, true);
+
+	public final Style style;
+	/** Which of the two keys, and how long it is until the next one, in ticks. */
+	public final int key;
+	public final int cooldown;
+	/** Whether it goes on until the key is let go. */
+	public final boolean held;
+	final Identifier id = DelversRealm.id("technique/" + name().toLowerCase(Locale.ROOT));
+	/** Only there to ask the game how long the wait still is. */
+	private ItemStack timer;
+
+	Technique(Style style, int key, int cooldown, boolean held) {
+		this.style = style;
+		this.key = key;
+		this.cooldown = cooldown;
+		this.held = held;
+	}
+
+	/** Null if weapons of that style do something else with that key, or nothing. */
+	public static Technique of(Style style, int key) {
+		for (Technique technique : values()) {
+			if (technique.style == style && technique.key == key) {
+				return technique;
+			}
+		}
+		return null;
+	}
+
+	static ItemStack timer(Identifier group) {
+		ItemStack timer = new ItemStack(Items.CLOCK);
+		timer.set(DataComponents.USE_COOLDOWN, new UseCooldown(1.0f, Optional.of(group)));
+		return timer;
+	}
+
+	/** The part of the wait that is left, from 1 to 0. */
+	public float waiting(Player player, float partialTick) {
+		if (timer == null) {
+			timer = timer(id);
+		}
+		return player.getCooldowns().getCooldownPercent(timer, partialTick);
+	}
+
+	/** Whether pressing the key would do something. */
+	public boolean ready(Player player) {
+		return waiting(player, 0.0f) <= 0.0f || this == SURGE && Techniques.surging(player, 0.0f) > 0.0f;
+	}
+}

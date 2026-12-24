@@ -109,12 +109,12 @@ public final class ModItems {
 	public static final Item UMBRAL_CRYSTAL = register("umbral_crystal", Item::new);
 	/** The weapons made of them; {@link RealmWeapons} says what they do. Attack 7, 10 and 9, speed 1.8, 1.1 and 1.6. */
 	public static final Item THUNDER_SWORD = register("thunder_sword", props -> new ThunderSwordItem(weapon(props.sword(ToolMaterial.DIAMOND, 3.0f, -2.2f)
-			.durability(1400).enchantable(14).repairable(THUNDER_CRYSTAL).rarity(Rarity.UNCOMMON), "thunder_sword", 3)));
+			.durability(1400).enchantable(14).repairable(THUNDER_CRYSTAL).rarity(Rarity.UNCOMMON), "thunder_sword", 5)));
 	public static final Item SUN_GREATSWORD = register("sun_greatsword", props -> new SunGreatswordItem(weapon(props.sword(ToolMaterial.NETHERITE, 5.0f, -2.9f)
 			.durability(1900).repairable(SUN_IRON).rarity(Rarity.RARE).fireResistant()
-			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.6f)), "sun_greatsword", 4)));
+			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.6f)), "sun_greatsword", 6)));
 	public static final Item UMBRAL_SCYTHE = register("umbral_scythe", props -> new UmbralScytheItem(weapon(props.sword(ToolMaterial.NETHERITE, 4.0f, -2.4f)
-			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "umbral_scythe", 3)));
+			.durability(2200).repairable(UMBRAL_CRYSTAL).rarity(Rarity.EPIC).fireResistant(), "umbral_scythe", 5)));
 	// the weapons are put together from three parts each, made of what the monsters of one dungeon leave (and of its ore)
 	public static final Item MOSSY_SHARD = material("mossy_shard", 64, Rarity.COMMON);
 	public static final Item MOSSY_CORE = material("mossy_core", 64, Rarity.UNCOMMON);

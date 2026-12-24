@@ -161,14 +161,20 @@ section("parts", ("迷宮の武器", "Dungeon Weapons"), (
     "Stack blade, guard, grip:\n\n- Blade: 8 soldier drops, 1 ore drop\n- Guard: 2 boss drops, 4 ore drops\n- Grip: 4 golem drops, 2 sticks\n\n"
     "Ruins: Whip (emeralds)\nFortress: Greatsword\nMausoleum: Hammer (amethyst blocks)\nOcean: Trident (diamonds)\nStorm: Thunder Sword\nCrimson: Umbral Scythe"))
 section("thunder", ("雷晶の剣", "Thunder Sword"), (
-    "速い片手剣。\n\n左クリック: 斬る(押し続けると連続)\n\n右クリック: 照準の相手(12マスまで)へ瞬間移動して斬り、元の場所へ戻る。4秒ごと。その間は傷を受けない。\n\n4回当てるごとに、周りの3体まで雷が飛ぶ。",
-    "A fast one-handed sword.\n\nLeft click: cut (hold to keep going)\n\nRight click: flash to the foe you aim at (up to 12 blocks), strike and return. Every 4 s; you cannot be hurt meanwhile.\n\nEvery 4th hit throws lightning at up to 3 foes nearby."))
+    "速い片手剣。4回当てるごとに周りの3体へ雷が飛ぶ。\n\n左クリック: 斬る\n\n右クリック: 狙った相手(12マス)へ瞬間移動して斬り、戻る。4秒ごと。\n\n"
+    "%2$sキー: 3マス前に5連撃ととどめ。間は傷を受けない。10秒ごと。\n\n%3$sキー: 15秒雷をまとい、押すたびに5マス瞬間移動して斬る。45秒ごと。",
+    "Fast, one-handed. Every 4th hit throws lightning at 3 foes.\n\nLeft click: cut\n\nRight click: flash to a foe (12 blocks), strike, return. Every 4 s.\n\n"
+    "%2$s: five cuts 3 blocks ahead, then a last blow. Every 10 s.\n\n%3$s: for 15 s each press flashes you 5 blocks on. Every 45 s."))
 section("sun", ("陽鉄の大剣", "Sun Greatsword"), (
-    "重い両手剣。反対の手は使えない。\n\n左クリック: 横薙ぎと返し\n\n右クリック長押し: 振り上げ、離すと叩きつけ\n\n当てるとゲージが溜まる。満タンで%1$sキーを押すと8秒間炎をまとい、刃が伸びる。",
-    "A heavy two-handed sword; your other hand stays empty.\n\nLeft click: sweep and back again\n\nHold right click: raise it; let go to slam\n\nHits fill its gauge. When full, press %1$s for 8 s of flame and a longer blade."))
+    "重い両手剣。当てるとゲージが溜まる。\n\n左クリック: 横薙ぎと返し\n右クリック長押し: 叩きつけ\n%1$sキー: 満タンで8秒炎をまとい、刃が伸びる\n\n"
+    "%2$sキー: 12マス先まで溶岩の亀裂。炎をまとうと18マス。10秒ごと。\n\n%3$sキー長押し: 溜めて離すと、狙った方へ超巨大な斬撃。12秒ごと。",
+    "Heavy, two-handed. Hits fill its gauge.\n\nLeft click: sweep and back\nHold right click: slam\n%1$s: full gauge, 8 s of flame, longer blade\n\n"
+    "%2$s: a crack of lava 12 blocks ahead, 18 while aflame. Every 10 s.\n\nHold %3$s: let go for a colossal cut where you aim. Every 12 s."))
 section("scythe", ("冥晶の大鎌", "Umbral Scythe"), (
-    "長い両手の鎌。反対の手は使えない。\n\n左クリック: 広く薙ぎ払う\n\n右クリック: 狙った方向へ幅広の斬撃を飛ばす(24マスまで、1秒ごと)。上下も狙える。\n\n倒すたびに体力が2ハート戻る。",
-    "A long two-handed scythe; your other hand stays empty.\n\nLeft click: a wide reap\n\nRight click: send a broad cut where you aim, up or down (24 blocks, every 1 s)\n\nEach kill restores 2 hearts."))
+    "長い両手の鎌。倒すたびに体力が2ハート戻る。\n\n左クリック: 広く薙ぎ払う\n右クリック: 狙った方向へ斬撃を飛ばす(24マス、1秒ごと)\n\n"
+    "%2$sキー長押し: 周りを振り回し、離すと投げる。12秒ごと。\n\n%3$sキー長押し: 溜めて離すと巨大な斬撃。満タンなら10マス先で5つに分かれる。12秒ごと。",
+    "Long, two-handed. Each kill restores 2 hearts.\n\nLeft click: a wide reap\nRight click: send a cut where you aim (24 blocks, every 1 s)\n\n"
+    "Hold %2$s: whirl it; let go to throw it out and back. Every 12 s.\n\nHold %3$s: let go for a great cut; at full force it breaks into five. Every 12 s."))
 section("trident", ("ポセイドンの三叉槍", "Poseidon's Trident"), (
     "長い槍。反対の手は使えない。水の中でも足が鈍らない。\n\n左クリック: 突いて一直線に貫く\n\n"
     "右クリック: 投げる(28マスまで、3秒ごと)。当たった所で水が弾け、手元へ戻る。\n\n%1$sキー: 水をまとって約9マス突進し、最後に水が弾ける。6秒ごと。",

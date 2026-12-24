@@ -95,7 +95,8 @@ public final class ScytheReap {
 	/** Starts a sweep that sends a cut flying; false if it is too soon after the last. */
 	public static boolean reap(ServerPlayer player) {
 		ItemStack scythe = player.getMainHandItem();
-		if (!scythe.is(ModItems.UMBRAL_SCYTHE) || player.isSpectator() || !player.isAlive() || player.getCooldowns().isOnCooldown(scythe)) {
+		if (!scythe.is(ModItems.UMBRAL_SCYTHE) || player.isSpectator() || !player.isAlive() || player.getCooldowns().isOnCooldown(scythe)
+				|| Techniques.isBusy(player) || HammerThrow.isAway(player)) {
 			return false;
 		}
 		SWEEPS.put(player.getUUID(), player.level().getGameTime() + RELEASE);

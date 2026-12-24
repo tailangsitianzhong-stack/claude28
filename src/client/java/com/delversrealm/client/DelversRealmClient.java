@@ -42,7 +42,7 @@ public class DelversRealmClient implements ClientModInitializer {
 	/** The second skill of a weapon: the flames of the sun greatsword, the rush of the trident. */
 	public static final KeyMapping WEAPON_SKILL = new KeyMapping("key.delversrealm.weapon_skill", GLFW.GLFW_KEY_R, CATEGORY);
 
-	/** Further strokes of a weapon: the blow on the ground of the hammer and the sweep of the whip, and the flurry of the whip. */
+	/** Further strokes and techniques of a weapon: whatever it does with these keys, see WeaponSwings.Style and Technique. */
 	public static final KeyMapping WEAPON_SECOND = new KeyMapping("key.delversrealm.weapon_second", GLFW.GLFW_KEY_Z, CATEGORY);
 	public static final KeyMapping WEAPON_THIRD = new KeyMapping("key.delversrealm.weapon_third", GLFW.GLFW_KEY_B, CATEGORY);
 

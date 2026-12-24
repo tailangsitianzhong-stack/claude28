@@ -7,7 +7,8 @@
 		"CameraMixin",
 		"HumanoidModelMixin",
 		"ItemInHandLayerMixin",
-		"ItemInHandRendererMixin"
+		"ItemInHandRendererMixin",
+		"KeyboardInputMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

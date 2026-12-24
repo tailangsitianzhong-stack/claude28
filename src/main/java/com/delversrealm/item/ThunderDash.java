@@ -92,7 +92,7 @@ public final class ThunderDash {
 	/** Whether the player may dash at that entity as far as both sides can tell: not too far and in plain sight. */
 	public static boolean canDash(Player player, LivingEntity target, double range) {
 		ItemStack weapon = player.getMainHandItem();
-		return weapon.is(ModItems.THUNDER_SWORD) && !player.getCooldowns().isOnCooldown(weapon) && player.isAlive() && !player.isSpectator()
+		return weapon.is(ModItems.THUNDER_SWORD) && !player.getCooldowns().isOnCooldown(weapon) && !Techniques.isBusy(player) && player.isAlive() && !player.isSpectator()
 				&& !player.isPassenger() && !player.isSleeping() && !player.isFallFlying()
 				&& Targets.mayHit(player, target) && target.getBoundingBox().distanceToSqr(player.getEyePosition()) <= range * range && player.hasLineOfSight(target);
 	}

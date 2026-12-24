@@ -131,7 +131,7 @@ public final class SunCombo {
 	public static boolean ignite(ServerPlayer player) {
 		ItemStack stack = player.getMainHandItem();
 		long now = player.level().getGameTime();
-		if (!ready(stack, now) || player.isSpectator() || !player.isAlive() || player.isUsingItem() || PENDING.containsKey(player.getUUID())) {
+		if (!ready(stack, now) || player.isSpectator() || !player.isAlive() || player.isUsingItem() || PENDING.containsKey(player.getUUID()) || Techniques.isBusy(player)) {
 			return false;
 		}
 		stack.set(ModComponents.SUN_CHARGE, 0);

@@ -13,6 +13,8 @@ public record HammerPayload(int player, int step, Vec3 from, Vec3 way, float wid
 	public static final int THROWN = 0;
 	/** A wave runs from {@code from} as far as {@code way}. */
 	public static final int WAVE = 1;
+	/** Like {@link #THROWN}, but it is the umbral scythe. */
+	public static final int THROWN_SCYTHE = 2;
 
 	public static final CustomPacketPayload.Type<HammerPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("hammer"));
 

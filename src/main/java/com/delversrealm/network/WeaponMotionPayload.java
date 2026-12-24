@@ -24,6 +24,20 @@ public record WeaponMotionPayload(int player, int motion) implements CustomPacke
 	public static final int SMASH = 13;
 	public static final int BLAST = 14;
 	public static final int HURL = 15;
+	/** The techniques of the first three weapons. */
+	public static final int STORM = 16;
+	public static final int SURGE = 17;
+	public static final int BLINK1 = 18;
+	public static final int BLINK2 = 19;
+	public static final int FISSURE = 20;
+	public static final int SUN_GATHER = 21;
+	public static final int SUN_BREAK = 22;
+	public static final int WHIRL = 23;
+	public static final int WHIRL_THROW = 24;
+	public static final int UMBRAL_GATHER = 25;
+	public static final int GREAT_REAP = 26;
+	/** What the player was doing is over before its time. */
+	public static final int STOP = 27;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 

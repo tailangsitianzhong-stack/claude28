@@ -20,14 +20,16 @@ import org.joml.Vector3f;
 public final class WeaponRig {
 	/** The rig has its waist here; the game turns the body about the neck. */
 	private static final float WAIST = 12.0f;
+	/** Motions that take the whole body off the ground or around, where the legs have to go too, even in the middle of a step. */
+	private static final Set<String> WHOLE = Set.of("flurry", "fissure", "whirl_start", "whirl", "whirl_throw");
 
 	/** Where everything is at one moment; the weapon relative to the arm that leads it. */
 	public record Pose(Matrix4f body, Matrix4f head, Matrix4f rightArm, Matrix4f leftArm, Matrix4f rightLeg, Matrix4f leftLeg, Matrix4f weapon,
-			boolean legs) {
+			boolean legs, boolean whole) {
 		/** Partway from this pose ({@code share} 0) to another (1). */
 		Pose towards(Pose to, float share) {
 			return new Pose(mix(body, to.body, share), mix(head, to.head, share), mix(rightArm, to.rightArm, share), mix(leftArm, to.leftArm, share),
-					mix(rightLeg, to.rightLeg, share), mix(leftLeg, to.leftLeg, share), mix(weapon, to.weapon, share), legs || to.legs);
+					mix(rightLeg, to.rightLeg, share), mix(leftLeg, to.leftLeg, share), mix(weapon, to.weapon, share), legs || to.legs, to.whole);
 		}
 
 		private static Matrix4f mix(Matrix4f a, Matrix4f b, float share) {
@@ -37,7 +39,7 @@ public final class WeaponRig {
 
 		/** The same for somebody who leads with the left hand. */
 		Pose mirrored() {
-			return new Pose(mirror(body), mirror(head), mirror(leftArm), mirror(rightArm), mirror(leftLeg), mirror(rightLeg), mirror(weapon), legs);
+			return new Pose(mirror(body), mirror(head), mirror(leftArm), mirror(rightArm), mirror(leftLeg), mirror(rightLeg), mirror(weapon), legs, whole);
 		}
 
 		private static Matrix4f mirror(Matrix4f m) {
@@ -88,7 +90,7 @@ public final class WeaponRig {
 		Matrix4f base = place(new Matrix4f(), "base");
 		Matrix4f body = place(base, "body");
 		return new Pose(new Matrix4f(body).translate(0.0f, -WAIST, 0.0f), place(body, "head"), place(body, "right_arm"), place(body, "left_arm"),
-				place(base, "right_leg"), place(base, "left_leg"), place(new Matrix4f(), "weapon"), withLegs.contains(motion));
+				place(base, "right_leg"), place(base, "left_leg"), place(new Matrix4f(), "weapon"), withLegs.contains(motion), WHOLE.contains(motion));
 	}
 
 	private Matrix4f place(Matrix4f parent, String name) {

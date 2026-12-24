@@ -46,6 +46,7 @@ public final class RealmWeapons {
 		WeaponSwings.init();
 		ThunderDash.init();
 		SunCombo.init();
+		Techniques.init();
 		ScytheReap.init();
 		TridentThrow.init();
 		TridentRush.init();

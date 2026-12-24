@@ -23,17 +23,26 @@ EXPECTED = {
     "thunder_sword": (((0, 20.6),), [
         ("slash", 0.15, (2.7, 18.6, -15.9), (-11.1, 19.3, -31.2)),
         ("dash_slash", 0.10, (-12.4, 17.4, -15.0), (-30.8, 18.5, -5.9)),
+        ("blink1", 0.14, (0.4, 15.3, -21.6), (-17.3, 16.3, -32.0)),
+        ("blink2", 0.14, (-10.2, 16.4, -18.4), (-29.5, 17.8, -11.3)),
+        ("flurry", 0.27, (18.1, 14.5, -51.3), (26.1, 15.2, -70.2)),
+        ("flurry", 0.98, (1.0, 7.0, -53.4), (10.0, -1.6, -69.8)),
     ]),
     "sun_greatsword": (((0, 31.5), (0, 61.0)), [  # the tip of the blade and of the flames
         ("swing1", 0.40, (5.7, 12.6, -12.9), (0.2, 11.0, -43.8), (-4.9, 9.4, -72.8)),
         ("swing2", 0.40, (-5.5, 13.1, -12.3), (0.0, 11.4, -43.3), (5.1, 9.9, -72.3)),
         ("slam", 0.55, (2.5, 5.7, -15.1), (2.5, -1.1, -45.8), (2.5, -7.4, -74.6)),
         ("ignite", 0.40, (-1.2, 30.4, -2.4), (-1.2, 61.8, -4.5), (-1.2, 91.2, -6.5)),
+        ("charge_loop", 0.0, (-5.0, 27.5, -3.4), (-3.1, 58.7, -0.0)),
+        ("sun_break", 0.30, (3.9, 9.0, -17.6), (-0.4, 13.4, -48.4)),
+        ("fissure", 0.62, (2.6, 3.5, -18.9), (2.5, -2.3, -49.8)),
+        ("fissure", 0.78, (2.4, 0.5, -18.5), (2.4, -9.6, -48.3)),
     ]),
     "umbral_scythe": (((0, 21.7), (18.5, 9.5)), [  # where the blade is fixed to the shaft, and its tip
         ("idle", 0.0, (-6.7, 10.0, -4.0), (-24.2, 10.7, 8.8), (-24.3, 2.2, -11.7)),
         ("reap", 0.25, (2.5, 9.6, -14.7), (-10.8, 7.3, -31.7), (11.3, 8.0, -33.5)),
         ("reap_back", 0.25, (-4.2, 11.6, -13.9), (8.4, 9.4, -31.4), (-13.7, 10.0, -32.4)),
+        ("great_reap", 0.25, (5.0, 9.2, -17.3), (-2.4, 9.5, -37.7)),
     ]),
     "poseidon_trident": (((0, 28.4),), [  # the middle prong
         ("thrust", 0.20, (2.0, 16.5, -21.7), (5.4, 16.5, -49.9)),
@@ -71,7 +80,7 @@ worst = 0.0
 for weapon, (ahead, moments) in EXPECTED.items():
     rig = json.loads((ASSETS / f"weapon_motions/{weapon}.json").read_text())
     for motion, t, *expected in moments:
-        for got, want in zip(points(rig, motion, t, ahead), expected, strict=True):
+        for got, want in zip(points(rig, motion, t, ahead), expected):  # of some moments only the first points are known
             gap = float(np.abs(got - want).max())
             worst = max(worst, gap)
             print(weapon, motion, t, np.round(got, 2), "expected", want)
