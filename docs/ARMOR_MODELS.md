@@ -87,6 +87,6 @@ Java のファイルは要りません（ゲームは bbmodel を直接読みま
 ## 取り込む側の手順
 
 1. `models/armor/<セット>_<部位>.bbmodel` と `_glow.png` を置き、アイコンは `textures/item/<セット>_<部位>.png` に置く
-2. `tools/import_bbmodel.py` の `ARMOR` にセットを足す（品物・作り方・名前は10セットとも登録済み。届くまでの絵は `tools/gen_armor.py` が描いている）
+2. `tools/import_bbmodel.py` の `ARMOR` にセットを足す（品物・作り方・名前は `tools/gen_armor.py` が作る。10セットは取り込み済み）
 3. `python3 tools/import_bbmodel.py <セット>_helmet …` と `python3 tools/gen_armor.py` を実行する
-4. `DR_CLIENT_TEST=armor xvfb-run -a ./gradlew runClientGameTest` で写真を撮って見る（10セットになったら、持ち物欄に並べる所を2段にする）
+4. `DR_CLIENT_TEST=armor xvfb-run -a ./gradlew runClientGameTest` で写真を撮って見る

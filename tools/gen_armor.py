@@ -4,10 +4,9 @@
     python3 tools/gen_armor.py
 
 The models that are worn come from tools/import_bbmodel.py, the pictures of the items (textures/item/<set>_<piece>.png)
-arrive together with them; until then this draws plain ones.
+arrive together with them.
 """
 import json, os
-from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources")
 MOD = "delversrealm"
@@ -23,15 +22,23 @@ for armor_set, materials, ja, en in (("sun_iron", ("ember_iron", "ember_core", "
                                      ("prism", ("mausoleum_shard", "mausoleum_soul", "colossus_heart"), "大晶", "Prism"),
                                      ("sea_king", ("ocean_scale", "tide_core", "leviathan_pearl"), "海王", "Sea King's"),
                                      ("thunder", ("storm_shard", "storm_core", "storm_crest"), "雷晶", "Thunder"),
-                                     ("umbral", ("blood_shard", "blood_core", "reaper_skull"), "冥晶", "Umbral"),
-                                     ("sand_king", ("tomb_steel", "sentinel_gear", "warden_core"), "砂王", "Sand King's"),
-                                     ("mist", ("mist_thread", "sentinel_gear", "warden_core"), "霧狩り", "Mist Hunter's"),
-                                     ("withered_king", ("ash_ember", "pale_heartwood", "royal_crest"), "枯王", "Withered King's"),
-                                     ("soulfire", ("soul_iron", "mire_fang", "royal_crest"), "魂火", "Soulfire")):
+                                     ("umbral", ("blood_shard", "blood_core", "reaper_skull"), "冥晶", "Umbral")):
     SETS[armor_set] = (materials, tuple(f"{ja}の{part}" for part in ("兜", "鎧", "脚甲", "靴")),
                        tuple(f"{en} {part}" for part in ("Helmet", "Chestplate", "Leggings", "Boots")))
+# The four of the realms, whose pieces the makers of the models have named one by one.
+for armor_set, materials, ja, sir, pieces in (
+        ("sand_king", ("tomb_steel", "sentinel_gear", "warden_core"), "砂王", "Sand King's",
+         (("頭巾", "Cowl"), ("胸当て", "Cuirass"), ("脚衣", "Breeches"), ("長靴", "Boots"))),
+        ("mist", ("mist_thread", "sentinel_gear", "warden_core"), "霧", "Mist",
+         (("頭巾", "Cowl"), ("鱗鎧", "Scale Mail"), ("脚衣", "Breeches"), ("長靴", "Boots"))),
+        ("withered_king", ("ash_ember", "pale_heartwood", "royal_crest"), "枯王", "Withered King's",
+         (("冠兜", "Crowned Helm"), ("胸甲", "Breastplate"), ("脚甲", "Greaves"), ("鉄靴", "Sabatons"))),
+        ("soulfire", ("soul_iron", "mire_fang", "royal_crest"), "魂火", "Soulfire",
+         (("冠頭巾", "Crowned Cowl"), ("法衣", "Vestment"), ("腰衣", "Skirts"), ("長靴", "Boots")))):
+    SETS[armor_set] = (materials, tuple(f"{ja}の{piece[0]}" for piece in pieces), tuple(f"{sir} {piece[1]}" for piece in pieces))
 TEXTS = {
     "set": ("%1$s（%2$s/%3$s）", "%1$s (%2$s/%3$s)"),
+    "weapon": ("4部位+%1$s: 技の待ち時間-20%%", "4 pieces + %1$s: waits -20%%"),
     "pieces": ("%1$s部位: %2$s", "%1$s pieces: %2$s"),
     "sun_iron": ("陽鉄の甲冑", "Armour of Sun Iron"),
     "sun_iron.2": ("火と溶岩のダメージを受けない", "fire and lava do not harm you"),
@@ -87,29 +94,6 @@ def add(tag, values):
     write(tag, table)
 
 
-# The pictures of the items until those of the makers arrive: the shape of each piece, and dark, main and bright colour of each set.
-SHAPES = {
-    "helmet": ["................", "................", "................", ".....oooooo.....", "....o222221o....", "...o22333221o...", "...o23222211o...", "...o22111111o...",
-               "...o21oooo11o...", "...o21o..o11o...", "...o1o....o1o...", "...oo......oo...", "................", "................", "................", "................"],
-    "chestplate": ["................", "..ooo......ooo..", ".o221o....o122o.", ".o2221oooo1222o.", ".o222233332222o.", ".o112232232211o.", "..ooo222222ooo..", "....o223322o....",
-                   "....o222222o....", "....o223322o....", "....o222222o....", "....o211112o....", ".....oooooo.....", "................", "................", "................"],
-    "leggings": ["................", "................", "....oooooooo....", "....o333333o....", "....o222222o....", "....o222222o....", "....o22oo22o....", "....o21oo12o....",
-                 "....o21oo12o....", "....o21oo12o....", "....o21oo12o....", "....o11oo11o....", "....oooooooo....", "................", "................", "................"],
-    "boots": ["................", "................", "................", "................", "................", "...oooo..oooo...", "...o23o..o32o...", "...o22o..o22o...",
-              "...o22o..o22o...", "..o222o..o222o..", ".o2222o..o2222o.", ".o1111o..o1111o.", ".oooooo..oooooo.", "................", "................", "................"],
-}
-# outline, shade, main, bright
-PLAIN = {"sand_king": ("#1c140a", "#8a5c18", "#c28827", "#3550b0"), "mist": ("#2a2420", "#a89d91", "#e0d8cc", "#f8a035"),
-         "withered_king": ("#08060c", "#1c1c56", "#2f2938", "#57ebdc"), "soulfire": ("#0a1014", "#46404e", "#6f6875", "#38e8e8")}
-
-
-def picture(armor_set, piece):
-    colours = {c: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for c, h in zip("o123", PLAIN[armor_set])}
-    img = Image.new("RGBA", (16, 16))
-    img.putdata([colours.get(c, (0, 0, 0, 0)) for row in SHAPES[piece] for c in row])
-    return img
-
-
 names = {"ja_jp": {}, "en_us": {}}
 for key, (ja, en) in TEXTS.items():
     names["ja_jp"][f"armor.{MOD}.{key}"], names["en_us"][f"armor.{MOD}.{key}"] = ja, en
@@ -119,8 +103,6 @@ for armor_set, ((shard, core, crest), ja, en) in SETS.items():
         write(f"assets/{MOD}/models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": mod(f"item/{name}")}})
         write(f"assets/{MOD}/items/{name}.json", {"model": {"type": "minecraft:model", "model": mod(f"item/{name}")}})
         piece = name.removeprefix(armor_set + "_")
-        if armor_set in PLAIN and not os.path.exists(os.path.join(ROOT, "../../../models/armor", f"{name}.bbmodel")):
-            picture(armor_set, piece).save(path(f"assets/{MOD}/textures/item/{name}.png"))
         key = {"D": f"minecraft:diamond_{piece}", "S": mod(shard), "C": mod(core), "B": mod(crest)}
         write(f"data/{MOD}/recipe/{name}.json", {"type": mod("armor_upgrade"), "category": "equipment", "pattern": PATTERNS[piece],
                                                  "key": {k: v for k, v in key.items() if k in "".join(PATTERNS[piece])}, "result": {"id": mod(name)}})

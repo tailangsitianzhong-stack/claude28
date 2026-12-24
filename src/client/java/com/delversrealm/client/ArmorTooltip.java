@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
 
 /** Tells on each piece of an {@link ArmorSet} what the set does, how much of it the player wears, and what of that is at work. */
 public final class ArmorTooltip {
@@ -24,6 +25,12 @@ public final class ArmorTooltip {
 			String key = "armor.delversrealm." + set.id;
 			lines.add(1, Component.translatable("armor.delversrealm.set", Component.translatable(key), worn, ArmorEffects.FULL).withStyle(ChatFormatting.GOLD));
 			lines.addAll(2, List.of(effect(key, ArmorEffects.HALF, worn), effect(key, ArmorEffects.FULL, worn)));
+			Item weapon = ArmorEffects.weaponOf(set);
+			if (weapon != null) {
+				boolean on = worn >= ArmorEffects.FULL && player.getMainHandItem().is(weapon);
+				lines.add(4, Component.translatable("armor.delversrealm.weapon", weapon.getDefaultInstance().getHoverName())
+						.withStyle(on ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+			}
 		});
 	}
 

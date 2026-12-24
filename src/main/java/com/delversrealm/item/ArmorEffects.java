@@ -1,6 +1,7 @@
 package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.enemy.Blood;
 import com.delversrealm.enemy.Immunity;
@@ -29,14 +30,18 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -87,6 +92,37 @@ public final class ArmorEffects {
 	public static final float LEECH_SHARE = 0.0f;
 	public static final float THIRST = 0.2f;
 
+	/** Sand king, two pieces: more speed, and nothing slows. Four: more damage from behind, and so long nobody takes aim after a kill. */
+	public static final double SAND_SWIFT = 0.15;
+	public static final float FROM_BEHIND = 0.3f;
+	public static final int HIDDEN = 60;
+
+	/** Mist, two pieces: no fall harms. Four: from how far a foe counts as far and how much harder it is hit; and the mist a blow from near raises. */
+	public static final double FAR = 8.0;
+	public static final float FAR_MORE = 0.25f;
+	public static final double FOG_RANGE = 4.0;
+	public static final int FOG_TICKS = 60;
+	public static final int FOG_COOLDOWN = 200;
+
+	/** Withered king, two pieces: more health. Four: for every foe this near, up to so many, more damage dealt and less taken. */
+	public static final double KING_HEALTH = 8.0;
+	public static final double KING_RANGE = 6.0;
+	public static final int KING_FOES = 5;
+	public static final double KING_FORCE = 0.1;
+	public static final float KING_GUARD = 0.07f;
+
+	/**
+	 * Soulfire, two pieces: no poison, no wither, no weakness. Four: this near, the wearer and those on their side are healed
+	 * every so often, and the others take less.
+	 */
+	public static final double SOUL_RANGE = 10.0;
+	public static final int SOUL_EVERY = 60;
+	public static final float SOUL_HEAL = 2.0f;
+	public static final float SOUL_GUARD = 0.3f;
+
+	/** What is left of the wait of a technique for whoever wears the whole set that goes with the weapon. */
+	public static final float MATCHED_WAIT = 0.8f;
+
 	private record Snare(ServerPlayer player, LivingEntity enemy, ServerLevel level, Vec3 at, boolean heavy, long end) {}
 
 	private record Bolt(ServerPlayer player, LivingEntity enemy, ServerLevel level) {}
@@ -100,6 +136,10 @@ public final class ArmorEffects {
 		/** Ticks of running without a pause, and until when the next blow brings lightning. */
 		int running;
 		long charged;
+		/** Until when nobody takes aim, from when on the mist can rise again, and the foes around the crown. */
+		long hidden;
+		long fog;
+		int foes;
 	}
 
 	private static final List<Snare> SNARES = new ArrayList<>();
@@ -111,7 +151,13 @@ public final class ArmorEffects {
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(SnarePayload.TYPE, SnarePayload.CODEC);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-				!(source.is(DamageTypeTags.IS_FIRE) && entity instanceof ServerPlayer && has(entity, ArmorSet.SUN_IRON, HALF)));
+				!(source.is(DamageTypeTags.IS_FIRE) && entity instanceof ServerPlayer && has(entity, ArmorSet.SUN_IRON, HALF))
+						&& !(source.is(DamageTypeTags.IS_FALL) && entity instanceof ServerPlayer && has(entity, ArmorSet.MIST, HALF)));
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof Enemy && source.getEntity() instanceof ServerPlayer player && player.isAlive() && has(player, ArmorSet.SAND_KING, FULL)) {
+				hide(player);
+			}
+		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> {
 			if (entity instanceof ServerPlayer player) {
 				struck(player, source);
@@ -171,13 +217,67 @@ public final class ArmorEffects {
 	/** Whether a set keeps this effect off somebody. */
 	public static boolean proof(LivingEntity entity, Holder<MobEffect> effect) {
 		return effect.equals(MobEffects.POISON) && has(entity, ArmorSet.VERDANT_KING, HALF)
-				|| effect.equals(MobEffects.WITHER) && has(entity, ArmorSet.UMBRAL, HALF);
+				|| effect.equals(MobEffects.WITHER) && has(entity, ArmorSet.UMBRAL, HALF)
+				|| effect.equals(MobEffects.SLOWNESS) && has(entity, ArmorSet.SAND_KING, HALF)
+				|| (effect.equals(MobEffects.POISON) || effect.equals(MobEffects.WITHER) || effect.equals(MobEffects.WEAKNESS)) && has(entity, ArmorSet.SOULFIRE, HALF);
+	}
+
+	/** Whether that enemy cannot take aim at the player for now; bosses always can. */
+	public static boolean hidden(Mob mob, ServerPlayer player) {
+		State state = STATES.get(player.getUUID());
+		return state != null && state.hidden > player.level().getGameTime() && SandDance.isLosable(mob);
+	}
+
+	private static void hide(ServerPlayer player) {
+		ServerLevel level = player.level();
+		state(player).hidden = level.getGameTime() + HIDDEN;
+		level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32.0), mob -> mob.getTarget() == player && SandDance.isLosable(mob))
+				.forEach(SandDance::forget);
+		level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY(0.5), player.getZ(), 14, 0.3, 0.6, 0.3, 0.01);
+	}
+
+	/** How long the wait after a technique is for this player: shorter with the whole set that goes with the weapon. */
+	static int wait(Player player, Technique technique) {
+		ArmorSet set = setOf(technique.style);
+		return set != null && has(player, set, FULL) ? Math.round(technique.cooldown * MATCHED_WAIT) : technique.cooldown;
+	}
+
+	private static ArmorSet setOf(WeaponSwings.Style style) {
+		return switch (style) {
+			case TWIN -> ArmorSet.SAND_KING;
+			case BOW -> ArmorSet.MIST;
+			case AXE -> ArmorSet.WITHERED_KING;
+			case STAFF -> ArmorSet.SOULFIRE;
+			default -> null;
+		};
+	}
+
+	/** The weapon that goes with a set, or null. */
+	public static Item weaponOf(ArmorSet set) {
+		return switch (set) {
+			case SAND_KING -> ModItems.SAND_KING_TWINBLADES;
+			case MIST -> ModItems.MIST_LONGBOW;
+			case WITHERED_KING -> ModItems.WITHERED_KING_AXE;
+			case SOULFIRE -> ModItems.SOULFIRE_STAFF;
+			default -> null;
+		};
 	}
 
 	/** What really arrives of damage of any kind that is about to hurt somebody: more from some wearers, less to others. */
 	public static float soften(LivingEntity entity, DamageSource source, float amount) {
-		if (source.getEntity() instanceof ServerPlayer attacker && attacker != entity && entity.isOnFire() && has(attacker, ArmorSet.SUN_IRON, FULL)) {
-			amount *= 1.0f + SEAR;
+		if (source.getEntity() instanceof ServerPlayer attacker && attacker != entity) {
+			if (entity.isOnFire() && has(attacker, ArmorSet.SUN_IRON, FULL)) {
+				amount *= 1.0f + SEAR;
+			}
+			if (source.getDirectEntity() == attacker && has(attacker, ArmorSet.SAND_KING, FULL) && SandDance.isBehind(attacker, entity)) {
+				amount *= 1.0f + FROM_BEHIND;
+			}
+			if (has(attacker, ArmorSet.MIST, FULL) && attacker.distanceTo(entity) >= FAR) {
+				amount *= 1.0f + FAR_MORE;
+			}
+		}
+		if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && guarded(entity)) {
+			amount *= 1.0f - SOUL_GUARD;
 		}
 		if (!(entity instanceof ServerPlayer player)) {
 			return amount;
@@ -185,7 +285,23 @@ public final class ArmorEffects {
 		if (source.getDirectEntity() != null && source.getDirectEntity().entityTags().contains(TRAP_ARROW)) {
 			amount *= trapShare(player);
 		}
+		if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && has(player, ArmorSet.WITHERED_KING, FULL)) {
+			amount *= 1.0f - KING_GUARD * state(player).foes;
+		}
 		return amount >= CRYSTAL_FROM && breaks(player, source) ? amount * CRYSTAL_SHARE : amount;
+	}
+
+	/** Whether somebody stands near one who wears all of the soulfire set, on whose side they are. */
+	private static boolean guarded(LivingEntity entity) {
+		if (!(entity instanceof Player || entity instanceof CompanionEntity) || !(entity.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		for (ServerPlayer wearer : level.players()) {
+			if (wearer != entity && wearer.isAlive() && wearer.distanceTo(entity) <= SOUL_RANGE && has(wearer, ArmorSet.SOULFIRE, FULL)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Whether crystal takes this blow, and is gone then. It is not wasted on blows that would do nothing anyway. */
@@ -217,6 +333,9 @@ public final class ArmorEffects {
 		if (has(player, ArmorSet.VERDANT_KING, FULL)) {
 			snare(player, enemy);
 		}
+		if (has(player, ArmorSet.MIST, FULL)) {
+			fog(player, enemy);
+		}
 		if (has(player, ArmorSet.SUN_IRON, FULL) && !enemy.fireImmune()) {
 			if (!enemy.isOnFire()) {
 				WeaponSwings.sound(player, SoundEvents.FIRECHARGE_USE, 0.6f, 1.2f);
@@ -224,6 +343,23 @@ public final class ArmorEffects {
 			enemy.igniteForSeconds(BURN_SECONDS);
 			player.level().sendParticles(ParticleTypes.FLAME, enemy.getX(), enemy.getY(0.5), enemy.getZ(), 12, enemy.getBbWidth() * 0.4, enemy.getBbHeight() * 0.25, enemy.getBbWidth() * 0.4, 0.03);
 		}
+	}
+
+	/** A mist around the player in which the enemies, the one who struck first of all, are slow; bosses and the big less so. */
+	private static void fog(ServerPlayer player, LivingEntity striker) {
+		ServerLevel level = player.level();
+		long now = level.getGameTime();
+		State state = state(player);
+		if (state.fog > now) {
+			return;
+		}
+		state.fog = now + FOG_COOLDOWN;
+		for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(FOG_RANGE),
+				e -> (e instanceof Enemy || e == striker) && Targets.mayHit(player, e) && e.distanceTo(player) <= FOG_RANGE && !Immunity.BINDING.covers(e))) {
+			enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FOG_TICKS, WhipPull.isHeavy(enemy) ? 1 : 3), player);
+		}
+		level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.5, player.getZ(), 60, FOG_RANGE * 0.45, 0.4, FOG_RANGE * 0.45, 0.01);
+		WeaponSwings.sound(player, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.6f, 0.8f);
 	}
 
 	private static void snare(ServerPlayer player, LivingEntity enemy) {
@@ -326,6 +462,18 @@ public final class ArmorEffects {
 
 		State state = state(player);
 		long now = player.level().getGameTime();
+
+		change(player, Attributes.MOVEMENT_SPEED, "sand_king", SAND_SWIFT, Operation.ADD_MULTIPLIED_BASE, has(player, ArmorSet.SAND_KING, HALF));
+		if (has(player, ArmorSet.SAND_KING, HALF)) {
+			player.removeEffect(MobEffects.SLOWNESS);
+		}
+		if (state.hidden > now && now % 5 == 0) { // some keep their target in their memory, not where setTarget puts it
+			player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32.0), mob -> mob.getTarget() == player && SandDance.isLosable(mob))
+					.forEach(SandDance::forget);
+		}
+		crown(player, state, now);
+		soulfire(player, now);
+
 		if (state.crystalGone && now >= state.crystal) {
 			state.crystalGone = false;
 			if (has(player, ArmorSet.PRISM, FULL)) {
@@ -343,6 +491,48 @@ public final class ArmorEffects {
 		}
 		if (state.charged > now && now % 3 == 0) {
 			player.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY(0.3), player.getZ(), 2, 0.3, 0.4, 0.3, 0.05);
+		}
+	}
+
+	private static void crown(ServerPlayer player, State state, long now) {
+		change(player, Attributes.MAX_HEALTH, "withered_king", KING_HEALTH, Operation.ADD_VALUE, has(player, ArmorSet.WITHERED_KING, HALF));
+		if (player.getHealth() > player.getMaxHealth()) {
+			player.setHealth(player.getMaxHealth());
+		}
+		if (!has(player, ArmorSet.WITHERED_KING, FULL)) {
+			state.foes = 0;
+		} else if (now % 5 == 0) {
+			state.foes = Math.min(KING_FOES, player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(KING_RANGE),
+					e -> e instanceof Enemy && Targets.mayHit(player, e) && e.distanceTo(player) <= KING_RANGE).size());
+		}
+		// the strength changes with their number, so it is taken off first
+		var attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
+		Identifier id = DelversRealm.id("set_withered_king_foes");
+		AttributeModifier had = attack.getModifier(id);
+		double more = KING_FORCE * state.foes;
+		if (had != null && had.amount() != more) {
+			attack.removeModifier(id);
+		}
+		change(player, Attributes.ATTACK_DAMAGE, "withered_king_foes", more, Operation.ADD_MULTIPLIED_TOTAL, state.foes > 0);
+	}
+
+	private static void soulfire(ServerPlayer player, long now) {
+		if (has(player, ArmorSet.SOULFIRE, HALF)) {
+			player.removeEffect(MobEffects.POISON);
+			player.removeEffect(MobEffects.WITHER);
+			player.removeEffect(MobEffects.WEAKNESS);
+		}
+		if (now % SOUL_EVERY != 0 || !player.isAlive() || player.isSpectator() || !has(player, ArmorSet.SOULFIRE, FULL)) {
+			return;
+		}
+		for (LivingEntity friend : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(SOUL_RANGE),
+				e -> (e instanceof Player && !e.isSpectator() || e instanceof CompanionEntity companion && !companion.isDowned())
+						&& e.isAlive() && e.distanceTo(player) <= SOUL_RANGE && e.getHealth() < e.getMaxHealth())) {
+			float before = friend.getHealth();
+			friend.heal(SOUL_HEAL);
+			if (friend.getHealth() > before) {
+				player.level().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, friend.getX(), friend.getY(0.3), friend.getZ(), 6, 0.3, 0.3, 0.3, 0.01);
+			}
 		}
 	}
 

@@ -4,7 +4,9 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.item.ArmorSet;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.HumanoidModel;
@@ -24,7 +26,6 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.ArmorType;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Draws a piece of an {@link ArmorSet} with its own model, which hangs on the bones of whoever wears it: they take the
@@ -33,11 +34,14 @@ import org.jspecify.annotations.Nullable;
  */
 public final class RealmArmorRenderer implements ArmorRenderer {
 	private static final String FLOAT = "float";
-	/** Cloth that the legs push up: behind them when one swings back, before them when one swings forward. By how much of their angle. */
-	private static final String CAPE = "cape";
-	private static final float CAPE_LIFT = 0.8f;
-	private static final String TABARD = "tabard";
-	private static final float TABARD_LIFT = 0.9f;
+	/**
+	 * Cloth that the legs push up, and by how much of their angle: what hangs behind them when one swings back (more than
+	 * nothing), what hangs before them when one swings forward (less than nothing). The makers of the models say which.
+	 */
+	private static final Map<String, Float> LIFTS = Map.of("cape", 0.8f, "rear", 0.8f, "apron_b", 0.8f,
+			"tabard", -0.9f, "apron", -0.9f, "sash", -0.9f, "lamp_r", -0.9f, "lamp_l", -0.9f);
+	/** Where one piece has it otherwise. */
+	private static final Map<String, Float> OTHER_LIFTS = Map.of("mist_chestplate/cape", 0.5f);
 	/** The shine of enchanted armour as others have it, except that it is not shifted towards the viewer: neither is the armour. */
 	private static final RenderType GLINT = RenderType.create("delversrealm_armor_glint", RenderSetup.builder(RenderPipelines.GLINT)
 			.withTexture("Sampler0", ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR).setTextureTransform(TextureTransform.ARMOR_ENTITY_GLINT_TEXTURING).createRenderSetup());
@@ -48,28 +52,21 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 		private final KeyframeAnimation motion;
 		private final ModelPart rightLeg;
 		private final ModelPart leftLeg;
-		/** Null where there is none. */
-		private final @Nullable ModelPart cape;
-		private final @Nullable ModelPart tabard;
+		private final Map<ModelPart, Float> cloth = new HashMap<>();
 
-		PieceModel(CompanionGeometry geometry) {
+		PieceModel(String name, CompanionGeometry geometry) {
 			super(geometry.root(), RenderTypes::entityCutout);
-			ModelPart behind = null;
-			ModelPart before = null;
 			for (String bone : geometry.bones(FLOAT)) {
 				ModelPart part = geometry.find(bone);
 				floating.add(part);
-				if (bone.equals(CAPE)) {
-					behind = part;
-				} else if (bone.equals(TABARD)) {
-					before = part;
+				Float lift = OTHER_LIFTS.getOrDefault(name + "/" + bone, LIFTS.get(bone));
+				if (lift != null) {
+					cloth.put(part, lift);
 				}
 			}
 			this.motion = geometry.animation(FLOAT, (part, channel) -> true);
 			this.rightLeg = geometry.find("right_leg");
 			this.leftLeg = geometry.find("left_leg");
-			this.cape = behind;
-			this.tabard = before;
 		}
 
 		/** Called after the pose has been copied, which must stay: so only the floating parts go back to where they rest. */
@@ -77,12 +74,9 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 		public void setupAnim(HumanoidRenderState state) {
 			floating.forEach(ModelPart::resetPose);
 			motion.apply((long) (state.ageInTicks * 50.0f), 1.0f);
-			if (cape != null) {
-				cape.xRot += CAPE_LIFT * Math.max(0.0f, Math.max(rightLeg.xRot, leftLeg.xRot));
-			}
-			if (tabard != null) {
-				tabard.xRot += TABARD_LIFT * Math.min(0.0f, Math.min(rightLeg.xRot, leftLeg.xRot));
-			}
+			float back = Math.max(0.0f, Math.max(rightLeg.xRot, leftLeg.xRot));
+			float forward = Math.min(0.0f, Math.min(rightLeg.xRot, leftLeg.xRot));
+			cloth.forEach((part, lift) -> part.xRot += lift > 0.0f ? lift * back : -lift * forward);
 		}
 	}
 
@@ -92,8 +86,8 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	private final RenderType glow;
 
 	private RealmArmorRenderer(String name) {
-		this.model = new PieceModel(CompanionGeometry.armor(name, false));
-		this.glowing = new PieceModel(CompanionGeometry.armor(name, true));
+		this.model = new PieceModel(name, CompanionGeometry.armor(name, false));
+		this.glowing = new PieceModel(name, CompanionGeometry.armor(name, true));
 		Identifier texture = DelversRealm.id("textures/entity/armor/" + name + ".png");
 		// rings and leaves are thin: both of their sides have to be drawn, as these two do
 		this.solid = RenderTypes.entityCutout(texture);
@@ -103,16 +97,9 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	public static void init() {
 		for (ArmorSet set : ArmorSet.values()) {
 			for (ArmorType piece : set.pieces()) {
-				if (hasModel(set)) {
-					ArmorRenderer.register(context -> new RealmArmorRenderer(set.id + "_" + piece.getName()), set.get(piece));
-				}
+				ArmorRenderer.register(context -> new RealmArmorRenderer(set.id + "_" + piece.getName()), set.get(piece));
 			}
 		}
-	}
-
-	/** Those whose models have not arrived yet are worn unseen. */
-	public static boolean hasModel(ArmorSet set) {
-		return RealmArmorRenderer.class.getResource("/assets/delversrealm/armor_models/" + set.id + "_helmet.json") != null;
 	}
 
 	@Override

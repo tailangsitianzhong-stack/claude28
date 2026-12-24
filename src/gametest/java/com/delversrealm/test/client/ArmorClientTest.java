@@ -50,8 +50,11 @@ public class ArmorClientTest implements FabricClientGameTest {
 					"fill -12 -61 -12 12 -61 12 minecraft:smooth_stone"}) {
 				server.runCommand(cmd);
 			}
-			together(context, server);
-			for (ArmorSet set : seen()) {
+			java.util.List<ArmorSet> all = java.util.List.of(ArmorSet.values());
+			together(context, server, "armor_all_", all.subList(0, 6)); // those of the dungeons
+			together(context, server, "armor_realm_", all.subList(6, all.size()));
+			effects(context, server);
+			for (ArmorSet set : ArmorSet.values()) {
 				others(context, server, set);
 				anybody(context, server, set);
 				own(context, server, set);
@@ -60,14 +63,8 @@ public class ArmorClientTest implements FabricClientGameTest {
 		}
 	}
 
-	/** The sets whose models have arrived: the others are worn unseen. */
-	private static java.util.List<ArmorSet> seen() {
-		return java.util.Arrays.stream(ArmorSet.values()).filter(com.delversrealm.client.RealmArmorRenderer::hasModel).toList();
-	}
-
 	/** All sets next to each other: from the front and from behind, then as items with what they tell. */
-	private static void together(ClientGameTestContext context, TestServerContext server) {
-		java.util.List<ArmorSet> sets = seen();
+	private static void together(ClientGameTestContext context, TestServerContext server, String name, java.util.List<ArmorSet> sets) {
 		server.runCommand("tp @p 0.0 -60 -7.0 0 6");
 		context.runOnClient(client -> {
 			client.options.hideGui = true;
@@ -86,7 +83,7 @@ public class ArmorClientTest implements FabricClientGameTest {
 				other.setYHeadRot(yaw);
 			});
 			context.waitTicks(20);
-			context.takeScreenshot("armor_all_" + (yaw > 0 ? "front" : "back"));
+			context.takeScreenshot(name + (yaw > 0 ? "front" : "back"));
 		}
 		context.runOnClient(client -> {
 			for (int i = 0; i < sets.size(); i++) {
@@ -108,13 +105,11 @@ public class ArmorClientTest implements FabricClientGameTest {
 			for (int i = 0; i < sets.size(); i++) {
 				context.getInput().setCursorPos(281 + i * 36, 256); // the first row of the inventory
 				context.waitTicks(3);
-				context.takeScreenshot("armor_all_tip_" + language + "_" + sets.get(i).id);
+				context.takeScreenshot(name + "tip_" + language + "_" + sets.get(i).id);
 			}
 		}
 		context.runOnClient(client -> client.setScreen(null));
 		GuideClientTest.language(context, "en_us");
-		server.runCommand("clear @p");
-		effects(context, server);
 		server.runCommand("clear @p");
 		server.runCommand("gamemode creative @p");
 	}

@@ -231,7 +231,7 @@ public final class Techniques {
 	}
 
 	static void cool(ServerPlayer player, Technique technique) {
-		player.getCooldowns().addCooldown(technique.id, technique.cooldown);
+		player.getCooldowns().addCooldown(technique.id, ArmorEffects.wait(player, technique));
 	}
 
 	static void surge(ServerPlayer player, int ticks) {

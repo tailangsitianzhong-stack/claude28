@@ -39,6 +39,7 @@
 			"com.delversrealm.test.SunComboTests",
 			"com.delversrealm.test.WeaponPartsTests",
 			"com.delversrealm.test.ArmorTests",
+			"com.delversrealm.test.RealmSetTests",
 			"com.delversrealm.test.ScytheReapTests",
 			"com.delversrealm.test.MonsterTests",
 			"com.delversrealm.test.BloodTests",

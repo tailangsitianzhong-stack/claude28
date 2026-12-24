@@ -282,11 +282,11 @@ public final class SandDance {
 
 	private static List<Mob> enemies(ServerLevel level, Vec3 at, Player player, double range) {
 		return level.getEntitiesOfClass(Mob.class, AABB.ofSize(at.add(0.0, 1.0, 0.0), range * 2.0, 8.0, range * 2.0),
-				mob -> WeaponSwings.flat(mob.position().subtract(at)).length() <= range && Targets.mayHit(player, mob) && canLose(mob));
+				mob -> WeaponSwings.flat(mob.position().subtract(at)).length() <= range && Targets.mayHit(player, mob) && isLosable(mob));
 	}
 
 	/** Bosses see through it. */
-	private static boolean canLose(Mob mob) {
+	static boolean isLosable(Mob mob) {
 		return !(mob instanceof Boss) && !mob.is(ConventionalEntityTypeTags.BOSSES);
 	}
 
@@ -296,7 +296,7 @@ public final class SandDance {
 		mob.getNavigation().stop();
 	}
 
-	private static void forget(Mob mob) {
+	static void forget(Mob mob) {
 		mob.setTarget(null);
 		if (mob.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)) {
 			mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
