@@ -55,6 +55,7 @@
 			"com.delversrealm.test.client.GuideClientTest",
 			"com.delversrealm.test.client.WeaponMotionClientTest",
 			"com.delversrealm.test.client.TechniqueClientTest",
+			"com.delversrealm.test.client.SwimClientTest",
 			"com.delversrealm.test.client.ArmorClientTest"
 		]
 	},

@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /** Short-lived glowing models in the world that go with the blows of weapons: each plays its one animation and is gone. */
@@ -49,6 +50,27 @@ public final class WeaponEffects {
 	/** Where an effect is so long after its start, in ticks; null while there is nothing to see. */
 	interface Place {
 		Vec3 after(float time, float partialTick);
+
+		/** Which way it is turned just now, as pitch and yaw; null to leave it as it was. */
+		default Vec2 facing(float partialTick) {
+			return null;
+		}
+
+		/** The same for something that starts so many ticks later. */
+		default Place later(float by) {
+			Place first = this;
+			return new Place() {
+				@Override
+				public Vec3 after(float time, float partialTick) {
+					return first.after(by + time, partialTick);
+				}
+
+				@Override
+				public Vec2 facing(float partialTick) {
+					return first.facing(partialTick);
+				}
+			};
+		}
 	}
 
 	/** Starts at {@code start} and is shown for {@code life} ticks. */
@@ -65,6 +87,46 @@ public final class WeaponEffects {
 
 	private static final Play PLAIN = time -> time;
 
+	/** How far into its motion the lash of a whip is, in ticks, and how much of that is the motion for a swimmer. */
+	private record Lashing(float time, float swims) {}
+
+	private static final class LashModel extends Model<Lashing> {
+		private final KeyframeAnimation standing;
+		private final KeyframeAnimation swimming;
+		private final Identifier texture;
+		private final Identifier glow;
+
+		LashModel(String name, CompanionGeometry geometry, String motion) {
+			super(geometry.root(), RenderTypes::eyes);
+			this.standing = geometry.animation(motion, (part, channel) -> true);
+			this.swimming = has(geometry, WeaponRig.SWIM + motion) ? geometry.animation(WeaponRig.SWIM + motion, (part, channel) -> true) : standing;
+			this.texture = DelversRealm.id("textures/effect/" + name + ".png");
+			this.glow = DelversRealm.id("textures/effect/" + name + "_glow.png");
+		}
+
+		private static boolean has(CompanionGeometry geometry, String motion) {
+			for (String name : geometry.animations()) {
+				if (name.equals(motion)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		@Override
+		public void setupAnim(Lashing lashing) {
+			super.setupAnim(lashing);
+			long millis = (long) (lashing.time * 50.0f);
+			if (lashing.swims < 1.0f) {
+				standing.apply(millis, 1.0f - lashing.swims);
+			}
+			if (lashing.swims > 0.0f) {
+				swimming.apply(millis, lashing.swims);
+			}
+		}
+	}
+
+	private static final Map<String, LashModel> LASHES = new HashMap<>();
 	private static final Map<String, EffectModel> MODELS = new HashMap<>();
 	private static final List<Effect> EFFECTS = new ArrayList<>();
 
@@ -104,8 +166,8 @@ public final class WeaponEffects {
 		int begun = Math.round(first.length);
 		int ending = Math.max(begun, life - Math.round(last.length));
 		EFFECTS.add(new Effect(first, place, yaw, 0.0f, 0.0f, 1.0f, stretch, start, begun, PLAIN, width));
-		EFFECTS.add(new Effect(model(name, loop), (time, partialTick) -> place.after(begun + time, partialTick), yaw, 0.0f, 0.0f, 1.0f, stretch, start + begun, ending - begun, PLAIN, width));
-		EFFECTS.add(new Effect(last, (time, partialTick) -> place.after(ending + time, partialTick), yaw, 0.0f, 0.0f, 1.0f, stretch, start + ending, last.length, PLAIN, width));
+		EFFECTS.add(new Effect(model(name, loop), place.later(begun), yaw, 0.0f, 0.0f, 1.0f, stretch, start + begun, ending - begun, PLAIN, width));
+		EFFECTS.add(new Effect(last, place.later(ending), yaw, 0.0f, 0.0f, 1.0f, stretch, start + ending, last.length, PLAIN, width));
 	}
 
 	/** Shows an effect that flies from {@code from} to {@code to} at {@code speed} blocks a tick, and fades there with the motion {@code fade}. */
@@ -167,9 +229,10 @@ public final class WeaponEffects {
 		poseStack.popPose();
 	}
 
-	/** The same for one that is lit like the things around it, but for what {@code _glow.png} shows. */
-	static void submitSolid(String name, String motion, float time, boolean glint, PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
-		EffectModel model = model(name, motion);
+	/** The same for the lash of a whip, which is lit like the things around it, but for what {@code _glow.png} shows. */
+	static void submitLash(String name, String motion, float ticks, float swims, boolean glint, PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
+		LashModel model = LASHES.computeIfAbsent(name + "/" + motion, key -> new LashModel(name, CompanionGeometry.weapon("effect", name), motion));
+		Lashing time = new Lashing(ticks, swims);
 		poseStack.pushPose();
 		poseStack.translate(0.0f, -1.5f, 0.0f);
 		collector.submitModel(model, time, poseStack, RenderTypes.entityCutout(model.texture), light, OverlayTexture.NO_OVERLAY, outline, null);
@@ -199,8 +262,9 @@ public final class WeaponEffects {
 			}
 			poseStack.pushPose();
 			poseStack.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
-			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - effect.yaw));
-			poseStack.mulPose(Axis.XP.rotationDegrees(-effect.pitch));
+			Vec2 facing = effect.place.facing(partialTick);
+			poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - (facing == null ? effect.yaw : facing.y)));
+			poseStack.mulPose(Axis.XP.rotationDegrees(-(facing == null ? effect.pitch : facing.x)));
 			poseStack.mulPose(Axis.ZP.rotationDegrees(180.0f + effect.roll)); // the models are y down
 			poseStack.scale(effect.size * effect.width, effect.size, effect.size * effect.stretch);
 			poseStack.translate(0.0f, -1.5f, 0.0f);

@@ -23,13 +23,30 @@ public final class WeaponRig {
 	/** Motions that take the whole body off the ground or around, where the legs have to go too, even in the middle of a step. */
 	private static final Set<String> WHOLE = Set.of("flurry", "fissure", "whirl_start", "whirl", "whirl_throw");
 
-	/** Where everything is at one moment; the weapon relative to the arm that leads it. */
+	/** What comes before the name of a motion for somebody who lies in the water; the game goes on laying them down, the motion does not. */
+	public static final String SWIM = "swim_";
+	/** The legs of a swimmer take so many ticks from their own strokes to a motion and back. */
+	private static final float LEGS_EASE = 3.0f;
+
+	/** Where everything is at one moment; the weapon relative to the arm that leads it. {@code legs} is how far the legs go along, {@code swims} how much of it is a swimmer's. */
 	public record Pose(Matrix4f body, Matrix4f head, Matrix4f rightArm, Matrix4f leftArm, Matrix4f rightLeg, Matrix4f leftLeg, Matrix4f weapon,
-			boolean legs, boolean whole) {
+			float legs, boolean whole, float swims) {
 		/** Partway from this pose ({@code share} 0) to another (1). */
 		Pose towards(Pose to, float share) {
+			return mixed(to, share, Math.max(legs, to.legs), to.whole);
+		}
+
+		/** Partway from this pose, on one's feet, to that of a swimmer. */
+		Pose laid(Pose swimmer, float share) {
+			// legs that only one of them has are taken from that one
+			Pose from = legs == 0.0f ? new Pose(body, head, rightArm, leftArm, swimmer.rightLeg, swimmer.leftLeg, weapon, legs, whole, swims) : this;
+			Pose to = swimmer.legs == 0.0f ? new Pose(swimmer.body, swimmer.head, swimmer.rightArm, swimmer.leftArm, rightLeg, leftLeg, swimmer.weapon, 0.0f, whole, 1.0f) : swimmer;
+			return from.mixed(to, share, legs + (to.legs - legs) * share, whole);
+		}
+
+		private Pose mixed(Pose to, float share, float legs, boolean whole) {
 			return new Pose(mix(body, to.body, share), mix(head, to.head, share), mix(rightArm, to.rightArm, share), mix(leftArm, to.leftArm, share),
-					mix(rightLeg, to.rightLeg, share), mix(leftLeg, to.leftLeg, share), mix(weapon, to.weapon, share), legs || to.legs, to.whole);
+					mix(rightLeg, to.rightLeg, share), mix(leftLeg, to.leftLeg, share), mix(weapon, to.weapon, share), legs, whole, swims + (to.swims - swims) * share);
 		}
 
 		private static Matrix4f mix(Matrix4f a, Matrix4f b, float share) {
@@ -39,7 +56,7 @@ public final class WeaponRig {
 
 		/** The same for somebody who leads with the left hand. */
 		Pose mirrored() {
-			return new Pose(mirror(body), mirror(head), mirror(leftArm), mirror(rightArm), mirror(leftLeg), mirror(rightLeg), mirror(weapon), legs, whole);
+			return new Pose(mirror(body), mirror(head), mirror(leftArm), mirror(rightArm), mirror(leftLeg), mirror(rightLeg), mirror(weapon), legs, whole, swims);
 		}
 
 		private static Matrix4f mirror(Matrix4f m) {
@@ -50,6 +67,9 @@ public final class WeaponRig {
 	private final CompanionGeometry geometry;
 	private final Map<String, KeyframeAnimation> motions = new HashMap<>();
 	private final Set<String> withLegs = new HashSet<>();
+	/** Motions of swimmers whose legs begin or end at rest: what comes before or after leaves them to the game. */
+	private final Set<String> legsFromRest = new HashSet<>();
+	private final Set<String> legsToRest = new HashSet<>();
 	/** The size of the item's model in the hand, and the height in it (in pixels) of the middle of the leading fist. */
 	private final float size;
 	private final float grip;
@@ -68,7 +88,36 @@ public final class WeaponRig {
 				}
 				return true;
 			}));
+			if (motion.startsWith(SWIM) && withLegs.contains(motion)) {
+				if (atRest(motion, 0.0f)) {
+					legsFromRest.add(motion);
+				}
+				if (atRest(motion, length(motion) - 0.01f)) {
+					legsToRest.add(motion);
+				}
+			}
 		}
+	}
+
+	private boolean atRest(String motion, float ticks) {
+		geometry.root().getAllParts().forEach(ModelPart::resetPose);
+		motions.get(motion).apply((long) (ticks * 50.0f), 1.0f);
+		return Math.abs(geometry.find("right_leg").xRot) < 0.02f;
+	}
+
+	/** How far the legs go along with a motion so many ticks in. */
+	private float legs(String motion, float ticks) {
+		if (!withLegs.contains(motion)) {
+			return 0.0f;
+		}
+		float share = 1.0f;
+		if (legsFromRest.contains(motion)) {
+			share = Math.min(share, ticks / LEGS_EASE);
+		}
+		if (legsToRest.contains(motion)) {
+			share = Math.min(share, (length(motion) - ticks) / LEGS_EASE);
+		}
+		return Math.max(share, 0.0f);
 	}
 
 	public boolean twoHanded() {
@@ -90,7 +139,8 @@ public final class WeaponRig {
 		Matrix4f base = place(new Matrix4f(), "base");
 		Matrix4f body = place(base, "body");
 		return new Pose(new Matrix4f(body).translate(0.0f, -WAIST, 0.0f), place(body, "head"), place(body, "right_arm"), place(body, "left_arm"),
-				place(base, "right_leg"), place(base, "left_leg"), place(new Matrix4f(), "weapon"), withLegs.contains(motion), WHOLE.contains(motion));
+				place(base, "right_leg"), place(base, "left_leg"), place(new Matrix4f(), "weapon"), legs(motion, Math.max(ticks, 0.0f)),
+				WHOLE.contains(motion), motion.startsWith(SWIM) ? 1.0f : 0.0f);
 	}
 
 	private Matrix4f place(Matrix4f parent, String name) {

@@ -1,6 +1,7 @@
 package com.delversrealm.client.weapon;
 
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.Swimming;
 import com.delversrealm.item.TridentThrow;
 import com.delversrealm.network.TridentPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -111,8 +112,8 @@ final class ThrownTridents {
 	private static Vec3 hand(AbstractClientPlayer player, float partialTick) {
 		float yaw = Minecraft.getInstance().player == player ? player.getViewYRot(partialTick) : Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
 		double side = player.getMainArm() == HumanoidArm.RIGHT ? 0.44 : -0.44;
-		return player.getPosition(partialTick).add(Vec3.directionFromRotation(0.0f, yaw).scale(0.73))
-				.add(Vec3.directionFromRotation(0.0f, yaw + 90.0f).scale(side)).add(0.0, player.isCrouching() ? 1.25 : 1.5, 0.0);
+		return Swimming.spot(player.getPosition(partialTick), yaw, player.getViewXRot(partialTick), Swimming.amount(player, partialTick), 0.73, side,
+				player.isCrouching() ? 1.25 : 1.5, Swimming.Shift.CATCH_TRIDENT);
 	}
 
 	private static void draw(LevelRenderContext context) {

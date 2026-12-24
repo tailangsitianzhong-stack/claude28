@@ -35,13 +35,13 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 		}
 	}
 
-	/** A whip bends, which no item can: a model in its place that moves along with the player. {@code stretch} is how much longer it is than it is made. */
-	public record Lash(String motion, float time, float stretch, boolean left, boolean glint) {
+	/** A whip bends, which no item can: a model in its place that moves along with the player. {@code stretch} is how much longer it is than it is made, {@code swims} how much of its motion is that for a swimmer. */
+	public record Lash(String motion, float time, float swims, float stretch, boolean left, boolean glint) {
 		void submit(PoseStack poseStack, SubmitNodeCollector collector, WeaponRig.Pose pose, int light, int outline) {
 			poseStack.pushPose();
 			poseStack.mulPose(WeaponRig.blocks(pose.weapon()));
 			poseStack.scale(left ? -1.0f : 1.0f, 1.0f, stretch);
-			WeaponEffects.submitSolid("verdant_whip_body", motion, time, glint, poseStack, collector, light, outline);
+			WeaponEffects.submitLash("verdant_whip_body", motion, time, swims, glint, poseStack, collector, light, outline);
 			poseStack.popPose();
 		}
 	}
@@ -60,13 +60,19 @@ public record HeldWeapon(WeaponRig rig, WeaponRig.Pose pose, ItemStackRenderStat
 
 		// the head goes along with the body, but goes on looking where the player looks
 		Matrix4f look = new Matrix4f().rotationZYX(model.head.zRot, model.head.yRot, model.head.xRot);
+		if (pose.swims() > 0.0f) {
+			// but for swimmers, whose motions raise the head themselves
+			float share = (1.0f - pose.swims()) * Mth.DEG_TO_RAD;
+			look = new Matrix4f().rotationZYX(0.0f, state.yRot * share, state.xRot * share);
+		}
 		Vector3f neck = new Matrix4f(bend).mul(pose.head()).getTranslation(new Vector3f());
 		set(model.head, look.mul(new Matrix4f(pose.head()).setTranslation(0.0f, 0.0f, 0.0f)));
 		model.head.setPos(neck.x, neck.y + (state.isCrouching ? 1.0f : 0.0f), neck.z);
 
-		if (pose.legs() && !state.isPassenger && (pose.whole() || !state.isCrouching)) {
+		if (pose.legs() > 0.0f && !state.isPassenger && (pose.whole() || !state.isCrouching)) {
 			// lunges, unless the legs are busy walking
 			float share = pose.whole() ? 1.0f : 1.0f - Mth.clamp(state.walkAnimationSpeed * 1.5f, 0.0f, 1.0f);
+			share = pose.legs() * Mth.lerp(pose.swims(), share, 1.0f);
 			blend(model.rightLeg, pose.rightLeg(), share);
 			blend(model.leftLeg, pose.leftLeg(), share);
 		}

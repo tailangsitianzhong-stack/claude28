@@ -164,13 +164,13 @@ public final class HammerThrow {
 	}
 
 	/** Where that player will catch it, turned like {@code yaw}. */
-	public static Vec3 hand(Vec3 feet, float yaw, boolean leftHanded) {
-		return place(feet, yaw, CAUGHT, leftHanded);
+	public static Vec3 hand(Player player, float yaw, float partialTick) {
+		return place(player, yaw, partialTick, CAUGHT, Swimming.Shift.CATCH);
 	}
 
-	private static Vec3 place(Vec3 feet, float yaw, Vec3 offset, boolean leftHanded) {
-		return feet.add(Vec3.directionFromRotation(0.0f, yaw).scale(offset.x))
-				.add(Vec3.directionFromRotation(0.0f, yaw + 90.0f).scale(leftHanded ? -offset.y : offset.y)).add(0.0, offset.z, 0.0);
+	private static Vec3 place(Player player, float yaw, float partialTick, Vec3 offset, Swimming.Shift shift) {
+		return Swimming.spot(player.getPosition(partialTick), yaw, player.getViewXRot(partialTick), Swimming.amount(player, partialTick),
+				offset.x, left(player) ? -offset.y : offset.y, offset.z, shift);
 	}
 
 	// ------------------------------------------------------------------ on the server
@@ -189,7 +189,7 @@ public final class HammerThrow {
 		}
 		long since = now - thrown.left;
 		if (since <= thrown.ticks) {
-			Vec3 to = at(thrown.from, thrown.way, thrown.width, hand(player.position(), player.getYRot(), left(player)), since / (float) thrown.ticks);
+			Vec3 to = at(thrown.from, thrown.way, thrown.width, hand(player, player.getYRot(), 1.0f), since / (float) thrown.ticks);
 			strike(player, thrown, thrown.at, to, since * 2 <= thrown.ticks ? thrown.out : thrown.back);
 			thrown.at = to;
 			if (since % 4 == 0) {
@@ -209,9 +209,10 @@ public final class HammerThrow {
 	}
 
 	private static void release(ServerPlayer player, Thrown thrown) {
-		Vec3 start = player.position().add(0.0, LEAVES.z, 0.0);
+		float swims = Swimming.amount(player, 1.0f);
+		Vec3 start = swims > 0.0f ? Swimming.middle(player.position(), swims) : player.position().add(0.0, LEAVES.z, 0.0);
 		// not through a wall right in front
-		thrown.from = ScytheReap.clip(player, start, place(player.position(), player.getYRot(), LEAVES, left(player)));
+		thrown.from = ScytheReap.clip(player, start, place(player, player.getYRot(), 1.0f, LEAVES, Swimming.Shift.of(WeaponSwings.Style.HAMMER)));
 		Vec3 way = aim(player, thrown.from, thrown.kind.reach);
 		double ahead = room(player, thrown.from, way, thrown.kind.reach);
 		thrown.way = way.scale(ahead);

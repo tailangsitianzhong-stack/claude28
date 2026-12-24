@@ -7,6 +7,8 @@ import com.delversrealm.item.ModItems;
 import com.delversrealm.item.ScytheReap;
 import com.delversrealm.item.SunBreak;
 import com.delversrealm.item.SunCombo;
+import com.delversrealm.item.Swimming;
+import com.delversrealm.item.Swimming.Shift;
 import com.delversrealm.item.Technique;
 import com.delversrealm.item.Techniques;
 import com.delversrealm.item.ThunderDash;
@@ -63,6 +65,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -199,6 +202,9 @@ public final class WeaponMotions {
 		/** The motion that just ended and is to ease into the stance, and when. */
 		Act ended;
 		int endedAt;
+		/** When the player was last in water, and whether they lie flat without any: in a gap the weapon would be in the floor. */
+		int wetAt = -100;
+		boolean crawls;
 	}
 
 	private static Map<Item, WeaponRig> rigs;
@@ -274,7 +280,7 @@ public final class WeaponMotions {
 			} else if (act == Act.WHIRL && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 				whirl(player, motion);
 			} else if (act == Act.STORM && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
-				WeaponEffects.later(ThunderStorm.GONE, "thunder_burst", null, player.position().add(0.0, 1.0, 0.0), 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
+				WeaponEffects.later(ThunderStorm.GONE, "thunder_burst", null, middle(player, player.position()), 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
 			}
 			if (own) {
 				free = motion.start + act.length;
@@ -492,7 +498,17 @@ public final class WeaponMotions {
 				Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
 				start(motion, Act.RUSH);
 				float yaw = ThrownTridents.yaw(payload.to());
-				WeaponEffects.Place place = (time, partialTick) -> player.getPosition(partialTick).add(0.0, 1.0, 0.0);
+				WeaponEffects.Place place = new WeaponEffects.Place() {
+					@Override
+					public Vec3 after(float time, float partialTick) {
+						return spot(player, partialTick, yaw, 0.0, 0.0, 1.0, Shift.RUSH);
+					}
+
+					@Override
+					public Vec2 facing(float partialTick) {
+						return new Vec2(tilt(player, partialTick), yaw);
+					}
+				};
 				WeaponEffects.follow("trident_rush", "rush", place, yaw, 1 + TridentRush.LOOP, TridentRush.STOP - TridentRush.LOOP);
 				WeaponEffects.follow("trident_rush", "fade", place, yaw, 1 + TridentRush.STOP, 4.0f);
 				if (player == client.player) {
@@ -508,6 +524,14 @@ public final class WeaponMotions {
 
 	private static void tick(Minecraft client, AbstractClientPlayer player, Motion motion) {
 		Style style = Style.of(player.getMainHandItem());
+		if (player.isInWater()) {
+			motion.wetAt = ticks;
+		}
+		if (player.isVisuallySwimming()) {
+			motion.crawls = ticks - motion.wetAt > 2;
+		} else if (player.getSwimAmount(1.0f) <= 0.0f) {
+			motion.crawls = false;
+		}
 		if (motion.act != null && motion.act.style != style) {
 			motion.act = null;
 			motion.heldSince = ticks;
@@ -595,13 +619,59 @@ public final class WeaponMotions {
 		return gatheredFor(player) >= 0 ? 0.5f : age(player, Act.WHIRL) >= 0 ? 0.8f : 1.0f;
 	}
 
+	/** A place on a player who may be swimming, turned like {@code yaw}: see {@link Swimming#spot}. */
+	private static Vec3 spot(AbstractClientPlayer player, float partialTick, float yaw, double ahead, double right, double up, Shift shift) {
+		return Swimming.spot(player.getPosition(partialTick), yaw, player.getViewXRot(partialTick), Swimming.amount(player, partialTick), ahead, right, up, shift);
+	}
+
+	/** By how much what goes with a player's blows is turned down: those of a swimmer go where they look. */
+	private static float tilt(AbstractClientPlayer player, float partialTick) {
+		return Swimming.amount(player, partialTick) * player.getViewXRot(partialTick);
+	}
+
+	/** The middle of the body, were the player at {@code feet}. */
+	private static Vec3 middle(Entity entity, Vec3 feet) {
+		return Swimming.middle(feet, entity instanceof AbstractClientPlayer player ? Swimming.amount(player, 1.0f) : 0.0f);
+	}
+
+	/** Something that goes round a player's body so high up it, or {@code swimming} on a swimmer, and lies down with it the way the game does that. */
+	private record Around(AbstractClientPlayer player, double standing, double swimming, java.util.function.BooleanSupplier shown) implements WeaponEffects.Place {
+		private float turned(float partialTick) {
+			return Swimming.amount(player, partialTick) * (90.0f + player.getViewXRot(partialTick));
+		}
+
+		private float yaw(float partialTick) {
+			return Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+		}
+
+		@Override
+		public Vec3 after(float time, float partialTick) {
+			if (!shown.getAsBoolean()) {
+				return null;
+			}
+			Vec3 feet = player.getPosition(partialTick);
+			float amount = Swimming.amount(player, partialTick);
+			if (amount <= 0.0f) {
+				return feet.add(0.0, standing, 0.0);
+			}
+			// AvatarRenderer turns about the feet and moves by a block towards them and by 0.3 to the back
+			double up = Mth.lerp(amount, standing, swimming) - (player.isVisuallySwimming() ? 1.0 : 0.0);
+			double back = player.isVisuallySwimming() ? 0.3 : 0.0;
+			float turned = turned(partialTick);
+			return feet.add(Vec3.directionFromRotation(turned - 90.0f, yaw(partialTick)).scale(up)).subtract(Vec3.directionFromRotation(turned, yaw(partialTick)).scale(back));
+		}
+
+		@Override
+		public Vec2 facing(float partialTick) {
+			return Swimming.amount(player, partialTick) <= 0.0f ? null : new Vec2(turned(partialTick), yaw(partialTick));
+		}
+	}
+
 	/** The ring around whoever whirls the scythe, until it is thrown. */
 	private static void whirl(AbstractClientPlayer player, Motion motion) {
 		int began = motion.start;
-		WeaponEffects.Place place = (time, partialTick) -> {
-			boolean on = motion.act == Act.WHIRL && motion.start == began || motion.act == Act.WHIRL_THROW && ticks - motion.start < HammerThrow.RELEASE;
-			return on && player.isAlive() ? player.getPosition(partialTick).add(0.0, 13.0 / 16.0, 0.0) : null;
-		};
+		WeaponEffects.Place place = new Around(player, 13.0 / 16.0, 16.0 / 16.0, () -> (motion.act == Act.WHIRL && motion.start == began
+				|| motion.act == Act.WHIRL_THROW && ticks - motion.start < HammerThrow.RELEASE) && player.isAlive());
 		WeaponEffects.follow("umbral_whirl", "spin", place, player.getYRot(), 3, UmbralStorm.WHIRL_START + UmbralStorm.TURN * UmbralStorm.TURNS + HammerThrow.RELEASE + 10);
 	}
 
@@ -612,15 +682,21 @@ public final class WeaponMotions {
 		float pitch = ThrownTridents.pitch(way);
 		switch (payload.what()) {
 			case TechniqueShowPayload.STORM -> {
-				WeaponEffects.add("thunder_flurry", payload.at(), payload.turn(), 0.0f, 0.0f, 1.0f);
-				WeaponEffects.later(payload.ticks(), "thunder_burst", null, payload.to().add(0.0, 1.0, 0.0), 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
+				if (client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player && Swimming.amount(player, 1.0f) > 0.0f) {
+					double ahead = payload.at().subtract(payload.to()).horizontalDistance();
+					WeaponEffects.add("thunder_flurry", Swimming.spot(payload.to(), payload.turn(), player.getXRot(), Swimming.amount(player, 1.0f), ahead, 0.0, 0.0,
+							Shift.of(Style.THUNDER)), payload.turn(), tilt(player, 1.0f), 0.0f, 1.0f);
+				} else {
+					WeaponEffects.add("thunder_flurry", payload.at(), payload.turn(), 0.0f, 0.0f, 1.0f);
+				}
+				WeaponEffects.later(payload.ticks(), "thunder_burst", null, middle(client.level.getEntity(payload.player()), payload.to()), 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
 			}
 			case TechniqueShowPayload.AURA -> {
 				if (client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
-					WeaponEffects.add("thunder_burst", player.position().add(0.0, 1.9, 0.0), 0.0f, 0.0f, 0.0f, 1.0f);
+					WeaponEffects.add("thunder_burst", spot(player, 1.0f, player.getYRot(), 0.0, 0.0, 1.9, Shift.SURGE), 0.0f, 0.0f, 0.0f, 1.0f);
 					// its lines would run right across the own view
-					WeaponEffects.staged("thunder_aura", "start", "aura", "end", (time, partialTick) -> !player.isAlive() || player.isRemoved() || !player.getMainHandItem().is(ModItems.THUNDER_SWORD)
-							|| age(player, Act.STORM) >= ThunderStorm.GONE || player == client.player && client.options.getCameraType().isFirstPerson() ? null : player.getPosition(partialTick), 0.0f, 1.0f, 1.0f, 0, payload.ticks());
+					WeaponEffects.staged("thunder_aura", "start", "aura", "end", new Around(player, 0.0, 0.0, () -> player.isAlive() && !player.isRemoved() && player.getMainHandItem().is(ModItems.THUNDER_SWORD)
+							&& age(player, Act.STORM) < ThunderStorm.GONE && !(player == client.player && client.options.getCameraType().isFirstPerson())), 0.0f, 1.0f, 1.0f, 0, payload.ticks());
 				}
 			}
 			case TechniqueShowPayload.BLINK -> blink(client, payload, way, payload.turn(), pitch);
@@ -638,14 +714,16 @@ public final class WeaponMotions {
 	}
 
 	private static void blink(Minecraft client, TechniqueShowPayload payload, Vec3 way, float yaw, float pitch) {
-		Vec3 up = new Vec3(0.0, 1.0, 0.0);
-		WeaponEffects.add("thunder_burst", payload.at().add(up), 0.0f, 0.0f, 0.0f, 1.0f);
-		WeaponEffects.add("thunder_burst", payload.to().add(up), 0.0f, 0.0f, 0.0f, 1.0f);
+		Entity who = client.level.getEntity(payload.player());
+		WeaponEffects.add("thunder_burst", middle(who, payload.at()), 0.0f, 0.0f, 0.0f, 1.0f);
+		WeaponEffects.add("thunder_burst", middle(who, payload.to()), 0.0f, 0.0f, 0.0f, 1.0f);
 		if (way.length() > 0.3) {
-			WeaponEffects.add("thunder_rush", payload.at().add(up), yaw, pitch, 0.0f, (float) (way.length() / ThunderStorm.BLINK_RANGE));
+			WeaponEffects.add("thunder_rush", middle(who, payload.at()), yaw, pitch, 0.0f, (float) (way.length() / ThunderStorm.BLINK_RANGE));
 		}
-		boolean right = !(client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player) || player.getMainArm() == HumanoidArm.RIGHT;
-		WeaponEffects.later(1, "thunder_arc", null, payload.to().add(up).add(Vec3.directionFromRotation(0.0f, yaw).scale(1.4)), yaw, 0.0f, payload.ticks() == 1 == right ? 180.0f : 0.0f, 1.0f, 1.0f);
+		AbstractClientPlayer player = who instanceof AbstractClientPlayer p ? p : null;
+		boolean right = player == null || player.getMainArm() == HumanoidArm.RIGHT;
+		Vec3 blow = Swimming.spot(payload.to(), yaw, player == null ? 0.0f : player.getXRot(), player == null ? 0.0f : Swimming.amount(player, 1.0f), 1.4, 0.0, 1.0, Shift.of(Style.THUNDER));
+		WeaponEffects.later(1, "thunder_arc", null, blow, yaw, player == null ? 0.0f : tilt(player, 1.0f), payload.ticks() == 1 == right ? 180.0f : 0.0f, 1.0f, 1.0f);
 		if (client.player != null && client.player.getId() == payload.player()) {
 			glideFrom = payload.at();
 			glideTo = payload.to();
@@ -659,40 +737,54 @@ public final class WeaponMotions {
 		// those that come back come from the other side, and so does everything of a left-handed player
 		float over = (motion.act == Act.SWING2 || motion.act == Act.REAP_BACK) == right ? 180.0f : 0.0f;
 		boolean flaming = SunCombo.sinceIgnited(player.getMainHandItem(), client.level.getGameTime()) >= 0;
-		Vec3 ahead = Vec3.directionFromRotation(0.0f, yaw);
+		float swims = Swimming.amount(player, 1.0f);
+		float tilt = tilt(player, 1.0f);
+		Shift shift = Shift.of(motion.act.style);
 		switch (motion.act) {
-			case SLASH -> WeaponEffects.add("thunder_arc", player.position().add(ahead.scale(1.6)).add(0.0, 1.2, 0.0), yaw, 0.0f, right ? 0.0f : 180.0f, 1.0f);
-			case SWING1, SWING2 -> WeaponEffects.add("sun_arc", null, player.position().add(0.0, 0.7, 0.0), yaw, 0.0f, over, flaming ? 1.5f : 1.0f, 1.0f);
-			case REAP, REAP_BACK -> WeaponEffects.add("umbral_arc", null, player.position().add(0.0, 0.75, 0.0), yaw, 0.0f, over, 1.0f, 1.0f);
+			case SLASH -> WeaponEffects.add("thunder_arc", spot(player, 1.0f, yaw, 1.6, 0.0, 1.2, shift), yaw, tilt, right ? 0.0f : 180.0f, 1.0f);
+			case SWING1, SWING2 -> WeaponEffects.add("sun_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.7, shift), yaw, tilt, over, flaming ? 1.5f : 1.0f, 1.0f);
+			case REAP, REAP_BACK -> WeaponEffects.add("umbral_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.75, shift), yaw, tilt, over, 1.0f, 1.0f);
 			case THRUST -> {
 				// others see it level, like the arm; in the own view arm and trident go where the player looks
 				boolean own = player == client.player && client.options.getCameraType().isFirstPerson();
-				float pitch = own ? player.getXRot() : 0.0f;
-				Vec3 at = player.getEyePosition().add(0.0, -0.5, 0.0).add(Vec3.directionFromRotation(pitch, yaw).scale(2.6));
+				float pitch = own ? player.getXRot() : tilt;
+				Vec3 at = swims > 0.0f ? spot(player, 1.0f, yaw, 2.6, 0.0, 1.12, shift)
+						: player.getEyePosition().add(0.0, -0.5, 0.0).add(Vec3.directionFromRotation(pitch, yaw).scale(2.6));
 				WeaponEffects.add("trident_pierce", at, yaw, pitch, 0.0f, 1.0f);
 			}
-			case KNOCK, BLAST -> WeaponEffects.add("hammer_sweep", null, player.position().add(0.0, (motion.act == Act.KNOCK ? 11.0 : 14.0) / 16.0, 0.0), yaw, 0.0f, over, 1.0f, 1.0f);
+			case KNOCK, BLAST -> WeaponEffects.add("hammer_sweep", null, spot(player, 1.0f, yaw, 0.0, 0.0, (motion.act == Act.KNOCK ? 11.0 : 14.0) / 16.0, shift), yaw, tilt, over, 1.0f, 1.0f);
 			case SMASH -> {
-				Vec3 at = player.position().add(ahead.scale(WeaponSwings.SMASH_AHEAD)).add(Vec3.directionFromRotation(0.0f, yaw).yRot((float) (right ? Math.PI / 2.0 : -Math.PI / 2.0)).scale(0.125));
-				WeaponEffects.add("hammer_quake", onGround(client, player, at), yaw, 0.0f, 0.0f, 1.0f);
+				Vec3 at = player.position().add(Vec3.directionFromRotation(0.0f, yaw).scale(WeaponSwings.SMASH_AHEAD)).add(Vec3.directionFromRotation(0.0f, yaw).yRot((float) (right ? Math.PI / 2.0 : -Math.PI / 2.0)).scale(0.125));
+				Vec3 ground = ground(client, player, at);
+				if (ground != null || swims < 0.5f) { // crystals do not grow out of open water
+					WeaponEffects.add("hammer_quake", ground == null ? at : ground, yaw, 0.0f, 0.0f, 1.0f);
+				}
 			}
-			case GREAT_REAP -> WeaponEffects.add("umbral_arc", null, player.position().add(0.0, 0.75, 0.0), yaw, 0.0f, over, 1.3f, 1.0f);
-			case FISSURE -> WeaponEffects.add("sun_shockwave", null, onGround(client, player, player.position().add(ahead.scale(2.9))).add(0.0, 0.05, 0.0), yaw, 0.0f, 0.0f, 1.0f, 1.0f);
+			case GREAT_REAP -> WeaponEffects.add("umbral_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.75, shift), yaw, tilt, over, 1.3f, 1.0f);
+			case FISSURE -> shockwave(client, player, yaw, 2.9, 1.0f);
 			case PULL -> WeaponEffects.add("whip_snap", motion.vineTo, yaw, 0.0f, 0.0f, 1.0f);
 			case SLAM -> {
-				Vec3 at = onGround(client, player, player.position().add(ahead.scale(SunCombo.slamAhead(flaming))));
 				float size = (float) (SunCombo.slamRadius(flaming, SunCombo.power(motion.raised)) / SunCombo.slamRadius(false, 0.0f));
-				WeaponEffects.add("sun_shockwave", null, at.add(0.0, 0.05, 0.0), yaw, 0.0f, 0.0f, size, 1.0f);
+				shockwave(client, player, yaw, SunCombo.slamAhead(flaming), size);
 			}
 			default -> {
 			}
 		}
 	}
 
-	/** On the ground there, a step up or down. */
-	private static Vec3 onGround(Minecraft client, AbstractClientPlayer player, Vec3 at) {
+	/** The ring of the greatsword: over the ground so far ahead; for a swimmer who has none beneath, where the blade comes down. */
+	private static void shockwave(Minecraft client, AbstractClientPlayer player, float yaw, double ahead, float size) {
+		Vec3 at = player.position().add(Vec3.directionFromRotation(0.0f, yaw).scale(ahead));
+		Vec3 ground = ground(client, player, at);
+		boolean floats = ground == null && Swimming.amount(player, 1.0f) >= 0.5f;
+		Vec3 middle = floats ? spot(player, 1.0f, yaw, ahead, 0.0, 0.0, Shift.SLAM) : ground == null ? at : ground;
+		WeaponEffects.add("sun_shockwave", null, middle.add(0.0, 0.05, 0.0), yaw, floats ? tilt(player, 1.0f) : 0.0f, 0.0f, size, 1.0f);
+	}
+
+	/** The ground there, a step up or down, or null. */
+	private static Vec3 ground(Minecraft client, AbstractClientPlayer player, Vec3 at) {
 		var ground = client.level.clip(new ClipContext(at.add(0.0, 1.5, 0.0), at.add(0.0, -2.5, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-		return ground.getType() == HitResult.Type.BLOCK ? new Vec3(at.x, ground.getLocation().y, at.z) : at;
+		return ground.getType() == HitResult.Type.BLOCK ? new Vec3(at.x, ground.getLocation().y, at.z) : null;
 	}
 
 	private static boolean swung(AbstractClientPlayer player) {
@@ -824,7 +916,7 @@ public final class WeaponMotions {
 				}
 			}
 			case DashPayload.BLINK -> {
-				Vec3 from = payload.from().add(0.0, 1.0, 0.0);
+				Vec3 from = middle(client.level.getEntity(payload.player()), payload.from());
 				Vec3 way = payload.to().subtract(payload.from());
 				WeaponEffects.add("thunder_burst", from, 0.0f, 0.0f, 0.0f, 1.0f);
 				WeaponEffects.add("thunder_burst", from.add(way), 0.0f, 0.0f, 0.0f, 1.0f);
@@ -845,7 +937,7 @@ public final class WeaponMotions {
 				// out to the side of the weapon, turned over so that it runs from front to back like the blade
 				if (client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 					boolean right = player.getMainArm() == HumanoidArm.RIGHT;
-					WeaponEffects.add("thunder_arc", payload.to().add(0.0, 1.1, 0.0), player.getYRot() + (right ? 90.0f : -90.0f), 0.0f, right ? 180.0f : 0.0f, 1.0f);
+					WeaponEffects.add("thunder_arc", payload.to().add(0.0, 1.1 - Swimming.amount(player, 1.0f) * Shift.of(Style.THUNDER).down(), 0.0), player.getYRot() + (right ? 90.0f : -90.0f), 0.0f, right ? 180.0f : 0.0f, 1.0f);
 				}
 			}
 			default -> {
@@ -902,24 +994,33 @@ public final class WeaponMotions {
 		return new Moment(name, time);
 	}
 
-	/** How the player holds it just now. */
-	private static WeaponRig.Pose pose(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view) {
-		Motion motion = MOTIONS.get(player.getId());
-		Style style = Style.of(stack);
-		Moment moment = moment(rig, stack, motion, partialTick);
-		WeaponRig.Pose pose = rig.pose(moment.motion + view, moment.time);
-		// only from motions of the weapon now held: another one may have been taken up meanwhile
-		if (motion != null && motion.act == null && motion.ended != null && motion.ended.style == style && rig.has(motion.ended.motion)) {
-			float settled = (now(partialTick) - motion.endedAt) / SETTLING;
-			if (settled < 1.0f) {
-				pose = rig.pose(motion.ended.motion + view, rig.length(motion.ended.motion)).towards(pose, Math.max(0.0f, settled));
-			}
+	/** How the player holds it just now. {@code swims} is how far they lie in the water, in their own view always 0. */
+	private static WeaponRig.Pose pose(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view, float swims) {
+		WeaponRig.Pose pose = swims < 1.0f ? pose(rig, stack, player, partialTick, "", view) : null;
+		if (swims > 0.0f) {
+			WeaponRig.Pose swimmer = pose(rig, stack, player, partialTick, WeaponRig.SWIM, view);
+			pose = pose == null ? swimmer : pose.laid(swimmer, swims);
 		}
 		return player.getMainArm() == HumanoidArm.RIGHT ? pose : pose.mirrored();
 	}
 
+	private static WeaponRig.Pose pose(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String way, String view) {
+		Motion motion = MOTIONS.get(player.getId());
+		Style style = Style.of(stack);
+		Moment moment = moment(rig, stack, motion, partialTick);
+		WeaponRig.Pose pose = rig.pose(way + moment.motion + view, moment.time);
+		// only from motions of the weapon now held: another one may have been taken up meanwhile
+		if (motion != null && motion.act == null && motion.ended != null && motion.ended.style == style && rig.has(motion.ended.motion)) {
+			float settled = (now(partialTick) - motion.endedAt) / SETTLING;
+			if (settled < 1.0f) {
+				pose = rig.pose(way + motion.ended.motion + view, rig.length(motion.ended.motion)).towards(pose, Math.max(0.0f, settled));
+			}
+		}
+		return pose;
+	}
+
 	/** The lash of the whip on that stack, or null for other weapons. It goes along with the pose. */
-	private static HeldWeapon.Lash lash(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view) {
+	private static HeldWeapon.Lash lash(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick, String view, float swims) {
 		if (!stack.is(ModItems.VERDANT_WHIP)) {
 			return null;
 		}
@@ -932,7 +1033,7 @@ public final class WeaponMotions {
 			float out = Math.min((moment.time - 5.0f) / (WhipPull.GRIP - 5.0f), (WhipPull.TUG + 4.0f - moment.time) / 4.0f);
 			stretch = Mth.lerp(Mth.clamp(out, 0.0f, 1.0f), 1.0f, needed);
 		}
-		return new HeldWeapon.Lash(moment.motion + view, moment.time, stretch, player.getMainArm() == HumanoidArm.LEFT, stack.hasFoil());
+		return new HeldWeapon.Lash(moment.motion + view, moment.time, swims, stretch, player.getMainArm() == HumanoidArm.LEFT, stack.hasFoil());
 	}
 
 	/** The flames on that stack, or null. */
@@ -991,17 +1092,21 @@ public final class WeaponMotions {
 	public static HeldWeapon held(AbstractClientPlayer player, AvatarRenderState state, float partialTick) {
 		ItemStack stack = player.getMainHandItem();
 		WeaponRig rig = rig(stack);
-		if (rig == null || state.isFallFlying || state.isAutoSpinAttack || state.isUsingItem && !raising(player) || state.swimAmount > 0.0f || state.deathTime > 0.0f
+		if (rig == null || state.isFallFlying || state.isAutoSpinAttack || state.isUsingItem && !raising(player) || state.deathTime > 0.0f
 				|| player.isSleeping() || state.isSpectator) {
 			return null;
 		}
-		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "");
+		Motion motion = MOTIONS.get(player.getId());
+		if (state.swimAmount > 0.0f && motion != null && motion.crawls) {
+			return null;
+		}
+		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "", state.swimAmount);
 		ItemStackRenderState item = null;
 		if (lash == null && !thrown(player)) {
 			item = new ItemStackRenderState();
 			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.NONE, player);
 		}
-		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, ""), item, attached(player, stack, partialTick, false), lash);
+		return new HeldWeapon(rig, pose(rig, stack, player, partialTick, "", state.swimAmount), item, attached(player, stack, partialTick, false), lash);
 	}
 
 	/** Whether the player's other hand is on the weapon, so that nothing it holds is shown. */
@@ -1017,7 +1122,7 @@ public final class WeaponMotions {
 		if (rig == null || player.isUsingItem() && !raising(player)) {
 			return false;
 		}
-		WeaponRig.Pose pose = pose(rig, stack, player, partialTick, "_fp");
+		WeaponRig.Pose pose = pose(rig, stack, player, partialTick, "_fp", 0.0f);
 		boolean right = player.getMainArm() == HumanoidArm.RIGHT;
 		Motion motion = MOTIONS.get(player.getId());
 		boolean settled = motion != null && (motion.act != null || now(partialTick) - motion.heldSince > 8.0f) && player.getMainHandItem() == stack;
@@ -1034,7 +1139,7 @@ public final class WeaponMotions {
 			}
 		}
 		poseStack.mulPose(WeaponRig.blocks(right ? pose.rightArm() : pose.leftArm()));
-		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "_fp");
+		HeldWeapon.Lash lash = lash(rig, stack, player, partialTick, "_fp", 0.0f);
 		if (lash != null) {
 			lash.submit(poseStack, collector, pose, light, 0);
 		} else if (!thrown(player)) {

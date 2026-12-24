@@ -210,7 +210,7 @@ public final class SunBreak {
 
 	private static void send(ServerPlayer player, Techniques.Run run, float power) {
 		float size = Mth.lerp(power, SMALLEST, 1.0f);
-		Vec3 from = player.position().add(0.0, HEIGHT, 0.0);
+		Vec3 from = player.position().add(0.0, HEIGHT - Swimming.amount(player, 1.0f) * Swimming.Shift.of(WeaponSwings.Style.SUN).down(), 0.0);
 		Vec3 way = GreatCut.aim(player, from, Mth.lerp(power, RANGE, FULL_RANGE));
 		boolean[] landed = new boolean[1];
 		GreatCut cut = new GreatCut(player, from, way, GreatCut.right(player), Mth.lerp(power, RANGE, FULL_RANGE), new GreatCut.Shape(WIDTH * size, 2.2, 2.6 * size, SPEED),

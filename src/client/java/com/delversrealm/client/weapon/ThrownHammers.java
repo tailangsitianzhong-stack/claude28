@@ -83,7 +83,7 @@ final class ThrownHammers {
 	}
 
 	private static Vec3 at(AbstractClientPlayer player, Flight flight, float time, float partialTick) {
-		Vec3 hand = HammerThrow.hand(player.getPosition(partialTick), yaw(player, partialTick), flight.left);
+		Vec3 hand = HammerThrow.hand(player, yaw(player, partialTick), partialTick);
 		return HammerThrow.at(flight.from, flight.way, flight.width, hand, Mth.clamp(time / flight.ticks, 0.0f, 1.0f));
 	}
 
