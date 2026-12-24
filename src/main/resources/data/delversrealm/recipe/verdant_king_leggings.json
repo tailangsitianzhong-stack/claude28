@@ -1,0 +1,16 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS"
+	],
+	"key": {
+		"D": "minecraft:diamond_leggings",
+		"S": "delversrealm:mossy_shard",
+		"C": "delversrealm:mossy_core"
+	},
+	"result": {
+		"id": "delversrealm:verdant_king_leggings"
+	}
+}

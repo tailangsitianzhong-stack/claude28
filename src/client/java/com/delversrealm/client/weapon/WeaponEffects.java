@@ -104,10 +104,10 @@ public final class WeaponEffects {
 	}
 
 	/** Shows an effect for {@code life} ticks: it grows, stirs a little between {@code from} and {@code to} (ticks of its motion), and ends as it would. */
-	static void stay(String name, Vec3 at, float yaw, float from, float to, float life) {
+	static void stay(String name, Vec3 at, float yaw, float size, float from, float to, float life) {
 		EffectModel model = model(name, null);
 		float ending = life - (model.length - to);
-		EFFECTS.add(new Effect(model, (time, partialTick) -> at, yaw, 0.0f, 0.0f, 1.0f, 1.0f, WeaponMotions.ticks(), life, time -> {
+		EFFECTS.add(new Effect(model, (time, partialTick) -> at, yaw, 0.0f, 0.0f, size, 1.0f, WeaponMotions.ticks(), life, time -> {
 			if (time <= from) {
 				return time;
 			}

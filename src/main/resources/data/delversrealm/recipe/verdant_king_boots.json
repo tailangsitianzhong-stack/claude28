@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_boots",
+		"S": "delversrealm:mossy_shard",
+		"C": "delversrealm:mossy_core"
+	},
+	"result": {
+		"id": "delversrealm:verdant_king_boots"
+	}
+}

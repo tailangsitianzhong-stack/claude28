@@ -209,6 +209,8 @@ public final class ModItems {
 
 	public static void init() {
 		ArmorSet.init();
+		ArmorUpgradeRecipe.init();
+		ArmorEffects.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.accept(GUIDE_BOOK);
 			output.accept(DRILL_PICK_MK1);

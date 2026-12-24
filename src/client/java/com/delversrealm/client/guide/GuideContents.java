@@ -1,6 +1,7 @@
 package com.delversrealm.client.guide;
 
 import com.delversrealm.dungeon.Bestiary;
+import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import java.util.Arrays;
 import java.util.List;
@@ -8,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.ArmorType;
 
 /** What the guide book holds: chapters of sections. The words are in the language files (tools/gen_guide.py). */
 public final class GuideContents {
@@ -95,6 +97,8 @@ public final class GuideContents {
 								ModItems.TRIDENT_PRONGS, ModItems.TRIDENT_COLLAR, ModItems.TRIDENT_SHAFT, ModItems.POSEIDON_TRIDENT,
 								ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP, ModItems.VERDANT_WHIP,
 								ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE, ModItems.PRISM_HAMMER),
+						Section.recipes("recipes_armor", ArmorSet.VERDANT_KING.get(ArmorType.CHESTPLATE),
+								Arrays.stream(ArmorSet.values()).flatMap(set -> set.items().stream()).toArray(Item[]::new)),
 						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
 				new Chapter("bosses", Arrays.stream(Bestiary.Entry.values()).map(Section::boss).toList()));
 	}

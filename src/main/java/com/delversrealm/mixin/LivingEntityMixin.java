@@ -1,6 +1,7 @@
 package com.delversrealm.mixin;
 
 import com.delversrealm.dungeon.DungeonRun;
+import com.delversrealm.item.ArmorEffects;
 import com.delversrealm.item.HammerWave;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,9 +19,10 @@ public abstract class LivingEntityMixin {
 		return (Object) this instanceof ServerPlayer player && player.isAlive() ? DungeonRun.limitHealing(player, amount) : amount;
 	}
 
-	/** Whoever gathers force with the great prism hammer is covered in crystal. */
+	/** Whoever gathers force with the great prism hammer is covered in crystal; some armour softens some blows. */
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
-	private float delversrealm$crystalGuard(float amount, ServerLevel level, DamageSource source) {
-		return HammerWave.guards((LivingEntity) (Object) this, source) ? amount * HammerWave.GUARD : amount;
+	private float delversrealm$soften(float amount, ServerLevel level, DamageSource source) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		return amount * ArmorEffects.share(self, source) * (HammerWave.guards(self, source) ? HammerWave.GUARD : 1.0f);
 	}
 }

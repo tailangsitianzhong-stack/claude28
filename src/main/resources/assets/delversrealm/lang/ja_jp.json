@@ -616,5 +616,11 @@
 	"item.delversrealm.verdant_king_helmet": "緑王の兜",
 	"item.delversrealm.verdant_king_chestplate": "緑王の鎧",
 	"item.delversrealm.verdant_king_leggings": "緑王の脚甲",
-	"item.delversrealm.verdant_king_boots": "緑王の靴"
+	"item.delversrealm.verdant_king_boots": "緑王の靴",
+	"guide.delversrealm.recipes_armor.title": "防具",
+	"armor.delversrealm.set": "%1$s（%2$s/%3$s）",
+	"armor.delversrealm.pieces": "%1$s部位: %2$s",
+	"armor.delversrealm.verdant_king": "緑王の装束",
+	"armor.delversrealm.verdant_king.2": "罠のダメージが半分",
+	"armor.delversrealm.verdant_king.4": "殴ってきた敵を茨で足止め（8秒ごと）"
 }

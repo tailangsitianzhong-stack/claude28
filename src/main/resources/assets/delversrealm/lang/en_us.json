@@ -616,5 +616,11 @@
 	"item.delversrealm.verdant_king_helmet": "Verdant King's Helmet",
 	"item.delversrealm.verdant_king_chestplate": "Verdant King's Chestplate",
 	"item.delversrealm.verdant_king_leggings": "Verdant King's Leggings",
-	"item.delversrealm.verdant_king_boots": "Verdant King's Boots"
+	"item.delversrealm.verdant_king_boots": "Verdant King's Boots",
+	"guide.delversrealm.recipes_armor.title": "Armour",
+	"armor.delversrealm.set": "%1$s (%2$s/%3$s)",
+	"armor.delversrealm.pieces": "%1$s pieces: %2$s",
+	"armor.delversrealm.verdant_king": "Garb of the Verdant King",
+	"armor.delversrealm.verdant_king.2": "half the damage from traps",
+	"armor.delversrealm.verdant_king.4": "thorns hold who strikes you (every 8 s)"
 }

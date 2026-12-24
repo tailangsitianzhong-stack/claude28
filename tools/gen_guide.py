@@ -72,6 +72,7 @@ TEXT = {
     "guide.delversrealm.recipes_keys.title": ("鍵と移動", "Keys & Travel"),
     "guide.delversrealm.recipes_allies.title": ("仲間の品", "For Companions"),
     "guide.delversrealm.recipes_weapons.title": ("武器とパーツ", "Weapons & Parts"),
+    "guide.delversrealm.recipes_armor.title": ("防具", "Armour"),
     "guide.delversrealm.recipes_other.title": ("素材と建材", "Materials"),
     "guide.delversrealm.recipe.shapeless": ("順不同", "any way"),
     "guide.delversrealm.recipe.furnace": ("かまど", "furnace"),

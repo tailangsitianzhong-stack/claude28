@@ -182,7 +182,7 @@ public class GuideClientTest implements FabricClientGameTest {
 		context.waitTicks(2);
 	}
 
-	private static void language(ClientGameTestContext context, String code) {
+	static void language(ClientGameTestContext context, String code) {
 		context.runOnClient(client -> {
 			client.getLanguageManager().setSelected(code);
 			client.options.languageCode = code;

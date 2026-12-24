@@ -194,12 +194,43 @@ public class ArmorClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.setScreen(new InventoryScreen(client.player)));
 		context.waitTicks(5);
 		context.takeScreenshot(name + "inventory");
+		for (String language : new String[] {"en_us", "ja_jp"}) {
+			GuideClientTest.language(context, language);
+			context.getInput().setCursorPos(281, 142); // the chestplate
+			context.waitTicks(3);
+			context.takeScreenshot(name + "tooltip_" + language);
+		}
+		server.runCommand("item replace entity @p armor.head with minecraft:air"); // half of what it does is asleep
+		context.waitTicks(5);
+		context.takeScreenshot(name + "tooltip_three_pieces");
+		server.runCommand("item replace entity @p armor.head with delversrealm:" + set.id + "_helmet");
+		GuideClientTest.language(context, "en_us");
 		context.runOnClient(client -> {
 			client.setScreen(null);
 			client.options.setCameraType(CameraType.FIRST_PERSON);
 		});
+		struck(context, server, set);
 		server.runCommand("clear @p");
 		server.runCommand("gamemode creative @p");
+	}
+
+	/** What the whole set does to somebody who strikes: small and big, when it begins and a little later. */
+	private static void struck(ClientGameTestContext context, TestServerContext server, ArmorSet set) {
+		context.runOnClient(client -> client.options.hideGui = true);
+		for (String enemy : new String[] {"minecraft:husk", "delversrealm:ruin_soldier", "delversrealm:ruin_golem"}) {
+			server.runCommand("summon " + enemy + " 0.0 -60 -1.6 {NoAI:true,PersistenceRequired:true,Rotation:[180f,0f]}");
+			context.waitTicks(200); // until it can happen again
+			server.runCommand("tp @p 0.0 -60 -4.6 0 25"); // the last blow has pushed the player away
+			context.waitTicks(5);
+			server.runCommand("damage @p 1 minecraft:mob_attack by @e[type=" + enemy + ",limit=1]");
+			context.waitTicks(4);
+			String name = "armor_" + set.id + "_struck_" + enemy.substring(enemy.indexOf(':') + 1);
+			context.takeScreenshot(name);
+			context.waitTicks(20);
+			context.takeScreenshot(name + "_later");
+			server.runCommand("kill @e[type=!player]");
+			context.waitTicks(25);
+		}
 	}
 
 	/** Prints how long it takes to hand a whole set to the graphics card; that is done once for each wearer and frame. */

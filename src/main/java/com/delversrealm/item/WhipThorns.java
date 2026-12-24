@@ -188,13 +188,18 @@ public final class WhipThorns {
 			enemy.invulnerableTime = 0; // takes nothing from the blows that follow
 			patch.level.sendParticles(ParticleTypes.HAPPY_VILLAGER, enemy.getX(), enemy.getY(0.4), enemy.getZ(), 6, enemy.getBbWidth() * 0.5, 0.3, enemy.getBbWidth() * 0.5, 0.0);
 		}
-		if (caught.ticks++ % 5 == 0) {
-			enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, caught.heavy ? 2 : 6), patch.player);
+		pin(enemy, caught.at, caught.heavy, caught.ticks++ % 5 == 0, patch.player);
+	}
+
+	/** Keeps somebody in thorns for this tick; to be called every tick, and with {@code renew} at least every tenth. The heavy are only slowed. */
+	static void pin(LivingEntity enemy, Vec3 at, boolean heavy, boolean renew, ServerPlayer by) {
+		if (renew) {
+			enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, heavy ? 2 : 6), by);
 		}
-		if (!caught.heavy) {
+		if (!heavy) {
 			// also against leaps and pushes
-			if (WeaponSwings.flat(enemy.position().subtract(caught.at)).lengthSqr() > 1.0E-4) {
-				enemy.setPos(caught.at.x, enemy.getY(), caught.at.z);
+			if (WeaponSwings.flat(enemy.position().subtract(at)).lengthSqr() > 1.0E-4) {
+				enemy.setPos(at.x, enemy.getY(), at.z);
 			}
 			enemy.setDeltaMovement(0.0, Math.min(0.0, enemy.getDeltaMovement().y), 0.0);
 		}

@@ -12,6 +12,7 @@ import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.item.WhipPull;
 import com.delversrealm.item.WhipThorns;
 import com.delversrealm.network.HammerPayload;
+import com.delversrealm.network.SnarePayload;
 import com.delversrealm.network.WhipPayload;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.DashPayload;
@@ -190,6 +191,7 @@ public final class WeaponMotions {
 		ClientPlayNetworking.registerGlobalReceiver(DashPayload.TYPE, (payload, context) -> dash(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(TridentPayload.TYPE, (payload, context) -> trident(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(WhipPayload.TYPE, (payload, context) -> whip(context.client(), payload));
+		ClientPlayNetworking.registerGlobalReceiver(SnarePayload.TYPE, (payload, context) -> snare(payload));
 		ClientPlayNetworking.registerGlobalReceiver(HammerPayload.TYPE, (payload, context) -> hammer(context.client(), payload));
 		ThrownTridents.init();
 		ThrownHammers.init();
@@ -342,10 +344,21 @@ public final class WeaponMotions {
 		player.fallDistance = 0.0;
 	}
 
+	/** Three small rows of the whip's thorns, which cross where somebody stands. */
+	private static void snare(SnarePayload payload) {
+		float size = Mth.clamp(0.35f + 0.25f * payload.width(), 0.45f, 1.0f);
+		for (int row = 0; row < 3; row++) {
+			float yaw = 30.0f + row * 120.0f;
+			// a row begins 1.6 blocks ahead of its origin and ends at 6.4
+			Vec3 from = payload.at().subtract(Vec3.directionFromRotation(0.0f, yaw).scale(4.0 * size));
+			WeaponEffects.stay("whip_thorns", from, yaw, size, 4.0f, 9.0f, payload.ticks());
+		}
+	}
+
 	private static void whip(Minecraft client, WhipPayload payload) {
 		if (payload.step() == WhipPayload.THORNS) {
 			for (int row = -1; row <= 1; row++) {
-				WeaponEffects.stay("whip_thorns", payload.at(), payload.yaw() + row * WhipThorns.ROWS, 4.0f, 9.0f, WhipThorns.LASTS);
+				WeaponEffects.stay("whip_thorns", payload.at(), payload.yaw() + row * WhipThorns.ROWS, 1.0f, 4.0f, 9.0f, WhipThorns.LASTS);
 			}
 			return;
 		}

@@ -2,6 +2,7 @@ package com.delversrealm.block;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.item.ArmorEffects;
 import com.delversrealm.enemy.Blood;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.Sparks;
@@ -83,8 +84,13 @@ public abstract class DungeonTrapBlock extends Block {
 		return entity instanceof Player player && !player.isSpectator() && !player.isSteppingCarefully();
 	}
 
-	/** Monsters suffer fully from traps, so they can be lured into them; companions only a little. */
-	public static void hurt(ServerLevel level, Entity entity, DamageSource source, float amount) {
+	/** Monsters suffer fully from traps, so they can be lured into them; companions only a little, and some armour helps. */
+	protected static void hurt(ServerLevel level, Entity entity, DamageSource source, float amount) {
+		strike(level, entity, source, amount * ArmorEffects.trapShare(entity));
+	}
+
+	/** The same for what a boss does with the floor, against which that armour is of no use. */
+	public static void strike(ServerLevel level, Entity entity, DamageSource source, float amount) {
 		entity.hurtServer(level, source, entity instanceof CompanionEntity ? amount * 0.25f : amount);
 	}
 
@@ -236,6 +242,7 @@ public abstract class DungeonTrapBlock extends Block {
 			Arrow arrow = new Arrow(level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
 			arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
 			arrow.setBaseDamage(3.0);
+			arrow.addTag(ArmorEffects.TRAP_ARROW);
 			arrow.shoot(facing.getStepX(), 0.02, facing.getStepZ(), 1.6f, 3.0f);
 			level.addFreshEntity(arrow);
 			sound(level, pos, SoundEvents.DISPENSER_LAUNCH, 1.2f);

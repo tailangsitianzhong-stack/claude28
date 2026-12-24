@@ -261,24 +261,24 @@ final class BossHazards {
 			}
 			switch (theme) {
 				case CRYSTAL -> {
-					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 6.0f);
+					DungeonTrapBlock.strike(level, e, DungeonTrapBlock.trapDamage(level), 6.0f);
 					e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
 				}
 				case EMBER -> {
-					DungeonTrapBlock.hurt(level, e, level.damageSources().inFire(), 5.0f);
+					DungeonTrapBlock.strike(level, e, level.damageSources().inFire(), 5.0f);
 					if (!e.fireImmune()) {
 						e.igniteForSeconds(3.0f);
 					}
 				}
 				case OCEAN -> {
-					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 7.0f);
+					DungeonTrapBlock.strike(level, e, DungeonTrapBlock.trapDamage(level), 7.0f);
 					DungeonTrapBlock.Geyser.lift(e, 0.8);
 				}
 				case ABYSS -> {
-					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
+					DungeonTrapBlock.strike(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 					e.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
 				}
-				default -> DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
+				default -> DungeonTrapBlock.strike(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 			}
 		}
 		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : theme == DungeonTheme.STORM ? SoundEvents.LIGHTNING_BOLT_IMPACT
@@ -349,7 +349,7 @@ final class BossHazards {
 			for (LivingEntity e : standing(boss, JUMPED)) {
 				BlockPos under = under(e);
 				if (floor.containsKey(under) && row(under) < row + THICK && DungeonTrapBlock.isArmed(level.getBlockState(under))) {
-					DungeonTrapBlock.hurt(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
+					DungeonTrapBlock.strike(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 					DungeonTrapBlock.Geyser.lift(e, 0.5);
 					double push = 0.9 * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 					e.push(to.getStepX() * push, 0.0, to.getStepZ() * push);
