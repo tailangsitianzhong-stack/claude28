@@ -6,6 +6,7 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
@@ -18,22 +19,32 @@ import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 
 /**
- * The armour of the dungeons, four pieces for each. Its look is a model of its own for every piece (RealmArmorRenderer),
- * not the flat texture other armour has. Names, tags and item models come from tools/gen_armor.py.
+ * The armour of the dungeons, four pieces for each. Its look is a model of its own for every piece (RealmArmorRenderer);
+ * those whose model has not been made yet have a flat texture like other armour. Names, tags and item models come from tools/gen_armor.py.
  */
 public enum ArmorSet {
-	/** Of the mossy ruins: as good as diamond. */
-	VERDANT_KING(35, 2.0f, 0.0f);
+	/** Of the mossy ruins: as good as diamond, like the next three. */
+	VERDANT_KING(35, 2.0f, props -> props),
+	/** Of the ember fortress; does not burn. */
+	SUN_IRON(37, 2.0f, Item.Properties::fireResistant),
+	/** Of the crystal mausoleum; lasts longest. */
+	PRISM(40, 2.0f, props -> props),
+	/** Of the ocean droplet. */
+	SEA_KING(35, 2.0f, props -> props),
+	/** Of the purple lightning, a harder dungeon: a little better, as tough as netherite. */
+	THUNDER(37, 3.0f, props -> props),
+	/** Of the crystal of blood, the other hard one. */
+	UMBRAL(37, 3.0f, props -> props);
 
 	public final String id = name().toLowerCase(Locale.ROOT);
 	private final Map<ArmorType, Item> items = new EnumMap<>(ArmorType.class);
 
-	ArmorSet(int durability, float toughness, float knockbackResistance) {
+	ArmorSet(int durability, float toughness, UnaryOperator<Item.Properties> more) {
 		Map<ArmorType, Integer> defense = Map.of(ArmorType.HELMET, 3, ArmorType.CHESTPLATE, 8, ArmorType.LEGGINGS, 6, ArmorType.BOOTS, 3, ArmorType.BODY, 11);
-		ArmorMaterial material = new ArmorMaterial(durability, defense, 14, SoundEvents.ARMOR_EQUIP_DIAMOND, toughness, knockbackResistance,
+		ArmorMaterial material = new ArmorMaterial(durability, defense, 14, SoundEvents.ARMOR_EQUIP_DIAMOND, toughness, 0.0f,
 				TagKey.create(Registries.ITEM, DelversRealm.id("repairs_" + id + "_armor")), ResourceKey.create(EquipmentAssets.ROOT_ID, DelversRealm.id(id)));
 		for (ArmorType piece : new ArmorType[] {ArmorType.HELMET, ArmorType.CHESTPLATE, ArmorType.LEGGINGS, ArmorType.BOOTS}) {
-			items.put(piece, ModItems.register(id + "_" + piece.getName(), props -> new Item(props.humanoidArmor(material, piece).rarity(Rarity.RARE))));
+			items.put(piece, ModItems.register(id + "_" + piece.getName(), props -> new Item(more.apply(props.humanoidArmor(material, piece).rarity(Rarity.RARE)))));
 		}
 	}
 

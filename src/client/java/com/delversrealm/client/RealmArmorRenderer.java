@@ -4,7 +4,9 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.item.ArmorSet;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.HumanoidModel;
@@ -32,6 +34,7 @@ import net.minecraft.world.item.equipment.ArmorType;
  */
 public final class RealmArmorRenderer implements ArmorRenderer {
 	private static final String FLOAT = "float";
+	private static final Set<ArmorSet> MODELLED_CHESTS = EnumSet.noneOf(ArmorSet.class);
 	/** The shine of enchanted armour as others have it, except that it is not shifted towards the viewer: neither is the armour. */
 	private static final RenderType GLINT = RenderType.create("delversrealm_armor_glint", RenderSetup.builder(RenderPipelines.GLINT)
 			.withTexture("Sampler0", ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR).setTextureTransform(TextureTransform.ARMOR_ENTITY_GLINT_TEXTURING).createRenderSetup());
@@ -71,10 +74,27 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 		this.glow = RenderTypes.entityTranslucentEmissive(DelversRealm.id("textures/entity/armor/" + name + "_glow.png"));
 	}
 
+	/** Whether the model of a piece has been made and imported. */
+	public static boolean hasModel(ArmorSet set, ArmorType piece) {
+		return RealmArmorRenderer.class.getResource("/assets/delversrealm/armor_models/" + set.id + "_" + piece.getName() + ".json") != null;
+	}
+
+	/** Whether what somebody wears on the chest stands out from the back, where a cape would hang through it. */
+	public static boolean hidesCape(ItemStack chest) {
+		ArmorSet set = ArmorSet.of(chest);
+		return set != null && MODELLED_CHESTS.contains(set);
+	}
+
 	public static void init() {
 		for (ArmorSet set : ArmorSet.values()) {
 			for (ArmorType piece : set.pieces()) {
+				if (!hasModel(set, piece)) {
+					continue; // drawn flat by the game (assets/delversrealm/equipment)
+				}
 				ArmorRenderer.register(context -> new RealmArmorRenderer(set.id + "_" + piece.getName()), set.get(piece));
+				if (piece == ArmorType.CHESTPLATE) {
+					MODELLED_CHESTS.add(set);
+				}
 			}
 		}
 	}

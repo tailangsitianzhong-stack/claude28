@@ -1,0 +1,16 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS"
+	],
+	"key": {
+		"D": "minecraft:diamond_leggings",
+		"S": "delversrealm:ocean_scale",
+		"C": "delversrealm:tide_core"
+	},
+	"result": {
+		"id": "delversrealm:sea_king_leggings"
+	}
+}

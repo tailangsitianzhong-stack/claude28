@@ -1,0 +1,18 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS",
+		"SBS"
+	],
+	"key": {
+		"D": "minecraft:diamond_chestplate",
+		"S": "delversrealm:blood_shard",
+		"C": "delversrealm:blood_core",
+		"B": "delversrealm:reaper_skull"
+	},
+	"result": {
+		"id": "delversrealm:umbral_chestplate"
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"layers": {
+		"humanoid": [
+			{
+				"texture": "delversrealm:umbral"
+			}
+		],
+		"humanoid_leggings": [
+			{
+				"texture": "delversrealm:umbral"
+			}
+		]
+	}
+}

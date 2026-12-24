@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_boots",
+		"S": "delversrealm:ocean_scale",
+		"C": "delversrealm:tide_core"
+	},
+	"result": {
+		"id": "delversrealm:sea_king_boots"
+	}
+}

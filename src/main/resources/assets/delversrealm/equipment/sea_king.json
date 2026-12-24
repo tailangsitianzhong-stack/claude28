@@ -1,0 +1,14 @@
+{
+	"layers": {
+		"humanoid": [
+			{
+				"texture": "delversrealm:sea_king"
+			}
+		],
+		"humanoid_leggings": [
+			{
+				"texture": "delversrealm:sea_king"
+			}
+		]
+	}
+}

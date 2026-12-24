@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_helmet",
+		"S": "delversrealm:blood_shard",
+		"C": "delversrealm:blood_core"
+	},
+	"result": {
+		"id": "delversrealm:umbral_helmet"
+	}
+}

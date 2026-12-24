@@ -1,0 +1,14 @@
+{
+	"layers": {
+		"humanoid": [
+			{
+				"texture": "delversrealm:prism"
+			}
+		],
+		"humanoid_leggings": [
+			{
+				"texture": "delversrealm:prism"
+			}
+		]
+	}
+}

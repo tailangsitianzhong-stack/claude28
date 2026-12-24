@@ -1,0 +1,14 @@
+{
+	"layers": {
+		"humanoid": [
+			{
+				"texture": "delversrealm:thunder"
+			}
+		],
+		"humanoid_leggings": [
+			{
+				"texture": "delversrealm:thunder"
+			}
+		]
+	}
+}

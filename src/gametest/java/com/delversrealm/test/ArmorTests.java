@@ -20,6 +20,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -140,6 +141,55 @@ public class ArmorTests {
 	private static ItemStack craft(GameTestHelper ctx, ItemStack... items) {
 		CraftingInput input = CraftingInput.of(3, 3, java.util.List.of(items));
 		return ctx.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, ctx.getLevel()).map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
+	}
+
+	/** Every set in the same way, each of what its own dungeon leaves, which also repairs it. */
+	@GameTest
+	public void everySetIsMadeOfWhatItsDungeonLeaves(GameTestHelper ctx) {
+		Item[][] materials = {
+				{ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST},
+				{ModItems.EMBER_IRON, ModItems.EMBER_CORE, ModItems.FORGE_SPARK},
+				{ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART},
+				{ModItems.OCEAN_SCALE, ModItems.TIDE_CORE, ModItems.LEVIATHAN_PEARL},
+				{ModItems.STORM_SHARD, ModItems.STORM_CORE, ModItems.STORM_CREST},
+				{ModItems.BLOOD_SHARD, ModItems.BLOOD_CORE, ModItems.REAPER_SKULL}};
+		ctx.assertTrue(materials.length == ArmorSet.values().length, "as many as there are sets");
+		ItemStack o = ItemStack.EMPTY;
+		for (ArmorSet set : ArmorSet.values()) {
+			ItemStack s = new ItemStack(materials[set.ordinal()][0]);
+			ItemStack c = new ItemStack(materials[set.ordinal()][1]);
+			ItemStack b = new ItemStack(materials[set.ordinal()][2]);
+			ctx.assertTrue(craft(ctx, o, c, o, s, new ItemStack(Items.DIAMOND_HELMET), s, o, s, o).is(set.get(ArmorType.HELMET)), "helmet of " + set);
+			ctx.assertTrue(craft(ctx, s, c, s, s, new ItemStack(Items.DIAMOND_CHESTPLATE), s, s, b, s).is(set.get(ArmorType.CHESTPLATE)), "chestplate of " + set);
+			ctx.assertTrue(craft(ctx, s, c, s, s, new ItemStack(Items.DIAMOND_LEGGINGS), s, o, o, o).is(set.get(ArmorType.LEGGINGS)), "leggings of " + set);
+			ctx.assertTrue(craft(ctx, o, c, o, s, new ItemStack(Items.DIAMOND_BOOTS), s, o, s, o).is(set.get(ArmorType.BOOTS)), "boots of " + set);
+			for (Item piece : set.items()) {
+				ctx.assertTrue(new ItemStack(piece).isValidRepairItem(s), "repaired with its shards: " + piece);
+				ctx.assertTrue(new ItemStack(piece).has(DataComponents.DAMAGE_RESISTANT) == (set == ArmorSet.SUN_IRON), "only sun iron does not burn: " + piece);
+			}
+		}
+		ctx.succeed();
+	}
+
+	/** All as good as diamond, but those of the two hard dungeons are as tough as netherite. */
+	@GameTest(maxTicks = 40)
+	public void theHardDungeonsGiveTheToughestArmor(GameTestHelper ctx) {
+		EquipmentTests.floor(ctx);
+		Mob[] wearers = new Mob[ArmorSet.values().length];
+		for (ArmorSet set : ArmorSet.values()) {
+			Mob mob = PerkTests.husk(ctx, 1 + set.ordinal(), 3, 20);
+			set.pieces().forEach(piece -> mob.setItemSlot(piece.getSlot(), new ItemStack(set.get(piece))));
+			wearers[set.ordinal()] = mob;
+		}
+		ctx.runAfterDelay(5, () -> {
+			for (ArmorSet set : ArmorSet.values()) {
+				Mob mob = wearers[set.ordinal()];
+				double toughness = set == ArmorSet.THUNDER || set == ArmorSet.UMBRAL ? 12.0 : 8.0;
+				ctx.assertTrue(mob.getArmorValue() == 22, "2 of its own and 20 with " + set + ": " + mob.getArmorValue());
+				ctx.assertTrue(mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == toughness, "toughness of " + set + ": " + mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+			}
+			ctx.succeed();
+		});
 	}
 
 	@GameTest(maxTicks = 60)

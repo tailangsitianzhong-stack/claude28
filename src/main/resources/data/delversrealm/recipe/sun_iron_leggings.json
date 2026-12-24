@@ -1,0 +1,16 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS"
+	],
+	"key": {
+		"D": "minecraft:diamond_leggings",
+		"S": "delversrealm:ember_iron",
+		"C": "delversrealm:ember_core"
+	},
+	"result": {
+		"id": "delversrealm:sun_iron_leggings"
+	}
+}

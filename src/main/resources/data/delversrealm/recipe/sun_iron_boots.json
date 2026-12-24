@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_boots",
+		"S": "delversrealm:ember_iron",
+		"C": "delversrealm:ember_core"
+	},
+	"result": {
+		"id": "delversrealm:sun_iron_boots"
+	}
+}

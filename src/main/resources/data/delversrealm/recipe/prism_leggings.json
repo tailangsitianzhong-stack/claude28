@@ -1,0 +1,16 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS"
+	],
+	"key": {
+		"D": "minecraft:diamond_leggings",
+		"S": "delversrealm:mausoleum_shard",
+		"C": "delversrealm:mausoleum_soul"
+	},
+	"result": {
+		"id": "delversrealm:prism_leggings"
+	}
+}

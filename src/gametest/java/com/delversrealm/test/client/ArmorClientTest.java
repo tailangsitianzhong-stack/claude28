@@ -1,6 +1,7 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmArmorRenderer;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import com.mojang.authlib.GameProfile;
@@ -50,13 +51,72 @@ public class ArmorClientTest implements FabricClientGameTest {
 					"fill -12 -61 -12 12 -61 12 minecraft:smooth_stone"}) {
 				server.runCommand(cmd);
 			}
+			flat(context, server);
 			for (ArmorSet set : ArmorSet.values()) {
+				if (!modelled(set)) {
+					continue;
+				}
 				others(context, server, set);
 				anybody(context, server, set);
 				own(context, server, set);
 				cost(context, set);
 			}
 		}
+	}
+
+	private static boolean modelled(ArmorSet set) {
+		return set.pieces().stream().allMatch(piece -> RealmArmorRenderer.hasModel(set, piece));
+	}
+
+	/** The sets whose model is not there yet, next to each other: from the front and from behind, then as items with what they tell. */
+	private static void flat(ClientGameTestContext context, TestServerContext server) {
+		java.util.List<ArmorSet> sets = java.util.Arrays.stream(ArmorSet.values()).filter(set -> !modelled(set)).toList();
+		if (sets.isEmpty()) {
+			return;
+		}
+		server.runCommand("tp @p 0.0 -60 -4.0 0 8");
+		context.runOnClient(client -> {
+			client.options.hideGui = true;
+			for (int i = 0; i < sets.size(); i++) {
+				RemotePlayer other = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "flat" + i));
+				other.setId(FIRST_ID + i);
+				other.snapTo((sets.size() - 1) * 0.65 - i * 1.3, -60.0, 0.0, 180.0f, 0.0f);
+				wear(other, sets.get(i));
+				client.level.addEntity(other);
+			}
+		});
+		for (float yaw : new float[] {160.0f, -20.0f}) {
+			everyone(context, other -> {
+				other.setYRot(yaw);
+				other.setYBodyRot(yaw);
+				other.setYHeadRot(yaw);
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("armor_flat_" + (yaw > 0 ? "front" : "back"));
+		}
+		context.runOnClient(client -> {
+			for (int i = 0; i < sets.size(); i++) {
+				client.level.removeEntity(FIRST_ID + i, Entity.RemovalReason.DISCARDED);
+			}
+		});
+		server.runCommand("gamemode survival @p");
+		for (int i = 0; i < sets.size(); i++) {
+			int column = i;
+			ArmorType[] pieces = sets.get(i).pieces().toArray(ArmorType[]::new);
+			for (int row = 0; row < 3; row++) {
+				server.runCommand("item replace entity @p inventory." + (row * 9 + column) + " with delversrealm:" + sets.get(i).id + "_" + pieces[row].getName());
+			}
+			server.runCommand("item replace entity @p hotbar." + column + " with delversrealm:" + sets.get(i).id + "_" + pieces[3].getName());
+		}
+		GuideClientTest.language(context, "ja_jp");
+		context.runOnClient(client -> client.setScreen(new InventoryScreen(client.player)));
+		context.getInput().setCursorPos(281 + 4 * 36, 256); // the first row of the inventory
+		context.waitTicks(5);
+		context.takeScreenshot("armor_flat_items");
+		context.runOnClient(client -> client.setScreen(null));
+		GuideClientTest.language(context, "en_us");
+		server.runCommand("clear @p");
+		server.runCommand("gamemode creative @p");
 	}
 
 	private static void wear(LivingEntity who, ArmorSet set) {

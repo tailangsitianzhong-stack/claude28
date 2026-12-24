@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_helmet",
+		"S": "delversrealm:mausoleum_shard",
+		"C": "delversrealm:mausoleum_soul"
+	},
+	"result": {
+		"id": "delversrealm:prism_helmet"
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_boots",
+		"S": "delversrealm:storm_shard",
+		"C": "delversrealm:storm_core"
+	},
+	"result": {
+		"id": "delversrealm:thunder_boots"
+	}
+}

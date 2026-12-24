@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 /** Tells on each piece of an {@link ArmorSet} what the set does, how much of it the player wears, and what of that is at work. */
@@ -22,9 +23,9 @@ public final class ArmorTooltip {
 			LocalPlayer player = Minecraft.getInstance().player;
 			int worn = player == null ? 0 : ArmorEffects.worn(player, set);
 			String key = "armor.delversrealm." + set.id;
-			lines.addAll(1, List.of(
-					Component.translatable("armor.delversrealm.set", Component.translatable(key), worn, ArmorEffects.FULL).withStyle(ChatFormatting.GOLD),
-					effect(key, ArmorEffects.HALF, worn), effect(key, ArmorEffects.FULL, worn)));
+			lines.add(1, Component.translatable("armor.delversrealm.set", Component.translatable(key), worn, ArmorEffects.FULL).withStyle(ChatFormatting.GOLD));
+			lines.addAll(2, Language.getInstance().has(key + "." + ArmorEffects.HALF) ? List.of(effect(key, ArmorEffects.HALF, worn), effect(key, ArmorEffects.FULL, worn))
+					: List.of(Component.translatable("armor.delversrealm.later").withStyle(ChatFormatting.DARK_GRAY)));
 		});
 	}
 

@@ -1,0 +1,16 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS"
+	],
+	"key": {
+		"D": "minecraft:diamond_leggings",
+		"S": "delversrealm:blood_shard",
+		"C": "delversrealm:blood_core"
+	},
+	"result": {
+		"id": "delversrealm:umbral_leggings"
+	}
+}
