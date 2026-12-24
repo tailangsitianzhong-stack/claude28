@@ -23,25 +23,28 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
  * not the flat texture other armour has. Names, tags and item models come from tools/gen_armor.py.
  */
 public enum ArmorSet {
-	/** Of the mossy ruins: as good as diamond, like the next three. */
-	VERDANT_KING(35, 2.0f, props -> props),
+	/** Of the mossy ruins: as much armour as diamond and netherite, like all of them; toughness between the two, like the next three; none wears out sooner than halfway between them. */
+	VERDANT_KING(35, 2.5f, props -> props),
 	/** Of the ember fortress; does not burn. */
-	SUN_IRON(37, 2.0f, Item.Properties::fireResistant),
+	SUN_IRON(37, 2.5f, Item.Properties::fireResistant),
 	/** Of the crystal mausoleum; lasts longest. */
-	PRISM(40, 2.0f, props -> props),
+	PRISM(40, 2.5f, props -> props),
 	/** Of the ocean droplet. */
-	SEA_KING(35, 2.0f, props -> props),
+	SEA_KING(35, 2.5f, props -> props),
 	/** Of the purple lightning, a harder dungeon: a little better, as tough as netherite. */
 	THUNDER(37, 3.0f, props -> props),
 	/** Of the crystal of blood, the other hard one. */
 	UMBRAL(37, 3.0f, props -> props);
+
+	/** Of each piece; four of them make half of what netherite gives. */
+	private static final float STURDY = 0.05f;
 
 	public final String id = name().toLowerCase(Locale.ROOT);
 	private final Map<ArmorType, Item> items = new EnumMap<>(ArmorType.class);
 
 	ArmorSet(int durability, float toughness, UnaryOperator<Item.Properties> more) {
 		Map<ArmorType, Integer> defense = Map.of(ArmorType.HELMET, 3, ArmorType.CHESTPLATE, 8, ArmorType.LEGGINGS, 6, ArmorType.BOOTS, 3, ArmorType.BODY, 11);
-		ArmorMaterial material = new ArmorMaterial(durability, defense, 14, SoundEvents.ARMOR_EQUIP_DIAMOND, toughness, 0.0f,
+		ArmorMaterial material = new ArmorMaterial(durability, defense, 14, SoundEvents.ARMOR_EQUIP_DIAMOND, toughness, STURDY,
 				TagKey.create(Registries.ITEM, DelversRealm.id("repairs_" + id + "_armor")), ResourceKey.create(EquipmentAssets.ROOT_ID, DelversRealm.id(id)));
 		for (ArmorType piece : new ArmorType[] {ArmorType.HELMET, ArmorType.CHESTPLATE, ArmorType.LEGGINGS, ArmorType.BOOTS}) {
 			items.put(piece, ModItems.register(id + "_" + piece.getName(), props -> new Item(more.apply(props.humanoidArmor(material, piece).rarity(Rarity.RARE)))));

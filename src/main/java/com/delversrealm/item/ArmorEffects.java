@@ -28,6 +28,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,44 +48,44 @@ public final class ArmorEffects {
 	public static final int FULL = 4;
 
 	/** Verdant king, two pieces: what is left of the damage of a trap. */
-	public static final float TRAP_SHARE = 0.5f;
+	public static final float TRAP_SHARE = 0.25f;
 	/** Marks arrows that come out of a trap. */
 	public static final String TRAP_ARROW = "delversrealm_trap";
 
 	/** Verdant king, four pieces: how long thorns hold whoever strikes the wearer, how long until they grow again, and what they do. */
-	public static final int SNARE = 50;
-	public static final int SNARE_COOLDOWN = 160;
-	private static final float SNARE_DAMAGE = 2.0f;
+	public static final int SNARE = 80;
+	public static final int SNARE_COOLDOWN = 100;
+	private static final float SNARE_DAMAGE = 6.0f;
 	/** Farther away than this it was no blow but magic. */
 	private static final double ARM = 3.5;
 
-	/** Sun iron, two pieces: what is left of the damage of fire and of the time one burns. Four: how long those burn who strike the wearer. */
-	public static final float FIRE_SHARE = 0.5f;
-	public static final float BURN_SECONDS = 4.0f;
+	/** Sun iron, two pieces: no fire and no lava harms. Four: how long those burn who strike the wearer, and how much harder the wearer hits who burns. */
+	public static final float BURN_SECONDS = 8.0f;
+	public static final float SEAR = 0.25f;
 
 	/** Prism, two pieces: resistance to being knocked back. Four: what crystal leaves of a blow, how heavy that has to be, and how long until it grows again. */
-	public static final double STEADY = 0.5;
-	public static final float CRYSTAL_SHARE = 0.3f;
+	public static final double STEADY = 1.0;
+	public static final float CRYSTAL_SHARE = 0.1f;
 	public static final float CRYSTAL_FROM = 4.0f;
-	public static final int CRYSTAL_COOLDOWN = 200;
+	public static final int CRYSTAL_COOLDOWN = 120;
 
-	/** Sea king, two pieces: what is left of the push of water, and how many times longer breath lasts besides. Four: more damage in water. */
-	public static final double DRIFT = 0.3;
-	public static final double BREATH = 4.0;
-	public static final double WATER_FORCE = 0.2;
+	/** Sea king, two pieces: what is left of the push of water; breath never ends besides. Four: more damage, and much more in water. */
+	public static final double DRIFT = 0.0;
+	public static final double LAND_FORCE = 0.15;
+	public static final double WATER_FORCE = 0.5;
 
 	/** Thunder, two pieces: more speed. Four: ticks of running that wake the lightning, how long it waits for a blow, what it does, and to whom else. */
-	public static final double SWIFT = 0.1;
-	public static final int RUN = 30;
+	public static final double SWIFT = 0.25;
+	public static final int RUN = 20;
 	public static final int CHARGED = 60;
-	public static final float BOLT_DAMAGE = 6.0f;
-	public static final float SPARK_DAMAGE = 3.0f;
-	private static final int SPARKS = 2;
+	public static final float BOLT_DAMAGE = 14.0f;
+	public static final float SPARK_DAMAGE = 7.0f;
+	private static final int SPARKS = 4;
 	private static final double SPARK_RANGE = 4.0;
 
-	/** Umbral, two pieces: what is left of what leech crystals drink. Four: the part of the damage dealt that heals. */
-	public static final float LEECH_SHARE = 0.5f;
-	public static final float THIRST = 0.1f;
+	/** Umbral, two pieces: what is left of what leech crystals drink; nothing withers besides. Four: the part of the damage dealt that heals. */
+	public static final float LEECH_SHARE = 0.0f;
+	public static final float THIRST = 0.2f;
 
 	private record Snare(ServerPlayer player, LivingEntity enemy, ServerLevel level, Vec3 at, boolean heavy, long end) {}
 
@@ -109,6 +110,8 @@ public final class ArmorEffects {
 
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().register(SnarePayload.TYPE, SnarePayload.CODEC);
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+				!(source.is(DamageTypeTags.IS_FIRE) && entity instanceof ServerPlayer && has(entity, ArmorSet.SUN_IRON, HALF)));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, dealt, taken, blocked) -> {
 			if (entity instanceof ServerPlayer player) {
 				struck(player, source);
@@ -165,16 +168,22 @@ public final class ArmorEffects {
 		return has(entity, ArmorSet.SEA_KING, HALF) ? DRIFT : 1.0;
 	}
 
-	/** What is left of damage of any kind that is about to hurt somebody. */
+	/** Whether a set keeps this effect off somebody. */
+	public static boolean proof(LivingEntity entity, Holder<MobEffect> effect) {
+		return effect.equals(MobEffects.POISON) && has(entity, ArmorSet.VERDANT_KING, HALF)
+				|| effect.equals(MobEffects.WITHER) && has(entity, ArmorSet.UMBRAL, HALF);
+	}
+
+	/** What really arrives of damage of any kind that is about to hurt somebody: more from some wearers, less to others. */
 	public static float soften(LivingEntity entity, DamageSource source, float amount) {
+		if (source.getEntity() instanceof ServerPlayer attacker && attacker != entity && entity.isOnFire() && has(attacker, ArmorSet.SUN_IRON, FULL)) {
+			amount *= 1.0f + SEAR;
+		}
 		if (!(entity instanceof ServerPlayer player)) {
 			return amount;
 		}
 		if (source.getDirectEntity() != null && source.getDirectEntity().entityTags().contains(TRAP_ARROW)) {
 			amount *= trapShare(player);
-		}
-		if (source.is(DamageTypeTags.IS_FIRE) && has(player, ArmorSet.SUN_IRON, HALF)) {
-			amount *= FIRE_SHARE;
 		}
 		return amount >= CRYSTAL_FROM && breaks(player, source) ? amount * CRYSTAL_SHARE : amount;
 	}
@@ -298,13 +307,22 @@ public final class ArmorEffects {
 	// ---------------------------------------------------------------- what lasts as long as it is worn
 
 	private static void tick(ServerPlayer player) {
-		change(player, Attributes.BURNING_TIME, "sun_iron", FIRE_SHARE - 1.0, Operation.ADD_MULTIPLIED_BASE, has(player, ArmorSet.SUN_IRON, HALF));
+		change(player, Attributes.BURNING_TIME, "sun_iron", -1.0, Operation.ADD_MULTIPLIED_BASE, has(player, ArmorSet.SUN_IRON, HALF));
 		change(player, Attributes.KNOCKBACK_RESISTANCE, "prism", STEADY, Operation.ADD_VALUE, has(player, ArmorSet.PRISM, HALF));
 		change(player, Attributes.MOVEMENT_SPEED, "thunder", SWIFT, Operation.ADD_MULTIPLIED_BASE, has(player, ArmorSet.THUNDER, HALF));
 		int sea = worn(player, ArmorSet.SEA_KING);
-		change(player, Attributes.OXYGEN_BONUS, "sea_king", BREATH, Operation.ADD_VALUE, sea >= HALF);
+		if (sea >= HALF) {
+			player.setAirSupply(player.getMaxAirSupply());
+		}
 		change(player, Attributes.WATER_MOVEMENT_EFFICIENCY, "sea_king", 1.0, Operation.ADD_VALUE, sea >= FULL);
-		change(player, Attributes.ATTACK_DAMAGE, "sea_king", WATER_FORCE, Operation.ADD_MULTIPLIED_TOTAL, sea >= FULL && player.isInWater());
+		change(player, Attributes.ATTACK_DAMAGE, "sea_king_water", WATER_FORCE, Operation.ADD_MULTIPLIED_TOTAL, sea >= FULL && player.isInWater());
+		change(player, Attributes.ATTACK_DAMAGE, "sea_king_land", LAND_FORCE, Operation.ADD_MULTIPLIED_TOTAL, sea >= FULL && !player.isInWater());
+		if (has(player, ArmorSet.VERDANT_KING, HALF)) {
+			player.removeEffect(MobEffects.POISON);
+		}
+		if (has(player, ArmorSet.UMBRAL, HALF)) {
+			player.removeEffect(MobEffects.WITHER);
+		}
 
 		State state = state(player);
 		long now = player.level().getGameTime();

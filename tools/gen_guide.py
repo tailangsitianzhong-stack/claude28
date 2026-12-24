@@ -233,57 +233,57 @@ section("armor", ("迷宮の防具", "Dungeon Armour"), (
     "迷宮ごとに6セット。兜・鎧・脚甲・靴の4点。\n\n"
     "作り方: 作業台の真ん中にダイヤの防具を置き、その迷宮の素材で囲む。1セットで欠片16・核4・ボスの素材1。\n\n"
     "エンチャント・名前・傷みは引き継ぎ、装飾は消える。エンチャント済みの物はレシピ本では並ばないので手で置く。修理は欠片で。\n\n"
-    "守りはダイヤと同じ。紫電と血晶は防具強度が一段上。\n\n"
+    "防御力はダイヤと同じ。強度と耐久はより上で、4点なら吹き飛ばしも2割防ぐ。紫電と血晶は強度がネザライト並み。\n\n"
     "同じセットを2点・4点そろえると効果が出る。説明の文が緑なら効いている。\n\n"
     "仲間も着られるが、守りだけで、見た目は変わらない。",
     "Six sets, one for each dungeon: helmet, chestplate, leggings and boots.\n\n"
     "Crafting: a diamond piece in the middle of the table, its dungeon's materials around it. A set takes 16 shards, 4 cores and one boss material.\n\n"
     "Enchantments, name and wear stay; a trim is lost. Put enchanted pieces in by hand. Repair with shards.\n\n"
-    "As strong as diamond; the Violet Flash and Crimson Soul sets are tougher.\n\n"
+    "Armour of diamond but tougher; 4 pieces resist a fifth of knockback.\n\n"
     "Wear 2 or 4 of a set for its effects; a green line means it works.\n\n"
     "Companions can wear them, for defence only, and look the same."))
 section("set_verdant_king", ("緑王の装束", "Verdant King"), (
     "素材(苔むした遺跡): 苔むした石片・苔石の動力核・城塞の王の紋章\n\n"
-    "2部位: 罠のダメージが半分(ボスの床の攻撃は別)。\n\n"
-    "4部位: 近くから殴ってきた敵を茨で2.5秒足止めする。8秒ごと。大きな敵とボスは遅くなるだけ。",
+    "2部位: 罠のダメージが4分の1(ボスの床は別)。毒を受けない。\n\n"
+    "4部位: 近くから殴ってきた敵を茨で4秒足止めする。5秒ごと。大きな敵とボスは遅くなるだけ。",
     "Materials (Mossy Ruins): Mossy Shard, Mossy Core, Citadel Crest\n\n"
-    "2 pieces: half damage from traps (not from a boss's floor).\n\n"
-    "4 pieces: thorns hold whoever strikes you up close for 2.5 s. Every 8 s. Big foes and bosses are only slowed."))
+    "2 pieces: a quarter damage from traps (not a boss's floor); no poison.\n\n"
+    "4 pieces: thorns hold whoever strikes you up close for 4 s. Every 5 s. Big foes and bosses are only slowed."))
 section("set_sun_iron", ("陽鉄の甲冑", "Sun Iron"), (
     "素材(熾火の砦): 熾火の灰鉄・熾火の炉心・鍛冶王の火種\n\n"
-    "2部位: 火のダメージと燃える時間が半分。\n\n"
-    "4部位: 近くから殴ってきた敵が4秒燃える(火に強い敵は燃えない)。\n\n防具そのものは燃えない。",
+    "2部位: 火と溶岩のダメージを受けない。\n\n"
+    "4部位: 近くから殴ってきた敵が8秒燃える(火に強い敵は燃えない)。燃える敵への攻撃は25%増し。\n\n防具そのものは燃えない。",
     "Materials (Ember Fortress): Ember Iron, Ember Core, Forge Spark\n\n"
-    "2 pieces: fire hurts and burns half as much.\n\n"
-    "4 pieces: whoever strikes you up close burns for 4 s (not foes that fire cannot harm).\n\nThe armour never burns."))
+    "2 pieces: fire and lava do not harm you.\n\n"
+    "4 pieces: whoever strikes you up close burns for 8 s (not fireproof foes). You hit the burning 25% harder.\n\nThe armour never burns."))
 section("set_prism", ("大晶の甲冑", "Great Prism"), (
     "素材(晶石の霊廟): 霊廟の晶片・霊廟の魂晶・巨像の心晶\n\n"
-    "2部位: 吹き飛ばされにくい。\n\n"
-    "4部位: ハート2個分以上の一撃は、結晶が7割防ぐ。砕けた結晶は10秒で生え直す。\n\n6セットで一番長持ち。",
+    "2部位: 吹き飛ばされない。\n\n"
+    "4部位: ハート2個分以上の一撃は、結晶が9割防ぐ。砕けた結晶は6秒で生え直す。\n\n6セットで一番長持ち。",
     "Materials (Crystal Mausoleum): Mausoleum Shard, Mausoleum Soul, Colossus Heart\n\n"
-    "2 pieces: hard to knock back.\n\n"
-    "4 pieces: crystal takes 7 tenths off a blow of 2 hearts or more, then grows again in 10 s.\n\nLasts longest of all."))
+    "2 pieces: you cannot be knocked back.\n\n"
+    "4 pieces: crystal takes 9 tenths off a blow of 2 hearts or more, then grows again in 6 s.\n\nLasts longest of all."))
 section("set_sea_king", ("海王の甲冑", "Sea King"), (
     "素材(大海の雫): 大海の鱗片・潮の核・海竜の宝珠\n\n"
-    "2部位: 流れる水に押されない。水流の床とボスの波は3割だけ効く。息が約5倍続く。\n\n"
-    "4部位: 水中でも潮でも足が鈍らない。水に触れている間は攻撃力が2割増し。",
+    "2部位: 流れる水やボスの波に押されない。息が切れない。\n\n"
+    "4部位: 水中でも潮でも足が鈍らない。攻撃力が15%増し、水に触れていれば50%増し。",
     "Materials (Ocean Droplet): Ocean Scale, Tide Core, Leviathan Pearl\n\n"
-    "2 pieces: flowing water does not push you; currents and the boss's wave do 3 tenths. Breath lasts about 5 times as long.\n\n"
-    "4 pieces: no slowing in water or tide; in water you hit a fifth harder."))
+    "2 pieces: no flowing water, current or boss's wave pushes you. Your breath never ends.\n\n"
+    "4 pieces: no slowing in water or tide; you hit 15% harder, in water 50%."))
 section("set_thunder", ("雷晶の装束", "Thunder"), (
     "素材(紫電の一閃): 紫電の晶片・紫電の雷核・騎士王の雷紋\n\n"
-    "2部位: 移動が1割速い。\n\n"
-    "4部位: 1.5秒走ると帯電する。3秒以内の直接の一撃に雷が落ち、近くの2体にも飛ぶ。",
+    "2部位: 移動が25%速い。\n\n"
+    "4部位: 1秒走ると帯電する。3秒以内の直接の一撃に強い雷が落ち、近くの4体にも飛ぶ。",
     "Materials (Violet Flash): Storm Shard, Storm Core, Storm Crest\n\n"
-    "2 pieces: a tenth faster on foot.\n\n"
-    "4 pieces: run 1.5 s to charge. A direct blow within 3 s brings lightning, which jumps to 2 foes nearby."))
+    "2 pieces: a quarter faster on foot.\n\n"
+    "4 pieces: run 1 s to charge. A direct blow within 3 s brings lightning, which jumps to 4 foes nearby."))
 section("set_umbral", ("冥晶の装束", "Umbral Reaper"), (
     "素材(血晶の魂): 血晶の欠片・血晶の脈核・死神の髑髏\n\n"
-    "2部位: 命を吸う結晶のダメージが半分。\n\n"
-    "4部位: 直接与えたダメージの1割を回復する。迷宮では回復の上限60に数える。",
+    "2部位: 命を吸う結晶と衰弱が効かない。\n\n"
+    "4部位: 直接与えたダメージの2割を回復する。迷宮では回復の上限60に数える。",
     "Materials (Crimson Soul): Crimson Shard, Crimson Core, Reaper's Skull\n\n"
-    "2 pieces: leech crystals drain half as much.\n\n"
-    "4 pieces: heal a tenth of the damage you deal directly. In dungeons it counts against the 60."))
+    "2 pieces: leech crystals and wither cannot harm you.\n\n"
+    "4 pieces: heal a fifth of the damage you deal directly. In dungeons it counts against the 60."))
 
 for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き", "Judgment"), "gore": ("突き上げ", "Gore"), "stomp": ("踏みつけ", "Stomp"),
                       "cannon": ("大砲", "Cannon"), "thrust": ("突き", "Thrust"), "tide": ("水柱", "Tide"), "breath": ("水のブレス", "Water breath"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),

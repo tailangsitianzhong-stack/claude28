@@ -3,11 +3,13 @@ package com.delversrealm.mixin;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.item.ArmorEffects;
 import com.delversrealm.item.HammerWave;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +21,12 @@ public abstract class LivingEntityMixin {
 	@ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true)
 	private float delversrealm$limitHealing(float amount) {
 		return (Object) this instanceof ServerPlayer player && player.isAlive() ? DungeonRun.limitHealing(player, amount) : amount;
+	}
+
+	/** Some armour keeps poison or withering off. */
+	@ModifyReturnValue(method = "canBeAffected", at = @At("RETURN"))
+	private boolean delversrealm$proof(boolean can, MobEffectInstance effect) {
+		return can && !ArmorEffects.proof((LivingEntity) (Object) this, effect.getEffect());
 	}
 
 	/** Whoever gathers force with the great prism hammer is covered in crystal; some armour softens some blows. */

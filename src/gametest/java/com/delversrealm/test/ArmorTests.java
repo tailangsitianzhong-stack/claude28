@@ -17,6 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -52,7 +54,8 @@ public class ArmorTests {
 		ctx.runAfterDelay(5, () -> {
 			ctx.assertTrue(royal.getArmorValue() == 22, "2 of its own and 20: " + royal.getArmorValue());
 			ctx.assertTrue(royal.getArmorValue() == diamond.getArmorValue(), "armour of diamond: " + diamond.getArmorValue());
-			ctx.assertTrue(royal.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 8.0, "toughness: " + royal.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+			ctx.assertTrue(near(royal.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.2), "half as steady as netherite: " + royal.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+			ctx.assertTrue(royal.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == 10.0, "toughness: " + royal.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
 			ctx.succeed();
 		});
 	}
@@ -208,7 +211,7 @@ public class ArmorTests {
 		ctx.runAfterDelay(5, () -> {
 			for (ArmorSet set : ArmorSet.values()) {
 				Mob mob = wearers[set.ordinal()];
-				double toughness = set == ArmorSet.THUNDER || set == ArmorSet.UMBRAL ? 12.0 : 8.0;
+				double toughness = set == ArmorSet.THUNDER || set == ArmorSet.UMBRAL ? 12.0 : 10.0;
 				ctx.assertTrue(mob.getArmorValue() == 22, "2 of its own and 20 with " + set + ": " + mob.getArmorValue());
 				ctx.assertTrue(mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == toughness, "toughness of " + set + ": " + mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
 			}
@@ -217,7 +220,7 @@ public class ArmorTests {
 	}
 
 	@GameTest(maxTicks = 60)
-	public void twoPiecesHalveTheDamageOfTraps(GameTestHelper ctx) {
+	public void twoPiecesBluntTheTraps(GameTestHelper ctx) {
 		EquipmentTests.floor(ctx);
 		ServerPlayer one = wearer(ctx, 2, 2, 1);
 		ServerPlayer two = wearer(ctx, 5, 5, 2);
@@ -226,7 +229,7 @@ public class ArmorTests {
 			ctx.getLevel().scheduleTick(ctx.absolutePos(new BlockPos(at, 0, at)), ModBlocks.SPIKE_TRAP, 2);
 		}
 		ctx.runAfterDelay(6, () -> {
-			ctx.assertTrue(lost(one) > 1.0f && Math.abs(lost(two) - lost(one) / 2.0f) < 0.05f, "half with two pieces: " + lost(two) + " of " + lost(one));
+			ctx.assertTrue(lost(one) > 1.0f && Math.abs(lost(two) - lost(one) * ArmorEffects.TRAP_SHARE) < 0.05f, "a quarter with two pieces: " + lost(two) + " of " + lost(one));
 			for (ServerPlayer player : new ServerPlayer[] {one, two}) {
 				player.setHealth(player.getMaxHealth());
 				player.invulnerableTime = 0;
@@ -234,7 +237,7 @@ public class ArmorTests {
 				arrow.addTag(ArmorEffects.TRAP_ARROW);
 				player.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().arrow(arrow, null), 6.0f);
 			}
-			ctx.assertTrue(lost(one) > 1.0f && Math.abs(lost(two) - lost(one) / 2.0f) < 0.05f, "also of arrows: " + lost(two) + " of " + lost(one));
+			ctx.assertTrue(lost(one) > 1.0f && Math.abs(lost(two) - lost(one) * ArmorEffects.TRAP_SHARE) < 0.05f, "also of arrows: " + lost(two) + " of " + lost(one));
 			two.setHealth(two.getMaxHealth());
 			two.invulnerableTime = 0;
 			DungeonTrapBlock.strike(ctx.getLevel(), two, DungeonTrapBlock.trapDamage(ctx.getLevel()), 4.0f);
@@ -278,7 +281,7 @@ public class ArmorTests {
 			}
 		});
 		ctx.runAfterDelay(ArmorEffects.SNARE - 5, () -> ctx.assertTrue(Math.abs(husk.getZ() - z) < 0.3, "held: " + (husk.getZ() - z)));
-		ctx.runAfterDelay(ArmorEffects.SNARE + 20, () -> {
+		ctx.runAfterDelay(ArmorEffects.SNARE + 10, () -> {
 			ctx.assertTrue(husk.getZ() - z > 1.0, "and free again: " + (husk.getZ() - z));
 			ready.run();
 			other.doHurtTarget(level, player);
@@ -319,7 +322,8 @@ public class ArmorTests {
 		ServerPlayer one = wearer(ctx, 1, 1, ArmorSet.SUN_IRON, 1);
 		ServerPlayer two = wearer(ctx, 6, 6, ArmorSet.SUN_IRON, 2);
 		float full = loses(one, sources.inFire(), 6.0f);
-		ctx.assertTrue(full > 1.0f && near(loses(two, sources.inFire(), 6.0f), full / 2.0), "half the damage of fire: " + lost(two) + " of " + full);
+		ctx.assertTrue(full > 1.0f && loses(two, sources.inFire(), 6.0f) == 0.0f, "no damage of fire: " + lost(two) + " of " + full);
+		ctx.assertTrue(loses(two, sources.lava(), 6.0f) == 0.0f, "nor of lava: " + lost(two));
 		ctx.assertTrue(near(loses(two, sources.generic(), 3.0f), loses(one, sources.generic(), 3.0f)), "of nothing else");
 		Mob husk = PerkTests.husk(ctx, 1, 2, 100);
 		wear(one, ArmorSet.SUN_IRON, 3);
@@ -330,10 +334,16 @@ public class ArmorTests {
 		one.invulnerableTime = 0;
 		husk.doHurtTarget(ctx.getLevel(), one);
 		ctx.assertTrue(husk.getRemainingFireTicks() == (int) (ArmorEffects.BURN_SECONDS * 20), "burns: " + husk.getRemainingFireTicks());
+		Mob dry = PerkTests.husk(ctx, 4, 1, 100);
+		Mob lit = PerkTests.husk(ctx, 5, 1, 100);
+		lit.igniteForSeconds(5.0f);
+		dry.hurtServer(ctx.getLevel(), sources.playerAttack(one), 10.0f);
+		lit.hurtServer(ctx.getLevel(), sources.playerAttack(one), 10.0f);
+		ctx.assertTrue(lost(lit) > lost(dry) * 1.15f, "harder on who burns: " + lost(lit) + " against " + lost(dry));
 		ctx.runAfterDelay(3, () -> {
 			two.clearFire();
 			two.igniteForTicks(100);
-			ctx.assertTrue(two.getRemainingFireTicks() == 50, "burns half as long: " + two.getRemainingFireTicks());
+			ctx.assertTrue(two.getRemainingFireTicks() <= 0, "does not burn: " + two.getRemainingFireTicks());
 			wear(two, ArmorSet.SUN_IRON, 1);
 		});
 		ctx.runAfterDelay(6, () -> {
@@ -376,12 +386,14 @@ public class ArmorTests {
 		ctx.assertTrue(ArmorEffects.drift(one) == 1.0 && ArmorEffects.drift(two) == ArmorEffects.DRIFT, "and the current of the traps");
 		ctx.setBlock(5, 1, 5, Blocks.WATER);
 		double force = dry.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		one.setAirSupply(10);
+		two.setAirSupply(10);
 		ctx.runAfterDelay(3, wet::doTick);
 		ctx.runAfterDelay(6, () -> {
-			ctx.assertTrue(one.getAttributeValue(Attributes.OXYGEN_BONUS) == 0.0 && two.getAttributeValue(Attributes.OXYGEN_BONUS) == ArmorEffects.BREATH, "breath");
+			ctx.assertTrue(one.getAirSupply() < one.getMaxAirSupply() && two.getAirSupply() == two.getMaxAirSupply(), "breath: " + one.getAirSupply() + ", " + two.getAirSupply());
 			ctx.assertTrue(two.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY) == 0.0 && dry.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY) == 1.0, "speed in water");
 			ctx.assertTrue(wet.isInWater() && !dry.isInWater(), "one of them stands in water");
-			ctx.assertTrue(near(dry.getAttributeValue(Attributes.ATTACK_DAMAGE), force) && near(wet.getAttributeValue(Attributes.ATTACK_DAMAGE), force * (1.0 + ArmorEffects.WATER_FORCE)),
+			ctx.assertTrue(near(dry.getAttributeValue(Attributes.ATTACK_DAMAGE), force * (1.0 + ArmorEffects.LAND_FORCE)) && near(wet.getAttributeValue(Attributes.ATTACK_DAMAGE), force * (1.0 + ArmorEffects.WATER_FORCE)),
 					"strikes harder in water: " + wet.getAttributeValue(Attributes.ATTACK_DAMAGE) + ", " + dry.getAttributeValue(Attributes.ATTACK_DAMAGE));
 			java.util.List.of(one, two, dry, wet).forEach(LivingEntity::discard);
 			ctx.succeed();
@@ -424,8 +436,29 @@ public class ArmorTests {
 		});
 	}
 
+	@GameTest(maxTicks = 40)
+	public void someSetsKeepPoisonOrWitheringOff(GameTestHelper ctx) {
+		EquipmentTests.floor(ctx);
+		ServerPlayer verdant = wearer(ctx, 1, 1, ArmorSet.VERDANT_KING, 2);
+		ServerPlayer umbral = wearer(ctx, 5, 5, ArmorSet.UMBRAL, 2);
+		ServerPlayer one = wearer(ctx, 3, 3, ArmorSet.VERDANT_KING, 1);
+		for (ServerPlayer player : new ServerPlayer[] {verdant, umbral, one}) {
+			player.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
+			player.addEffect(new MobEffectInstance(MobEffects.WITHER, 100));
+		}
+		ctx.assertTrue(!verdant.hasEffect(MobEffects.POISON) && verdant.hasEffect(MobEffects.WITHER), "no poison for the verdant king");
+		ctx.assertTrue(umbral.hasEffect(MobEffects.POISON) && !umbral.hasEffect(MobEffects.WITHER), "no withering for the umbral");
+		ctx.assertTrue(one.hasEffect(MobEffects.POISON) && one.hasEffect(MobEffects.WITHER), "both with one piece");
+		wear(one, ArmorSet.VERDANT_KING, 2);
+		ctx.runAfterDelay(3, () -> {
+			ctx.assertTrue(!one.hasEffect(MobEffects.POISON), "the poison goes when the second piece is put on");
+			java.util.List.of(verdant, umbral, one).forEach(LivingEntity::discard);
+			ctx.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 100)
-	public void theUmbralSetDrinksAndIsDrunkFromLess(GameTestHelper ctx) {
+	public void theUmbralSetDrinksAndCannotBeDrunkFrom(GameTestHelper ctx) {
 		EquipmentTests.floor(ctx);
 		ServerPlayer one = wearer(ctx, 2, 5, ArmorSet.UMBRAL, 1);
 		ServerPlayer two = wearer(ctx, 5, 5, ArmorSet.UMBRAL, 2);
@@ -433,7 +466,7 @@ public class ArmorTests {
 		Mob husk = PerkTests.husk(ctx, 1, 2, 100);
 		full.setHealth(10.0f);
 		husk.hurtServer(ctx.getLevel(), ctx.getLevel().damageSources().playerAttack(full), 30.0f);
-		ctx.assertTrue(lost(husk) > 20.0f && near(full.getHealth(), 10.0 + lost(husk) * ArmorEffects.THIRST), "a tenth: " + full.getHealth() + " after " + lost(husk));
+		ctx.assertTrue(lost(husk) > 20.0f && near(full.getHealth(), 10.0 + lost(husk) * ArmorEffects.THIRST), "a fifth: " + full.getHealth() + " after " + lost(husk));
 		float before = full.getHealth();
 		wear(full, ArmorSet.UMBRAL, 3);
 		husk.invulnerableTime = 0;
@@ -443,7 +476,7 @@ public class ArmorTests {
 		husk.discard();
 		ctx.setBlock(3, 1, 3, ModBlocks.LEECH_CRYSTAL);
 		ctx.runAfterDelay(DungeonTrapBlock.Leech.CYCLE + 10, () -> {
-			ctx.assertTrue(lost(one) > 1.0f && near(lost(two), lost(one) / 2.0), "half: " + lost(two) + " of " + lost(one));
+			ctx.assertTrue(lost(one) > 1.0f && lost(two) == 0.0f, "nothing drinks from two pieces: " + lost(two) + " of " + lost(one));
 			one.discard();
 			two.discard();
 			ctx.succeed();
