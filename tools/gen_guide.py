@@ -225,7 +225,7 @@ section("longbow", ("霧の長弓", "Mist Longbow"), (
     "霧の矢を放つ弓。矢はいらない。両手がふさがる。\n\n右クリック長押し: 引き絞り、離すと放つ。1秒弱で引ききり、威力が最大。48マスまで。\n"
     "左クリック: 弓で払う。威力は低い。\n\n%1$sキー: 狙った所(24マスまで)に矢の雨。12秒ごと。\n"
     "%2$sキー: 後ろへ跳びながら強い矢。5秒ごと。\n%3$sキー: 当たった所に7秒間霧を張る矢。中の敵は鈍足。15秒ごと。\n\n"
-    "弓のエンチャントが付く(無限を除く)。射撃ダメージ増加は1つ目16%、以後8%ずつ。",
+    "弓のエンチャントが付く(無限を除く)。射撃ダメージ増加は1つ目16%%、以後8%%ずつ。",
     "Shoots arrows of mist and needs no others. Takes both hands.\n\nHold right click: draw; let go to shoot, up to 48 blocks. Strongest after a second.\n"
     "Left click: a weak swipe.\n\n%1$s: a rain of arrows where you aim (24 blocks). Every 12 s.\n"
     "%2$s: leap back with a strong shot. Every 5 s.\n%3$s: an arrow that leaves a mist for 7 s; foes in it are slow. Every 15 s.\n\n"
