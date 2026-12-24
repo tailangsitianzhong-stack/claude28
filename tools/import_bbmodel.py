@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Imports the models of companions and monsters and their animations from Blockbench.
+"""Imports the models of companions, monsters and armour and their animations from Blockbench.
 
-    python3 tools/import_bbmodel.py [warrior miner priest ruin_soldier ...]
+    python3 tools/import_bbmodel.py [warrior miner priest ruin_soldier verdant_king_helmet ...]
 
-Reads  models/companions/<job>.bbmodel or models/monsters/<name>.bbmodel (box UV, one embedded texture) and writes
-       assets/delversrealm/{companion,monster}_models/<name>.json
-       assets/delversrealm/textures/entity/{companion,monster}/<name>.png
+Reads  models/companions/<job>.bbmodel, models/monsters/<name>.bbmodel or models/armor/<set>_<piece>.bbmodel (box UV,
+       one embedded texture) and writes
+       assets/delversrealm/{companion,monster,armor}_models/<name>.json
+       assets/delversrealm/textures/entity/{companion,monster,armor}/<name>.png
 
 Coordinates. Blockbench is y up with the feet at 0; the game's model space is y down with the feet at 24.
 Both have the front at -z, and one becomes the other by half a turn around z, so nothing gets mirrored:
@@ -44,6 +45,11 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
             "ember_forge_master", "ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan",
             "storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster",
             "blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph", "blood_reaper"]
+# Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
+# (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.
+ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king",) for piece in ("helmet", "chestplate", "leggings", "boots")]
+PLAYER_BONES = {"head": (0, 24, 0), "hat": (0, 24, 0), "body": (0, 24, 0), "right_arm": (5, 22, 0), "left_arm": (-5, 22, 0),
+                "right_leg": (1.9, 12, 0), "left_leg": (-1.9, 12, 0)}
 # Animations the game calls by another name.
 CALLED = {"blood_reaper": {"rend": "slash", "hurl": "slam", "shatter": "summon"}}
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
@@ -302,18 +308,58 @@ def read(path):
     return model
 
 
+def check_armor(job, model):
+    left = [e["name"] for e in model["elements"] if e["name"].startswith("reference_")]
+    if left:
+        sys.exit(f"{job}: the body of the template is still there: {left}")
+    bones, nodes = {}, [n for n in model["outliner"] if not isinstance(n, str)]
+    if len(nodes) != len(model["outliner"]):
+        sys.exit(f"{job}: cubes outside of the bones")
+    while nodes:
+        n = nodes.pop()
+        bones[n["name"]] = tuple(n["origin"])
+        nodes += [c for c in n["children"] if not isinstance(c, str)]
+    for name, pivot in PLAYER_BONES.items():
+        if bones.get(name) != pivot:
+            sys.exit(f"{job}: the bone {name} has to be at {pivot}, not at {bones.get(name)}")
+    if [a["name"] for a in model["animations"]] != ["float"]:
+        sys.exit(f"{job}: one animation called float is expected")
+    moved = {a["name"] for a in model["animations"][0]["animators"].values() if a["keyframes"]}
+    if moved & set(PLAYER_BONES):
+        sys.exit(f"{job}: float must not move {moved & set(PLAYER_BONES)}, they follow the player")
+
+
+def mark_faces(node, pictures, scale):
+    """
+    Notes which of the six faces of each cube have anything on them, in the texture ("faces") and in what glows ("glows"),
+    so that the game can leave out the others. Bit 0 to 5: down, up, west, north, east, south, as ModelPart.Cube lays them out.
+    """
+    for c in node["cubes"]:
+        (w, h, d), (u, v) = c["uv_size"], c["uv"]
+        across, down = (u, u + d, u + d + w, u + 2 * d + w, u + 2 * (d + w)), (v, v + d, v + d + h)
+        areas = [(across[1], down[0], across[2], down[1]), (across[2], down[0], across[2] + w, down[1])] + [(across[i], down[1], across[i + 1], down[2]) for i in range(4)]
+        for key, picture in pictures.items():
+            c[key] = sum(1 << i for i, (x0, y0, x1, y1) in enumerate(areas) if picture.crop(
+                (math.floor(x0 * scale), math.floor(y0 * scale), math.ceil(x1 * scale), math.ceil(y1 * scale))).getbbox())
+    for child in node["children"]:
+        mark_faces(child, pictures, scale)
+
+
 def run(job):
-    monster = job in MONSTERS
-    kind = "monster" if monster else "companion"
-    settings = {} if monster else JOBS[job]
-    model = read(ROOT / f"models/{kind}s/{job}.bbmodel")
+    armor, monster = job in ARMOR, job in MONSTERS
+    kind = "armor" if armor else "monster" if monster else "companion"
+    folder = ROOT / "models" / (kind if armor else kind + "s")
+    settings = {} if armor or monster else JOBS[job]
+    model = read(folder / f"{job}.bbmodel")
+    if armor:
+        check_armor(job, model)
     elements = {e["uuid"]: e for e in model["elements"]}
     order = settings.get("order", "ZYX")
     for e in model["elements"]:
         if order != "ZYX" and any(e.get("rotation") or ()):
             e["rotation"] = reorder(e["rotation"], order)
     effects = {c for g in model["outliner"] if not isinstance(g, str) for c in effect_cubes(g)}
-    grown = separate([e for e in model["elements"] if e["uuid"] not in effects])
+    grown = {} if armor else separate([e for e in model["elements"] if e["uuid"] not in effects])
     for uuid, amount in grown.items():
         elements[uuid]["inflate"] = elements[uuid].get("inflate", 0) + amount
     for g in model["outliner"]:
@@ -328,10 +374,15 @@ def run(job):
             if order != "ZYX" and sum(map(bool, rests[g["name"]])) > 1:
                 sys.exit(f"{g['name']}: a bone resting at an angle about several axes is not converted")
             bones += g["children"]
-    parts = [part(g, elements, [0, 24, 0], monster) for g in model["outliner"] if not isinstance(g, str)]
+    parts = [part(g, elements, [0, 24, 0], armor or monster) for g in model["outliner"] if not isinstance(g, str)]
     out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
            "animations": {CALLED.get(job, {}).get(a["name"], a["name"]): animation(a, rests, order) for a in model["animations"]}}
     texture = base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
+    if armor:
+        pictures = {"faces": Image.open(io.BytesIO(texture)), "glows": Image.open(folder / f"{job}_glow.png")}
+        pictures = {key: p.convert("RGBA").getchannel("A") for key, p in pictures.items()}
+        for p in parts:
+            mark_faces(p, pictures, pictures["faces"].width / out["texture"][0])
     if monster and any(Image.open(io.BytesIO(texture)).convert("RGBA").getchannel("A").histogram()[1:255]):
         out["translucent"] = True  # water, which can be seen through
     target = ASSETS / f"{kind}_models/{job}.json"
@@ -340,12 +391,12 @@ def run(job):
     png = ASSETS / f"textures/entity/{kind}/{job}.png"
     png.parent.mkdir(exist_ok=True)
     png.write_bytes(texture)
-    glow = ROOT / f"models/{kind}s/{job}_glow.png"
-    if glow.exists():
+    glow = folder / f"{job}_glow.png"
+    if armor or glow.exists():
         (png.parent / glow.name).write_bytes(glow.read_bytes())
     print(job, len(elements), "cubes,", len(grown), f"grown (up to {max(grown.values(), default=0):.2f}),", ", ".join(f"{n} {a['length']}s" for n, a in out["animations"].items()))
 
 
 if __name__ == "__main__":
-    for job in sys.argv[1:] or [*JOBS, *MONSTERS]:
+    for job in sys.argv[1:] or [*JOBS, *MONSTERS, *ARMOR]:
         run(job)

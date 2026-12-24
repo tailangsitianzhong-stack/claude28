@@ -30,6 +30,7 @@
 			"com.delversrealm.test.ThunderDashTests",
 			"com.delversrealm.test.SunComboTests",
 			"com.delversrealm.test.WeaponPartsTests",
+			"com.delversrealm.test.ArmorTests",
 			"com.delversrealm.test.ScytheReapTests",
 			"com.delversrealm.test.MonsterTests",
 			"com.delversrealm.test.BloodTests",
@@ -47,7 +48,8 @@
 			"com.delversrealm.test.client.MonsterClientTest",
 			"com.delversrealm.test.client.BossSceneClientTest",
 			"com.delversrealm.test.client.GuideClientTest",
-			"com.delversrealm.test.client.WeaponMotionClientTest"
+			"com.delversrealm.test.client.WeaponMotionClientTest",
+			"com.delversrealm.test.client.ArmorClientTest"
 		]
 	},
 	"depends": {

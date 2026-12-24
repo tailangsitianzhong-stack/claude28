@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiPredicate;
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -23,6 +24,7 @@ import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.core.Direction;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -31,12 +33,24 @@ import org.joml.Vector3f;
  * come from tools/import_weapon_motions.py.
  */
 public final class CompanionGeometry {
+	/** What tools/import_bbmodel.py puts at the end of the name of a part that only tilts cubes. */
+	private static final String TILTED = "_tilt";
+	/** In the order of the bits that tell which faces of a cube are to be drawn. */
+	private static final Direction[] FACES = {Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH};
+
 	private final JsonObject json;
+	/** Armour: which note of a cube tells the faces to draw. Null: all of them. */
+	private final String only;
 	private final ModelPart root;
 	private final Map<String, ModelPart> parts = new HashMap<>();
 
 	private CompanionGeometry(JsonObject json) {
+		this(json, null);
+	}
+
+	private CompanionGeometry(JsonObject json, String only) {
 		this.json = json;
+		this.only = only;
 		JsonArray texture = json.getAsJsonArray("texture");
 		this.root = new ModelPart(List.of(), readParts(json.getAsJsonArray("parts"), texture.get(0).getAsInt(), texture.get(1).getAsInt()));
 	}
@@ -53,6 +67,16 @@ public final class CompanionGeometry {
 			more.entrySet().forEach(e -> geometry.json.getAsJsonObject("animations").add(e.getKey(), e.getValue()));
 		}
 		return geometry;
+	}
+
+	/**
+	 * A piece of armour on the bones of the player: assets/delversrealm/armor_models/<name>.json. It is made of so many
+	 * cubes that it is worth leaving out empty faces, and turning the tilted cubes once and for all.
+	 *
+	 * @param glowing only the faces that glow
+	 */
+	public static CompanionGeometry armor(String name, boolean glowing) {
+		return new CompanionGeometry(json("/assets/delversrealm/armor_models/" + name + ".json"), glowing ? "glows" : "faces");
 	}
 
 	/** The rig of how the player moves with a weapon, or the model of an effect that goes with it: {@code weapon_<kind>s/<name>.json}. */
@@ -101,6 +125,11 @@ public final class CompanionGeometry {
 
 	public Iterable<String> animations() {
 		return json.getAsJsonObject("animations").keySet();
+	}
+
+	/** The bones an animation moves. */
+	public Iterable<String> bones(String animation) {
+		return json.getAsJsonObject("animations").getAsJsonObject(animation).getAsJsonObject("bones").keySet();
 	}
 
 	/** Length of an animation in seconds. */
@@ -158,9 +187,21 @@ public final class CompanionGeometry {
 			JsonObject part = element.getAsJsonObject();
 			List<ModelPart.Cube> cubes = new ArrayList<>();
 			for (JsonElement cube : part.getAsJsonArray("cubes")) {
-				cubes.add(cube(cube.getAsJsonObject(), textureWidth, textureHeight));
+				addCube(cubes, cube.getAsJsonObject(), textureWidth, textureHeight);
 			}
-			ModelPart result = new ModelPart(cubes, readParts(part.getAsJsonArray("children"), textureWidth, textureHeight));
+			JsonArray children = part.getAsJsonArray("children");
+			if (only != null) {
+				JsonArray bones = new JsonArray();
+				for (JsonElement child : children) {
+					if (child.getAsJsonObject().get("name").getAsString().endsWith(TILTED)) {
+						addTilted(cubes, child.getAsJsonObject(), textureWidth, textureHeight);
+					} else {
+						bones.add(child);
+					}
+				}
+				children = bones;
+			}
+			ModelPart result = new ModelPart(cubes, readParts(children, textureWidth, textureHeight));
 			float[] pivot = floats(part.getAsJsonArray("pivot"));
 			float[] rot = floats(part.getAsJsonArray("rotation"));
 			result.setInitialPose(PartPose.offsetAndRotation(pivot[0], pivot[1], pivot[2],
@@ -172,12 +213,51 @@ public final class CompanionGeometry {
 		return out;
 	}
 
-	private static ModelPart.Cube cube(JsonObject json, int textureWidth, int textureHeight) {
+	private void addCube(List<ModelPart.Cube> cubes, JsonObject cube, int textureWidth, int textureHeight) {
+		if (only == null) {
+			cubes.add(cube(cube, textureWidth, textureHeight, EnumSet.allOf(Direction.class)));
+			return;
+		}
+		int mask = cube.get(only).getAsInt();
+		if (mask != 0) {
+			EnumSet<Direction> faces = EnumSet.noneOf(Direction.class);
+			for (int i = 0; i < FACES.length; i++) {
+				if ((mask & 1 << i) != 0) {
+					faces.add(FACES[i]);
+				}
+			}
+			cubes.add(cube(cube, textureWidth, textureHeight, faces));
+		}
+	}
+
+	/** Adds the cubes of a part that only tilts them, turned to where they are. */
+	private void addTilted(List<ModelPart.Cube> cubes, JsonObject part, int textureWidth, int textureHeight) {
+		float[] rot = floats(part.getAsJsonArray("rotation"));
+		Quaternionf turn = new Quaternionf().rotationZYX((float) Math.toRadians(rot[2]), (float) Math.toRadians(rot[1]), (float) Math.toRadians(rot[0]));
+		Vector3f pivot = new Vector3f(floats(part.getAsJsonArray("pivot")));
+		List<ModelPart.Cube> own = new ArrayList<>();
+		for (JsonElement cube : part.getAsJsonArray("cubes")) {
+			addCube(own, cube.getAsJsonObject(), textureWidth, textureHeight);
+		}
+		for (ModelPart.Cube cube : own) {
+			for (int side = 0; side < cube.polygons.length; side++) {
+				ModelPart.Vertex[] vertices = cube.polygons[side].vertices();
+				for (int i = 0; i < vertices.length; i++) {
+					Vector3f at = turn.transform(new Vector3f(vertices[i].x(), vertices[i].y(), vertices[i].z())).add(pivot);
+					vertices[i] = new ModelPart.Vertex(at.x, at.y, at.z, vertices[i].u(), vertices[i].v());
+				}
+				cube.polygons[side] = new ModelPart.Polygon(vertices, turn.transform(new Vector3f(cube.polygons[side].normal())));
+			}
+		}
+		cubes.addAll(own);
+	}
+
+	private static ModelPart.Cube cube(JsonObject json, int textureWidth, int textureHeight, Set<Direction> faces) {
 		float[] size = floats(json.getAsJsonArray("size"));
-		ModelPart.Cube cube = box(json, size, textureWidth, textureHeight);
+		ModelPart.Cube cube = box(json, size, textureWidth, textureHeight, faces);
 		// The texture uses whole pixels per face where the cube itself has a fractional size, which a vanilla
 		// cube cannot express: take the texture coordinates from a second cube of the rounded size.
-		ModelPart.Cube rounded = box(json, floats(json.getAsJsonArray("uv_size")), textureWidth, textureHeight);
+		ModelPart.Cube rounded = box(json, floats(json.getAsJsonArray("uv_size")), textureWidth, textureHeight, faces);
 		for (int side = 0; side < cube.polygons.length; side++) {
 			ModelPart.Vertex[] vertices = cube.polygons[side].vertices();
 			for (int i = 0; i < vertices.length; i++) {
@@ -188,12 +268,12 @@ public final class CompanionGeometry {
 		return cube;
 	}
 
-	private static ModelPart.Cube box(JsonObject json, float[] size, int textureWidth, int textureHeight) {
+	private static ModelPart.Cube box(JsonObject json, float[] size, int textureWidth, int textureHeight, Set<Direction> faces) {
 		float[] origin = floats(json.getAsJsonArray("origin"));
 		float[] uv = floats(json.getAsJsonArray("uv"));
 		float grow = json.get("inflate").getAsFloat();
 		return new ModelPart.Cube((int) uv[0], (int) uv[1], origin[0], origin[1], origin[2], size[0], size[1], size[2],
-				grow, grow, grow, json.has("mirror"), textureWidth, textureHeight, EnumSet.allOf(Direction.class));
+				grow, grow, grow, json.has("mirror"), textureWidth, textureHeight, faces);
 	}
 
 	private static float[] floats(JsonArray array) {

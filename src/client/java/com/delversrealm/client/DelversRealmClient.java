@@ -94,6 +94,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));
 		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
+		RealmArmorRenderer.init();
 		WeaponMotions.init();
 		WeaponEffects.init();
 		WeaponHud.init();

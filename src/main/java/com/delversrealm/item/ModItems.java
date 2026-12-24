@@ -208,6 +208,7 @@ public final class ModItems {
 	}
 
 	public static void init() {
+		ArmorSet.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.accept(GUIDE_BOOK);
 			output.accept(DRILL_PICK_MK1);
@@ -263,6 +264,9 @@ public final class ModItems {
 			output.accept(VERDANT_WHIP);
 			output.accept(PRISM_HAMMER);
 			output.accept(ABYSS_CROWN);
+			for (ArmorSet set : ArmorSet.values()) {
+				set.items().forEach(output::accept);
+			}
 		});
 	}
 
@@ -300,7 +304,7 @@ public final class ModItems {
 		), 1.0f, 1, true);
 	}
 
-	private static Item register(String name, Function<Item.Properties, Item> factory) {
+	static Item register(String name, Function<Item.Properties, Item> factory) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, DelversRealm.id(name));
 		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key)));
 	}

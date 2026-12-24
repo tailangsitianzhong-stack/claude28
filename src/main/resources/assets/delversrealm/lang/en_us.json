@@ -612,5 +612,9 @@
 	"guide.delversrealm.attack.reap": "Scythe throw",
 	"guide.delversrealm.attack.hurl": "Axe throw",
 	"guide.delversrealm.attack.shatter": "Shattering",
-	"guide.delversrealm.attack.crystals": "Leech crystals"
+	"guide.delversrealm.attack.crystals": "Leech crystals",
+	"item.delversrealm.verdant_king_helmet": "Verdant King's Helmet",
+	"item.delversrealm.verdant_king_chestplate": "Verdant King's Chestplate",
+	"item.delversrealm.verdant_king_leggings": "Verdant King's Leggings",
+	"item.delversrealm.verdant_king_boots": "Verdant King's Boots"
 }

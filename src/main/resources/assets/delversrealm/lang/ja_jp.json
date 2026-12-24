@@ -612,5 +612,9 @@
 	"guide.delversrealm.attack.reap": "大鎌投げ",
 	"guide.delversrealm.attack.hurl": "鎖斧投げ",
 	"guide.delversrealm.attack.shatter": "結晶砕き",
-	"guide.delversrealm.attack.crystals": "命を吸う結晶"
+	"guide.delversrealm.attack.crystals": "命を吸う結晶",
+	"item.delversrealm.verdant_king_helmet": "緑王の兜",
+	"item.delversrealm.verdant_king_chestplate": "緑王の鎧",
+	"item.delversrealm.verdant_king_leggings": "緑王の脚甲",
+	"item.delversrealm.verdant_king_boots": "緑王の靴"
 }
