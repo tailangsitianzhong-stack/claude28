@@ -386,7 +386,7 @@
 	"guide.delversrealm.previous": "前へ",
 	"guide.delversrealm.next": "次へ",
 	"guide.delversrealm.chapter.journey": "進め方",
-	"guide.delversrealm.chapter.arms": "武器と仲間",
+	"guide.delversrealm.chapter.arms": "武器",
 	"guide.delversrealm.start.title": "はじめに",
 	"guide.delversrealm.start.body": "掘るのは楽に、迷宮は手ごわく。道具と仲間をそろえて、奥へ進もう。\n\n大まかな道のり:\n1. 掘る道具と仲間をそろえる\n2. 水晶の洞窟界へ\n3. 迷宮でボスを倒す\n4. 忘却の遺跡界へ\n5. 深淵の王国で王に挑む\n\n青い字とレシピの絵はクリックできる。ページは←→キーかホイールでめくる。",
 	"guide.delversrealm.mining.title": "掘る道具",
@@ -777,5 +777,6 @@
 	"guide.delversrealm.longbow.title": "霧の長弓",
 	"guide.delversrealm.longbow.body": "霧の矢を放つ弓。矢はいらない。両手がふさがる。\n\n右クリック長押し: 引き絞り、離すと放つ。1秒弱で引ききり、威力が最大。48マスまで。\n左クリック: 弓で払う。威力は低い。\n\n%1$sキー: 狙った所(24マスまで)に矢の雨。12秒ごと。\n%2$sキー: 後ろへ跳びながら強い矢。5秒ごと。\n%3$sキー: 当たった所に7秒間霧を張る矢。中の敵は鈍足。15秒ごと。\n\n弓のエンチャントが付く(無限を除く)。射撃ダメージ増加は1つ目16%、以後8%ずつ。",
 	"item.delversrealm.mist_pearl": "渦の宝玉",
-	"item.delversrealm.mist_pearl.lore": "霧の長弓のパーツ。霧の弦と霧の弓身の間に置く"
+	"item.delversrealm.mist_pearl.lore": "霧の長弓のパーツ。霧の弦と霧の弓身の間に置く",
+	"guide.delversrealm.chapter.allies": "仲間"
 }

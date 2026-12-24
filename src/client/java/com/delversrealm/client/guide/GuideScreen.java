@@ -267,6 +267,17 @@ public class GuideScreen extends Screen {
 		return new int[] {moreX() + 2, moreY() + 4};
 	}
 
+	/** Whether every list of the contents ends above its page's number, and above the link where there is one. */
+	public boolean contentsFit() {
+		for (int i = 0; i < pages.size() && pages.get(i) instanceof Contents contents; i++) {
+			boolean link = i % 2 == 1 && i + 1 < pages.size() && pages.get(i + 1) instanceof Contents;
+			if (entryY(contents.chapter().sections().size() - 1) + 6 > (link ? moreY() : bookY + bookHeight - 14)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	/** The middle of the {@code n}th line of a contents page, for clicking. */
 	public int entryY(int n) {
 		return bookY + MARGIN + 18 + n * 11 + 4;

@@ -90,7 +90,8 @@ public final class GuideContents {
 						new Section("hammer", ModItems.PRISM_HAMMER, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second"),
 						new Section("relics", ModItems.SAND_BLADES),
 						new Section("twinblades", ModItems.SAND_KING_TWINBLADES, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
-						new Section("longbow", ModItems.MIST_LONGBOW, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
+						new Section("longbow", ModItems.MIST_LONGBOW, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"))),
+				new Chapter("allies", List.of(
 						new Section("contracts", ModItems.COMPANION_CONTRACT),
 						new Section("jobs", ModItems.CONTRACT_MINER),
 						new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),

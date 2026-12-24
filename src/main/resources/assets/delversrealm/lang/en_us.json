@@ -386,7 +386,7 @@
 	"guide.delversrealm.previous": "Back",
 	"guide.delversrealm.next": "Next",
 	"guide.delversrealm.chapter.journey": "The Journey",
-	"guide.delversrealm.chapter.arms": "Arms & Allies",
+	"guide.delversrealm.chapter.arms": "Weapons",
 	"guide.delversrealm.start.title": "Start Here",
 	"guide.delversrealm.start.body": "Mining is easy here; dungeons are not.\n\nThe road:\n1. Tools and companions\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel.",
 	"guide.delversrealm.mining.title": "Mining Tools",
@@ -777,5 +777,6 @@
 	"guide.delversrealm.longbow.title": "Mist Longbow",
 	"guide.delversrealm.longbow.body": "Shoots arrows of mist and needs no others. Takes both hands.\n\nHold right click: draw; let go to shoot, up to 48 blocks. Strongest after a second.\nLeft click: a weak swipe.\n\n%1$s: a rain of arrows where you aim (24 blocks). Every 12 s.\n%2$s: leap back with a strong shot. Every 5 s.\n%3$s: an arrow that leaves a mist for 7 s; foes in it are slow. Every 15 s.\n\nTakes the enchantments of bows but Infinity.",
 	"item.delversrealm.mist_pearl": "Swirling Orb",
-	"item.delversrealm.mist_pearl.lore": "A part of the Mist Longbow. Goes between string and limbs"
+	"item.delversrealm.mist_pearl.lore": "A part of the Mist Longbow. Goes between string and limbs",
+	"guide.delversrealm.chapter.allies": "Allies"
 }

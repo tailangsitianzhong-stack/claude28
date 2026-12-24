@@ -105,6 +105,7 @@ public class GuideClientTest implements FabricClientGameTest {
 			context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
 			context.waitTick();
 		}
+		check(context.computeOnClient(client -> book(client).contentsFit()), "the contents keep clear of the link to the next ones");
 		int[] more = context.computeOnClient(client -> book(client).moreLink());
 		point(context, more[0], more[1]);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
@@ -118,7 +119,12 @@ public class GuideClientTest implements FabricClientGameTest {
 		point(context, more[0], more[1]);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		click(context, 1, 3); // the weapons and their parts
+		more = context.computeOnClient(client -> book(client).moreLink());
+		point(context, more[0], more[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		check(context.computeOnClient(client -> book(client).spread()) == 2, "and from there to the last of them");
+		click(context, 0, 3); // the weapons and their parts
 		GuideScreen.Spot sword = context.computeOnClient(client -> book(client).spots().stream()
 				.filter(spot -> spot.stack().is(ModItems.THUNDER_SWORD)).findFirst().orElse(null));
 		while (sword == null) {
@@ -144,7 +150,7 @@ public class GuideClientTest implements FabricClientGameTest {
 
 	/** The page about a set shows its pieces, and a click on one leads to how it is made. */
 	private static void armor(ClientGameTestContext context) {
-		click(context, 0, 1); // the set of the verdant king
+		click(context, 1, 1); // the set of the verdant king
 		context.takeScreenshot("guide_armor_set");
 		GuideScreen.Spot helmet = context.computeOnClient(client -> book(client).spots().stream()
 				.filter(spot -> spot.stack().is(ArmorSet.VERDANT_KING.get(ArmorType.HELMET))).findFirst().orElseThrow());

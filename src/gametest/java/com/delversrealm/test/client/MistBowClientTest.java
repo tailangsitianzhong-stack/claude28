@@ -253,7 +253,7 @@ public class MistBowClientTest implements FabricClientGameTest {
 			// too early
 			before = health(server);
 			context.getInput().holdKey(options -> options.keyUse);
-			context.waitTicks(3);
+			context.waitTicks(2); // the server may count one more
 			context.getInput().releaseKey(options -> options.keyUse);
 			shots(context, name + "_too_early", 1, 2, 4);
 			context.waitTicks(15);
