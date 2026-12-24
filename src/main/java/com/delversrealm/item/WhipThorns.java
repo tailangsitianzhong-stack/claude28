@@ -46,6 +46,8 @@ public final class WhipThorns {
 	/** The angle between two rows. */
 	public static final float ROWS = 24.0f;
 	private static final double HEIGHT = 2.0;
+	/** So far below the player's knees the ground may be. */
+	private static final double DEEP = 3.5;
 	public static final int COOLDOWN = 200;
 	/** Shares of the attack damage: when they catch somebody, and every second after that. */
 	public static final float CATCH_SHARE = 0.8f;
@@ -145,9 +147,11 @@ public final class WhipThorns {
 
 	private static void grow(ServerPlayer player) {
 		Vec3 above = player.position().add(0.0, 0.5, 0.0);
-		Patch patch = new Patch(player, ScytheReap.clip(player, above, above.add(0.0, -3.5, 0.0)));
+		Patch patch = new Patch(player, ScytheReap.clip(player, above, above.add(0.0, -DEEP, 0.0)));
 		PATCHES.add(patch);
-		WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.THORNS, patch.from, patch.yaw), true);
+		if (above.y - patch.from.y < DEEP - 0.01) { // they need ground to come out of: whoever swims high above it has none
+			WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.THORNS, patch.from, patch.yaw), true);
+		}
 		WeaponSwings.sound(player, SoundEvents.ROOTED_DIRT_BREAK, 1.2f, 0.7f);
 		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.7f);
 		if (tick(patch) && !patch.caught.isEmpty()) {
