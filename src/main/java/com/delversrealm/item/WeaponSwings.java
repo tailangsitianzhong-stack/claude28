@@ -11,12 +11,14 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -30,12 +32,15 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.UseCooldown;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The left click with the weapons of the realms: swings that follow one another at the weapon's own pace while the key is
- * held or clicked, each of them at full strength, and strike everybody in front. The client asks for each swing.
+ * held or clicked, each of them at full strength, and strike everybody in front. The whip and the hammer have further
+ * strokes, each with a key of its own. The client asks for each swing.
  */
 public final class WeaponSwings {
 	/** So long after a swing, the next one still comes from the other side. */
@@ -49,19 +54,25 @@ public final class WeaponSwings {
 	public static final double SMASH_AHEAD = 2.1;
 	public static final double SMASH_RADIUS = 2.4;
 
+	/** Steps that ask for the strokes with keys of their own instead of the next one of the left click. */
+	public static final int SECOND = -1;
+	public static final int THIRD = -2;
+	/** From the start of one flurry of the whip to the next, in ticks. */
+	public static final int FLURRY_COOLDOWN = 100;
+
 	public enum Style {
 		THUNDER(11, 3, 3.0, 50.0, 0.3f, WeaponMotionPayload.SLASH),
 		SUN(18, 8, 3.2, 80.0, RealmWeapons.CLEAVE_SHARE, WeaponMotionPayload.SWING1, WeaponMotionPayload.SWING2),
 		SCYTHE(12, 5, 3.6, 75.0, 0.5f, WeaponMotionPayload.REAP, WeaponMotionPayload.REAP_BACK),
 		/** Far but narrow: through all that stand in line. */
 		TRIDENT(11, 4, 4.2, 22.0, 0.6f, WeaponMotionPayload.THRUST),
-		/** Straight ahead, then all across, then a flurry with a last lash ahead; hardest at the tip. */
-		WHIP(0.7f, new Stroke(WeaponMotionPayload.LASH, 15, new Blow(7, 6.5, 22.0, 1.0f)),
+		/** Straight ahead; with other keys all across, or a flurry with a last lash ahead; hardest at the tip. */
+		WHIP(0.7f, 1, new Stroke(WeaponMotionPayload.LASH, 15, new Blow(7, 6.5, 22.0, 1.0f)),
 				new Stroke(WeaponMotionPayload.SWEEP, 17, new Blow(6, 5.0, 85.0, 1.0f)),
 				new Stroke(WeaponMotionPayload.FLURRY, 33, new Blow(5, 5.0, 45.0, 0.5f), new Blow(8, 5.0, 45.0, 0.5f), new Blow(12, 5.0, 45.0, 0.5f),
 						new Blow(15, 5.0, 45.0, 0.5f), new Blow(23, 6.5, 22.0, 1.0f))),
-		/** All across, then down on the ground, where it shakes everybody around. */
-		HAMMER(0.7f, new Stroke(WeaponMotionPayload.KNOCK, 19, new Blow(8, 3.5, 80.0, 1.0f)),
+		/** All across; with another key down on the ground, where it shakes everybody around. */
+		HAMMER(0.7f, 1, new Stroke(WeaponMotionPayload.KNOCK, 19, new Blow(8, 3.5, 80.0, 1.0f)),
 				new Stroke(WeaponMotionPayload.SMASH, 25, new Blow(12, SMASH_AHEAD + SMASH_RADIUS, 45.0, 1.5f)));
 
 		/** From the first swing to the next and until its blade gets there, in ticks. */
@@ -69,23 +80,29 @@ public final class WeaponSwings {
 		public final int blow;
 		/** The part of the damage that everybody but the first one struck takes; Sweeping Edge adds to it. */
 		private final float share;
-		/** Its strokes, taking turns. */
+		/** Its strokes: first those of the left click, taking turns, then those with keys of their own. */
 		private final List<Stroke> strokes;
+		private final int turns;
 
 		Style(int pace, int blow, double range, double halfAngle, float share, int... motions) {
-			this(share, Arrays.stream(motions).mapToObj(motion -> new Stroke(motion, pace, new Blow(blow, range, halfAngle, 1.0f))).toArray(Stroke[]::new));
+			this(share, motions.length, Arrays.stream(motions).mapToObj(motion -> new Stroke(motion, pace, new Blow(blow, range, halfAngle, 1.0f))).toArray(Stroke[]::new));
 		}
 
-		Style(float share, Stroke... strokes) {
+		Style(float share, int turns, Stroke... strokes) {
 			this.pace = strokes[0].length;
 			this.blow = strokes[0].blows[0].at;
 			this.share = share;
 			this.strokes = List.of(strokes);
+			this.turns = turns;
 		}
 
-		/** The one that comes {@code step} after the first. */
+		/** The one that comes {@code step} after the first, or for {@link #SECOND} and {@link #THIRD} the one with that key; null if there is none. */
 		public Stroke stroke(int step) {
-			return strokes.get(Math.floorMod(step, strokes.size()));
+			if (step >= 0) {
+				return strokes.get(step % turns);
+			}
+			int own = turns - 1 - step;
+			return own > 0 && own < strokes.size() ? strokes.get(own) : null;
 		}
 
 		/** Null for anything but the weapons of the realms. */
@@ -140,6 +157,9 @@ public final class WeaponSwings {
 	private static final Identifier LIGHT_BLOW = DelversRealm.id("light_blow");
 	private static final Map<UUID, State> STATES = new HashMap<>();
 
+	/** Only there to ask the game how long the wait for the next flurry still is. */
+	private static ItemStack timer;
+
 	private WeaponSwings() {}
 
 	public static void init() {
@@ -153,11 +173,29 @@ public final class WeaponSwings {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> STATES.clear());
 	}
 
+	private static ItemStack timer() {
+		if (timer == null) {
+			timer = new ItemStack(Items.VINE);
+			timer.set(DataComponents.USE_COOLDOWN, new UseCooldown(FLURRY_COOLDOWN / 20.0f, Optional.of(DelversRealm.id("whip_flurry"))));
+		}
+		return timer;
+	}
+
+	/** The part of the wait for the next flurry of the whip that is left, from 1 to 0; known to both sides. */
+	public static float waiting(Player player, float partialTick) {
+		return player.getCooldowns().getCooldownPercent(timer(), partialTick);
+	}
+
 	/** Starts a swing with the weapon in the player's hand; false if it cannot start now (it does so by itself if that is soon). */
 	public static boolean swing(ServerPlayer player, int step, int aimed) {
 		Style style = Style.of(player.getMainHandItem());
 		if (style == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || ThunderDash.isDashing(player)
 				|| style == Style.TRIDENT && TridentThrow.isAway(player) || style == Style.HAMMER && HammerThrow.isAway(player)) {
+			return false;
+		}
+		Stroke stroke = style.stroke(step);
+		boolean flurry = stroke != null && stroke.motion == WeaponMotionPayload.FLURRY;
+		if (stroke == null || flurry && waiting(player, 0.0f) * FLURRY_COOLDOWN > EARLY) {
 			return false;
 		}
 		State state = STATES.computeIfAbsent(player.getUUID(), id -> new State());
@@ -167,7 +205,9 @@ public final class WeaponSwings {
 			return false;
 		}
 		state.next = null;
-		Stroke stroke = style.stroke(step);
+		if (flurry) {
+			player.getCooldowns().addCooldown(timer(), FLURRY_COOLDOWN);
+		}
 		state.swing = new Swing(style, stroke, now, aimed);
 		state.free = now + stroke.length;
 		show(player, stroke.motion, false);

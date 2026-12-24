@@ -91,7 +91,7 @@ public class HammerTests {
 			ahead.snapTo(back.getX() + 0.5, back.getY(), back.getZ() + 0.5);
 			ahead.setDeltaMovement(0, 0, 0);
 			ahead.setHealth(100);
-			ctx.assertTrue(WeaponSwings.swing(player, 1, ahead.getId()), "and down");
+			ctx.assertTrue(WeaponSwings.swing(player, WeaponSwings.SECOND, ahead.getId()), "and down");
 		});
 		// planned from the start: the game loses its place in its list if a step adds more of them
 		int second = WeaponSwings.Style.HAMMER.stroke(0).length();

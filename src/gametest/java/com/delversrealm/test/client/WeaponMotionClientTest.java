@@ -41,6 +41,7 @@ import net.minecraft.world.phys.Vec3;
  *
  *   DR_CLIENT_TEST=moves xvfb-run -a ./gradlew runClientGameTest     (how it looks)
  *   DR_CLIENT_TEST=controls xvfb-run -a ./gradlew runClientGameTest  (what the keys do)
+ *   DR_CLIENT_TEST=keys xvfb-run -a ./gradlew runClientGameTest      (the same for the whip and the hammer)
  */
 public class WeaponMotionClientTest implements FabricClientGameTest {
 	private static final int FIRST_ID = 900_000;
@@ -62,7 +63,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		boolean looks = CavernsClientTest.enabled("moves");
 		boolean controls = CavernsClientTest.enabled("controls");
-		if (!looks && !controls) {
+		boolean keys = CavernsClientTest.enabled("keys");
+		if (!looks && !controls && !keys) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -92,6 +94,8 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				scytheOwn(context, server);
 				attacks(context, server, "poseidon_trident", WeaponSwings.Style.TRIDENT.pace);
 				tridentOwn(context, server);
+			}
+			if (keys) {
 				whipAttacks(context, server);
 				whipOwn(context, server);
 				hammerAttacks(context, server);
@@ -314,23 +318,40 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 	}
 
 	/** What holds for each of the weapons: swings at a steady pace however the key is used, through grass and at blocks, which break meanwhile. */
-	/** The held key plays the whip's three strokes in turn, the last with five blows; then once a lash at grass and at a block. */
+	private static final int SECOND = org.lwjgl.glfw.GLFW.GLFW_KEY_Z;
+	private static final int THIRD = org.lwjgl.glfw.GLFW.GLFW_KEY_B;
+
+	/** How many blows fall while that key is held for so many ticks and in the {@code after} that follow. */
+	private static int held(ClientGameTestContext context, TestServerContext server, int key, int ticks, int after) {
+		context.getInput().holdKey(key);
+		int blows = blows(context, server, ticks, 0);
+		context.getInput().releaseKey(key);
+		return blows + blows(context, server, after, 0);
+	}
+
+	/** Each of the whip's three strokes has its key; the flurry has to wait. Then once a lash at grass and at a block. */
 	private static void whipAttacks(ClientGameTestContext context, TestServerContext server) {
 		String weapon = "verdant_whip";
 		target(context, server, weapon);
-		int time = 0;
-		int blows = 0;
-		for (int i = 0; i < 4; i++) {
-			time += WeaponSwings.Style.WHIP.stroke(i).length();
-			blows += i < 3 ? WeaponSwings.Style.WHIP.stroke(i).blows().length : 0;
-		}
+		context.takeScreenshot("moves_whip_own_controls");
+		int lash = WeaponSwings.Style.WHIP.pace;
 		context.getInput().holdKey(options -> options.keyAttack);
-		int held = blows(context, server, time, 0);
+		int lashes = blows(context, server, 5 * lash, 0);
 		context.getInput().releaseKey(options -> options.keyAttack);
-		context.waitTicks(40);
-		check(held >= blows && held <= blows + 1, weapon + ": three strokes in turn, " + held + " blows in " + time + " ticks");
-		check(blows(context, server, 30, 0) == 0, weapon + ": and none after letting go");
-		obstacles(context, server, weapon, WeaponSwings.Style.WHIP.pace);
+		lashes += blows(context, server, 2 * lash, 0);
+		check(lashes >= 5 && lashes <= 6, weapon + ": the held left click only lashes, " + lashes);
+		int sweep = WeaponSwings.Style.WHIP.stroke(WeaponSwings.SECOND).length();
+		int sweeps = held(context, server, SECOND, 3 * sweep, 2 * sweep);
+		check(sweeps >= 3 && sweeps <= 4, weapon + ": the second key sweeps, and goes on while held, " + sweeps);
+		// asked for in the middle of a lash, the flurry comes after it; and held, the next one only after its wait
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(2);
+		int early = held(context, server, THIRD, WeaponSwings.FLURRY_COOLDOWN - 15, 0);
+		check(early == 6, weapon + ": a lash and one flurry of five, " + early);
+		context.takeScreenshot("moves_whip_own_waits");
+		int late = held(context, server, THIRD, 60, 40);
+		check(late == 5, weapon + ": and another one later, " + late);
+		obstacles(context, server, weapon, lash);
 	}
 
 	private static void attacks(ClientGameTestContext context, TestServerContext server, String weapon, int pace) {
@@ -376,7 +397,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		// a block under the crosshair: held, it is mined while the swings go on
 		block(server, "minecraft:oak_leaves[persistent=true]");
 		server.runCommand("tp @p 0.5 -60 -5.5 30 10");
-		server.runCommand("tp @e[type=minecraft:husk] " + (weapon.equals("poseidon_trident") ? "1.55 -60 -2.7" : "1.9 -60 -3.6")); // the thrust is narrow
+		server.runCommand("tp @e[type=minecraft:husk] " + (weapon.equals("poseidon_trident") || weapon.equals("verdant_whip") ? "1.55 -60 -2.7" : "1.9 -60 -3.6")); // thrust and lash are narrow
 		server.runCommand("tp @p 0.5 -60 -5.5 0 20");
 		context.waitTicks(10);
 		context.getInput().holdKey(options -> options.keyAttack);
@@ -717,8 +738,14 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		context.takeScreenshot("moves_whip_own_idle");
 		context.getInput().holdKey(options -> options.keyAttack);
-		shots(context, "moves_whip_own_lash", 4, 6, 8, 12, 20, 22, 24, 38, 41, 45, 48, 56, 60);
+		shots(context, "moves_whip_own_lash", 4, 6, 8, 12);
 		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(20);
+		context.getInput().pressKey(SECOND);
+		shots(context, "moves_whip_own_sweep", 5, 7, 9);
+		context.waitTicks(20);
+		context.getInput().pressKey(THIRD);
+		shots(context, "moves_whip_own_flurry", 6, 9, 13, 16, 24, 28);
 		context.waitTicks(30);
 		// a small one comes to the player
 		context.getInput().pressKey(options -> options.keyUse);
@@ -752,18 +779,33 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	/** The two strokes in turn while the key is held; then once at grass and at a block. */
+	/** Each of the two strokes has its key; then once at grass and at a block. */
 	private static void hammerAttacks(ClientGameTestContext context, TestServerContext server) {
 		String weapon = "prism_hammer";
 		target(context, server, weapon);
-		int time = 2 * (WeaponSwings.Style.HAMMER.stroke(0).length() + WeaponSwings.Style.HAMMER.stroke(1).length());
+		context.takeScreenshot("moves_hammer_own_controls");
+		int pace = WeaponSwings.Style.HAMMER.pace;
+		float before = health(server);
 		context.getInput().holdKey(options -> options.keyAttack);
-		int held = blows(context, server, time, 0);
+		int knocks = blows(context, server, 3 * pace, 0);
 		context.getInput().releaseKey(options -> options.keyAttack);
-		context.waitTicks(50);
-		check(held >= 3 && held <= 5, weapon + ": two strokes in turn, " + held + " blows in " + time + " ticks");
-		check(blows(context, server, 40, 0) == 0, weapon + ": and none after letting go");
-		obstacles(context, server, weapon, WeaponSwings.Style.HAMMER.pace);
+		knocks += blows(context, server, 2 * pace, 0);
+		float knock = (before - health(server)) / knocks;
+		check(knocks >= 3 && knocks <= 4, weapon + ": the held left click only knocks, " + knocks);
+		int smash = WeaponSwings.Style.HAMMER.stroke(WeaponSwings.SECOND).length();
+		before = health(server);
+		int smashes = held(context, server, SECOND, 2 * smash, 2 * smash);
+		float each = (before - health(server)) / smashes;
+		check(smashes >= 2 && smashes <= 3, weapon + ": the second key smashes, and goes on while held, " + smashes);
+		check(each > knock * 1.3f, weapon + ": harder: " + each + " to " + knock);
+		check(held(context, server, THIRD, 10, 30) == 0, weapon + ": there is no third");
+		// a click in the middle of a smash waits for its end
+		context.getInput().pressKey(SECOND);
+		context.waitTicks(3);
+		context.getInput().pressKey(options -> options.keyAttack);
+		int both = blows(context, server, smash + 2 * pace, 0);
+		check(both == 2, weapon + ": one after the other, " + both);
+		obstacles(context, server, weapon, pace);
 	}
 
 	private static void hammerOthers(ClientGameTestContext context, TestServerContext server) {
@@ -836,8 +878,11 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		context.takeScreenshot("moves_hammer_own_idle");
 		context.getInput().holdKey(options -> options.keyAttack);
-		shots(context, "moves_hammer_own_swing", 5, 7, 9, 12, 20, 28, 31, 33, 36);
+		shots(context, "moves_hammer_own_swing", 5, 7, 9, 12);
 		context.getInput().releaseKey(options -> options.keyAttack);
+		context.waitTicks(20);
+		context.getInput().pressKey(SECOND);
+		shots(context, "moves_hammer_own_smash", 9, 12, 14, 17);
 		context.waitTicks(40);
 		for (CameraType view : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
 			String name = "moves_hammer_" + (view.isFirstPerson() ? "own" : "behind");

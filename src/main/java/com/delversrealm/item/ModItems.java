@@ -163,14 +163,14 @@ public final class ModItems {
 	public static final Item VERDANT_GRIP = material("verdant_grip", 16, Rarity.RARE);
 	/** Reaches six blocks, strongest at its tip. Attack 7, speed 1.5. */
 	public static final Item VERDANT_WHIP = register("verdant_whip", props -> new VerdantWhipItem(weapon(props.sword(ToolMaterial.NETHERITE, 2.0f, -2.5f)
-			.durability(1600).repairable(MOSSY_SHARD).rarity(Rarity.RARE).fireResistant(), "verdant_whip", 4)));
+			.durability(1600).repairable(MOSSY_SHARD).rarity(Rarity.RARE).fireResistant(), "verdant_whip", 5)));
 	public static final Item PRISM_HEAD = material("prism_head", 16, Rarity.RARE);
 	public static final Item PRISM_BAND = material("prism_band", 16, Rarity.RARE);
 	public static final Item PRISM_HANDLE = material("prism_handle", 16, Rarity.RARE);
 	/** The slowest and heaviest. Attack 11, speed 0.9. */
 	public static final Item PRISM_HAMMER = register("prism_hammer", props -> new PrismHammerItem(weapon(props.sword(ToolMaterial.NETHERITE, 6.0f, -3.1f)
 			.durability(2000).repairable(MAUSOLEUM_SHARD).rarity(Rarity.EPIC).fireResistant()
-			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5f)), "prism_hammer", 4)));
+			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5f)), "prism_hammer", 5)));
 
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
@@ -197,8 +197,9 @@ public final class ModItems {
 				Tool.Rule.overrideSpeed(blocks.getOrThrow(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
 				Tool.Rule.overrideSpeed(blocks.getOrThrow(BlockTags.SWORD_EFFICIENT), 1.5f)
 		), 1.0f, 2, true);
+		Object[] keys = {Component.keybind("key.delversrealm.weapon_skill"), Component.keybind("key.delversrealm.weapon_second"), Component.keybind("key.delversrealm.weapon_third")};
 		List<Component> lore = IntStream.rangeClosed(1, lines)
-				.<Component>mapToObj(i -> Component.translatable("item.delversrealm." + name + ".lore" + i, Component.keybind("key.delversrealm.weapon_skill")).withStyle(ChatFormatting.GRAY)).toList();
+				.<Component>mapToObj(i -> Component.translatable("item.delversrealm." + name + ".lore" + i, keys).withStyle(ChatFormatting.GRAY)).toList();
 		return props.component(DataComponents.TOOL, tool).component(DataComponents.LORE, new ItemLore(lore));
 	}
 

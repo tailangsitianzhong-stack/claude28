@@ -175,14 +175,14 @@ section("trident", ("ポセイドンの三叉槍", "Poseidon's Trident"), (
     "A long spear; your other hand stays empty. Water does not slow you.\n\nLeft click: thrust through all in line\n\n"
     "Right click: throw it (28 blocks, every 3 s). Water bursts where it hits, and it returns.\n\n%1$s: rush about 9 blocks in a cloak of water that bursts at the end. Every 6 s."))
 section("whip", ("緑王の鞭", "Verdant Whip"), (
-    "6マス先まで届く片手の鞭。4マスより先は先端が当たり、1.4倍痛い。\n\n左クリック: 前打ち、薙ぎ払い、5連の乱れ打ちと続く\n\n"
+    "6マス先まで届く片手の鞭。4マスより先は先端が当たり、1.4倍痛い。\n\n左クリック: 前打ち\n%2$sキー: 薙ぎ払い\n%3$sキー: 5連の乱れ打ち(5秒ごと)\n\n"
     "右クリック: 狙った敵(10マスまで)を引き寄せる。大きな敵へは自分が飛びつく。3秒ごと。\n\n%1$sキー: 地面を打ち、前6マスに茨を生やして敵を縛る。10秒ごと。",
-    "A one-handed whip that reaches 6 blocks. Beyond 4 its tip hits 1.4 times as hard.\n\nLeft click: a lash, a sweep, a flurry of five\n\n"
+    "One-handed, reaches 6 blocks. Beyond 4 its tip hits 1.4 times as hard.\n\nLeft click: a lash ahead\n%2$s: a wide sweep\n%3$s: a flurry, every 5 s\n\n"
     "Right click: pull a foe close (10 blocks), or fly to a big one. Every 3 s.\n\n%1$s: strike the ground; thorns hold all within 6 blocks ahead. Every 10 s."))
 section("hammer", ("大晶の金槌", "Prism Hammer"), (
-    "一番遅くて一番重い両手の金槌。反対の手は使えない。\n\n左クリック: 横殴りで吹き飛ばし、次は叩きつけで打ち上げる\n\n"
+    "一番遅くて一番重い両手の金槌。反対の手は使えない。\n\n左クリック: 横殴りで吹き飛ばす\n%2$sキー: 叩きつけで打ち上げる\n\n"
     "右クリック長押し: 溜めて離すと、狙った方へ衝撃波(上下も可)。満タンなら結晶の列が敵を打ち上げる。溜め中は被ダメージ半分。\n\n%1$sキー: 投げる。弧を描いて戻り、行きと帰りに当たる。6秒ごと。",
-    "The slowest and heaviest; your other hand stays empty.\n\nLeft click: a blow across, then one on the ground that throws foes up\n\n"
+    "The slowest and heaviest; your other hand stays empty.\n\nLeft click: a blow across\n%2$s: smash the ground, throwing foes up\n\n"
     "Hold right click: let go to send a wave where you aim; at full force crystals throw foes up. You take half damage while holding.\n\n%1$s: throw it out and back. Every 6 s."))
 section("contracts", ("仲間を迎える", "Companions"), (
     "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"

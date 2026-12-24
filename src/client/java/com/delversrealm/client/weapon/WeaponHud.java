@@ -9,6 +9,7 @@ import com.delversrealm.item.SunCombo;
 import com.delversrealm.item.Targets;
 import com.delversrealm.item.ThunderDash;
 import com.delversrealm.item.TridentRush;
+import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.item.WhipPull;
 import com.delversrealm.item.WhipThorns;
@@ -28,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
  * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident, the whip and the
- * hammer have two, one for each technique.
+ * hammer have two, one for each technique, and the whip a third for its flurry.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -57,6 +58,9 @@ public final class WeaponHud {
 	private static final int WHIP_DIM = 0xFF2F6B33;
 	private static final int THORNS = 0xFFE0C860;
 	private static final int THORNS_DIM = 0xFF6B5A24;
+
+	private static final int FLURRY = 0xFF6FE0C0;
+	private static final int FLURRY_DIM = 0xFF24604F;
 
 	private static final int PRISM = 0xFFC79BFF;
 	private static final int PRISM_BRIGHT = 0xFFFFC2EE;
@@ -118,7 +122,7 @@ public final class WeaponHud {
 		}
 		int left = graphics.guiWidth() / 2 - WIDTH / 2;
 		int top = graphics.guiHeight() / 2 + TOP;
-		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.WHIP || style == Style.HAMMER ? 8 : 4), DARK);
+		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.WHIP ? 12 : style == Style.TRIDENT || style == Style.HAMMER ? 8 : 4), DARK);
 		float ready = 1.0f - player.getCooldowns().getCooldownPercent(stack, delta.getGameTimeDeltaPartialTick(false));
 		switch (style) {
 			// bright when a click would do something
@@ -133,6 +137,8 @@ public final class WeaponHud {
 				bar(graphics, left, top, ready, ready >= 1.0f && aimed ? WHIP : WHIP_DIM);
 				float thorns = 1.0f - WhipThorns.waiting(player, delta.getGameTimeDeltaPartialTick(false));
 				bar(graphics, left, top + 4, thorns, thorns >= 1.0f ? THORNS : THORNS_DIM);
+				float flurry = 1.0f - WeaponSwings.waiting(player, delta.getGameTimeDeltaPartialTick(false));
+				bar(graphics, left, top + 8, flurry, flurry >= 1.0f ? FLURRY : FLURRY_DIM);
 			}
 			case HAMMER -> {
 				int raised = WeaponMotions.raisedFor(player);
@@ -163,7 +169,9 @@ public final class WeaponHud {
 		Component attack = options.keyAttack.getTranslatedKeyMessage();
 		Component use = options.keyUse.getTranslatedKeyMessage();
 		String key = "hud.delversrealm.controls." + style.name().toLowerCase(java.util.Locale.ROOT);
-		Component swings = Component.translatable("hud.delversrealm.controls.attack", attack);
+		Component swings = style == Style.WHIP || style == Style.HAMMER
+				? Component.translatable(key + ".strokes", attack, DelversRealmClient.WEAPON_SECOND.getTranslatedKeyMessage(), DelversRealmClient.WEAPON_THIRD.getTranslatedKeyMessage())
+				: Component.translatable("hud.delversrealm.controls.attack", attack);
 		return style == Style.SUN || style == Style.TRIDENT || style == Style.WHIP || style == Style.HAMMER
 				? List.of(swings, Component.translatable(key, use), Component.translatable(key + ".skill", DelversRealmClient.WEAPON_SKILL.getTranslatedKeyMessage()))
 				: List.of(swings, Component.translatable(key, use));

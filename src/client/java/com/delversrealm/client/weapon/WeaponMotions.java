@@ -9,17 +9,17 @@ import com.delversrealm.item.ThunderDash;
 import com.delversrealm.item.TridentRush;
 import com.delversrealm.item.TridentThrow;
 import com.delversrealm.item.WeaponSwings;
+import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.item.WhipPull;
 import com.delversrealm.item.WhipThorns;
-import com.delversrealm.network.HammerPayload;
-import com.delversrealm.network.SnarePayload;
-import com.delversrealm.network.WhipPayload;
-import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.DashPayload;
+import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.ScytheSlashPayload;
+import com.delversrealm.network.SnarePayload;
 import com.delversrealm.network.TridentPayload;
 import com.delversrealm.network.WeaponMotionPayload;
 import com.delversrealm.network.WeaponSwingPayload;
+import com.delversrealm.network.WhipPayload;
 import com.delversrealm.storage.ModComponents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -29,6 +29,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -89,10 +90,10 @@ public final class WeaponMotions {
 		REAP(Style.SCYTHE, "reap", ScytheReap.LENGTH, 4), REAP_BACK(Style.SCYTHE, "reap_back", ScytheReap.LENGTH, 4),
 		THRUST(Style.TRIDENT, "thrust", Style.TRIDENT.pace, 4), THROW(Style.TRIDENT, "throw", TridentThrow.THROW_TICKS, 0),
 		CATCH(Style.TRIDENT, "catch", TridentThrow.CATCH_TICKS, 0), RUSH(Style.TRIDENT, null, TridentRush.END, 0),
-		LASH(Style.WHIP, "lash", Style.WHIP.stroke(0).length(), 0), SWEEP(Style.WHIP, "sweep", Style.WHIP.stroke(1).length(), 0),
-		FLURRY(Style.WHIP, "flurry", Style.WHIP.stroke(2).length(), 0),
+		LASH(Style.WHIP, "lash", Style.WHIP.stroke(0).length(), 0), SWEEP(Style.WHIP, "sweep", Style.WHIP.stroke(WeaponSwings.SECOND).length(), 0),
+		FLURRY(Style.WHIP, "flurry", Style.WHIP.stroke(WeaponSwings.THIRD).length(), 0),
 		PULL(Style.WHIP, "lash", WhipPull.LENGTH, WhipPull.GRIP), BIND(Style.WHIP, "slam", WhipThorns.LENGTH, 0),
-		KNOCK(Style.HAMMER, "sweep", Style.HAMMER.stroke(0).length(), 7), SMASH(Style.HAMMER, "slam", Style.HAMMER.stroke(1).length(), 12),
+		KNOCK(Style.HAMMER, "sweep", Style.HAMMER.stroke(0).length(), 7), SMASH(Style.HAMMER, "slam", Style.HAMMER.stroke(WeaponSwings.SECOND).length(), 12),
 		CHARGE(Style.HAMMER, "charge", 0, 0), BLAST(Style.HAMMER, "charge_swing", HammerWave.LENGTH, 4),
 		HURL(Style.HAMMER, "throw", HammerThrow.THROW_TICKS, 0), CATCH_HAMMER(Style.HAMMER, "catch", HammerThrow.CATCH_TICKS, 0);
 
@@ -159,10 +160,13 @@ public final class WeaponMotions {
 	private static Vec3 glideFrom;
 	private static Vec3 glideTo;
 	private static int glideStart;
-	/** The own player's swings: which one was the last, from when on the next one may start, and whether a click waits for that. */
+	/** The own player's swings: which one was the last, from when on the next one may start, and which key was pressed too early and waits for that. */
 	private static int step = -1;
 	private static int free;
-	private static boolean queued;
+	private static int queued = 1;
+	/** What may wait: nothing, a left click, or one of the strokes with keys of their own (below 0). */
+	private static final int NOTHING = 1;
+	private static final int CLICK = 0;
 	/** Until when the own player hangs beside the enemy; over earlier with the blink back. */
 	private static int awayUntil;
 	/** The own player's rush: when it started and where to; null when there is none. */
@@ -226,7 +230,7 @@ public final class WeaponMotions {
 			glideTo = null;
 			step = -1;
 			free = 0;
-			queued = false;
+			queued = NOTHING;
 		}));
 	}
 
@@ -295,10 +299,11 @@ public final class WeaponMotions {
 				free = motion.start + HammerThrow.CATCH_TICKS;
 			}
 		});
-		if (queued && client.player != null && ticks + 1 >= free && !thrown(client.player)) {
-			queued = false;
-			if (Style.of(client.player.getMainHandItem()) != null && !busy(client.player)) {
-				swing(client, client.player);
+		if (queued != NOTHING && client.player != null && ticks + 1 >= free && !thrown(client.player)) {
+			int next = queued;
+			queued = NOTHING;
+			if (Style.of(client.player.getMainHandItem()) != null && !busy(client.player) && ready(client.player, next)) {
+				swing(client, client.player, next);
 			}
 		}
 	}
@@ -532,11 +537,17 @@ public final class WeaponMotions {
 		return player.isSpectator() || player.isUsingItem() || player.isHandsBusy() || !ClientPlayNetworking.canSend(WeaponSwingPayload.TYPE);
 	}
 
-	/** Starts the next swing on the player's own screen and asks the server for it. */
-	private static void swing(Minecraft client, LocalPlayer player) {
+	/** Whether the weapon in hand has that stroke, and it need not wait: only the flurry of the whip does. */
+	private static boolean ready(LocalPlayer player, int which) {
+		WeaponSwings.Stroke stroke = Style.of(player.getMainHandItem()).stroke(which);
+		return stroke != null && (stroke.motion() != WeaponMotionPayload.FLURRY || WeaponSwings.waiting(player, 0.0f) <= 0.0f);
+	}
+
+	/** Starts a swing on the player's own screen and asks the server for it: the next one of the left click, or the stroke with a key of its own. */
+	private static void swing(Minecraft client, LocalPlayer player, int which) {
 		Style style = Style.of(player.getMainHandItem());
 		// a little less time to follow on than there is for the eye
-		step = step >= 0 && ticks + 1 - free <= WeaponSwings.CHAIN ? step + 1 : 0;
+		step = which < 0 ? which : step >= 0 && ticks + 1 - free <= WeaponSwings.CHAIN ? step + 1 : 0;
 		Motion motion = MOTIONS.computeIfAbsent(player.getId(), id -> held());
 		WeaponSwings.Stroke stroke = style.stroke(step);
 		start(motion, Act.of(stroke.motion()));
@@ -557,12 +568,31 @@ public final class WeaponMotions {
 			return false; // boats, paintings, armour stands: as with any other item
 		}
 		if (ticks + 1 >= free && !thrown(player)) {
-			queued = false;
-			swing(client, player);
-		} else {
-			queued |= clicks > 0;
+			int next = queued < 0 && ready(player, queued) ? queued : CLICK; // another key pressed while this one is held comes first
+			queued = NOTHING;
+			swing(client, player, next);
+		} else if (clicks > 0) {
+			queued = CLICK;
 		}
 		return client.hitResult == null || client.hitResult.getType() != HitResult.Type.BLOCK;
+	}
+
+	/** One of the keys for a stroke of its own, at the end of a tick: like the left click it goes on while it is held, and pressed too early it waits. */
+	public static void stroke(Minecraft client, KeyMapping key, int which) {
+		boolean pressed = false;
+		while (key.consumeClick()) {
+			pressed = true;
+		}
+		LocalPlayer player = client.player;
+		if (!pressed && !key.isDown() || player == null || client.screen != null || Style.of(player.getMainHandItem()) == null || busy(player) || !ready(player, which)) {
+			return;
+		}
+		if (ticks + 1 >= free && !thrown(player)) {
+			queued = NOTHING;
+			swing(client, player, which);
+		} else if (pressed) {
+			queued = which;
+		}
 	}
 
 	private static Motion held() {

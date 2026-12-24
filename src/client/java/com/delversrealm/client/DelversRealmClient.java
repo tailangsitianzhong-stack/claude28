@@ -1,23 +1,21 @@
 package com.delversrealm.client;
 
-import com.delversrealm.client.guide.GuideScreen;
-import com.delversrealm.item.GuideBookItem;
 import com.delversrealm.DelversRealm;
+import com.delversrealm.client.guide.GuideScreen;
 import com.delversrealm.client.monster.BloodArrowRenderer;
 import com.delversrealm.client.monster.CrystalSpikeRenderer;
 import com.delversrealm.client.monster.MonsterRenderer;
-import com.delversrealm.client.weapon.WeaponHud;
 import com.delversrealm.client.weapon.WeaponEffects;
+import com.delversrealm.client.weapon.WeaponHud;
 import com.delversrealm.client.weapon.WeaponMotions;
-import com.delversrealm.enemy.ModEnemies;
-import com.delversrealm.enemy.DungeonMonster;
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMenu;
 import com.delversrealm.companion.ModEntities;
+import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.ModEnemies;
+import com.delversrealm.item.GuideBookItem;
+import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.network.ToggleVeinMinePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -26,8 +24,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
 import org.lwjgl.glfw.GLFW;
 
 public class DelversRealmClient implements ClientModInitializer {
@@ -41,6 +42,10 @@ public class DelversRealmClient implements ClientModInitializer {
 	/** The second skill of a weapon: the flames of the sun greatsword, the rush of the trident. */
 	public static final KeyMapping WEAPON_SKILL = new KeyMapping("key.delversrealm.weapon_skill", GLFW.GLFW_KEY_R, CATEGORY);
 
+	/** Further strokes of a weapon: the blow on the ground of the hammer and the sweep of the whip, and the flurry of the whip. */
+	public static final KeyMapping WEAPON_SECOND = new KeyMapping("key.delversrealm.weapon_second", GLFW.GLFW_KEY_Z, CATEGORY);
+	public static final KeyMapping WEAPON_THIRD = new KeyMapping("key.delversrealm.weapon_third", GLFW.GLFW_KEY_B, CATEGORY);
+
 	private static boolean veinMineEnabled = false;
 
 	private static <E extends DungeonMonster> void monster(EntityType<E> type, String name, float shadow, double overhang) {
@@ -52,6 +57,8 @@ public class DelversRealmClient implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(TOGGLE_VEIN_MINE);
 		KeyMappingHelper.registerKeyMapping(OPEN_COMPANION_WHEEL);
 		KeyMappingHelper.registerKeyMapping(WEAPON_SKILL);
+		KeyMappingHelper.registerKeyMapping(WEAPON_SECOND);
+		KeyMappingHelper.registerKeyMapping(WEAPON_THIRD);
 		EntityRendererRegistry.register(ModEntities.COMPANION, CompanionRenderer::new);
 		monster(ModEnemies.RUIN_SOLDIER, "ruin_soldier", 0.4f, 1.0);
 		monster(ModEnemies.RUIN_ARCHER, "ruin_archer", 0.35f, 1.0);
@@ -112,6 +119,8 @@ public class DelversRealmClient implements ClientModInitializer {
 			while (WEAPON_SKILL.consumeClick()) {
 				WeaponHud.skill(client);
 			}
+			WeaponMotions.stroke(client, WEAPON_SECOND, WeaponSwings.SECOND);
+			WeaponMotions.stroke(client, WEAPON_THIRD, WeaponSwings.THIRD);
 			while (OPEN_COMPANION_WHEEL.consumeClick()) {
 				if (client.player != null && client.screen == null) {
 					// Aim at one companion to order just that one; otherwise the order goes to all of them.

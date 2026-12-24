@@ -66,14 +66,14 @@ public class WhipTests {
 		ServerPlayer player = fighter(ctx);
 		Mob ahead = PerkTests.husk(ctx, 2, 3, 100);
 		Mob aside = PerkTests.husk(ctx, 5, 3, 100);
-		WeaponSwings.Stroke sweep = WeaponSwings.Style.WHIP.stroke(1);
-		WeaponSwings.Stroke flurry = WeaponSwings.Style.WHIP.stroke(2);
-		ctx.assertTrue(WeaponSwings.swing(player, 1, ahead.getId()), "sweeps");
+		WeaponSwings.Stroke sweep = WeaponSwings.Style.WHIP.stroke(WeaponSwings.SECOND);
+		WeaponSwings.Stroke flurry = WeaponSwings.Style.WHIP.stroke(WeaponSwings.THIRD);
+		ctx.assertTrue(WeaponSwings.swing(player, WeaponSwings.SECOND, ahead.getId()), "sweeps");
 		float[] swept = new float[1];
 		ctx.runAfterDelay(sweep.length(), () -> {
 			swept[0] = lost(ahead);
 			ctx.assertTrue(swept[0] > 6.5 && swept[0] < 7.5 && lost(aside) > 4.5 && lost(aside) < 5.5, "all across: " + swept[0] + ", " + lost(aside));
-			ctx.assertTrue(WeaponSwings.swing(player, 2, ahead.getId()), "goes on");
+			ctx.assertTrue(WeaponSwings.swing(player, WeaponSwings.THIRD, ahead.getId()), "goes on");
 		});
 		ctx.runAfterDelay(sweep.length() + flurry.blows()[1].at() + 2, () -> {
 			float two = lost(ahead) - swept[0];
@@ -87,13 +87,52 @@ public class WhipTests {
 		});
 	}
 
+	@GameTest(maxTicks = 160)
+	public void theFlurryTakesTimeToComeAgain(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		Mob husk = PerkTests.husk(ctx, 2, 3, 200);
+		ctx.assertTrue(WeaponSwings.swing(player, WeaponSwings.THIRD, husk.getId()), "at first at once");
+		for (int i = 1; i <= WeaponSwings.FLURRY_COOLDOWN + 2; i++) {
+			ctx.runAfterDelay(i, player::doTick); // its waits pass
+		}
+		int after = WeaponSwings.Style.WHIP.stroke(WeaponSwings.THIRD).length() + 5;
+		ctx.runAfterDelay(after, () -> {
+			ctx.assertTrue(!WeaponSwings.swing(player, WeaponSwings.THIRD, husk.getId()) && WeaponSwings.waiting(player, 0.0f) > 0.3f, "not a second one right away");
+			ctx.assertTrue(WeaponSwings.swing(player, WeaponSwings.SECOND, husk.getId()), "but a sweep");
+		});
+		ctx.runAfterDelay(WeaponSwings.FLURRY_COOLDOWN + 4, () -> {
+			ctx.assertTrue(WeaponSwings.swing(player, WeaponSwings.THIRD, husk.getId()), "after five seconds again: " + WeaponSwings.waiting(player, 0.0f));
+			player.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest
+	public void everyKeyHasItsOwnStroke(GameTestHelper ctx) {
+		var whip = WeaponSwings.Style.WHIP;
+		var hammer = WeaponSwings.Style.HAMMER;
+		for (int step = 0; step < 5; step++) {
+			ctx.assertTrue(whip.stroke(step) == whip.stroke(0) && hammer.stroke(step) == hammer.stroke(0), "the left click always does the same");
+		}
+		ctx.assertTrue(whip.stroke(WeaponSwings.SECOND) != whip.stroke(0) && whip.stroke(WeaponSwings.THIRD).blows().length == 5, "sweep and flurry");
+		ctx.assertTrue(hammer.stroke(WeaponSwings.SECOND) != hammer.stroke(0) && hammer.stroke(WeaponSwings.THIRD) == null, "the hammer has two");
+		var sun = WeaponSwings.Style.SUN;
+		ctx.assertTrue(sun.stroke(0) != sun.stroke(1) && sun.stroke(0) == sun.stroke(2) && sun.stroke(WeaponSwings.SECOND) == null, "those of the greatsword still take turns");
+		ctx.assertTrue(whip.stroke(Integer.MIN_VALUE) == null && whip.stroke(Integer.MAX_VALUE) != null, "whatever a client asks for");
+		ServerPlayer player = fighter(ctx);
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.delversrealm.item.ModItems.SUN_GREATSWORD));
+		ctx.assertTrue(!WeaponSwings.swing(player, WeaponSwings.SECOND, -1), "nothing for a weapon without one");
+		player.discard();
+		ctx.succeed();
+	}
+
 	@GameTest(maxTicks = 80)
 	public void theVineEndsAFlurry(GameTestHelper ctx) {
 		ServerPlayer player = fighter(ctx);
 		Mob husk = PerkTests.husk(ctx, 2, 3, 100);
-		WeaponSwings.swing(player, 2, husk.getId());
-		ctx.runAfterDelay(WeaponSwings.Style.WHIP.stroke(2).blows()[0].at() + 1, () -> ctx.assertTrue(WhipThorns.start(player), "strikes the ground instead"));
-		ctx.runAfterDelay(WeaponSwings.Style.WHIP.stroke(2).blows()[0].at() + WhipThorns.BLOW - 1, () -> {
+		WeaponSwings.swing(player, WeaponSwings.THIRD, husk.getId());
+		ctx.runAfterDelay(WeaponSwings.Style.WHIP.stroke(WeaponSwings.THIRD).blows()[0].at() + 1, () -> ctx.assertTrue(WhipThorns.start(player), "strikes the ground instead"));
+		ctx.runAfterDelay(WeaponSwings.Style.WHIP.stroke(WeaponSwings.THIRD).blows()[0].at() + WhipThorns.BLOW - 1, () -> {
 			ctx.assertTrue(lost(husk) > 3 && lost(husk) < 4, "only the first blow: " + lost(husk));
 			ctx.succeed();
 		});
