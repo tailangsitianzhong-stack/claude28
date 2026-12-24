@@ -119,10 +119,11 @@ public class WeaponPartsTests {
 				{ModEnemies.WITHERED_WALKER, ModItems.PALE_HEARTWOOD}, {ModEnemies.ASH_REVENANT, ModItems.ASH_EMBER},
 				{ModEnemies.ABYSS_SOLDIER, ModItems.SOUL_IRON}, {ModEnemies.SOULFIRE_ARCHER, ModItems.SOUL_IRON}, {ModEnemies.MIRE_CRAWLER, ModItems.MIRE_FANG}};
 		for (Object[] g : guards) {
+			@SuppressWarnings("unchecked")
+			EntityType<? extends Mob> type = (EntityType<? extends Mob>) g[0];
+			fromTheStart(ctx, type);
 			int found = 0;
 			for (int i = 0; i < 60; i++) {
-				@SuppressWarnings("unchecked")
-				EntityType<? extends Mob> type = (EntityType<? extends Mob>) g[0];
 				found += left(ctx, type, (Item) g[1]);
 			}
 			ctx.assertTrue(found > 10 && found < 40, "about two in five: " + found + " of 60 " + g[0]);
@@ -132,6 +133,14 @@ public class WeaponPartsTests {
 			ctx.assertTrue(left(ctx, ModEnemies.ABYSS_ROYAL_GUARD, ModItems.ROYAL_CREST) == 1, "and the royal guard its crest");
 		}
 		ctx.succeed();
+	}
+
+	/**
+	 * What monsters leave is drawn from one long row of numbers for each kind, and the world of the tests remembers from run to run how far
+	 * it got. From the start again, so that every run counts the same ones and none of them comes to a rare stretch of luck.
+	 */
+	private static void fromTheStart(GameTestHelper ctx, EntityType<? extends Mob> type) {
+		ctx.getLevel().getServer().getRandomSequences().reset(type.getDefaultLootTable().orElseThrow().identifier(), ctx.getLevel().getSeed());
 	}
 
 	/** Kills one monster and takes away what it left, returning how much of {@code item} that was. */
@@ -150,6 +159,7 @@ public class WeaponPartsTests {
 			EntityType<? extends Mob> acolyte, EntityType<? extends Mob> guardian, EntityType<? extends Mob> boss, Item shard, Item core) {
 		floor(ctx);
 		for (EntityType<? extends Mob> type : List.of(soldier, archer)) {
+			fromTheStart(ctx, type);
 			int shards = 0;
 			for (int i = 0; i < 60; i++) {
 				shards += left(ctx, type, shard);
@@ -157,6 +167,7 @@ public class WeaponPartsTests {
 			ctx.assertTrue(shards > 10 && shards < 40, "about two in five leave a shard: " + shards + " of 60 " + type);
 		}
 		for (EntityType<? extends Mob> type : List.of(golem, acolyte)) {
+			fromTheStart(ctx, type);
 			int cores = 0;
 			for (int i = 0; i < 60; i++) {
 				cores += left(ctx, type, core);
