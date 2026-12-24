@@ -675,8 +675,8 @@
 	"armor.delversrealm.umbral.2": "no leech crystals, no wither",
 	"armor.delversrealm.umbral.4": "heals a fifth of the damage you deal",
 	"guide.delversrealm.chapter.armor": "Armour",
-	"guide.delversrealm.armor.title": "Dungeon Armour",
-	"guide.delversrealm.armor.body": "Six sets, one for each dungeon: helmet, chestplate, leggings and boots.\n\nCrafting: a diamond piece in the middle of the table, its dungeon's materials around it. A set takes 16 shards, 4 cores and one boss material.\n\nEnchantments, name and wear stay; a trim is lost. Put enchanted pieces in by hand. Repair with shards.\n\nArmour of diamond but tougher; 4 pieces resist a fifth of knockback.\n\nWear 2 or 4 of a set for its effects; a green line means it works.\n\nCompanions can wear them, for defence only, and look the same.",
+	"guide.delversrealm.armor.title": "Special Armour",
+	"guide.delversrealm.armor.body": "Six sets of the dungeons and four that go with weapons: helmet, chestplate, leggings and boots.\n\nCrafting: a diamond piece in the middle of the table, the set's materials around it. A set takes 16 of the first, 4 of the second and 1 rare one.\n\nEnchantments, name and wear stay; a trim is lost. Put enchanted pieces in by hand. Repair with the first.\n\nArmour of diamond but tougher; the Sand King's and the Mist Hunter's are as netherite, the last two better.\n\nWear 2 or 4 of a set for its effects; a green line means it works.\n\nCompanions can wear them, for defence only, and look the same.",
 	"guide.delversrealm.set_verdant_king.title": "Verdant King",
 	"guide.delversrealm.set_verdant_king.body": "Materials (Mossy Ruins): Mossy Shard, Mossy Core, Citadel Crest\n\n2 pieces: a quarter damage from traps (not a boss's floor); no poison.\n\n4 pieces: thorns hold whoever strikes you up close for 4 s. Every 5 s. Big foes and bosses are only slowed.",
 	"guide.delversrealm.set_sun_iron.title": "Sun Iron",
@@ -853,5 +853,13 @@
 	"item.delversrealm.soulfire_chestplate": "Soulfire Vestment",
 	"item.delversrealm.soulfire_leggings": "Soulfire Skirts",
 	"item.delversrealm.soulfire_boots": "Soulfire Boots",
-	"armor.delversrealm.weapon": "4 pieces + %1$s: waits -20%%"
+	"armor.delversrealm.weapon": "4 pieces + %1$s: waits -20%%",
+	"guide.delversrealm.set_sand_king.title": "Sand King",
+	"guide.delversrealm.set_sand_king.body": "Materials: Tomb Steel, Sentinel Gear, Colossus Core\n\n2 pieces: 15% faster; never slowed.\n\n4 pieces: +30% from behind. A kill hides you for 3 s (not from bosses).\n\n+ Twin Blades: 20% shorter waits.",
+	"guide.delversrealm.set_mist.title": "Mist Hunter",
+	"guide.delversrealm.set_mist.body": "Materials: Mist Thread, Sentinel Gear, Colossus Core\n\n2 pieces: falls do not harm you.\n\n4 pieces: +25% from 8 blocks off. Struck up close, a slowing mist rises (10 s).\n\n+ Mist Longbow: 20% shorter waits.",
+	"guide.delversrealm.set_withered_king.title": "Withered King",
+	"guide.delversrealm.set_withered_king.body": "Materials: Ash Ember, Pale Heartwood, Royal Guard's Crest\n\n2 pieces: four more hearts.\n\n4 pieces: per foe within 6 blocks, +10% damage, 7% less taken (5 at most).\n\n+ his axe: 20% shorter waits.",
+	"guide.delversrealm.set_soulfire.title": "Soulfire",
+	"guide.delversrealm.set_soulfire.body": "Materials: Castle Soul Iron, Mire Fang, Royal Guard's Crest\n\n2 pieces: no poison, wither or weakness.\n\n4 pieces: heals you and allies near you; allies take 30% less.\n\n+ Soulfire Staff: 20% shorter waits."
 }

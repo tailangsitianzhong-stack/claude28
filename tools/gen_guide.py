@@ -274,17 +274,17 @@ section("revival", ("気絶と蘇生", "Knocked Out"), (
     "A felled companion is only knocked out. Use a Revival Feather (4 gold ingots and a feather) within 5 minutes and they rise at half health.\n\n"
     "Too late and they are lost, leaving their gear behind.\n\nThe clock runs only while you are in the game and their surroundings are loaded."))
 
-section("armor", ("迷宮の防具", "Dungeon Armour"), (
-    "迷宮ごとに6セット。兜・鎧・脚甲・靴の4点。\n\n"
-    "作り方: 作業台の真ん中にダイヤの防具を置き、その迷宮の素材で囲む。1セットで欠片16・核4・ボスの素材1。\n\n"
-    "エンチャント・名前・傷みは引き継ぎ、装飾は消える。エンチャント済みの物はレシピ本では並ばないので手で置く。修理は欠片で。\n\n"
-    "防御力はダイヤと同じ。強度と耐久はより上で、4点なら吹き飛ばしも2割防ぐ。紫電と血晶は強度がネザライト並み。\n\n"
+section("armor", ("迷宮と異界の防具", "Special Armour"), (
+    "迷宮ごとの6セットと、武器に合わせた4セット。兜・鎧・脚甲・靴の4点。\n\n"
+    "作り方: 作業台の真ん中にダイヤの防具を置き、そのセットの素材で囲む。1セットで主な素材16・副素材4・貴重な素材1。\n\n"
+    "エンチャント・名前・傷みは引き継ぎ、装飾は消える。エンチャント済みの物はレシピ本では並ばないので手で置く。修理は主な素材で。\n\n"
+    "防御力はダイヤと同じ。強度と耐久はより上で、4点なら吹き飛ばしも2割防ぐ。紫電と血晶は強度がネザライト並み、砂王と霧は守りがネザライト並み、枯王と魂火はネザライト以上。\n\n"
     "同じセットを2点・4点そろえると効果が出る。説明の文が緑なら効いている。\n\n"
     "仲間も着られるが、守りだけで、見た目は変わらない。",
-    "Six sets, one for each dungeon: helmet, chestplate, leggings and boots.\n\n"
-    "Crafting: a diamond piece in the middle of the table, its dungeon's materials around it. A set takes 16 shards, 4 cores and one boss material.\n\n"
-    "Enchantments, name and wear stay; a trim is lost. Put enchanted pieces in by hand. Repair with shards.\n\n"
-    "Armour of diamond but tougher; 4 pieces resist a fifth of knockback.\n\n"
+    "Six sets of the dungeons and four that go with weapons: helmet, chestplate, leggings and boots.\n\n"
+    "Crafting: a diamond piece in the middle of the table, the set's materials around it. A set takes 16 of the first, 4 of the second and 1 rare one.\n\n"
+    "Enchantments, name and wear stay; a trim is lost. Put enchanted pieces in by hand. Repair with the first.\n\n"
+    "Armour of diamond but tougher; the Sand King's and the Mist Hunter's are as netherite, the last two better.\n\n"
     "Wear 2 or 4 of a set for its effects; a green line means it works.\n\n"
     "Companions can wear them, for defence only, and look the same."))
 section("set_verdant_king", ("緑王の装束", "Verdant King"), (
@@ -329,6 +329,42 @@ section("set_umbral", ("冥晶の装束", "Umbral Reaper"), (
     "Materials (Crimson Soul): Crimson Shard, Crimson Core, Reaper's Skull\n\n"
     "2 pieces: leech crystals and wither cannot harm you.\n\n"
     "4 pieces: heal a fifth of the damage you deal directly. In dungeons it counts against the 60."))
+section("set_sand_king", ("砂王の装束", "Sand King"), (
+    "素材: 王墓の鋼片(砂塵の王墓)・番兵の歯車(苔むした都)・大番人の核(大遺跡)\n\n"
+    "2部位: 移動が15%速い。鈍足を受けない。\n\n"
+    "4部位: 背後からの直接の攻撃が30%増し。敵を倒すと3秒狙われない(ボスは別)。\n\n"
+    "砂王の双剣を持つと技の待ち時間が2割減。",
+    "Materials: Tomb Steel, Sentinel Gear, Colossus Core\n\n"
+    "2 pieces: 15% faster; never slowed.\n\n"
+    "4 pieces: +30% from behind. A kill hides you for 3 s (not from bosses).\n\n"
+    "+ Twin Blades: 20% shorter waits."))
+section("set_mist", ("霧の狩装束", "Mist Hunter"), (
+    "素材: 霧の糸(静寂の霧森)・番兵の歯車(苔むした都)・大番人の核(大遺跡)\n\n"
+    "2部位: 落下のダメージを受けない。\n\n"
+    "4部位: 8マス以上離れた敵に25%増し。近くから殴られると敵を鈍らせる霧が出る(10秒ごと)。\n\n"
+    "霧の長弓を持つと技の待ち時間が2割減。",
+    "Materials: Mist Thread, Sentinel Gear, Colossus Core\n\n"
+    "2 pieces: falls do not harm you.\n\n"
+    "4 pieces: +25% from 8 blocks off. Struck up close, a slowing mist rises (10 s).\n\n"
+    "+ Mist Longbow: 20% shorter waits."))
+section("set_withered_king", ("枯王の甲冑", "Withered King"), (
+    "素材: 灰の残り火(灰の荒野)・白枯れの芯(白枯れの森)・近衛の紋章(王城の深淵)\n\n"
+    "2部位: 最大体力がハート4個分増える。\n\n"
+    "4部位: 周り6マスの敵1体ごとに攻撃10%増し・被ダメージ7%減(5体まで)。\n\n"
+    "枯王の大斧を持つと技の待ち時間が2割減。",
+    "Materials: Ash Ember, Pale Heartwood, Royal Guard's Crest\n\n"
+    "2 pieces: four more hearts.\n\n"
+    "4 pieces: per foe within 6 blocks, +10% damage, 7% less taken (5 at most).\n\n"
+    "+ his axe: 20% shorter waits."))
+section("set_soulfire", ("魂火の法衣", "Soulfire"), (
+    "素材: 王城の魂鉄(王城の深淵)・沼の毒牙(蠢く沼原)・近衛の紋章(王城の深淵)\n\n"
+    "2部位: 毒・衰弱・弱体化を受けない。\n\n"
+    "4部位: 周り10マスの自分と仲間を3秒ごとにハート1個回復(迷宮では回復の上限に数える)。仲間の被ダメージは3割減。\n\n"
+    "魂火の杖を持つと技の待ち時間が2割減。",
+    "Materials: Castle Soul Iron, Mire Fang, Royal Guard's Crest\n\n"
+    "2 pieces: no poison, wither or weakness.\n\n"
+    "4 pieces: heals you and allies near you; allies take 30% less.\n\n"
+    "+ Soulfire Staff: 20% shorter waits."))
 
 for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き", "Judgment"), "gore": ("突き上げ", "Gore"), "stomp": ("踏みつけ", "Stomp"),
                       "cannon": ("大砲", "Cannon"), "thrust": ("突き", "Thrust"), "tide": ("水柱", "Tide"), "breath": ("水のブレス", "Water breath"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),

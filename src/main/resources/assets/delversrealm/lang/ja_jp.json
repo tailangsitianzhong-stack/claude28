@@ -675,8 +675,8 @@
 	"armor.delversrealm.umbral.2": "命を吸う結晶と衰弱を受けない",
 	"armor.delversrealm.umbral.4": "与えたダメージの2割を回復",
 	"guide.delversrealm.chapter.armor": "防具",
-	"guide.delversrealm.armor.title": "迷宮の防具",
-	"guide.delversrealm.armor.body": "迷宮ごとに6セット。兜・鎧・脚甲・靴の4点。\n\n作り方: 作業台の真ん中にダイヤの防具を置き、その迷宮の素材で囲む。1セットで欠片16・核4・ボスの素材1。\n\nエンチャント・名前・傷みは引き継ぎ、装飾は消える。エンチャント済みの物はレシピ本では並ばないので手で置く。修理は欠片で。\n\n防御力はダイヤと同じ。強度と耐久はより上で、4点なら吹き飛ばしも2割防ぐ。紫電と血晶は強度がネザライト並み。\n\n同じセットを2点・4点そろえると効果が出る。説明の文が緑なら効いている。\n\n仲間も着られるが、守りだけで、見た目は変わらない。",
+	"guide.delversrealm.armor.title": "迷宮と異界の防具",
+	"guide.delversrealm.armor.body": "迷宮ごとの6セットと、武器に合わせた4セット。兜・鎧・脚甲・靴の4点。\n\n作り方: 作業台の真ん中にダイヤの防具を置き、そのセットの素材で囲む。1セットで主な素材16・副素材4・貴重な素材1。\n\nエンチャント・名前・傷みは引き継ぎ、装飾は消える。エンチャント済みの物はレシピ本では並ばないので手で置く。修理は主な素材で。\n\n防御力はダイヤと同じ。強度と耐久はより上で、4点なら吹き飛ばしも2割防ぐ。紫電と血晶は強度がネザライト並み、砂王と霧は守りがネザライト並み、枯王と魂火はネザライト以上。\n\n同じセットを2点・4点そろえると効果が出る。説明の文が緑なら効いている。\n\n仲間も着られるが、守りだけで、見た目は変わらない。",
 	"guide.delversrealm.set_verdant_king.title": "緑王の装束",
 	"guide.delversrealm.set_verdant_king.body": "素材(苔むした遺跡): 苔むした石片・苔石の動力核・城塞の王の紋章\n\n2部位: 罠のダメージが4分の1(ボスの床は別)。毒を受けない。\n\n4部位: 近くから殴ってきた敵を茨で4秒足止めする。5秒ごと。大きな敵とボスは遅くなるだけ。",
 	"guide.delversrealm.set_sun_iron.title": "陽鉄の甲冑",
@@ -853,5 +853,13 @@
 	"item.delversrealm.soulfire_chestplate": "魂火の法衣",
 	"item.delversrealm.soulfire_leggings": "魂火の腰衣",
 	"item.delversrealm.soulfire_boots": "魂火の長靴",
-	"armor.delversrealm.weapon": "4部位+%1$s: 技の待ち時間-20%%"
+	"armor.delversrealm.weapon": "4部位+%1$s: 技の待ち時間-20%%",
+	"guide.delversrealm.set_sand_king.title": "砂王の装束",
+	"guide.delversrealm.set_sand_king.body": "素材: 王墓の鋼片(砂塵の王墓)・番兵の歯車(苔むした都)・大番人の核(大遺跡)\n\n2部位: 移動が15%速い。鈍足を受けない。\n\n4部位: 背後からの直接の攻撃が30%増し。敵を倒すと3秒狙われない(ボスは別)。\n\n砂王の双剣を持つと技の待ち時間が2割減。",
+	"guide.delversrealm.set_mist.title": "霧の狩装束",
+	"guide.delversrealm.set_mist.body": "素材: 霧の糸(静寂の霧森)・番兵の歯車(苔むした都)・大番人の核(大遺跡)\n\n2部位: 落下のダメージを受けない。\n\n4部位: 8マス以上離れた敵に25%増し。近くから殴られると敵を鈍らせる霧が出る(10秒ごと)。\n\n霧の長弓を持つと技の待ち時間が2割減。",
+	"guide.delversrealm.set_withered_king.title": "枯王の甲冑",
+	"guide.delversrealm.set_withered_king.body": "素材: 灰の残り火(灰の荒野)・白枯れの芯(白枯れの森)・近衛の紋章(王城の深淵)\n\n2部位: 最大体力がハート4個分増える。\n\n4部位: 周り6マスの敵1体ごとに攻撃10%増し・被ダメージ7%減(5体まで)。\n\n枯王の大斧を持つと技の待ち時間が2割減。",
+	"guide.delversrealm.set_soulfire.title": "魂火の法衣",
+	"guide.delversrealm.set_soulfire.body": "素材: 王城の魂鉄(王城の深淵)・沼の毒牙(蠢く沼原)・近衛の紋章(王城の深淵)\n\n2部位: 毒・衰弱・弱体化を受けない。\n\n4部位: 周り10マスの自分と仲間を3秒ごとにハート1個回復(迷宮では回復の上限に数える)。仲間の被ダメージは3割減。\n\n魂火の杖を持つと技の待ち時間が2割減。"
 }
