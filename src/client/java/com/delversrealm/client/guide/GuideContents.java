@@ -71,6 +71,7 @@ public final class GuideContents {
 						new Section("caverns", ModItems.CRYSTAL_KEY),
 						new Section("dungeons", ModItems.DUNGEON_KEY),
 						new Section("rules", Items.CAMPFIRE),
+						new Section("foes", Items.SHIELD),
 						new Section("ocean", ModItems.OCEAN_DUNGEON_KEY),
 						new Section("storm", ModItems.STORM_DUNGEON_KEY),
 						new Section("blood", ModItems.BLOOD_DUNGEON_KEY),

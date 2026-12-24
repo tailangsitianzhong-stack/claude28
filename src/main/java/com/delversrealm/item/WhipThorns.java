@@ -1,6 +1,7 @@
 package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.enemy.Immunity;
 import com.delversrealm.network.WhipPayload;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -193,6 +194,9 @@ public final class WhipThorns {
 
 	/** Keeps somebody in thorns for this tick; to be called every tick, and with {@code renew} at least every tenth. The heavy are only slowed. */
 	static void pin(LivingEntity enemy, Vec3 at, boolean heavy, boolean renew, ServerPlayer by) {
+		if (Immunity.BINDING.covers(enemy)) {
+			return;
+		}
 		if (renew) {
 			enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, heavy ? 2 : 6), by);
 		}

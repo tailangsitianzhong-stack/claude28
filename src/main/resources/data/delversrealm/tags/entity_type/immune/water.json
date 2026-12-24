@@ -1,0 +1,10 @@
+{
+	"values": [
+		"#delversrealm:dungeon/ocean/front",
+		"#delversrealm:dungeon/ocean/ranged",
+		"#delversrealm:dungeon/ocean/heavy",
+		"#delversrealm:dungeon/ocean/support",
+		"#delversrealm:dungeon/ocean/guardian",
+		"#delversrealm:dungeon/ocean/boss"
+	]
+}

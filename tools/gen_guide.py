@@ -112,6 +112,11 @@ section("rules", ("迷宮のきまり", "Dungeon Rules"), (
     "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"
     "・倒れると、中で手に入れた物は消える。持ち込んだ物は残る。門から出れば確定\n・罠はしゃがめば作動しない。鉱夫がそばにいると罠が光る",
     "- No breaking or placing blocks (pots break)\n- A full stomach does not heal\n- Healing: 60 in all (green gauge)\n- Rest campfire: full heal, once each\n- Fall and you lose what you found inside. Leave by the gate to keep it\n- Sneak past traps. A miner makes them glow"))
+section("foes", ("迷宮の敵の耐性", "What Foes Resist"), (
+    "迷宮の敵とボスは、罠もボスの床の攻撃も受けない。自分の迷宮にちなむ効果も効かない(攻撃のダメージは通る)。\n\n"
+    "・苔むした遺跡: 拘束・鈍足・引き寄せ(鞭は自分が飛びつく)\n・熾火の砦: 炎と溶岩\n・晶石の霊廟: 吹き飛ばし・打ち上げ\n・大海の雫: 溺れ・水流\n・紫電の一閃: 雷(剣の連鎖雷・装束の雷)",
+    "Traps and a boss's floor attacks do not touch its monsters. Each dungeon's theme does nothing to its own, though blows still hurt.\n\n"
+    "- Ruins: holds, slows, pulls\n- Fortress: fire, lava\n- Mausoleum: knockback\n- Ocean: drowning, currents\n- Violet Flash: lightning"))
 section("ocean", ("大海の雫の水", "Ocean Droplet"), (
     "海に沈んだ神殿。床の水が仕掛けになっている。\n\n"
     "・水流の床: 矢印の方へ押し流される。しゃがむと踏ん張れる\n・間欠泉の床: 水柱で打ち上げられる\n"

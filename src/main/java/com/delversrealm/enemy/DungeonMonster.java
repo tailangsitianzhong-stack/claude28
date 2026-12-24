@@ -10,8 +10,12 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -24,6 +28,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -66,6 +71,54 @@ public abstract class DungeonMonster extends Monster {
 		if (this.getAttributeBaseValue(Attributes.WATER_MOVEMENT_EFFICIENCY) > 0) { // at home in the water: it does not walk around it
 			this.setPathfindingMalus(PathType.WATER, 0.0f);
 			this.setPathfindingMalus(PathType.WATER_BORDER, 0.0f);
+		}
+	}
+
+	// ------------------------------------------------- what of its dungeon's theme it is proof against
+
+	@Override
+	public boolean fireImmune() {
+		return Immunity.BURNING.covers(this) || super.fireImmune();
+	}
+
+	@Override
+	public boolean canBeAffected(MobEffectInstance effect) {
+		return !(effect.is(MobEffects.SLOWNESS) && Immunity.BINDING.covers(this)) && super.canBeAffected(effect);
+	}
+
+	@Override
+	public void makeStuckInBlock(BlockState state, Vec3 speed) {
+		if (!Immunity.BINDING.covers(this)) {
+			super.makeStuckInBlock(state, speed);
+		}
+	}
+
+	@Override
+	public void knockback(double strength, double x, double z) {
+		if (!Immunity.LAUNCH.covers(this)) {
+			super.knockback(strength, x, z);
+		}
+	}
+
+	@Override
+	public boolean isPushedByFluid() {
+		return !Immunity.WATER.covers(this) && super.isPushedByFluid();
+	}
+
+	@Override
+	public boolean canBreatheUnderwater() {
+		return Immunity.WATER.covers(this) || super.canBreatheUnderwater();
+	}
+
+	@Override
+	public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
+		return source.is(DamageTypeTags.IS_LIGHTNING) && Immunity.LIGHTNING.covers(this) || super.isInvulnerableTo(level, source);
+	}
+
+	@Override
+	public void thunderHit(ServerLevel level, LightningBolt bolt) {
+		if (!Immunity.LIGHTNING.covers(this)) {
+			super.thunderHit(level, bolt);
 		}
 	}
 

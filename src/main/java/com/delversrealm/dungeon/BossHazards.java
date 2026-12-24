@@ -288,7 +288,7 @@ final class BossHazards {
 
 	/** Everybody but the boss who is less than {@code height} blocks above the floor. */
 	private List<LivingEntity> standing(Entity boss, double height) {
-		return level.getEntitiesOfClass(LivingEntity.class, room.inside(centre.subtract(room.floor())), e -> e.isAlive() && e != boss && e.getY() < centre.getY() + height);
+		return level.getEntitiesOfClass(LivingEntity.class, room.inside(centre.subtract(room.floor())), e -> e.isAlive() && e != boss && !DungeonTrapBlock.spares(e) && e.getY() < centre.getY() + height);
 	}
 
 	private BlockPos under(Entity e) {

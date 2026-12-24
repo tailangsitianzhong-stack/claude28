@@ -672,5 +672,7 @@
 	"guide.delversrealm.set_thunder.title": "雷晶の装束",
 	"guide.delversrealm.set_thunder.body": "素材(紫電の一閃): 紫電の晶片・紫電の雷核・騎士王の雷紋\n\n2部位: 移動が1割速い。\n\n4部位: 1.5秒走ると帯電する。3秒以内の直接の一撃に雷が落ち、近くの2体にも飛ぶ。",
 	"guide.delversrealm.set_umbral.title": "冥晶の装束",
-	"guide.delversrealm.set_umbral.body": "素材(血晶の魂): 血晶の欠片・血晶の脈核・死神の髑髏\n\n2部位: 命を吸う結晶のダメージが半分。\n\n4部位: 直接与えたダメージの1割を回復する。迷宮では回復の上限60に数える。"
+	"guide.delversrealm.set_umbral.body": "素材(血晶の魂): 血晶の欠片・血晶の脈核・死神の髑髏\n\n2部位: 命を吸う結晶のダメージが半分。\n\n4部位: 直接与えたダメージの1割を回復する。迷宮では回復の上限60に数える。",
+	"guide.delversrealm.foes.title": "迷宮の敵の耐性",
+	"guide.delversrealm.foes.body": "迷宮の敵とボスは、罠もボスの床の攻撃も受けない。自分の迷宮にちなむ効果も効かない(攻撃のダメージは通る)。\n\n・苔むした遺跡: 拘束・鈍足・引き寄せ(鞭は自分が飛びつく)\n・熾火の砦: 炎と溶岩\n・晶石の霊廟: 吹き飛ばし・打ち上げ\n・大海の雫: 溺れ・水流\n・紫電の一閃: 雷(剣の連鎖雷・装束の雷)"
 }

@@ -1,0 +1,10 @@
+{
+	"values": [
+		"#delversrealm:dungeon/storm/front",
+		"#delversrealm:dungeon/storm/ranged",
+		"#delversrealm:dungeon/storm/heavy",
+		"#delversrealm:dungeon/storm/support",
+		"#delversrealm:dungeon/storm/guardian",
+		"#delversrealm:dungeon/storm/boss"
+	]
+}

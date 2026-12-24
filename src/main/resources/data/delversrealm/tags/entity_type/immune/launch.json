@@ -1,0 +1,10 @@
+{
+	"values": [
+		"#delversrealm:dungeon/crystal/front",
+		"#delversrealm:dungeon/crystal/ranged",
+		"#delversrealm:dungeon/crystal/heavy",
+		"#delversrealm:dungeon/crystal/support",
+		"#delversrealm:dungeon/crystal/guardian",
+		"#delversrealm:dungeon/crystal/boss"
+	]
+}

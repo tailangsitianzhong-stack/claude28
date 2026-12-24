@@ -1,5 +1,6 @@
 package com.delversrealm.item;
 
+import com.delversrealm.enemy.Immunity;
 import com.delversrealm.network.WhipPayload;
 import java.util.HashMap;
 import java.util.Map;
@@ -72,7 +73,7 @@ public final class WhipPull {
 
 	/** Whether vines and thorns cannot move or hold it: golems, guardians and bosses. Other players decide themselves where they are. */
 	static boolean isHeavy(LivingEntity target) {
-		return !(target instanceof Mob) || target.getBbWidth() > 1.4f || target.getBbHeight() > 3.2f || target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8;
+		return Immunity.BINDING.covers(target) || !(target instanceof Mob) || target.getBbWidth() > 1.4f || target.getBbHeight() > 3.2f || target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 0.8;
 	}
 
 	static boolean isPulling(ServerPlayer player) {

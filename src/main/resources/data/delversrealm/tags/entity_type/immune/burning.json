@@ -1,0 +1,10 @@
+{
+	"values": [
+		"#delversrealm:dungeon/ember/front",
+		"#delversrealm:dungeon/ember/ranged",
+		"#delversrealm:dungeon/ember/heavy",
+		"#delversrealm:dungeon/ember/support",
+		"#delversrealm:dungeon/ember/guardian",
+		"#delversrealm:dungeon/ember/boss"
+	]
+}

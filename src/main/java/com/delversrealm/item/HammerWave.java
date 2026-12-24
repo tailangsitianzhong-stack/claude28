@@ -1,6 +1,7 @@
 package com.delversrealm.item;
 
 import com.delversrealm.enemy.CrystalSpike;
+import com.delversrealm.enemy.Immunity;
 import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.WeaponMotionPayload;
 import java.util.ArrayList;
@@ -232,6 +233,9 @@ public final class HammerWave {
 
 	/** Off the ground, the less the better they stand. */
 	static void throwUp(LivingEntity enemy, double speed) {
+		if (Immunity.LAUNCH.covers(enemy)) {
+			return;
+		}
 		double up = speed * (1.0 - Math.min(1.0, enemy.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
 		if (up > 0.05) {
 			Vec3 now = enemy.getDeltaMovement();

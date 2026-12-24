@@ -2,10 +2,11 @@ package com.delversrealm.block;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
-import com.delversrealm.item.ArmorEffects;
+import com.delversrealm.dungeon.DungeonFight;
 import com.delversrealm.enemy.Blood;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.Sparks;
+import com.delversrealm.item.ArmorEffects;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -84,9 +85,16 @@ public abstract class DungeonTrapBlock extends Block {
 		return entity instanceof Player player && !player.isSpectator() && !player.isSteppingCarefully();
 	}
 
-	/** Monsters suffer fully from traps, so they can be lured into them; companions only a little, and some armour helps. */
+	/** Whether the traps of a dungeon, and what its boss does with the floor, leave it alone: its own monsters. */
+	public static boolean spares(Entity entity) {
+		return entity instanceof DungeonMonster || entity.entityTags().contains(DungeonFight.TAG);
+	}
+
+	/** Companions suffer only a little from traps, some armour helps, and the monsters of the dungeon not at all. */
 	protected static void hurt(ServerLevel level, Entity entity, DamageSource source, float amount) {
-		strike(level, entity, source, amount * ArmorEffects.trapShare(entity));
+		if (!spares(entity)) {
+			strike(level, entity, source, amount * ArmorEffects.trapShare(entity));
+		}
 	}
 
 	/** The same for what a boss does with the floor, against which that armour is of no use. */
@@ -239,7 +247,12 @@ public abstract class DungeonTrapBlock extends Block {
 
 		static void shoot(ServerLevel level, BlockPos pos, Direction facing) {
 			Vec3 from = Vec3.atCenterOf(pos).add(facing.getStepX() * 0.7, 0.0, facing.getStepZ() * 0.7);
-			Arrow arrow = new Arrow(level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
+			Arrow arrow = new Arrow(level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null) {
+				@Override
+				protected boolean canHitEntity(Entity entity) {
+					return !spares(entity) && super.canHitEntity(entity); // flies on past the monsters
+				}
+			};
 			arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
 			arrow.setBaseDamage(3.0);
 			arrow.addTag(ArmorEffects.TRAP_ARROW);
@@ -304,7 +317,8 @@ public abstract class DungeonTrapBlock extends Block {
 
 		/** Whoever is in the two blocks above it. */
 		static java.util.List<LivingEntity> above(ServerLevel level, BlockPos pos) {
-			return level.getEntitiesOfClass(LivingEntity.class, new AABB(pos.above()).expandTowards(0.0, 1.0, 0.0).deflate(0.1, 0.0, 0.1), Entity::isAlive);
+			return level.getEntitiesOfClass(LivingEntity.class, new AABB(pos.above()).expandTowards(0.0, 1.0, 0.0).deflate(0.1, 0.0, 0.1),
+					e -> e.isAlive() && !spares(e));
 		}
 	}
 
@@ -420,7 +434,8 @@ public abstract class DungeonTrapBlock extends Block {
 		/** Also called by the client for its own player, whose movement it decides. */
 		@Override
 		public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-			if (!state.getValue(ARMED) || state.getValue(PHASE) != 2 || !(entity instanceof LivingEntity e) || entity instanceof Player player && player.getAbilities().flying) {
+			if (!state.getValue(ARMED) || state.getValue(PHASE) != 2 || !(entity instanceof LivingEntity e) || spares(entity)
+					|| entity instanceof Player player && player.getAbilities().flying) {
 				return;
 			}
 			double push = PUSH * (1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)) * ArmorEffects.drift(e);

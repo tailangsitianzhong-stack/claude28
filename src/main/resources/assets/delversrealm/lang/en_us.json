@@ -672,5 +672,7 @@
 	"guide.delversrealm.set_thunder.title": "Thunder",
 	"guide.delversrealm.set_thunder.body": "Materials (Violet Flash): Storm Shard, Storm Core, Storm Crest\n\n2 pieces: a tenth faster on foot.\n\n4 pieces: run 1.5 s to charge. A direct blow within 3 s brings lightning, which jumps to 2 foes nearby.",
 	"guide.delversrealm.set_umbral.title": "Umbral Reaper",
-	"guide.delversrealm.set_umbral.body": "Materials (Crimson Soul): Crimson Shard, Crimson Core, Reaper's Skull\n\n2 pieces: leech crystals drain half as much.\n\n4 pieces: heal a tenth of the damage you deal directly. In dungeons it counts against the 60."
+	"guide.delversrealm.set_umbral.body": "Materials (Crimson Soul): Crimson Shard, Crimson Core, Reaper's Skull\n\n2 pieces: leech crystals drain half as much.\n\n4 pieces: heal a tenth of the damage you deal directly. In dungeons it counts against the 60.",
+	"guide.delversrealm.foes.title": "What Foes Resist",
+	"guide.delversrealm.foes.body": "Traps and a boss's floor attacks do not touch its monsters. Each dungeon's theme does nothing to its own, though blows still hurt.\n\n- Ruins: holds, slows, pulls\n- Fortress: fire, lava\n- Mausoleum: knockback\n- Ocean: drowning, currents\n- Violet Flash: lightning"
 }

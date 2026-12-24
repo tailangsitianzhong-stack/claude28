@@ -1,0 +1,10 @@
+{
+	"values": [
+		"#delversrealm:dungeon/ruins/front",
+		"#delversrealm:dungeon/ruins/ranged",
+		"#delversrealm:dungeon/ruins/heavy",
+		"#delversrealm:dungeon/ruins/support",
+		"#delversrealm:dungeon/ruins/guardian",
+		"#delversrealm:dungeon/ruins/boss"
+	]
+}

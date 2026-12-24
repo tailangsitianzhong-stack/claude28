@@ -1,6 +1,7 @@
 package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.enemy.Immunity;
 import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -93,6 +94,7 @@ public final class RealmWeapons {
 			return;
 		}
 		List<LivingEntity> struck = others(player, target, target, THUNDER_RANGE).stream()
+				.filter(e -> !Immunity.LIGHTNING.covers(e))
 				.sorted(Comparator.comparingDouble(e -> e.distanceToSqr(target))).limit(THUNDER_TARGETS).toList();
 		if (struck.isEmpty()) {
 			return; // stays charged until there is somebody to jump to

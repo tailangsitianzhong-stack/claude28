@@ -3,6 +3,7 @@ package com.delversrealm.item;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.enemy.Blood;
+import com.delversrealm.enemy.Immunity;
 import com.delversrealm.enemy.Sparks;
 import com.delversrealm.network.SnarePayload;
 import java.util.ArrayList;
@@ -224,9 +225,12 @@ public final class ArmorEffects {
 			return;
 		}
 		state.thorns = now + SNARE_COOLDOWN;
-		SNARES.add(new Snare(player, enemy, level, enemy.position(), WhipPull.isHeavy(enemy), now + SNARE));
 		enemy.hurtServer(level, level.damageSources().playerAttack(player), SNARE_DAMAGE);
 		enemy.invulnerableTime = 0; // takes nothing from the answer of the player
+		if (Immunity.BINDING.covers(enemy)) {
+			return; // pricked, but nothing holds it
+		}
+		SNARES.add(new Snare(player, enemy, level, enemy.position(), WhipPull.isHeavy(enemy), now + SNARE));
 		SnarePayload payload = new SnarePayload(enemy.position(), enemy.getBbWidth(), SNARE);
 		for (ServerPlayer viewer : PlayerLookup.tracking(enemy)) {
 			if (ServerPlayNetworking.canSend(viewer, SnarePayload.TYPE)) {
@@ -259,7 +263,8 @@ public final class ArmorEffects {
 			player.level().sendParticles(Blood.RED, enemy.getX(), enemy.getY(0.6), enemy.getZ(), 5, 0.3, 0.3, 0.3, 0.0);
 		}
 		State state = STATES.get(player.getUUID());
-		if (state != null && state.charged > player.level().getGameTime() && has(player, ArmorSet.THUNDER, FULL)) {
+		if (state != null && state.charged > player.level().getGameTime() && has(player, ArmorSet.THUNDER, FULL)
+				&& !Immunity.LIGHTNING.covers(enemy)) { // the charge waits for somebody it can hurt
 			state.charged = 0;
 			state.running = 0;
 			BOLTS.add(new Bolt(player, enemy, player.level())); // not now, in the middle of a blow
@@ -274,7 +279,8 @@ public final class ArmorEffects {
 		level.playSound(null, enemy.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.7f, 1.4f);
 		hurt(bolt, enemy, BOLT_DAMAGE);
 		level.getEntitiesOfClass(LivingEntity.class, enemy.getBoundingBox().inflate(SPARK_RANGE),
-						e -> e != enemy && Targets.mayHit(bolt.player, e) && e.distanceTo(enemy) <= SPARK_RANGE && e.hasLineOfSight(enemy)).stream()
+						e -> e != enemy && !Immunity.LIGHTNING.covers(e) && Targets.mayHit(bolt.player, e) && e.distanceTo(enemy) <= SPARK_RANGE
+								&& e.hasLineOfSight(enemy)).stream()
 				.sorted(Comparator.comparingDouble(e -> e.distanceToSqr(enemy))).limit(SPARKS).forEach(other -> {
 					Sparks.bolt(level, heart, other.position().add(0.0, other.getBbHeight() * 0.6, 0.0));
 					hurt(bolt, other, SPARK_DAMAGE);
