@@ -1,6 +1,7 @@
 package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.dungeon.Courses;
 import com.delversrealm.network.TridentPayload;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -94,7 +95,7 @@ public final class TridentRush {
 
 	public static boolean start(ServerPlayer player) {
 		if (!player.getMainHandItem().is(ModItems.POSEIDON_TRIDENT) || player.isSpectator() || !player.isAlive() || player.isUsingItem() || player.isPassenger()
-				|| player.isSleeping() || player.isFallFlying() || isRushing(player) || TridentThrow.isAway(player) || waiting(player, 0.0f) > 0.0f) {
+				|| player.isSleeping() || player.isFallFlying() || isRushing(player) || TridentThrow.isAway(player) || waiting(player, 0.0f) > 0.0f || Courses.refuses(player)) {
 			return false;
 		}
 		Vec3 way = Vec3.directionFromRotation(0.0f, player.getYRot());

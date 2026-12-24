@@ -70,7 +70,8 @@ public final class GreatRuins {
 		return site(level, Math.floorDiv(blockX, CELL), Math.floorDiv(blockZ, CELL));
 	}
 
-	private static Site site(ServerLevel level, int cellX, int cellZ) {
+	/** The ruin of a cell, counted in cells. */
+	public static Site site(ServerLevel level, int cellX, int cellZ) {
 		long key = ChunkPos.pack(cellX, cellZ);
 		Site known = SITES.get(key);
 		if (known == null) {

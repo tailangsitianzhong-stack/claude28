@@ -102,6 +102,12 @@ for theme, crest in (("ruins", "citadel_crest"), ("crystal", "colossus_heart"), 
 # harder, so there is more in it
 chest("dungeon_reward_storm", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWARD[2:], (1, 1, [item(mod("storm_crest"), 1)]))
 chest("dungeon_reward_blood", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWARD[2:], (1, 1, [item(mod("reaper_skull"), 1)]))
+# the three of the Forgotten Ruins, harder still
+for theme in ("clocktower", "tomb", "mist"):
+    chest(f"dungeon_reward_{theme}", (7, 9, REWARD[0][2]), (2, 3, REWARD[1][2]), REWARD[2], (1, 1, [item(mod("forgotten_tablet"), 1, 1, 2)]), *REWARD[4:],
+          (1, 1, [item(mod("ancient_shard"), 1, 4, 8)]))
+write(f"{DATA}/recipe/forgotten_dungeon_key.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": [" A ", "AKA", " T "],
+      "key": {"A": mod("ancient_shard"), "K": mod("dungeon_key"), "T": mod("forgotten_tablet")}, "result": {"id": mod("forgotten_dungeon_key")}})
 
 # ------------------------------------------------------------------ models
 write(f"{ASSETS}/blockstates/dungeon_gate.json", {"variants": {"axis=x": {"model": mod("block/dungeon_gate_ns")}, "axis=z": {"model": mod("block/dungeon_gate_ew")}}})
@@ -117,6 +123,8 @@ for suffix in ("", "_lit"):
         "bottom": mc("block/polished_deepslate"), "top": mod(f"block/dungeon_altar_top{suffix}"), "side": mod(f"block/dungeon_altar_side{suffix}")}})
 write(f"{ASSETS}/models/item/dungeon_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/dungeon_key")}})
 write(f"{ASSETS}/items/dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/dungeon_key")}})
+write(f"{ASSETS}/models/item/forgotten_dungeon_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/forgotten_dungeon_key")}})
+write(f"{ASSETS}/items/forgotten_dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/forgotten_dungeon_key")}})
 
 # ------------------------------------------------------------------ textures
 TEX = os.path.join(ROOT, ASSETS, "textures")
@@ -148,6 +156,15 @@ def key_colour(p):  # crystal key: violet head -> mana, gold shaft -> dark steel
 
 
 recolour("item/crystal_key.png", "item/dungeon_key.png", key_colour)
+
+
+def forgotten_colour(p):  # the head of old gold, the shaft of green copper
+    h, l, s = colorsys.rgb_to_hls(*(c / 255 for c in p[:3]))
+    r, g, b = colorsys.hls_to_rgb(0.12, min(1, l * 1.05), 0.75) if 0.6 < h < 0.95 else colorsys.hls_to_rgb(0.46, l * 0.75, 0.4)
+    return tuple(round(c * 255) for c in (r, g, b)) + (p[3],)
+
+
+recolour("item/crystal_key.png", "item/forgotten_dungeon_key.png", forgotten_colour)
 
 seal = Image.new("RGBA", (16, 16))  # translucent rune lattice
 for y in range(16):
@@ -182,8 +199,10 @@ for lit in (False, True):
 
 # ================================================================== Phase 3-3: traps
 # Every trap looks like the theme's floor (or wall) with a small tell on top. "theme" is the DungeonTheme's ordinal.
-FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles"), mc("block/polished_tuff"), mc("block/polished_deepslate"), mc("block/deepslate_tiles")]
-WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks"), mc("block/prismarine_bricks"), mc("block/purpur_block"), mc("block/red_nether_bricks")]
+FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles"), mc("block/polished_tuff"), mc("block/polished_deepslate"), mc("block/deepslate_tiles"),
+          mc("block/polished_tuff"), mc("block/sandstone_top"), mc("block/pale_oak_planks")]
+WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks"), mc("block/prismarine_bricks"), mc("block/purpur_block"), mc("block/red_nether_bricks"),
+         mc("block/tuff_bricks"), mc("block/cut_sandstone"), mc("block/deepslate_bricks")]
 
 
 def trap_model(name, base, overlay, face="up", extra=None, sheet=None):
@@ -379,6 +398,10 @@ def spike_rows(px):
 
 overlay("spikes", spike_rows)
 write(f"{DATA}/damage_type/trap.json", {"exhaustion": 0.1, "message_id": f"{MOD}.trap", "scaling": "never"})
+# falling into a chasm costs two hearts, whatever one wears and however lately one was hurt
+write(f"{DATA}/damage_type/chasm.json", {"exhaustion": 0.0, "message_id": f"{MOD}.chasm", "scaling": "never"})
+for rule in ("bypasses_armor", "bypasses_cooldown", "bypasses_effects", "bypasses_enchantments", "bypasses_resistance", "bypasses_shield", "no_knockback"):
+    write(f"data/minecraft/tags/damage_type/{rule}.json", {"values": [mod("chasm")]})
 
 # ================================================================== Phase 3-3: which monsters take which role (see docs/ENEMIES.md)
 ENEMIES = {
@@ -391,6 +414,13 @@ ENEMIES = {
               ("support", "acolyte"), ("guardian", "seraph"), ("boss", "swordmaster"))},
     "blood": {role: [f"delversrealm:blood_{name}"] for role, name in (("front", "soldier"), ("ranged", "archer"), ("heavy", "golem"),
               ("support", "acolyte"), ("guardian", "seraph"), ("boss", "reaper"))},
+    # until those of docs/FORGOTTEN_DUNGEON_MONSTERS.md are there
+    "clocktower": {"front": ["delversrealm:moss_sentinel"], "ranged": ["delversrealm:moss_arbalist"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:ruin_acolyte"],
+                   "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
+    "tomb": {"front": ["delversrealm:tomb_warrior"], "ranged": ["delversrealm:sand_archer"], "heavy": ["delversrealm:ember_golem"], "support": ["delversrealm:ember_acolyte"],
+             "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
+    "mist": {"front": ["delversrealm:mist_stalker"], "ranged": ["stray"], "heavy": ["delversrealm:crystal_golem"], "support": ["delversrealm:mist_caller"],
+             "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():

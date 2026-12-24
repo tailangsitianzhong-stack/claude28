@@ -44,7 +44,8 @@
 			"com.delversrealm.test.MonsterTests",
 			"com.delversrealm.test.BloodTests",
 			"com.delversrealm.test.BestiaryTests",
-			"com.delversrealm.test.ImmunityTests"
+			"com.delversrealm.test.ImmunityTests",
+			"com.delversrealm.test.CourseTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",
@@ -66,7 +67,8 @@
 			"com.delversrealm.test.client.MistBowClientTest",
 			"com.delversrealm.test.client.KingAxeClientTest",
 			"com.delversrealm.test.client.SoulStaffClientTest",
-			"com.delversrealm.test.client.ArmorClientTest"
+			"com.delversrealm.test.client.ArmorClientTest",
+			"com.delversrealm.test.client.ChasmClientTest"
 		]
 	},
 	"depends": {

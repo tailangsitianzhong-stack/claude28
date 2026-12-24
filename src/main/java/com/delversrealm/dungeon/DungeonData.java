@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -58,7 +59,8 @@ public final class DungeonData extends SavedData {
 				UUIDUtil.CODEC.listOf().fieldOf("players").forGetter(d -> List.copyOf(d.players)),
 				Codec.LONG.fieldOf("empty_since").forGetter(d -> d.emptySince),
 				Codec.BOOL.fieldOf("completed").forGetter(d -> d.completed),
-				Codec.BOOL.optionalFieldOf("castle", false).forGetter(d -> d.castle)
+				Codec.BOOL.optionalFieldOf("castle", false).forGetter(d -> d.castle),
+				Codec.STRING.optionalFieldOf("forgotten").forGetter(d -> Optional.ofNullable(d.forgotten).map(theme -> theme.id))
 		).apply(i, Dungeon::new));
 
 		final int id;
@@ -78,10 +80,13 @@ public final class DungeonData extends SavedData {
 		boolean completed;
 		/** Opened from a castle of the Abyssal Kingdom instead of an altar in the Crystal Caverns. */
 		final boolean castle;
+		/** What it is if it was opened at a great ruin of the Forgotten Ruins; null everywhere else. */
+		@Nullable
+		final DungeonTheme forgotten;
 		private DungeonLayout layout;
 
 		private Dungeon(int id, long seed, int version, BlockPos altar, Direction facing, Phase phase, int progress, List<Integer> states,
-				List<UUID> players, long emptySince, boolean completed, boolean castle) {
+				List<UUID> players, long emptySince, boolean completed, boolean castle, Optional<String> forgotten) {
 			this.id = id;
 			this.seed = seed;
 			this.version = version;
@@ -94,6 +99,7 @@ public final class DungeonData extends SavedData {
 			this.emptySince = emptySince;
 			this.completed = completed;
 			this.castle = castle;
+			this.forgotten = forgotten.flatMap(DungeonTheme::byId).filter(DungeonTheme::isForgotten).orElse(null);
 		}
 
 		public int id() {
@@ -110,14 +116,14 @@ public final class DungeonData extends SavedData {
 
 		public DungeonLayout layout() {
 			if (layout == null) {
-				layout = castle ? DungeonLayout.castle(seed) : DungeonLayout.generate(seed);
+				layout = forgotten != null ? DungeonLayout.forgotten(seed, forgotten) : castle ? DungeonLayout.castle(seed) : DungeonLayout.generate(seed);
 			}
 			return layout;
 		}
 
 		/** Where its altar stands. */
 		public ResourceKey<Level> realm() {
-			return castle ? ModDimensions.ABYSSAL_KINGDOM : ModDimensions.CRYSTAL_CAVERNS;
+			return forgotten != null ? ModDimensions.FORGOTTEN_RUINS : castle ? ModDimensions.ABYSSAL_KINGDOM : ModDimensions.CRYSTAL_CAVERNS;
 		}
 
 		public BlockPos origin() {
@@ -147,7 +153,8 @@ public final class DungeonData extends SavedData {
 	private static final Codec<DungeonData> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("next_id", 0).forGetter(d -> d.nextId),
 			Altar.CODEC.listOf().optionalFieldOf("altars", List.of()).forGetter(d -> d.altars),
-			Dungeon.CODEC.listOf().optionalFieldOf("dungeons", List.of()).forGetter(d -> d.dungeons)
+			Dungeon.CODEC.listOf().optionalFieldOf("dungeons", List.of()).forGetter(d -> d.dungeons),
+			Altar.CODEC.listOf().optionalFieldOf("ruin_altars", List.of()).forGetter(d -> d.ruinAltars)
 	).apply(i, DungeonData::new));
 	/** The data fixer type is only a formality: nothing in vanilla ever changes this data. */
 	private static final SavedDataType<DungeonData> TYPE = new SavedDataType<>(DelversRealm.id("dungeons"), DungeonData::new, CODEC,
@@ -156,15 +163,18 @@ public final class DungeonData extends SavedData {
 	private int nextId;
 	final List<Altar> altars;
 	final List<Dungeon> dungeons;
+	/** Those beside the great ruins, by the cell of their ruin (see {@link RuinAltars}). */
+	final List<Altar> ruinAltars;
 
 	private DungeonData() {
-		this(0, List.of(), List.of());
+		this(0, List.of(), List.of(), List.of());
 	}
 
-	private DungeonData(int nextId, List<Altar> altars, List<Dungeon> dungeons) {
+	private DungeonData(int nextId, List<Altar> altars, List<Dungeon> dungeons, List<Altar> ruinAltars) {
 		this.nextId = nextId;
 		this.altars = new ArrayList<>(altars);
 		this.dungeons = new ArrayList<>(dungeons);
+		this.ruinAltars = new ArrayList<>(ruinAltars);
 	}
 
 	public static DungeonData get(MinecraftServer server) {
@@ -175,12 +185,17 @@ public final class DungeonData extends SavedData {
 		return List.copyOf(dungeons);
 	}
 
+	public List<Altar> ruinAltars() {
+		return List.copyOf(ruinAltars);
+	}
+
 	public List<Altar> altars() {
 		return List.copyOf(altars);
 	}
 
-	Dungeon create(long seed, BlockPos altar, Direction facing, long now, boolean castle) {
-		Dungeon d = new Dungeon(nextId++, seed, DungeonLayout.VERSION, altar, facing, Phase.BUILDING, 0, List.of(), List.of(), now, false, castle);
+	Dungeon create(long seed, BlockPos altar, Direction facing, long now, boolean castle, @Nullable DungeonTheme forgotten) {
+		Dungeon d = new Dungeon(nextId++, seed, DungeonLayout.VERSION, altar, facing, Phase.BUILDING, 0, List.of(), List.of(), now, false, castle,
+				Optional.ofNullable(forgotten).map(theme -> theme.id));
 		dungeons.add(d);
 		setDirty();
 		return d;
@@ -209,6 +224,7 @@ public final class DungeonData extends SavedData {
 			AbyssSites.Site castle = AbyssSites.castle(level, pos.getX(), pos.getZ());
 			return Optional.of(new Altar(0, 0, Optional.of(castle.altar()), castle.facing())).filter(a -> castle.altar().closerThan(pos, 8.0));
 		}
-		return level.dimension() != ModDimensions.CRYSTAL_CAVERNS ? Optional.empty() : altars.stream().filter(a -> a.base().isPresent() && a.base().get().closerThan(pos, 8.0)).findFirst();
+		List<Altar> here = level.dimension() == ModDimensions.CRYSTAL_CAVERNS ? altars : level.dimension() == ModDimensions.FORGOTTEN_RUINS ? ruinAltars : List.of();
+		return here.stream().filter(a -> a.base().isPresent() && a.base().get().closerThan(pos, 8.0)).findFirst();
 	}
 }

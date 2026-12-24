@@ -87,6 +87,8 @@ public final class ModItems {
 	/** Opens gates (chiseled tuff brick frames) to the Forgotten Ruins; used in the air there it points to the nearest great ruin. */
 	public static final Item FORGOTTEN_KEY = register("forgotten_key", props -> new ForgottenKeyItem(props.stacksTo(1).rarity(Rarity.RARE)));
 	/** Dropped by ancient ore. */
+	public static final Item FORGOTTEN_DUNGEON_KEY = register("forgotten_dungeon_key", props -> new ForgottenDungeonKeyItem(lore(props.stacksTo(16).rarity(Rarity.RARE),
+			"item.delversrealm.forgotten_dungeon_key.lore", "item.delversrealm.forgotten_dungeon_key.lore2")));
 	public static final Item ANCIENT_SHARD = register("ancient_shard", Item::new);
 	/** Dropped by the guards of a great ruin; opens its vault. */
 	public static final Item RUIN_SIGIL = register("ruin_sigil", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.ruin_sigil.lore")));
@@ -271,6 +273,7 @@ public final class ModItems {
 			output.accept(STORM_DUNGEON_KEY);
 			output.accept(BLOOD_DUNGEON_KEY);
 			output.accept(FORGOTTEN_KEY);
+			output.accept(FORGOTTEN_DUNGEON_KEY);
 			output.accept(ABYSS_KEY);
 			output.accept(RECALL_STONE);
 			output.accept(HEALING_INCENSE);

@@ -629,6 +629,276 @@
 		"armed=false,facing=west,phase=2,theme=6": {
 			"model": "delversrealm:block/dart_trap_6_off",
 			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7"
+		},
+		"armed=true,facing=north,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7"
+		},
+		"armed=true,facing=north,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7"
+		},
+		"armed=true,facing=east,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 90
+		},
+		"armed=true,facing=east,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 90
+		},
+		"armed=true,facing=east,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 180
+		},
+		"armed=true,facing=south,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 180
+		},
+		"armed=true,facing=south,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 270
+		},
+		"armed=true,facing=west,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 270
+		},
+		"armed=true,facing=west,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off"
+		},
+		"armed=false,facing=north,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off"
+		},
+		"armed=false,facing=north,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off"
+		},
+		"armed=false,facing=east,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 90
+		},
+		"armed=false,facing=east,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 90
+		},
+		"armed=false,facing=east,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 180
+		},
+		"armed=false,facing=south,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 180
+		},
+		"armed=false,facing=south,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 270
+		},
+		"armed=false,facing=west,phase=1,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 270
+		},
+		"armed=false,facing=west,phase=2,theme=7": {
+			"model": "delversrealm:block/dart_trap_7_off",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8"
+		},
+		"armed=true,facing=north,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8"
+		},
+		"armed=true,facing=north,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8"
+		},
+		"armed=true,facing=east,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 90
+		},
+		"armed=true,facing=east,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 90
+		},
+		"armed=true,facing=east,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 180
+		},
+		"armed=true,facing=south,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 180
+		},
+		"armed=true,facing=south,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 270
+		},
+		"armed=true,facing=west,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 270
+		},
+		"armed=true,facing=west,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off"
+		},
+		"armed=false,facing=north,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off"
+		},
+		"armed=false,facing=north,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off"
+		},
+		"armed=false,facing=east,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 90
+		},
+		"armed=false,facing=east,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 90
+		},
+		"armed=false,facing=east,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 180
+		},
+		"armed=false,facing=south,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 180
+		},
+		"armed=false,facing=south,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 270
+		},
+		"armed=false,facing=west,phase=1,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 270
+		},
+		"armed=false,facing=west,phase=2,theme=8": {
+			"model": "delversrealm:block/dart_trap_8_off",
+			"y": 270
+		},
+		"armed=true,facing=north,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9"
+		},
+		"armed=true,facing=north,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9"
+		},
+		"armed=true,facing=north,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9"
+		},
+		"armed=true,facing=east,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 90
+		},
+		"armed=true,facing=east,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 90
+		},
+		"armed=true,facing=east,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 90
+		},
+		"armed=true,facing=south,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 180
+		},
+		"armed=true,facing=south,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 180
+		},
+		"armed=true,facing=south,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 180
+		},
+		"armed=true,facing=west,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 270
+		},
+		"armed=true,facing=west,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 270
+		},
+		"armed=true,facing=west,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9",
+			"y": 270
+		},
+		"armed=false,facing=north,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off"
+		},
+		"armed=false,facing=north,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off"
+		},
+		"armed=false,facing=north,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off"
+		},
+		"armed=false,facing=east,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 90
+		},
+		"armed=false,facing=east,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 90
+		},
+		"armed=false,facing=east,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 90
+		},
+		"armed=false,facing=south,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 180
+		},
+		"armed=false,facing=south,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 180
+		},
+		"armed=false,facing=south,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 180
+		},
+		"armed=false,facing=west,phase=0,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 270
+		},
+		"armed=false,facing=west,phase=1,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 270
+		},
+		"armed=false,facing=west,phase=2,theme=9": {
+			"model": "delversrealm:block/dart_trap_9_off",
+			"y": 270
 		}
 	}
 }

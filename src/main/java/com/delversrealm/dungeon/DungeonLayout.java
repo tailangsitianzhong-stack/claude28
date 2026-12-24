@@ -22,7 +22,9 @@ public final class DungeonLayout {
 	public static final int ENTRANCE_Y = 180;
 	public static final int MAX_STEP_DOWN = 4;
 
-	public enum Type { ENTRANCE, COMBAT, TREASURE, REST, FINAL }
+	public enum Type { ENTRANCE, COMBAT, TREASURE, REST, FINAL,
+		/** No floor but a few stones over a chasm (see {@link Course}); only in the dungeons of the Forgotten Ruins. */
+		COURSE }
 
 	public enum Shape { RECTANGLE, OCTAGON, ROUND }
 
@@ -40,6 +42,11 @@ public final class DungeonLayout {
 			int hx, int hz, int height, int depth) {
 		public boolean isFight() {
 			return type == Type.COMBAT || type == Type.FINAL;
+		}
+
+		/** How far it is from the floor down to the bottom of the chasm; 0 where there is none. */
+		public int pit() {
+			return type == Type.COURSE ? 12 : 0;
 		}
 
 		public int reach(Direction direction) {
@@ -127,7 +134,53 @@ public final class DungeonLayout {
 
 	/** Rooms held by a guardian: the one before the boss, and in the castle two more on the way there. */
 	public boolean isGuarded(Room room) {
+		if (theme.isForgotten()) {
+			return room.type() == Type.COMBAT && rooms.stream().noneMatch(r -> r.type() == Type.COMBAT && r.index() > room.index());
+		}
 		return last().parent() == room.index() || theme == DungeonTheme.ABYSS && room.index() < CASTLE_LENGTH && room.index() % 3 == 2;
+	}
+
+	/** The rooms of a dungeon of the Forgotten Ruins, in the order one comes through them; there are no others. */
+	private static final Type[] WAY = {Type.ENTRANCE, Type.COURSE, Type.COURSE, Type.COMBAT, Type.COURSE, Type.COURSE, Type.REST, Type.COMBAT,
+			Type.COURSE, Type.COURSE, Type.COURSE, Type.FINAL};
+
+	/** A dungeon of the Forgotten Ruins: one way without branches, over chasms, through two fights and past a fire to the master. */
+	public static DungeonLayout forgotten(long seed, DungeonTheme theme) {
+		Random random = new Random(seed);
+		random.nextInt(); // the first value of similar seeds is similar
+		while (true) {
+			List<Room> rooms = planForgotten(random);
+			if (rooms != null) {
+				return new DungeonLayout(seed, theme, rooms);
+			}
+		}
+	}
+
+	private static List<Room> planForgotten(Random random) {
+		List<Room> rooms = new ArrayList<>();
+		Set<Long> used = new HashSet<>();
+		Direction forward = Direction.from2DDataValue(random.nextInt(4));
+		rooms.add(new Room(0, -1, forward, new BlockPos(0, ENTRANCE_Y, 0), Type.ENTRANCE, Shape.OCTAGON, Feature.PILLARS, 7, 7, 7, 0));
+		used.add(BlockPos.asLong(0, 0, 0));
+		Room at = rooms.get(0);
+		for (int i = 1; i < WAY.length; i++) {
+			Direction next = i == 1 ? forward : freeDirection(random, at, used);
+			if (next == null) {
+				return null;
+			}
+			at = add(random, rooms, used, at, next, WAY[i], 2); // two wide rooms leave little space for stairs
+		}
+		return rooms;
+	}
+
+	/** How hard the way over a chasm is, from 1 to 3: each fight before it makes it harder. */
+	public int tier(Room course) {
+		return 1 + (int) rooms.stream().filter(r -> r.type() == Type.COMBAT && r.index() < course.index()).count();
+	}
+
+	/** Whether falling anywhere behind it leads back to the start of this room. The one in the middle of three has no such place. */
+	public boolean isCheckpoint(Room room) {
+		return room.type() == Type.COURSE && !(rooms.get(room.parent()).type() == Type.COURSE && childrenOf(room).stream().allMatch(r -> r.type() == Type.COURSE));
 	}
 
 	/** Rooms from the entrance to the throne, both included. */
@@ -234,9 +287,13 @@ public final class DungeonLayout {
 	}
 
 	private static Room add(Random random, List<Room> rooms, Set<Long> used, Room parent, Direction direction, Type type) {
+		return add(random, rooms, used, parent, direction, type, MAX_STEP_DOWN);
+	}
+
+	private static Room add(Random random, List<Room> rooms, Set<Long> used, Room parent, Direction direction, Type type, int deepestStep) {
 		used.add(cell(parent.floor(), direction));
-		BlockPos floor = parent.floor().relative(direction, CELL).below(random.nextInt(MAX_STEP_DOWN + 1));
-		Shape shape = type == Type.FINAL ? Shape.OCTAGON : Shape.values()[random.nextInt(Shape.values().length)];
+		BlockPos floor = parent.floor().relative(direction, CELL).below(random.nextInt(deepestStep + 1));
+		Shape shape = type == Type.FINAL ? Shape.OCTAGON : type == Type.COURSE ? Shape.RECTANGLE : Shape.values()[random.nextInt(Shape.values().length)];
 		int hx;
 		int hz;
 		int height;
@@ -250,6 +307,11 @@ public final class DungeonLayout {
 				hx = 7 + random.nextInt(4);
 				hz = 7 + random.nextInt(4);
 				height = 6 + random.nextInt(4);
+			}
+			case COURSE -> {
+				hx = Course.REACH;
+				hz = Course.REACH;
+				height = 12;
 			}
 			default -> {
 				hx = 5 + random.nextInt(2);

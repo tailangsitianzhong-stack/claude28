@@ -56,7 +56,7 @@ public class DungeonTests {
 					at + "rooms " + plan.rooms);
 			ctx.assertTrue(plan.last().depth() >= 5, at + "long enough");
 		}
-		ctx.assertTrue(themes.size() == com.delversrealm.dungeon.DungeonTheme.ORDINARY.size() && types.size() == Type.values().length, "variety");
+		ctx.assertTrue(themes.size() == com.delversrealm.dungeon.DungeonTheme.ORDINARY.size() && types.equals(EnumSet.complementOf(EnumSet.of(Type.COURSE))), "variety");
 		ctx.succeed();
 	}
 

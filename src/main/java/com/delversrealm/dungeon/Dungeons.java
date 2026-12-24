@@ -63,6 +63,7 @@ public final class Dungeons {
 		Bestiary.init();
 		DungeonRun.init();
 		DungeonProtection.init();
+		Courses.init();
 		ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);
 		// The monsters of a room do not shoot each other in the back.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof Enemy && source.getEntity() instanceof Enemy
@@ -100,7 +101,8 @@ public final class Dungeons {
 		if (data.fromAltar(level.dimension(), base).isPresent()) {
 			return Optional.of("already_open");
 		}
-		data.create(seed, base, altar.get().facing(), now(level.getServer()), level.dimension() == ModDimensions.ABYSSAL_KINGDOM);
+		data.create(seed, base, altar.get().facing(), now(level.getServer()), level.dimension() == ModDimensions.ABYSSAL_KINGDOM,
+				level.dimension() == ModDimensions.FORGOTTEN_RUINS ? RuinAltars.theme(level, altar.get()) : null);
 		level.playSound(null, altarBlock, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.7f);
 		return Optional.empty();
 	}
@@ -119,8 +121,14 @@ public final class Dungeons {
 		}
 		ServerLevel to = from.getServer().getLevel(DUNGEON);
 		Dungeon dungeon = data.altarNear(from, entry).flatMap(a -> data.fromAltar(from.dimension(), a.base().orElseThrow())).orElse(null);
-		if (to == null || dungeon == null || dungeon.phase != Phase.OPEN) {
+		if (to == null || dungeon == null || dungeon.phase != Phase.OPEN || dungeon.forgotten != null && entity instanceof CompanionEntity) {
 			return null;
+		}
+		if (dungeon.forgotten != null && entity instanceof ServerPlayer player) { // whoever has been further comes back there
+			Room checkpoint = Courses.last(player, dungeon).orElse(null);
+			if (checkpoint != null) {
+				return new TeleportTransition(to, Courses.arrival(dungeon, checkpoint), Vec3.ZERO, checkpoint.fromParent().toYRot(), 0.0f, TeleportTransition.PLAY_PORTAL_SOUND);
+			}
 		}
 		Room entrance = dungeon.layout().entrance();
 		return new TeleportTransition(to, Vec3.atBottomCenterOf(DungeonBuilder.arrival(dungeon.origin(), entrance)), Vec3.ZERO,
@@ -148,7 +156,12 @@ public final class Dungeons {
 		int time = server.getTickCount();
 		if (time % 20 == 0) {
 			DungeonAltars.tick(caverns);
+			ServerLevel ruins = server.getLevel(ModDimensions.FORGOTTEN_RUINS);
+			if (ruins != null) {
+				RuinAltars.tick(ruins);
+			}
 		}
+		Courses.tick(level);
 		DungeonData data = DungeonData.get(server);
 		if (time % 20 == 10) {
 			for (ServerPlayer player : List.copyOf(level.players())) {

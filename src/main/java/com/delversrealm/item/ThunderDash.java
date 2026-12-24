@@ -1,5 +1,6 @@
 package com.delversrealm.item;
 
+import com.delversrealm.dungeon.Courses;
 import com.delversrealm.mixin.LivingEntityAccessor;
 import com.delversrealm.network.DashPayload;
 import java.util.HashMap;
@@ -99,7 +100,7 @@ public final class ThunderDash {
 
 	public static boolean start(ServerPlayer player, LivingEntity target) {
 		// a little more than the client allows: the enemy may have moved meanwhile
-		if (isDashing(player) || !canDash(player, target, RANGE + 1.0) || landing(player, target) == null) {
+		if (isDashing(player) || !canDash(player, target, RANGE + 1.0) || landing(player, target) == null || Courses.refuses(player)) {
 			return false;
 		}
 		player.getCooldowns().addCooldown(player.getMainHandItem(), COOLDOWN);

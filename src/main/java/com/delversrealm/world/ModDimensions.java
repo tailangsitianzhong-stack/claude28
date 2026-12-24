@@ -3,6 +3,7 @@ package com.delversrealm.world;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
+import com.delversrealm.dungeon.Courses;
 import com.delversrealm.dungeon.DungeonData;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
@@ -47,7 +48,11 @@ public final class ModDimensions {
 		AbyssSites.init();
 		RealmGate.init();
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
-			bringCompanions(player, origin, destination);
+			if (destination.dimension() != Dungeons.DUNGEON || !Courses.isForgotten(player)) {
+				bringCompanions(player, origin, destination);
+			} else if (!following(player, origin).isEmpty()) {
+				player.sendSystemMessage(Component.translatable("dungeon.delversrealm.companions_wait").withStyle(ChatFormatting.YELLOW));
+			}
 			if (destination.dimension() == CRYSTAL_CAVERNS) {
 				showTitle(player, Component.translatable("dimension.delversrealm.crystal_caverns").withStyle(ChatFormatting.AQUA),
 						Component.translatable("dimension.delversrealm.crystal_caverns.subtitle").withStyle(ChatFormatting.GRAY));
@@ -59,15 +64,20 @@ public final class ModDimensions {
 						Component.translatable("dimension.delversrealm.abyssal_kingdom.subtitle").withStyle(ChatFormatting.GRAY));
 			} else if (destination.dimension() == Dungeons.DUNGEON) {
 				DungeonData.get(destination.getServer()).at(player.blockPosition()).ifPresent(dungeon -> showTitle(player, dungeon.layout().theme.title(),
-						Component.translatable(dungeon.layout().theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.subtitle.abyss" : "dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
+						Component.translatable(dungeon.layout().theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.subtitle.abyss"
+								: dungeon.layout().theme.isForgotten() ? "dungeon.delversrealm.subtitle.forgotten" : "dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
 			}
 		});
 	}
 
+	private static List<? extends CompanionEntity> following(ServerPlayer player, ServerLevel origin) {
+		return origin.getEntities(EntityTypeTest.forClass(CompanionEntity.class), c ->
+				c.isAlive() && c.isOwnedBy(player) && c.getMode() != CompanionMode.STAY && c.wasNearOwner(NEAR_OWNER_GRACE));
+	}
+
 	/** Companions that are not told to stay follow their owner through any portal or teleport. Returns how many came. */
 	public static int bringCompanions(ServerPlayer player, ServerLevel origin, ServerLevel destination) {
-		List<? extends CompanionEntity> party = origin.getEntities(EntityTypeTest.forClass(CompanionEntity.class), c ->
-				c.isAlive() && c.isOwnedBy(player) && c.getMode() != CompanionMode.STAY && c.wasNearOwner(NEAR_OWNER_GRACE));
+		List<? extends CompanionEntity> party = following(player, origin);
 		Set<BlockPos> taken = new HashSet<>();
 		for (CompanionEntity companion : party) {
 			companion.stopRiding();

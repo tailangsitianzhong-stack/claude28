@@ -4,6 +4,7 @@ import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.companion.PartyLimit;
+import com.delversrealm.dungeon.Courses;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -30,6 +31,10 @@ public class CompanionContractItem extends Item {
 	public InteractionResult useOn(UseOnContext context) {
 		if (!(context.getLevel() instanceof ServerLevel level) || !(context.getPlayer() instanceof ServerPlayer player)) {
 			return InteractionResult.SUCCESS;
+		}
+		if (Courses.isForgotten(player)) {
+			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.no_companions"), true);
+			return InteractionResult.FAIL;
 		}
 		if (!PartyLimit.canAdd(player)) {
 			player.sendSystemMessage(Component.translatable("companion.delversrealm.party_full", PartyLimit.limit(player)), true);

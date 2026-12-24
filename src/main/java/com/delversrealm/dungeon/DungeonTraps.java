@@ -53,7 +53,7 @@ public final class DungeonTraps {
 	/** Adds traps to a finished room and the corridor leading to it. */
 	static void place(LevelAccessor level, DungeonLayout layout, BlockPos origin, Room room) {
 		DungeonTraps traps = new DungeonTraps(level, layout, room);
-		if (room.parent() > 0) { // never in the very first corridor
+		if (room.parent() > 0 && room.type() != Type.COURSE && layout.rooms.get(room.parent()).type() != Type.COURSE) { // never in the very first corridor, nor beside a chasm
 			traps.corridor(layout.rooms.get(room.parent()), room, origin);
 		}
 		if (room.type() == Type.COMBAT && room.depth() >= 2) {

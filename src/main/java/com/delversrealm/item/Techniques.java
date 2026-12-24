@@ -1,6 +1,7 @@
 package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.dungeon.Courses;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.TechniquePayload;
 import com.delversrealm.network.TechniqueShowPayload;
@@ -158,6 +159,9 @@ public final class Techniques {
 		Technique technique = style == null ? null : Technique.of(style, key);
 		if (technique == null || player.isSpectator() || !player.isAlive() || player.isUsingItem() || player.isSleeping() || player.isFallFlying() || player.isPassenger()
 				|| ThunderDash.isDashing(player) || HammerThrow.isAway(player) || !technique.ready(player)) {
+			return false;
+		}
+		if (technique.travels() && Courses.refuses(player)) {
 			return false;
 		}
 		if (!isFree(player)) {

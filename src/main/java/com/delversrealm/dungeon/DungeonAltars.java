@@ -116,7 +116,7 @@ public final class DungeonAltars {
 			best = anchor.above(); // no open ground at all: carve it out of the rock
 		}
 		if (best != null) {
-			build(level, best, facing);
+			build(level, best, facing, DEEPSLATE, Blocks.DEEPSLATE_BRICKS, Blocks.CHISELED_DEEPSLATE, 6);
 		}
 		return new Altar(cellX, cellZ, Optional.ofNullable(best), facing);
 	}
@@ -149,8 +149,10 @@ public final class DungeonAltars {
 		return base.relative(facing.getClockWise(), right).relative(facing, forward);
 	}
 
-	private static void build(ServerLevel level, BlockPos base, Direction facing) {
-		Block[] tiles = {Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES, Blocks.POLISHED_DEEPSLATE};
+	private static final Block[] DEEPSLATE = {Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES, Blocks.POLISHED_DEEPSLATE};
+
+	/** The platform with its gate and altar, standing on up to {@code deep} blocks of masonry where the ground falls away. */
+	static void build(ServerLevel level, BlockPos base, Direction facing, Block[] tiles, Block brick, Block accent, int deep) {
 		Random random = new Random(base.asLong());
 		for (int r = -4; r <= 4; r++) {
 			for (int f = -4; f <= 4; f++) {
@@ -163,8 +165,8 @@ public final class DungeonAltars {
 					continue;
 				}
 				level.setBlock(column.below(), tiles[random.nextInt(tiles.length)].defaultBlockState(), Block.UPDATE_ALL);
-				for (int y = 2; y <= 6 && level.getBlockState(column.below(y)).canBeReplaced(); y++) {
-					level.setBlock(column.below(y), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);
+				for (int y = 2; y <= deep && level.getBlockState(column.below(y)).canBeReplaced(); y++) {
+					level.setBlock(column.below(y), brick.defaultBlockState(), Block.UPDATE_ALL);
 				}
 			}
 		}
@@ -172,13 +174,13 @@ public final class DungeonAltars {
 		for (int w = -1; w <= 2; w++) {
 			for (int h = 0; h <= 3; h++) {
 				if (w == -1 || w == 2 || h == 3) {
-					level.setBlock(at(base, facing, w, -2).above(h), (h == 3 ? Blocks.CHISELED_DEEPSLATE : Blocks.DEEPSLATE_BRICKS).defaultBlockState(), Block.UPDATE_ALL);
+					level.setBlock(at(base, facing, w, -2).above(h), (h == 3 ? accent : brick).defaultBlockState(), Block.UPDATE_ALL);
 				}
 			}
 		}
 		for (int side = -1; side <= 1; side += 2) {
 			BlockPos post = at(base, facing, side * 3, 3);
-			level.setBlock(post, Blocks.CHISELED_DEEPSLATE.defaultBlockState(), Block.UPDATE_ALL);
+			level.setBlock(post, accent.defaultBlockState(), Block.UPDATE_ALL);
 			level.setBlock(post.above(), Blocks.SOUL_LANTERN.defaultBlockState(), Block.UPDATE_ALL);
 		}
 		level.setBlock(altarBlock(base, facing), ModBlocks.DUNGEON_ALTAR.defaultBlockState(), Block.UPDATE_ALL);
@@ -195,7 +197,8 @@ public final class DungeonAltars {
 
 	/** Fills or empties the gate and lights the altar accordingly. */
 	static void setOpen(ServerLevel level, BlockPos base, Direction facing, boolean open) {
-		Block frame = level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? ModBlocks.CHISELED_ABYSS_BRICKS : Blocks.CHISELED_DEEPSLATE;
+		Block frame = level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? ModBlocks.CHISELED_ABYSS_BRICKS
+				: level.dimension() == ModDimensions.FORGOTTEN_RUINS ? level.getBlockState(at(base, facing, -1, -2).above(3)).getBlock() : Blocks.CHISELED_DEEPSLATE;
 		BlockPos altar = altarBlock(base, facing);
 		if (level.getBlockState(altar).is(ModBlocks.DUNGEON_ALTAR)) {
 			level.setBlock(altar, ModBlocks.DUNGEON_ALTAR.defaultBlockState().setValue(DungeonAltarBlock.LIT, open), Block.UPDATE_ALL);

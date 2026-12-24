@@ -27,7 +27,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Takes a Dungeon Key and opens the way into a new dungeon; the ones in the castles of the Abyssal Kingdom take three
- * sigils of the abyss instead. Lit while its dungeon is open.
+ * sigils of the abyss instead, and the ones beside the great ruins a key of their own. Lit while its dungeon is open.
  */
 public class DungeonAltarBlock extends Block {
 	public static final MapCodec<DungeonAltarBlock> CODEC = simpleCodec(DungeonAltarBlock::new);
@@ -54,7 +54,7 @@ public class DungeonAltarBlock extends Block {
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		boolean castle = level.dimension() == ModDimensions.ABYSSAL_KINGDOM;
 		int price = castle ? SIGILS : 1;
-		boolean fits = castle ? stack.is(ModItems.ABYSS_SIGIL) : stack.getItem() instanceof DungeonKeyItem;
+		boolean fits = castle ? stack.is(ModItems.ABYSS_SIGIL) : level.dimension() == ModDimensions.FORGOTTEN_RUINS ? stack.is(ModItems.FORGOTTEN_DUNGEON_KEY) : stack.getItem() instanceof DungeonKeyItem;
 		if (!fits || stack.getCount() < price) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
@@ -72,7 +72,8 @@ public class DungeonAltarBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide()) {
-			tell(player, state.getValue(LIT) ? "already_open" : level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? "needs_sigils" : "needs_key");
+			tell(player, state.getValue(LIT) ? "already_open" : level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? "needs_sigils"
+					: level.dimension() == ModDimensions.FORGOTTEN_RUINS ? "needs_forgotten_key" : "needs_key");
 		}
 		return InteractionResult.SUCCESS;
 	}

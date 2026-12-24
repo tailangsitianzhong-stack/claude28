@@ -43,18 +43,24 @@ import net.minecraft.world.level.gamerules.GameRules;
  * <ul>
  * <li>Nothing heals by itself in a dungeon, and all other healing together restores at most {@link #HEALING} health.
  * Every campfire in a resting room restores everything, once.</li>
+ * <li>In the dungeons of the Forgotten Ruins whoever falls into a chasm is back at the last checkpoint (see {@link Courses}).</li>
  * <li>Whoever falls keeps what they brought, but loses everything found inside. Loot is safe once carried out.</li>
  * </ul>
  */
-public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<ItemStack> brought) {
+public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<ItemStack> brought, int checkpoint) {
 	/** Three full health bars. */
 	public static final float HEALING = 60.0f;
+	/** In the dungeons of the Forgotten Ruins. */
+	public static final float FORGOTTEN_HEALING = 50.0f;
+	/** No checkpoint reached yet; otherwise the index of its room. */
+	public static final int NOWHERE = -1;
 
 	private static final Codec<DungeonRun> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("dungeon").forGetter(DungeonRun::dungeon),
 			Codec.FLOAT.fieldOf("healing").forGetter(DungeonRun::healing),
 			Codec.INT.listOf().optionalFieldOf("rested_rooms", List.of()).forGetter(DungeonRun::rested),
-			ItemStack.CODEC.listOf().fieldOf("brought").forGetter(DungeonRun::brought)
+			ItemStack.CODEC.listOf().fieldOf("brought").forGetter(DungeonRun::brought),
+			Codec.INT.optionalFieldOf("checkpoint", NOWHERE).forGetter(DungeonRun::checkpoint)
 	).apply(i, DungeonRun::new));
 	private static final AttachmentType<DungeonRun> TYPE = AttachmentRegistry.<DungeonRun>builder()
 			.persistent(CODEC).copyOnDeath().buildAndRegister(DelversRealm.id("dungeon_run"));
@@ -98,8 +104,18 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 				brought.add(stack.copy());
 			}
 		}
-		DungeonRun before = of(player).filter(r -> r.dungeon == dungeon.id).orElse(new DungeonRun(dungeon.id, HEALING, List.of(), List.of()));
-		player.setAttached(TYPE, new DungeonRun(dungeon.id, before.healing, before.rested, brought));
+		DungeonRun before = of(player).filter(r -> r.dungeon == dungeon.id).orElse(new DungeonRun(dungeon.id, healingIn(dungeon), List.of(), List.of(), NOWHERE));
+		player.setAttached(TYPE, new DungeonRun(dungeon.id, before.healing, before.rested, brought, before.checkpoint));
+	}
+
+	/** How much healing a dungeon allows at first, and again after every rest. */
+	private static float healingIn(Dungeon dungeon) {
+		return dungeon.layout().theme.isForgotten() ? FORGOTTEN_HEALING : HEALING;
+	}
+
+	/** Notes the last place the player comes back to after a fall. */
+	static void setCheckpoint(ServerPlayer player, int room) {
+		current(player).ifPresent(run -> player.setAttached(TYPE, new DungeonRun(run.dungeon, run.healing, run.rested, run.brought, room)));
 	}
 
 	private static boolean keepsInventory(ServerPlayer player) {
@@ -123,7 +139,7 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 			return 0.0f;
 		}
 		float allowed = Math.min(useful, run.healing);
-		player.setAttached(TYPE, new DungeonRun(run.dungeon, run.healing - allowed, run.rested, run.brought));
+		player.setAttached(TYPE, new DungeonRun(run.dungeon, run.healing - allowed, run.rested, run.brought, run.checkpoint));
 		if (allowed < useful) {
 			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.healing_spent").withStyle(ChatFormatting.RED), true);
 		}
@@ -141,7 +157,8 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		if (run == null) {
 			return;
 		}
-		int room = DungeonData.get(player.level().getServer()).at(fire).flatMap(d -> d.layout().rooms.stream()
+		Optional<Dungeon> dungeon = DungeonData.get(player.level().getServer()).at(fire);
+		int room = dungeon.flatMap(d -> d.layout().rooms.stream()
 				.filter(r -> d.origin().offset(r.floor()).equals(fire)).findFirst()).map(Room::index).orElse(-1);
 		if (run.rested.contains(room)) {
 			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.rested_already"), true);
@@ -149,7 +166,7 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		}
 		List<Integer> rested = new ArrayList<>(run.rested);
 		rested.add(room);
-		player.setAttached(TYPE, new DungeonRun(run.dungeon, HEALING, List.copyOf(rested), run.brought));
+		player.setAttached(TYPE, new DungeonRun(run.dungeon, dungeon.map(DungeonRun::healingIn).orElse(HEALING), List.copyOf(rested), run.brought, run.checkpoint));
 		player.setHealth(player.getMaxHealth());
 		player.clearFire();
 		ServerLevel level = player.level();
@@ -167,8 +184,9 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		current(player).ifPresentOrElse(run -> {
 			ServerBossEvent bar = BARS.computeIfAbsent(player.getUUID(), id -> new ServerBossEvent(UUID.randomUUID(), Component.empty(),
 					BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.NOTCHED_6));
-			bar.setName(Component.translatable("dungeon.delversrealm.healing", (int) Math.ceil(run.healing), (int) HEALING));
-			bar.setProgress(Math.clamp(run.healing / HEALING, 0.0f, 1.0f));
+			float all = DungeonData.get(player.level().getServer()).at(player.blockPosition()).map(DungeonRun::healingIn).orElse(HEALING);
+			bar.setName(Component.translatable("dungeon.delversrealm.healing", (int) Math.ceil(run.healing), (int) all));
+			bar.setProgress(Math.clamp(run.healing / all, 0.0f, 1.0f));
 			if (!bar.getPlayers().contains(player)) {
 				bar.removeAllPlayers(); // the same player's earlier body or connection
 				bar.addPlayer(player);

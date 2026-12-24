@@ -66,6 +66,11 @@ public enum Technique {
 	/** Only there to ask the game how long the wait still is. */
 	private ItemStack timer;
 
+	/** Whether it takes its user somewhere else, or keeps them in the air. */
+	public boolean travels() {
+		return this == STORM || this == SURGE || this == VANISH || this == BACKSTEP;
+	}
+
 	Technique(Style style, int key, int cooldown, boolean held) {
 		this.style = style;
 		this.key = key;

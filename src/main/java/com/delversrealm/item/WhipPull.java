@@ -1,5 +1,6 @@
 package com.delversrealm.item;
 
+import com.delversrealm.dungeon.Courses;
 import com.delversrealm.enemy.Immunity;
 import com.delversrealm.network.WhipPayload;
 import java.util.HashMap;
@@ -84,7 +85,7 @@ public final class WhipPull {
 		ItemStack whip = player.getMainHandItem();
 		if (!whip.is(ModItems.VERDANT_WHIP) || player.isSpectator() || !player.isAlive() || player.isUsingItem() || player.isPassenger() || player.isSleeping()
 				|| player.isFallFlying() || isPulling(player) || WhipThorns.isStriking(player) || player.getCooldowns().isOnCooldown(whip)
-				|| !Targets.mayHit(player, target)) {
+				|| !Targets.mayHit(player, target) || Courses.refuses(player)) {
 			return false;
 		}
 		PULLS.put(player.getUUID(), new Pull(player, target));

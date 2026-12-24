@@ -5,6 +5,8 @@ import com.delversrealm.block.CrystalGateBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -71,16 +73,19 @@ public final class DungeonBuilder {
 	// ---------------------------------------------------------------- shell
 
 	private void shell() {
+		int bottom = room.pit() > 0 ? -room.pit() - 1 : -2;
 		for (int x = -room.hx() - 1; x <= room.hx() + 1; x++) {
 			for (int z = -room.hz() - 1; z <= room.hz() + 1; z++) {
 				boolean inside = room.contains(x, z);
 				if (!inside && !touchesInside(x, z)) {
 					continue;
 				}
-				for (int y = -2; y <= room.height(); y++) {
+				for (int y = bottom; y <= room.height(); y++) {
 					BlockPos pos = centre.offset(x, y, z);
 					if (!inside) {
 						set(pos, y == 0 || y == room.height() - 1 ? layout.theme.accent.get() : layout.theme.wall(random));
+					} else if (room.pit() > 0 && y < 0) {
+						set(pos, y == bottom ? layout.theme.wall(random).defaultBlockState() : y == bottom + 1 ? layout.theme.pool.get().defaultBlockState() : Blocks.AIR.defaultBlockState());
 					} else if (y < 0) {
 						set(pos, layout.theme.floor(random));
 					} else if (y == room.height()) {
@@ -205,6 +210,7 @@ public final class DungeonBuilder {
 			}
 			case TREASURE -> treasure();
 			case REST -> rest();
+			case COURSE -> course();
 			case FINAL -> {
 				arena();
 				if (layout.theme == DungeonTheme.ABYSS) {
@@ -212,6 +218,45 @@ public final class DungeonBuilder {
 				}
 			}
 		}
+	}
+
+	/** Ledges at both doors, and between them the stones over the chasm. */
+	private void course() {
+		Course course = Course.of(layout, room);
+		for (Course.Stone ledge : List.of(course.entry, course.exit)) {
+			for (int x = ledge.x(); x < ledge.x() + ledge.wx(); x++) {
+				for (int z = ledge.z(); z < ledge.z() + ledge.wz(); z++) {
+					boolean edge = x == ledge.x() || x == ledge.x() + ledge.wx() - 1 || z == ledge.z() || z == ledge.z() + ledge.wz() - 1;
+					for (int y = -room.pit(); y < 0; y++) {
+						set(centre.offset(x, y, z), y < -1 ? layout.theme.wall(random) : edge ? layout.theme.accent.get() : layout.theme.floor(random));
+					}
+				}
+			}
+		}
+		for (Course.Stone stone : course.stones) {
+			for (int x = stone.x(); x < stone.x() + stone.wx(); x++) {
+				for (int z = stone.z(); z < stone.z() + stone.wz(); z++) {
+					// In the mist they float; elsewhere they stand on the ground of the chasm.
+					int from = layout.theme == DungeonTheme.MIST ? stone.y() - 2 : -room.pit();
+					for (int y = from; y < stone.y(); y++) {
+						set(centre.offset(x, y, z), y == stone.y() - 1 ? layout.theme.floor(random) : layout.theme.wall(random));
+					}
+				}
+			}
+		}
+		if (layout.isCheckpoint(room)) {
+			for (BlockPos stele : steles(origin, room)) {
+				set(stele, layout.theme.accent.get());
+				set(stele.above(), layout.theme.light.get());
+			}
+		}
+	}
+
+	/** The two steles that mark the place to come back to, on the ledge to either side of the door. */
+	static List<BlockPos> steles(BlockPos origin, Room room) {
+		Direction back = room.fromParent().getOpposite();
+		BlockPos door = origin.offset(room.floor()).relative(back, room.reach(back));
+		return List.of(door.relative(back.getClockWise(), Course.LEDGE_SIDE), door.relative(back.getClockWise(), -Course.LEDGE_SIDE));
 	}
 
 	/** The boss's chamber: clear ground with four pillars to hide behind, crystals only along the slanting walls. */
@@ -536,7 +581,8 @@ public final class DungeonBuilder {
 			BlockPos seat = centre.relative(d, 2).relative(d.getClockWise(), 2);
 			set(seat, layout.theme.stairs.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d));
 		}
-		Direction in = room.fromParent();
+		// Against the wall opposite the door, or where the way does not go on.
+		Direction in = Stream.of(room.fromParent(), room.fromParent().getClockWise()).filter(d -> layout.childrenOf(room).stream().noneMatch(r -> r.fromParent() == d)).findFirst().orElseThrow();
 		container(centre.relative(in, room.reach(in)), Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, in.getOpposite()), "dungeon_supplies");
 		spikes(5);
 	}
@@ -610,7 +656,7 @@ public final class DungeonBuilder {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int x = -half; x <= half; x++) {
 			for (int z = -half; z <= half; z++) {
-				for (int y = -DungeonLayout.MAX_STEP_DOWN - 3; y <= Math.max(room.height(), DungeonLayout.MAX_STEP_DOWN + DOOR_HEIGHT + 1); y++) {
+				for (int y = -Math.max(DungeonLayout.MAX_STEP_DOWN + 3, room.pit() + 1); y <= Math.max(room.height(), DungeonLayout.MAX_STEP_DOWN + DOOR_HEIGHT + 1); y++) {
 					pos.setWithOffset(c, x, y, z);
 					if (!level.getBlockState(pos).isAir()) {
 						level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
