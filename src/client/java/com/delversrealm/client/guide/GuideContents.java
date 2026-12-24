@@ -5,6 +5,7 @@ import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -26,18 +27,23 @@ public final class GuideContents {
 	 * @param makes the things whose recipes a section of recipes shows, in order; null for a section of words. An empty
 	 *              list takes every recipe no other section lists.
 	 * @param boss  whom a section of the bestiary is about, otherwise null
+	 * @param shows things drawn under the name of a section of words; a click on one leads to its recipe
 	 */
-	public record Section(String id, Item icon, List<String> keys, List<Item> makes, Bestiary.Entry boss) {
+	public record Section(String id, Item icon, List<String> keys, List<Item> makes, Bestiary.Entry boss, List<Item> shows) {
 		Section(String id, Item icon, String... keys) {
-			this(id, icon, List.of(keys), null, null);
+			this(id, icon, List.of(keys), null, null, List.of());
 		}
 
 		private static Section recipes(String id, Item icon, Item... makes) {
-			return new Section(id, icon, List.of(), List.of(makes), null);
+			return new Section(id, icon, List.of(), List.of(makes), null, List.of());
 		}
 
 		private static Section boss(Bestiary.Entry entry) {
-			return new Section(entry.id, null, List.of(), null, entry);
+			return new Section(entry.id, null, List.of(), null, entry, List.of());
+		}
+
+		private static Section armor(ArmorSet set) {
+			return new Section("set_" + set.id, set.get(ArmorType.CHESTPLATE), List.of(), null, null, List.copyOf(set.items()));
 		}
 
 		/** Whether the reader has met the boss it is about. */
@@ -83,6 +89,8 @@ public final class GuideContents {
 						new Section("jobs", ModItems.CONTRACT_MINER),
 						new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),
 						new Section("revival", ModItems.REVIVAL_FEATHER))),
+				new Chapter("armor", Stream.concat(Stream.of(new Section("armor", Items.DIAMOND_CHESTPLATE)),
+						Arrays.stream(ArmorSet.values()).map(Section::armor)).toList()),
 				new Chapter("recipes", List.of(
 						Section.recipes("recipes_tools", ModItems.DRILL_PICK_MK2, ModItems.GUIDE_BOOK, ModItems.DRILL_PICK_MK1, ModItems.DRILL_PICK_MK2,
 								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE),

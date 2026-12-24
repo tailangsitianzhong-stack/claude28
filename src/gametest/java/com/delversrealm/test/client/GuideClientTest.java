@@ -2,6 +2,7 @@ package com.delversrealm.test.client;
 
 import com.delversrealm.client.guide.GuideScreen;
 import com.delversrealm.dungeon.Bestiary;
+import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -9,6 +10,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.equipment.ArmorType;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -108,7 +110,15 @@ public class GuideClientTest implements FabricClientGameTest {
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		check(context.computeOnClient(client -> book(client).spread()) == 1, "the link goes to the rest of the contents");
-		click(context, 0, 3); // the weapons and their parts
+		armor(context);
+		while (context.computeOnClient(client -> book(client).spread()) > 0) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
+			context.waitTick();
+		}
+		point(context, more[0], more[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		click(context, 1, 3); // the weapons and their parts
 		GuideScreen.Spot sword = context.computeOnClient(client -> book(client).spots().stream()
 				.filter(spot -> spot.stack().is(ModItems.THUNDER_SWORD)).findFirst().orElse(null));
 		while (sword == null) {
@@ -129,6 +139,23 @@ public class GuideClientTest implements FabricClientGameTest {
 			check(context.computeOnClient(client -> book(client).spots().stream().anyMatch(spot -> spot.stack().is(ModItems.THUNDER_BLADE))),
 					"the picture of a part leads to its recipe");
 		}
+		point(context, 1, 1);
+	}
+
+	/** The page about a set shows its pieces, and a click on one leads to how it is made. */
+	private static void armor(ClientGameTestContext context) {
+		click(context, 0, 1); // the set of the verdant king
+		context.takeScreenshot("guide_armor_set");
+		GuideScreen.Spot helmet = context.computeOnClient(client -> book(client).spots().stream()
+				.filter(spot -> spot.stack().is(ArmorSet.VERDANT_KING.get(ArmorType.HELMET))).findFirst().orElseThrow());
+		int before = context.computeOnClient(client -> book(client).spread());
+		point(context, helmet.x() + 9, helmet.y() + 9);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		check(context.computeOnClient(client -> book(client).spread()) != before, "a piece leads to its recipe");
+		check(context.computeOnClient(client -> book(client).spots().stream()
+				.anyMatch(spot -> spot.stack().is(ArmorSet.VERDANT_KING.get(ArmorType.HELMET)))), "where its recipe is");
+		context.takeScreenshot("guide_armor_recipe");
 		point(context, 1, 1);
 	}
 

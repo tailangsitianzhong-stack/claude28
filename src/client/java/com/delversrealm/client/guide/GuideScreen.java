@@ -13,6 +13,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
@@ -32,6 +33,8 @@ public class GuideScreen extends Screen {
 	private static final int MARGIN = 9;
 	/** Room for the icon and name over the first page of a section. */
 	private static final int HEADING = 22;
+	/** And for the row of things some sections show under them. */
+	private static final int SHOWN = 22;
 
 	/** Where the book was open when it was shut: a section, or the contents. */
 	private static String lastSection;
@@ -160,7 +163,7 @@ public class GuideScreen extends Screen {
 		int from = 0;
 		do {
 			boolean first = from == 0;
-			int room = height - (first ? HEADING : 0);
+			int room = height - (first ? HEADING + (section.shows().isEmpty() ? 0 : SHOWN) : 0);
 			int to = from;
 			for (int used = 0; to < lines.size(); to++) {
 				used += heightOf(lines.get(to));
@@ -516,6 +519,11 @@ public class GuideScreen extends Screen {
 	private void text(GuiGraphicsExtractor graphics, Text page, int x, int y) {
 		if (page.first()) {
 			y = heading(graphics, page.section(), x, y);
+			List<Item> shows = page.section().shows();
+			for (int n = 0; n < shows.size(); n++) {
+				slot(graphics, new ItemStack(shows.get(n)), x + n * (SLOT + 2), y);
+			}
+			y += shows.isEmpty() ? 0 : SHOWN;
 		}
 		for (String line : page.lines()) {
 			graphics.text(this.font, line, x, y, INK, false);
