@@ -181,9 +181,9 @@ section("whip", ("緑王の鞭", "Verdant Whip"), (
     "Right click: pull a foe close (10 blocks), or fly to a big one. Every 3 s.\n\n%1$s: strike the ground; thorns hold all within 6 blocks ahead. Every 10 s."))
 section("hammer", ("大晶の金槌", "Prism Hammer"), (
     "一番遅くて一番重い両手の金槌。反対の手は使えない。\n\n左クリック: 横殴りで吹き飛ばし、次は叩きつけで打ち上げる\n\n"
-    "右クリック長押し: 溜めて離すと衝撃波。満タンなら結晶の列が敵を打ち上げる。溜め中は被ダメージ半分。\n\n%1$sキー: 投げる。弧を描いて戻り、行きと帰りに当たる。6秒ごと。",
+    "右クリック長押し: 溜めて離すと、狙った方へ衝撃波(上下も可)。満タンなら結晶の列が敵を打ち上げる。溜め中は被ダメージ半分。\n\n%1$sキー: 投げる。弧を描いて戻り、行きと帰りに当たる。6秒ごと。",
     "The slowest and heaviest; your other hand stays empty.\n\nLeft click: a blow across, then one on the ground that throws foes up\n\n"
-    "Hold right click: let go to send a wave; at full force crystals throw foes up. You take half damage while holding.\n\n%1$s: throw it out and back. Every 6 s."))
+    "Hold right click: let go to send a wave where you aim; at full force crystals throw foes up. You take half damage while holding.\n\n%1$s: throw it out and back. Every 6 s."))
 section("contracts", ("仲間を迎える", "Companions"), (
     "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"
     "空の契約書を自分の仲間に使うと、そのまま封印して持ち運べる。\n\n"

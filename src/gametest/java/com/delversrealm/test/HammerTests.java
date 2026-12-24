@@ -149,6 +149,60 @@ public class HammerTests {
 		});
 	}
 
+	/** Aims from where the player stands at that spot. */
+	private static void lookAt(ServerPlayer player, net.minecraft.world.phys.Vec3 spot) {
+		player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, spot);
+	}
+
+	@GameTest(maxTicks = 120)
+	public void aimedUpTheWaveStrikesThoseInTheAirOnly(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		Mob below = firm(PerkTests.husk(ctx, 3, 6, 100));
+		Mob above = firm(PerkTests.husk(ctx, 3, 5, 100));
+		above.setNoGravity(true);
+		above.snapTo(above.getX(), above.getY() + 4.5, above.getZ());
+		lookAt(player, above.getBoundingBox().getCenter());
+		gather(ctx, player, HammerWave.FULL + 1);
+		ctx.runAfterDelay(26, () -> {
+			ctx.assertTrue(lost(above) > 17 && lost(above) < 21, "up there: " + lost(above));
+			ctx.assertTrue(lost(below) == 0, "it passes over those on the floor: " + lost(below));
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void lookingAtTheOwnFloorItRunsAlongIt(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		Mob far = firm(PerkTests.husk(ctx, 3, 6, 100));
+		player.setXRot(50.0f); // at the floor two steps ahead
+		gather(ctx, player, HammerWave.FULL + 1);
+		ctx.runAfterDelay(26, () -> {
+			ctx.assertTrue(lost(far) > 17 && lost(far) < 21, "it does not end where the player looks: " + lost(far));
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void fromALedgeItComesDownAndRunsOn(GameTestHelper ctx) {
+		ServerPlayer player = fighter(ctx);
+		for (int y = 1; y <= 3; y++) {
+			for (int x = 1; x <= 6; x++) {
+				ctx.setBlock(x, y, 1, Blocks.STONE);
+			}
+		}
+		BlockPos abs = ctx.absolutePos(new BlockPos(3, 4, 1));
+		player.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.3, 0.0f, 0.0f); // the edge hides the near floor from the hammer, not from the eye
+		Mob there = firm(PerkTests.husk(ctx, 3, 3, 100));
+		Mob beyond = firm(PerkTests.husk(ctx, 4, 6, 100));
+		lookAt(player, there.position());
+		gather(ctx, player, HammerWave.FULL + 1);
+		ctx.runAfterDelay(32, () -> {
+			ctx.assertTrue(lost(there) > 17 && lost(there) < 21, "where it comes down, once: " + lost(there));
+			ctx.assertTrue(lost(beyond) > 17 && lost(beyond) < 21, "and on along the floor: " + lost(beyond));
+			ctx.succeed();
+		});
+	}
+
 	@GameTest
 	public void gatheringHalvesTheDamage(GameTestHelper ctx) {
 		ServerPlayer player = fighter(ctx);

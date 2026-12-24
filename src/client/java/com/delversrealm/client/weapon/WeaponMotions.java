@@ -384,10 +384,16 @@ public final class WeaponMotions {
 		}
 	}
 
+	private static float yawOf(Minecraft client, int player) {
+		var entity = client.level.getEntity(player);
+		return entity == null ? 0.0f : entity.getYRot();
+	}
+
 	private static void hammer(Minecraft client, HammerPayload payload) {
 		if (payload.step() == HammerPayload.WAVE) {
 			Vec3 way = payload.way();
-			WeaponEffects.fly("hammer_shock", "wave", "fade", payload.from(), payload.from().add(way), HammerWave.SPEED, ThrownTridents.yaw(way), 0.0f, 1.0f);
+			WeaponEffects.fly("hammer_shock", "wave", "fade", payload.from(), payload.from().add(way), HammerWave.SPEED,
+					way.horizontalDistance() > 0.01 ? ThrownTridents.yaw(way) : yawOf(client, payload.player()), ThrownTridents.pitch(way), 1.0f);
 		} else if (client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 			ThrownHammers.start(player, payload);
 		}

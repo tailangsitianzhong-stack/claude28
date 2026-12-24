@@ -80,6 +80,7 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 				tridentOthers(context, server);
 				whipOthers(context, server);
 				hammerOthers(context, server);
+				hammerAimed(context, server);
 			}
 			if (controls) {
 				switching(context, server);
@@ -800,6 +801,13 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		});
 		shots(context, "moves_hammer_wave", 2, 5, 9);
 		context.waitTicks(20);
+		// up, steeply up, and down
+		toOthers(server, i -> {
+			Vec3 way = Vec3.directionFromRotation(new float[] {-30.0f, -30.0f, -70.0f, 35.0f}[i], yaws[i]);
+			return new HammerPayload(FIRST_ID + i, HammerPayload.WAVE, new Vec3(6.0 - i * 4.0, i == 3 ? -56.0 : -59.12, 0.0), way.scale(6.0), 0.0f, 0);
+		});
+		shots(context, "moves_hammer_aimed", 2, 4);
+		context.waitTicks(20);
 		toOthers(server, i -> new WeaponMotionPayload(FIRST_ID + i, WeaponMotionPayload.HURL));
 		context.waitTicks(1);
 		shots(context, "moves_hammer_throw", 4, 6);
@@ -861,6 +869,41 @@ public class WeaponMotionClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 		server.runCommand("kill @e[type=!minecraft:player]");
 		server.runCommand("clear @p");
+		context.waitTicks(10);
+	}
+
+	/** The wave goes where the crosshair is: up at somebody in the air, and from a ledge down and on along the floor. */
+	private static void hammerAimed(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @p");
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:prism_hammer");
+		String still = ",NoAI:1b,NoGravity:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}";
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		server.runCommand("summon minecraft:husk 0.5 -56 -1.5 {Tags:[\"up\"]" + still);
+		server.runCommand("tp @p 0.5 -60 -9.5 0 -21");
+		context.waitTicks(30);
+		float before = health(server);
+		context.getInput().holdKeyFor(options -> options.keyUse, 34);
+		shots(context, "moves_hammer_up", 6, 8, 10, 12, 15);
+		context.waitTicks(20);
+		float lost = before - health(server);
+		check(lost > 17.0f && lost < 21.0f, "strikes who is in the air: " + lost);
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("fill -2 -60 -12 2 -57 -9 minecraft:stone");
+		server.runCommand("summon minecraft:husk 0.5 -60 0.5 {Tags:[\"down\"]" + still);
+		server.runCommand("tp @p 0.5 -56 -9.5 0 45");
+		context.waitTicks(60);
+		before = health(server);
+		context.getInput().holdKeyFor(options -> options.keyUse, 34);
+		shots(context, "moves_hammer_down", 6, 8, 10, 12, 15, 18);
+		context.waitTicks(20);
+		lost = before - health(server);
+		check(lost > 17.0f && lost < 21.0f, "comes down and runs on: " + lost);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runCommand("kill @e[type=!minecraft:player]");
+		server.runCommand("fill -2 -60 -12 2 -57 -9 minecraft:air");
+		server.runCommand("clear @p");
+		server.runCommand("tp @p 0.5 -60 -9.5 0 4");
 		context.waitTicks(10);
 	}
 
