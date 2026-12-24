@@ -7,48 +7,10 @@
 	"ticks_between_spawn": 30,
 	"spawn_potentials": [
 		{
-			"weight": 3,
+			"weight": 4,
 			"data": {
 				"entity": {
-					"id": "minecraft:zombie",
-					"Health": 32.0,
-					"attributes": [
-						{
-							"id": "minecraft:max_health",
-							"base": 32.0
-						}
-					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_melee",
-					"slot_drop_chances": 0.0
-				}
-			}
-		},
-		{
-			"weight": 3,
-			"data": {
-				"entity": {
-					"id": "minecraft:bogged",
-					"Health": 26.0,
-					"attributes": [
-						{
-							"id": "minecraft:max_health",
-							"base": 26.0
-						}
-					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_ranged",
-					"slot_drop_chances": 0.0
-				}
-			}
-		},
-		{
-			"weight": 2,
-			"data": {
-				"entity": {
-					"id": "minecraft:spider",
+					"id": "delversrealm:mist_stalker",
 					"Health": 28.0,
 					"attributes": [
 						{
@@ -60,21 +22,32 @@
 			}
 		},
 		{
-			"weight": 1,
+			"weight": 3,
 			"data": {
 				"entity": {
-					"id": "minecraft:vindicator",
-					"Health": 34.0,
+					"id": "delversrealm:mist_caller",
+					"Health": 26.0,
 					"attributes": [
 						{
 							"id": "minecraft:max_health",
-							"base": 34.0
+							"base": 26.0
 						}
 					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_heavy",
-					"slot_drop_chances": 0.0
+				}
+			}
+		},
+		{
+			"weight": 1,
+			"data": {
+				"entity": {
+					"id": "delversrealm:ruin_colossus",
+					"Health": 80.0,
+					"attributes": [
+						{
+							"id": "minecraft:max_health",
+							"base": 80.0
+						}
+					]
 				}
 			}
 		}

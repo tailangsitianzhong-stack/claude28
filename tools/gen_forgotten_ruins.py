@@ -163,7 +163,7 @@ def biome(name, attributes, effects, music, plants, monsters, creatures, tempera
     features[8] = [mc("spring_water")]
     features[9] = [mc(p) for p in plants]
     spawners = {k: [] for k in ("ambient", "axolotls", "creature", "misc", "monster", "underground_water_creature", "water_ambient", "water_creature")}
-    group = lambda rows: [{"type": mc(t), "weight": w, "minCount": a, "maxCount": b} for t, w, a, b in rows]
+    group = lambda rows: [{"type": t if ":" in t else mc(t), "weight": w, "minCount": a, "maxCount": b} for t, w, a, b in rows]
     spawners["monster"], spawners["creature"] = group(monsters), group(creatures)
     write(f"{DATA}/worldgen/biome/{name}.json", {
         "attributes": {"minecraft:audio/background_music": {"default": {"min_delay": 6000, "max_delay": 18000, "sound": mc(music)}},
@@ -172,20 +172,21 @@ def biome(name, attributes, effects, music, plants, monsters, creatures, tempera
         "spawn_costs": {}, "spawners": spawners, "temperature": temperature})
 
 
+# The realm has monsters of its own; endermen stay because the recall stone takes their pearls.
 biome("forgotten_city", {"fog_color": "#d99a6c", "sky_color": "#6d5a8c", "water_fog_color": "#3d4a52"},
       {"water_color": "#5f8f96", "grass_color": "#9a9a4e", "foliage_color": "#8f9446", "dry_foliage_color": "#a3713c"}, "music.overworld.cherry_grove",
       ["glow_lichen", "trees_windswept_forest", "patch_bush", "patch_grass_plain", "flower_plains", "vines"],
-      [("zombie", 80, 2, 3), ("skeleton", 80, 2, 3), ("spider", 60, 1, 3), ("creeper", 50, 1, 2), ("vindicator", 12, 1, 2), ("witch", 10, 1, 1), ("enderman", 10, 1, 2)],
+      [(mod("moss_sentinel"), 100, 1, 3), (mod("moss_arbalist"), 80, 1, 2), ("enderman", 10, 1, 2)],
       [("rabbit", 8, 2, 3), ("chicken", 8, 2, 4)], 0.8, 0.4)
 biome("buried_dunes", {"fog_color": "#e0a468", "sky_color": "#8a6480", "water_fog_color": "#5a5238"},
       {"water_color": "#7f9f8a", "grass_color": "#b0a050", "foliage_color": "#a89848"}, "music.overworld.desert",
       ["glow_lichen", "patch_dry_grass_desert", "patch_dead_bush_2", "patch_cactus_desert"],
-      [("husk", 100, 2, 4), ("parched", 70, 1, 3), ("spider", 40, 1, 2), ("creeper", 50, 1, 2), ("enderman", 12, 1, 2)],
+      [(mod("tomb_warrior"), 100, 1, 3), (mod("sand_archer"), 80, 1, 2), ("enderman", 10, 1, 2)],
       [("rabbit", 12, 2, 3)], 2.0, 0.0)
 biome("silent_mistwood", {"fog_color": "#8f8a96", "sky_color": "#5c5672", "water_fog_color": "#2c3a3a", "fog_start_distance": 0.0, "fog_end_distance": 96.0},
       {"water_color": "#4a6a66", "grass_color": "#6f7f55", "foliage_color": "#5f7048", "dry_foliage_color": "#7a5a3a"}, "music.overworld.old_growth_taiga",
       ["glow_lichen", "dark_forest_vegetation", "pale_moss_patch", "patch_grass_forest", "vines"],
-      [("bogged", 80, 1, 3), ("zombie", 80, 2, 3), ("spider", 80, 2, 3), ("witch", 25, 1, 1), ("creeper", 40, 1, 2), ("enderman", 20, 1, 2)],
+      [(mod("mist_stalker"), 100, 1, 3), (mod("mist_caller"), 70, 1, 2), ("enderman", 15, 1, 2)],
       [("rabbit", 8, 2, 3), ("fox", 6, 1, 2)], 0.6, 0.8)
 
 # ------------------------------------------------------------------ tags, block loot, recipes
@@ -214,18 +215,17 @@ write(f"{DATA}/recipe/healing_incense.json", {"type": mc("crafting_shapeless"), 
       "ingredients": [mod("ancient_shard")] * 3 + [mc("glistering_melon_slice"), mc("blaze_powder")], "result": {"id": mod("healing_incense")}})
 
 # ------------------------------------------------------------------ guards of the great ruins (trial spawners), see docs/ENEMIES.md
-def guard(entity, weight, health, equipment=None, **attributes):
-    data = {"entity": {"id": entity if ":" in entity else mc(entity), "Health": health, "attributes":
-            [{"id": mc("max_health"), "base": health}] + [{"id": mc(k), "base": v} for k, v in attributes.items()]}}
-    if equipment: data["equipment"] = {"loot_table": mod(f"equipment/{equipment}"), "slot_drop_chances": 0.0}
-    return {"weight": weight, "data": data}
+def guard(entity, weight, health):
+    return {"weight": weight, "data": {"entity": {"id": entity, "Health": health, "attributes": [{"id": mc("max_health"), "base": health}]}}}
 
 
 GUARDS = {
-    "stone": [guard("zombie", 4, 32.0, "ruin_melee"), guard("skeleton", 3, 26.0, "ruin_ranged"), guard("vindicator", 2, 34.0, "ruin_heavy")],
-    "sand": [guard("husk", 4, 34.0, "ruin_melee"), guard("parched", 3, 26.0, "ruin_ranged"), guard("cave_spider", 2, 22.0)],
-    "mist": [guard("zombie", 3, 32.0, "ruin_melee"), guard("bogged", 3, 26.0, "ruin_ranged"), guard("spider", 2, 28.0), guard("vindicator", 1, 34.0, "ruin_heavy")],
+    "stone": [guard(mod("moss_sentinel"), 4, 34.0), guard(mod("moss_arbalist"), 3, 26.0)],
+    "sand": [guard(mod("tomb_warrior"), 4, 32.0), guard(mod("sand_archer"), 3, 24.0)],
+    "mist": [guard(mod("mist_stalker"), 4, 28.0), guard(mod("mist_caller"), 3, 26.0)],
 }
+# The colossus stays with the sigil; the patrols at the entrance come without it.
+COLOSSUS = {"normal": 1, "ominous": 2}
 for name, mobs in GUARDS.items():
     path = f"{DATA}/trial_spawner/ruins/{name}"
     # "patrol" guards the way in and only drops supplies; the other two guard the sigil.
@@ -233,7 +233,7 @@ for name, mobs in GUARDS.items():
         # Written only once: these lists are meant to be edited by hand when new enemies are added.
         if not os.path.exists(os.path.join(ROOT, f"{path}/{kind}.json")):
             write(f"{path}/{kind}.json", {"spawn_range": 4, "total_mobs": total, "total_mobs_added_per_player": 2.0 if kind == "patrol" else 4.0, "simultaneous_mobs": at_once,
-                  "simultaneous_mobs_added_per_player": 1.5, "ticks_between_spawn": 30, "spawn_potentials": mobs,
+                  "simultaneous_mobs_added_per_player": 1.5, "ticks_between_spawn": 30, "spawn_potentials": mobs + ([guard(mod("ruin_colossus"), COLOSSUS[kind], 80.0)] if kind in COLOSSUS else []),
                   "loot_tables_to_eject": [{"data": mod("spawners/ruin_supply" if kind == "patrol" else "spawners/ruin_sigil"), "weight": 1}]})
 
 
@@ -252,11 +252,6 @@ def table(path, kind, *pools):
 
 
 EMPTY = lambda w: {"type": mc("empty"), "weight": w}
-level = lambda **e: {"function": mc("set_enchantments"), "enchantments": {mc(k): float(v) for k, v in e.items()}, "add": False}
-helmets = (1, 1, [item("chainmail_helmet", 2), item("iron_helmet", 1), EMPTY(3)])
-table("equipment/ruin_melee", "equipment", (1, 1, [item("iron_sword", 3), item("stone_axe", 2), item("iron_sword", 1, functions=[level(sharpness=2)])]), helmets)
-table("equipment/ruin_ranged", "equipment", (1, 1, [item("bow", 2), item("bow", 1, functions=[level(power=2)])]), helmets)
-table("equipment/ruin_heavy", "equipment", (1, 1, [item("iron_axe", 2), item("iron_axe", 1, functions=[level(sharpness=2)])]))
 table("spawners/ruin_sigil", "chest", (1, 1, [item(mod("ruin_sigil"))]))
 table("spawners/ruin_supply", "chest", (1, 1, [item("bread", 3, 2, 4), item("golden_carrot", 2, 1, 3), item("arrow", 3, 6, 12), item("emerald", 2, 1, 3),
       item(mod("ancient_shard"), 2, 1, 2), item(mod("healing_incense"), 1)]))
@@ -275,6 +270,16 @@ table("chests/ruin_vault", "chest",
       (1, 1, [item("book", 10, enchant=(26, 38)), item("diamond_sword", 5, enchant=(24, 36)), item("diamond_pickaxe", 4, enchant=(24, 36)), item("bow", 4, enchant=(24, 36)),
               item("diamond_helmet", 4, enchant=(24, 36)), item("diamond_chestplate", 4, enchant=(24, 36)), item("diamond_leggings", 4, enchant=(24, 36)),
               item("diamond_boots", 4, enchant=(24, 36)), item("netherite_upgrade_smithing_template", 2), item("enchanted_golden_apple", 1), item("totem_of_undying", 2)]))
+# what the monsters of this realm leave
+SHARD = (1, 1, [item(mod("ancient_shard"), 1), EMPTY(7)])
+some = lambda name, hi: (1, 1, [item(name, hi, 1, hi), EMPTY(1)])
+table("entities/moss_sentinel", "entity", SHARD, some("copper_ingot", 2))
+table("entities/moss_arbalist", "entity", SHARD, some("arrow", 3), (1, 1, [item("copper_ingot", 1), EMPTY(2)]))
+table("entities/tomb_warrior", "entity", SHARD, some("gold_nugget", 4))
+table("entities/sand_archer", "entity", SHARD, some("arrow", 3), some("bone", 2))
+table("entities/mist_stalker", "entity", SHARD, some("string", 2))
+table("entities/mist_caller", "entity", SHARD, some("resin_clump", 3), (1, 1, [item("glowstone_dust", 1, 1, 2), EMPTY(2)]))
+table("entities/ruin_colossus", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]))
 table("archaeology/ruins", "archaeology", (1, 1, [item(mod("ancient_shard"), 6), item("emerald", 3), item("gold_nugget", 4), item("diamond", 1), item("bone", 3),
       item("arms_up_pottery_sherd"), item("brewer_pottery_sherd"), item("miner_pottery_sherd"), item("prize_pottery_sherd"), item("skull_pottery_sherd")]))
 
@@ -377,4 +382,14 @@ for y in range(1, 7):
         if 1.2 < q < 3.0: px(x, y, GOLD[3] if x + y < 14 else GOLD[1])
         elif q <= 1.2: px(x, y, "#ff7a4a" if x < 12 else "#b83a1a")
 save(key, "item/forgotten_key.png")
+# the ball of mist the callers throw: amber light inside, mist around it
+orb = Image.new("RGBA", (16, 16))
+for y in range(16):
+    for x in range(16):
+        q = math.hypot(x - 7.5, y - 7.5) + (0.7 if (x * 7 + y * 5) % 3 == 0 else 0)
+        if q < 7.4:
+            orb.putpixel((x, y), rgb("#fff6d6" if q < 2 else "#ffcf6b" if q < 3.4 else "#d98a2b" if q < 4.4 else "#dcd8e2" if q < 6 else "#a9a4b2") + (255,))
+save(orb, "item/mist_orb.png")
+write(f"{ASSETS}/models/item/mist_orb.json", {"parent": mc("item/generated"), "textures": {"layer0": mod("item/mist_orb")}})
+item_def("mist_orb", mod("item/mist_orb"))
 print("forgotten ruins data written")

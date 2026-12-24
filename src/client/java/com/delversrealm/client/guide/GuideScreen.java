@@ -269,7 +269,7 @@ public class GuideScreen extends Screen {
 
 	/** The middle of the {@code n}th line of a contents page, for clicking. */
 	public int entryY(int n) {
-		return bookY + MARGIN + 18 + n * 13 + 4;
+		return bookY + MARGIN + 18 + n * 12 + 4;
 	}
 
 	public int entryX(int side) {
@@ -285,7 +285,7 @@ public class GuideScreen extends Screen {
 			}
 			List<GuideContents.Section> sections = contents.chapter().sections();
 			for (int n = 0; n < sections.size(); n++) {
-				if (y >= entryY(n) - 6 && y < entryY(n) + 7) {
+				if (y >= entryY(n) - 6 && y < entryY(n) + 6) {
 					return sections.get(n);
 				}
 			}

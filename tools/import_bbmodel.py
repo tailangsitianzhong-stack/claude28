@@ -45,6 +45,10 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
             "ember_forge_master", "ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan",
             "storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster",
             "blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph", "blood_reaper"]
+# The monsters of the open realms: many cubes each, and many of them in sight at once, so that like armour they note
+# which faces are worth drawing.
+WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus"]
+MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.
 ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king", "sun_iron", "prism", "sea_king", "thunder", "umbral") for piece in ("helmet", "chestplate", "leggings", "boots")]
@@ -378,7 +382,7 @@ def run(job):
     out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
            "animations": {CALLED.get(job, {}).get(a["name"], a["name"]): animation(a, rests, order) for a in model["animations"]}}
     texture = base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
-    if armor:
+    if armor or job in WILD:
         pictures = {"faces": Image.open(io.BytesIO(texture)), "glows": Image.open(folder / f"{job}_glow.png")}
         pictures = {key: p.convert("RGBA").getchannel("A") for key, p in pictures.items()}
         for p in parts:

@@ -149,6 +149,14 @@ section("ruins", ("忘却の遺跡界", "Forgotten Ruins"), (
     "大遺跡で印の守り手を倒して「遺跡の印」を取り、宝物庫を開けると「王の印章」と古代片が手に入る。\n\n"
     "鍵を空中で使うと、まだ見つけていない大遺跡を指す。陽鉄はここで採れる(ダイヤのツルハシ以上)。",
     "Forgotten Key: 2 tablets, 4 mana crystals, a diamond. Frame of chiseled tuff bricks in the caverns.\n\nIn great ruins, beat the sigil guards and open the vault with the Ruin Sigil: Royal Seals and ancient shards.\n\nThe key, in the air, points to a new ruin. Sun iron (diamond pickaxe)."))
+section("guards", ("遺跡界の守り手", "Guards of the Ruins"), (
+    "地域ごとに前衛と射手がいて、大遺跡も守っている。時々、古代片を落とす。\n\n"
+    "・石弓の番兵: 構えて止まると、速い矢が来る。放つ直前に横へ\n・霧の狩人: 身を沈めたら4マス跳びかかる。横へ\n"
+    "・霧の術師: 霧の玉は遅いが、弾けると周りの足が鈍る。離れる\n\n"
+    "遺跡の大番人は、大遺跡だけの強敵。床に橙の輪が出たら外へ出て、そこから広がる輪は跳ぶ。古代片を必ず落とす。",
+    "Two kinds in each region, and in its great ruins. Some leave ancient shards.\n\n"
+    "- Arbalist: takes aim, then a fast bolt. Sidestep late\n- Stalker: crouches, then leaps 4 blocks\n- Caller: slow balls that burst and slow you\n\n"
+    "Ruin Colossus: leave the amber ring, then jump the one that spreads. It always leaves shards."))
 section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
     "深淵の鍵(王の印章4+古代片4+忘却の石板)を作る。忘却の遺跡界に模様入りの深層岩の枠(内側2×3)を作って使う。\n\n"
     "明けない夜の世界。封印の塔の守り手を全滅させると「深淵の証」。3つまとめて王城の祭壇に捧げると、城の迷宮が開く。\n\n"

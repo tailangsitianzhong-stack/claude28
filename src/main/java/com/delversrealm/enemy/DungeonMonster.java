@@ -27,21 +27,23 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A monster of one of the dungeons. Its attacks are actions with a wind-up: the animation starts, and only when the blow
+ * A monster of one of the dungeons or of the Forgotten Ruins. Its attacks are actions with a wind-up: the animation starts, and only when the blow
  * of the animation falls does it hurt, so that it can be stepped out of. It stands still while doing that and stops
  * turning shortly before the blow.
  */
 public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, REAP, BLOOM;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, REAP, BLOOM, LEAP;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -275,6 +277,14 @@ public abstract class DungeonMonster extends Monster {
 	protected Vec3 before(double ahead, double side) {
 		Vec3 facing = Vec3.directionFromRotation(0.0f, this.yBodyRot);
 		return this.position().add(facing.scale(ahead)).add(new Vec3(-facing.z, 0.0, facing.x).scale(side));
+	}
+
+	/** Where a missile leaves its weapon; closer if there is a wall in the way or {@code target} stands nearer than that. */
+	protected Vec3 muzzle(ServerLevel level, LivingEntity target, double ahead, double side, double up) {
+		Vec3 body = this.position().add(0.0, up, 0.0);
+		Vec3 tip = before(Math.min(ahead, Math.max(0.3, this.distanceTo(target) - 0.8)), side).add(0.0, up, 0.0);
+		HitResult wall = level.clip(new ClipContext(body, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+		return wall.getType() == HitResult.Type.MISS ? tip : body.lerp(wall.getLocation(), 0.8);
 	}
 
 	/** The foes standing within {@code radius} blocks of {@code centre}, on the ground there or a little above or below. */

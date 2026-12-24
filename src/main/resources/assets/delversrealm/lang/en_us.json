@@ -692,5 +692,21 @@
 	"guide.delversrealm.set_umbral.title": "Umbral Reaper",
 	"guide.delversrealm.set_umbral.body": "Materials (Crimson Soul): Crimson Shard, Crimson Core, Reaper's Skull\n\n2 pieces: leech crystals drain half as much.\n\n4 pieces: heal a tenth of the damage you deal directly. In dungeons it counts against the 60.",
 	"guide.delversrealm.foes.title": "What Foes Resist",
-	"guide.delversrealm.foes.body": "Traps and a boss's floor attacks do not touch its monsters. Each dungeon's theme does nothing to its own, though blows still hurt.\n\n- Ruins: holds, slows, pulls\n- Fortress: fire, lava\n- Mausoleum: knockback\n- Ocean: drowning, currents\n- Violet Flash: lightning"
+	"guide.delversrealm.foes.body": "Traps and a boss's floor attacks do not touch its monsters. Each dungeon's theme does nothing to its own, though blows still hurt.\n\n- Ruins: holds, slows, pulls\n- Fortress: fire, lava\n- Mausoleum: knockback\n- Ocean: drowning, currents\n- Violet Flash: lightning",
+	"entity.delversrealm.moss_sentinel": "Moss Sentinel",
+	"item.delversrealm.moss_sentinel_spawn_egg": "Moss Sentinel Spawn Egg",
+	"entity.delversrealm.moss_arbalist": "Moss Arbalist",
+	"item.delversrealm.moss_arbalist_spawn_egg": "Moss Arbalist Spawn Egg",
+	"entity.delversrealm.tomb_warrior": "Tomb Warrior",
+	"item.delversrealm.tomb_warrior_spawn_egg": "Tomb Warrior Spawn Egg",
+	"entity.delversrealm.sand_archer": "Sand Archer",
+	"item.delversrealm.sand_archer_spawn_egg": "Sand Archer Spawn Egg",
+	"entity.delversrealm.mist_stalker": "Mist Stalker",
+	"item.delversrealm.mist_stalker_spawn_egg": "Mist Stalker Spawn Egg",
+	"entity.delversrealm.mist_caller": "Mist Caller",
+	"item.delversrealm.mist_caller_spawn_egg": "Mist Caller Spawn Egg",
+	"entity.delversrealm.ruin_colossus": "Ruin Colossus",
+	"item.delversrealm.ruin_colossus_spawn_egg": "Ruin Colossus Spawn Egg",
+	"guide.delversrealm.guards.title": "Guards of the Ruins",
+	"guide.delversrealm.guards.body": "Two kinds in each region, and in its great ruins. Some leave ancient shards.\n\n- Arbalist: takes aim, then a fast bolt. Sidestep late\n- Stalker: crouches, then leaps 4 blocks\n- Caller: slow balls that burst and slow you\n\nRuin Colossus: leave the amber ring, then jump the one that spreads. It always leaves shards."
 }

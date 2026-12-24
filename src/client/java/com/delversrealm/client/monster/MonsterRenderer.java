@@ -3,6 +3,7 @@ package com.delversrealm.client.monster;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.CompanionGeometry;
 import com.delversrealm.enemy.DungeonMonster;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -18,11 +19,11 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	private final Identifier texture;
 	/** How far wings, swords and effects reach beyond the hitbox, in blocks. */
 	private final double overhang;
+	/** How large the model is drawn. */
+	private final float size;
 
 	public MonsterRenderer(EntityRendererProvider.Context context, String name, float shadow, double overhang) {
-		super(context, new MonsterModel(CompanionGeometry.monster(name)), shadow);
-		this.texture = DelversRealm.id("textures/entity/monster/" + name + ".png");
-		this.overhang = overhang;
+		this(context, name, CompanionGeometry.monster(name), shadow, overhang, 1.0f);
 		Identifier glow = DelversRealm.id("textures/entity/monster/" + name + "_glow.png");
 		if (Minecraft.getInstance().getResourceManager().getResource(glow).isPresent()) {
 			// eyes, crystals and embers that shine in the dark
@@ -35,9 +36,28 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 		}
 	}
 
+	/** A monster of the open realms. */
+	public static <E extends DungeonMonster> MonsterRenderer<E> wild(EntityRendererProvider.Context context, String name, float shadow, double overhang, float size) {
+		MonsterRenderer<E> renderer = new MonsterRenderer<>(context, name, CompanionGeometry.wildMonster(name, false), shadow, overhang, size);
+		renderer.glow(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"), new MonsterModel(CompanionGeometry.wildMonster(name, true)), state -> 1.0f);
+		return renderer;
+	}
+
+	private MonsterRenderer(EntityRendererProvider.Context context, String name, CompanionGeometry geometry, float shadow, double overhang, float size) {
+		super(context, new MonsterModel(geometry), shadow);
+		this.size = size;
+		this.texture = DelversRealm.id("textures/entity/monster/" + name + ".png");
+		this.overhang = overhang;
+	}
+
 	private void glow(Identifier texture, MonsterModel model, ToDoubleFunction<MonsterRenderState> brightness) {
 		this.addLayer(new LivingEntityEmissiveLayer<>(this, state -> texture, (state, age) -> (float) brightness.applyAsDouble(state), model,
 				RenderTypes::entityTranslucentEmissive, false));
+	}
+
+	@Override
+	protected void scale(MonsterRenderState state, PoseStack poseStack) {
+		poseStack.scale(size, size, size);
 	}
 
 	@Override

@@ -131,7 +131,7 @@ public class RuinsTests {
 				builder.guards(0, 1, 0, kind);
 				var spawner = ((TrialSpawnerBlockEntity) ctx.getLevel().getBlockEntity(builder.at(0, 1, 0))).getTrialSpawner();
 				for (var config : List.of(spawner.normalConfig(), spawner.ominousConfig())) {
-					ctx.assertTrue(config.spawnPotentialsDefinition().unwrap().size() >= 3, style + " " + kind + " has its own monsters");
+					ctx.assertTrue(config.spawnPotentialsDefinition().unwrap().size() >= (style != RuinStyle.ABYSS && kind.equals("patrol") ? 2 : 3), style + " " + kind + " has its own monsters");
 				}
 				ctx.assertTrue(spawner.normalConfig().totalMobs() == (kind.equals("normal") ? style == RuinStyle.ABYSS ? 10.0f : 8.0f : style == RuinStyle.ABYSS ? 6.0f : 5.0f), style + " " + kind + " " + spawner.normalConfig().totalMobs());
 			}

@@ -52,6 +52,11 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(type, context -> new MonsterRenderer<E>(context, name, shadow, overhang));
 	}
 
+	/** The models of the open realms are made larger than the game needs them. */
+	private static <E extends DungeonMonster> void wildMonster(EntityType<E> type, String name, float shadow, double overhang) {
+		EntityRendererRegistry.register(type, context -> MonsterRenderer.<E>wild(context, name, shadow, overhang, 0.8f));
+	}
+
 	@Override
 	public void onInitializeClient() {
 		KeyMappingHelper.registerKeyMapping(TOGGLE_VEIN_MINE);
@@ -96,6 +101,14 @@ public class DelversRealmClient implements ClientModInitializer {
 		monster(ModEnemies.BLOOD_ACOLYTE, "blood_acolyte", 0.45f, 1.5);
 		monster(ModEnemies.BLOOD_SERAPH, "blood_seraph", 1.0f, 8.5);
 		monster(ModEnemies.BLOOD_REAPER, "blood_reaper", 1.7f, 9.5);
+		wildMonster(ModEnemies.MOSS_SENTINEL, "moss_sentinel", 0.55f, 1.5);
+		wildMonster(ModEnemies.MOSS_ARBALIST, "moss_arbalist", 0.55f, 1.0);
+		wildMonster(ModEnemies.TOMB_WARRIOR, "tomb_warrior", 0.5f, 1.8);
+		wildMonster(ModEnemies.SAND_ARCHER, "sand_archer", 0.4f, 1.0);
+		wildMonster(ModEnemies.MIST_STALKER, "mist_stalker", 0.5f, 1.6);
+		wildMonster(ModEnemies.MIST_CALLER, "mist_caller", 0.4f, 1.8);
+		wildMonster(ModEnemies.RUIN_COLOSSUS, "ruin_colossus", 1.1f, 2.8);
+		EntityRendererRegistry.register(ModEnemies.MIST_ORB, context -> new ThrownItemRenderer<>(context, 1.4f, true));
 		EntityRendererRegistry.register(ModEnemies.CRYSTAL_SPIKE, CrystalSpikeRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.BLOOD_ARROW, BloodArrowRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));

@@ -14,11 +14,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The monsters made for this mod, and their spawn eggs. Which dungeon role each fills is set by the entity type tags.
@@ -159,12 +163,36 @@ public final class ModEnemies {
 					new Boss.Call(60, 32, 2.9, 1.4, () -> ModEnemies.BLOOD_SOLDIER, () -> ModEnemies.BLOOD_ACOLYTE, Blood.RED),
 					BossScene.REAPER, SoundEvents.SOUL_ESCAPE.value(), 0.5f)), 2.8f, 4.6f, Boss.attributes());
 
+	// ---- the Forgotten Ruins: two for each region, in the open as well as in the great ruins, and one for the ruins alone ----
+	public static final EntityType<Brawler> MOSS_SENTINEL = brawler("moss_sentinel", 0.9f, 1.95f, stats(28, 6, 0.24, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.4),
+			new Look(SoundEvents.STONE_HIT, SoundEvents.DEEPSLATE_BRICKS_BREAK),
+			new Brawler.Swing(14, 7, 26, 1.5, 55, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.8f));
+	public static final EntityType<Archer> MOSS_ARBALIST = archer("moss_arbalist", 0.9f, 1.95f, stats(22, 4, 0.22, 4),
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK), new Archer.Bow(30, 22, Archer.Missile.BOLT));
+	public static final EntityType<Brawler> TOMB_WARRIOR = brawler("tomb_warrior", 0.8f, 1.95f, stats(26, 7, 0.25, 6),
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH),
+			new Brawler.Swing(18, 9, 30, 1.8, 60, 0.5, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.7f));
+	public static final EntityType<Archer> SAND_ARCHER = archer("sand_archer", 0.7f, 1.9f, stats(18, 4, 0.27, 0),
+			new Look(SoundEvents.SAND_HIT, SoundEvents.SAND_BREAK), new Archer.Bow(26, 18, Archer.Missile.ARROW));
+	public static final EntityType<MistStalker> MIST_STALKER = register("mist_stalker", (type, level) -> new MistStalker(type, level,
+			new Look(SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH),
+			new Brawler.Swing(12, 6, 20, 1.5, 65, 0.2, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f)), 0.8f, 1.9f, stats(22, 5, 0.31, 2));
+	public static final EntityType<Archer> MIST_CALLER = archer("mist_caller", 0.7f, 1.95f, stats(20, 5, 0.24, 0),
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH), new Archer.Bow(28, 18, Archer.Missile.MIST));
+	/** Lower than it looks, so that it gets through the doors of the ruins. */
+	public static final EntityType<RuinColossus> RUIN_COLOSSUS = register("ruin_colossus", (type, level) -> new RuinColossus(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Brawler.Swing(24, 13, 40, 2.0, 75, 0.9, 0.2, false, SoundEvents.IRON_GOLEM_ATTACK, 1.0f, 0.6f)), 1.6f, 2.9f, RuinColossus.attributes());
+	/** Those that turn up in the open, see the biomes. */
+	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER);
+
 	public static final EntityType<CrystalSpike> CRYSTAL_SPIKE = register("crystal_spike",
 			EntityType.Builder.<CrystalSpike>of(CrystalSpike::new, MobCategory.MISC).noSave().sized(0.5f, 1.5f).clientTrackingRange(8).updateInterval(20));
 	public static final EntityType<BloodArrow> BLOOD_ARROW = register("blood_arrow",
 			EntityType.Builder.<BloodArrow>of(BloodArrow::new, MobCategory.MISC).noSave().sized(0.5f, 0.5f).eyeHeight(0.13f).clientTrackingRange(4).updateInterval(20));
 	public static final EntityType<EmberShell> EMBER_SHELL = missile("ember_shell", EmberShell::new, 0.6f);
 	public static final EntityType<WaterBolt> WATER_BOLT = missile("water_bolt", WaterBolt::new, 0.4f);
+	public static final EntityType<MistOrb> MIST_ORB = missile("mist_orb", MistOrb::new, 0.5f);
 
 	private ModEnemies() {}
 
@@ -205,6 +233,11 @@ public final class ModEnemies {
 		return register(name, (type, level) -> new Boss(type, level, look, style), width, height, attributes);
 	}
 
+	private static AttributeSupplier.Builder stats(double health, double damage, double speed, double armor) {
+		return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage)
+				.add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.ARMOR, armor);
+	}
+
 	/** Water does not slow it down. */
 	private static AttributeSupplier.Builder swims(AttributeSupplier.Builder attributes) {
 		return attributes.add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0);
@@ -231,6 +264,9 @@ public final class ModEnemies {
 	}
 
 	public static void init() {
+		for (EntityType<? extends DungeonMonster> type : WILD) {
+			SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules);
+		}
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> EGGS.forEach(output::accept));
 	}
 }

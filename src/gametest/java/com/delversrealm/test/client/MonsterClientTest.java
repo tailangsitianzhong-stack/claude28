@@ -74,7 +74,7 @@ public class MonsterClientTest implements FabricClientGameTest {
 		if (!CavernsClientTest.enabled("monsters")) {
 			return;
 		}
-		context.runOnClient(client -> dumpVertices(Path.of("monster_vertices.txt")));
+		context.runOnClient(client -> dumpVertices(Path.of("monster_vertices.txt"), java.util.Arrays.stream(THEMES).flatMap(java.util.Arrays::stream).toList()));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getClientLevel().waitForChunksRender();
 			TestServerContext server = world.getServer();
@@ -444,16 +444,16 @@ public class MonsterClientTest implements FabricClientGameTest {
 		return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getPath();
 	}
 
-	private static void act(TestServerContext server, Consumer<DungeonMonster> action) {
+	static void act(TestServerContext server, Consumer<DungeonMonster> action) {
 		server.runOnServer(s -> s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(action));
 	}
 
-	private static void summon(TestServerContext server, String name, double x, double z, int yaw) {
+	static void summon(TestServerContext server, String name, double x, double z, int yaw) {
 		server.runCommand("summon delversrealm:" + name + " " + x + " -60 " + z + " {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:["
 				+ yaw + "f,0f]}");
 	}
 
-	private static void clear(ClientGameTestContext context, TestServerContext server) {
+	static void clear(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("tp @e[type=!player] 0 -200 0");
 		context.waitTicks(5);
 	}
@@ -548,9 +548,9 @@ public class MonsterClientTest implements FabricClientGameTest {
 				.max(Comparator.comparingInt(Room::depth)).orElse(null);
 	}
 
-	private static void dumpVertices(Path file) {
+	static void dumpVertices(Path file, java.util.List<String> names) {
 		try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(file))) {
-			for (String name : java.util.Arrays.stream(THEMES).flatMap(java.util.Arrays::stream).toList()) {
+			for (String name : names) {
 				CompanionGeometry geometry = CompanionGeometry.monster(name);
 				for (String animation : geometry.animations()) {
 					if (animation.equals("spawn") || animation.equals("death")) {

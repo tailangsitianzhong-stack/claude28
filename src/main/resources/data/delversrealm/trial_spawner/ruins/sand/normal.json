@@ -10,18 +10,14 @@
 			"weight": 4,
 			"data": {
 				"entity": {
-					"id": "minecraft:husk",
-					"Health": 34.0,
+					"id": "delversrealm:tomb_warrior",
+					"Health": 32.0,
 					"attributes": [
 						{
 							"id": "minecraft:max_health",
-							"base": 34.0
+							"base": 32.0
 						}
 					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_melee",
-					"slot_drop_chances": 0.0
 				}
 			}
 		},
@@ -29,31 +25,27 @@
 			"weight": 3,
 			"data": {
 				"entity": {
-					"id": "minecraft:parched",
-					"Health": 26.0,
+					"id": "delversrealm:sand_archer",
+					"Health": 24.0,
 					"attributes": [
 						{
 							"id": "minecraft:max_health",
-							"base": 26.0
+							"base": 24.0
 						}
 					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_ranged",
-					"slot_drop_chances": 0.0
 				}
 			}
 		},
 		{
-			"weight": 2,
+			"weight": 1,
 			"data": {
 				"entity": {
-					"id": "minecraft:cave_spider",
-					"Health": 22.0,
+					"id": "delversrealm:ruin_colossus",
+					"Health": 80.0,
 					"attributes": [
 						{
 							"id": "minecraft:max_health",
-							"base": 22.0
+							"base": 80.0
 						}
 					]
 				}

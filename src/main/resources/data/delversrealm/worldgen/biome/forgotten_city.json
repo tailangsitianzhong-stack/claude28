@@ -78,40 +78,16 @@
 		"misc": [],
 		"monster": [
 			{
-				"type": "minecraft:zombie",
-				"weight": 80,
-				"minCount": 2,
-				"maxCount": 3
-			},
-			{
-				"type": "minecraft:skeleton",
-				"weight": 80,
-				"minCount": 2,
-				"maxCount": 3
-			},
-			{
-				"type": "minecraft:spider",
-				"weight": 60,
+				"type": "delversrealm:moss_sentinel",
+				"weight": 100,
 				"minCount": 1,
 				"maxCount": 3
 			},
 			{
-				"type": "minecraft:creeper",
-				"weight": 50,
+				"type": "delversrealm:moss_arbalist",
+				"weight": 80,
 				"minCount": 1,
 				"maxCount": 2
-			},
-			{
-				"type": "minecraft:vindicator",
-				"weight": 12,
-				"minCount": 1,
-				"maxCount": 2
-			},
-			{
-				"type": "minecraft:witch",
-				"weight": 10,
-				"minCount": 1,
-				"maxCount": 1
 			},
 			{
 				"type": "minecraft:enderman",

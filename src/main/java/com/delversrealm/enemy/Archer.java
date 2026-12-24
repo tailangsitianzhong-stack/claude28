@@ -26,7 +26,7 @@ public class Archer extends DungeonMonster {
 	private static final double IN_RANGE = 14.0;
 
 	/** What it shoots. */
-	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS }
+	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST }
 
 	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
 	public record Bow(int length, int loose, Missile missile) {}
@@ -40,8 +40,12 @@ public class Archer extends DungeonMonster {
 	private static final int[] SPLINTERS = {8, 11, 13};
 	private static final double[][] BOW = {{0.6, -0.25, 0.85}, {0.5, 0.4, 1.25}, {0.5, 0.05, 1.8}};
 
+	/** A heavy bolt flies fast and nearly straight, to where its target stood this many ticks before. */
+	private static final int BOLT_HELD = 4;
+	private static final float BOLT_SPEED = 2.6f;
+
 	private final Bow bow;
-	/** Where the lightning will go. */
+	/** Where the lightning or the bolt will go. */
 	private Vec3 aim;
 
 	public Archer(EntityType<? extends Archer> type, Level level, Look look, Bow bow) {
@@ -66,6 +70,17 @@ public class Archer extends DungeonMonster {
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
 		LivingEntity target = this.getTarget();
+		if (bow.missile() == Missile.BOLT) {
+			if (target != null && target.isAlive() && (aim == null || ticks <= bow.loose() - BOLT_HELD)) {
+				aim = target.getBoundingBox().getCenter();
+			}
+			if (ticks == 3) {
+				this.playSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 1.0f, 0.7f);
+			} else if (ticks == 14) {
+				this.playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 1.0f, 0.7f);
+			}
+			return;
+		}
 		if (bow.missile() == Missile.SPLINTERS) {
 			for (int i = 0; i < SPLINTERS.length; i++) {
 				if (ticks == SPLINTERS[i] && target != null && target.isAlive()) {
@@ -136,10 +151,22 @@ public class Archer extends DungeonMonster {
 			this.playSound(SoundEvents.LLAMA_SPIT, 1.0f, 0.7f);
 			return;
 		}
+		if (bow.missile() == Missile.MIST) {
+			level.addFreshEntity(MistOrb.shoot(level, this, muzzle(level, target, 1.8, 0.0, 1.55), target));
+			this.playSound(SoundEvents.ILLUSIONER_CAST_SPELL, 0.8f, 1.2f);
+			return;
+		}
 		ItemStack ammunition = new ItemStack(Items.ARROW);
 		AbstractArrow arrow = ProjectileUtil.getMobArrow(this, ammunition, 1.0f, null);
 		if (bow.missile() == Missile.BURNING_ARROW) {
 			arrow.igniteForSeconds(100);
+		}
+		if (bow.missile() == Missile.BOLT) {
+			arrow.setPos(muzzle(level, target, 1.1, 0.0, 1.15));
+			Vec3 way = aim.subtract(arrow.position());
+			Projectile.spawnProjectileUsingShoot(arrow, level, ammunition, way.x, way.y + way.horizontalDistance() * 0.04, way.z, BOLT_SPEED, 1.0f);
+			this.playSound(SoundEvents.CROSSBOW_SHOOT, 1.0f, 0.7f);
+			return;
 		}
 		double x = target.getX() - this.getX();
 		double y = target.getY(0.33) - arrow.getY();

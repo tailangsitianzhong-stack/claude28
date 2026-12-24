@@ -407,6 +407,10 @@ public class RuinsClientTest implements FabricClientGameTest {
 			BlockPos guard = server.computeOnServer(s -> find(ruins(s), site, Blocks.TRIAL_SPAWNER).stream()
 					.min(java.util.Comparator.comparingDouble(p -> p.distSqr(vault))).orElseThrow());
 			look(context, world, server, guard.getCenter().add(front.scale(1.5)).add(0, 1.8, 0), vault.getCenter(), name + "_inside");
+			// where the sigil is guarded: is there room for the largest of the guards?
+			server.runCommand(String.format(java.util.Locale.ROOT, "execute in delversrealm:forgotten_ruins run summon delversrealm:ruin_colossus %.1f %d %.1f {NoAI:1b,Silent:1b,Rotation:[%.0ff,0f]}",
+					guard.getX() + 0.5 - front.x * 2.0, guard.getY(), guard.getZ() + 0.5 - front.z * 2.0, site.facing().toYRot()));
+			look(context, world, server, guard.getCenter().add(front.scale(3.5)).add(side).add(0, 1.0, 0), guard.getCenter().subtract(front.scale(2.0)).add(0, 1.0, 0), name + "_colossus");
 		}
 		for (String biome : new String[] {"forgotten_city", "buried_dunes", "silent_mistwood"}) {
 			for (int n = 0; n < 2; n++) {
@@ -414,6 +418,21 @@ public class RuinsClientTest implements FabricClientGameTest {
 				BlockPos at = server.computeOnServer(s -> viewpoint(ruins(s), biome, skip));
 				check(at != null, "a place to look at " + biome);
 				look(context, world, server, at.getCenter().add(0, 9, 0), at.getCenter().add(n == 0 ? -30 : 22, 0, n == 0 ? 6 : 22), "ruins_" + biome + "_" + n);
+				if (n == 0) {
+					String[] own = switch (biome) {
+						case "forgotten_city" -> new String[] {"moss_sentinel", "moss_arbalist"};
+						case "buried_dunes" -> new String[] {"tomb_warrior", "sand_archer"};
+						default -> new String[] {"mist_stalker", "mist_caller"};
+					};
+					for (int i = 0; i < 4; i++) {
+						int x = at.getX() - 6 - i / 2 * 2;
+						int z = at.getZ() - 3 + i * 2;
+						int y = server.computeOnServer(s -> ruins(s).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+						server.runCommand("execute in delversrealm:forgotten_ruins run summon delversrealm:" + own[i % 2] + " " + x + " " + y + " " + z
+								+ " {NoAI:1b,Silent:1b,Rotation:[" + (-70 - i * 15) + "f,0f]}");
+					}
+					look(context, world, server, at.getCenter().add(1, 1.5, 0), at.getCenter().add(-7, 0.5, 0), "ruins_" + biome + "_monsters");
+				}
 			}
 		}
 	}

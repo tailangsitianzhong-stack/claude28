@@ -77,6 +77,7 @@ public final class GuideContents {
 						new Section("blood", ModItems.BLOOD_DUNGEON_KEY),
 						new Section("rewards", ModItems.DRILL_CORE),
 						new Section("ruins", ModItems.FORGOTTEN_KEY),
+						new Section("guards", ModItems.RUIN_SIGIL),
 						new Section("abyss", ModItems.ABYSS_KEY))),
 				new Chapter("arms", List.of(
 						new Section("parts", ModItems.THUNDER_BLADE),

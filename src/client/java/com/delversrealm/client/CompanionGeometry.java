@@ -39,7 +39,7 @@ public final class CompanionGeometry {
 	private static final Direction[] FACES = {Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH};
 
 	private final JsonObject json;
-	/** Armour: which note of a cube tells the faces to draw. Null: all of them. */
+	/** Armour and the monsters of the open realms: which note of a cube tells the faces to draw. Null: all of them. */
 	private final String only;
 	private final ModelPart root;
 	private final Map<String, ModelPart> parts = new HashMap<>();
@@ -57,6 +57,16 @@ public final class CompanionGeometry {
 
 	public static CompanionGeometry load(String job) {
 		return read("/assets/delversrealm/companion_models/" + job + ".json");
+	}
+
+	/**
+	 * The model of a monster of the open realms, of which many are in sight at once: like {@link #armor} without what
+	 * nobody sees, and the tilted cubes turned once and for all.
+	 *
+	 * @param glowing only the faces that glow
+	 */
+	public static CompanionGeometry wildMonster(String name, boolean glowing) {
+		return new CompanionGeometry(json("/assets/delversrealm/monster_models/" + name + ".json"), glowing ? "glows" : "faces");
 	}
 
 	/** The model of a monster: assets/delversrealm/monster_models/<name>.json, and what monster_animations/<name>.json adds to it. */

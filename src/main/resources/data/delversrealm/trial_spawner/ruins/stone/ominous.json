@@ -10,45 +10,7 @@
 			"weight": 4,
 			"data": {
 				"entity": {
-					"id": "minecraft:zombie",
-					"Health": 32.0,
-					"attributes": [
-						{
-							"id": "minecraft:max_health",
-							"base": 32.0
-						}
-					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_melee",
-					"slot_drop_chances": 0.0
-				}
-			}
-		},
-		{
-			"weight": 3,
-			"data": {
-				"entity": {
-					"id": "minecraft:skeleton",
-					"Health": 26.0,
-					"attributes": [
-						{
-							"id": "minecraft:max_health",
-							"base": 26.0
-						}
-					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_ranged",
-					"slot_drop_chances": 0.0
-				}
-			}
-		},
-		{
-			"weight": 2,
-			"data": {
-				"entity": {
-					"id": "minecraft:vindicator",
+					"id": "delversrealm:moss_sentinel",
 					"Health": 34.0,
 					"attributes": [
 						{
@@ -56,10 +18,36 @@
 							"base": 34.0
 						}
 					]
-				},
-				"equipment": {
-					"loot_table": "delversrealm:equipment/ruin_heavy",
-					"slot_drop_chances": 0.0
+				}
+			}
+		},
+		{
+			"weight": 3,
+			"data": {
+				"entity": {
+					"id": "delversrealm:moss_arbalist",
+					"Health": 26.0,
+					"attributes": [
+						{
+							"id": "minecraft:max_health",
+							"base": 26.0
+						}
+					]
+				}
+			}
+		},
+		{
+			"weight": 2,
+			"data": {
+				"entity": {
+					"id": "delversrealm:ruin_colossus",
+					"Health": 80.0,
+					"attributes": [
+						{
+							"id": "minecraft:max_health",
+							"base": 80.0
+						}
+					]
 				}
 			}
 		}

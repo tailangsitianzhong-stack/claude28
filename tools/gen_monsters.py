@@ -59,7 +59,14 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("blood_golem", "血晶のゴーレム", "Crimson Golem", "#6a2a30", "#ff8a7a"),
             ("blood_acolyte", "血晶の侍祭", "Crimson Acolyte", "#7a1528", "#f0dcd6"),
             ("blood_seraph", "血晶の守護天使", "Crimson Seraph", "#401018", "#ff3a54"),
-            ("blood_reaper", "血晶の死神", "Crimson Reaper", "#1e0a10", "#d42440")]
+            ("blood_reaper", "血晶の死神", "Crimson Reaper", "#1e0a10", "#d42440"),
+            ("moss_sentinel", "苔の衛兵", "Moss Sentinel", "#7d7884", "#6f8f3a"),
+            ("moss_arbalist", "石弓の番兵", "Moss Arbalist", "#5a5560", "#e07a2c"),
+            ("tomb_warrior", "墓守の戦士", "Tomb Warrior", "#6b6470", "#c9713f"),
+            ("sand_archer", "砂の射手", "Sand Archer", "#d0b882", "#e09a2b"),
+            ("mist_stalker", "霧の狩人", "Mist Stalker", "#4a4a50", "#c8c4d0"),
+            ("mist_caller", "霧の術師", "Mist Caller", "#2f2b3c", "#ffcf6b"),
+            ("ruin_colossus", "遺跡の大番人", "Ruin Colossus", "#7a746c", "#ffa62b")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]
