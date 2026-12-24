@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"B",
+		"G",
+		"H"
+	],
+	"key": {
+		"B": "delversrealm:mist_string",
+		"G": "delversrealm:mist_pearl",
+		"H": "delversrealm:mist_limbs"
+	},
+	"result": {
+		"id": "delversrealm:mist_longbow"
+	}
+}

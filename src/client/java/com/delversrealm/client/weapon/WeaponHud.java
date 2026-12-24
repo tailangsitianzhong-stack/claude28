@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.client.DelversRealmClient;
 import com.delversrealm.item.HammerThrow;
 import com.delversrealm.item.HammerWave;
+import com.delversrealm.item.MistBow;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SandDance;
 import com.delversrealm.item.SunBreak;
@@ -34,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Under the crosshair while one of the weapons of the realms is held: how to use it, for a while after it was taken up, and a bar:
  * the wait for the next dash or cut, or the gauge, the flames and the force of the slam of the greatsword. The trident, the whip and the
- * hammer have two, one for each technique, the twin blades four, the others three.
+ * hammer have two, one for each technique, the twin blades and the bow four, the others three.
  */
 public final class WeaponHud {
 	private static final int PART = 7;
@@ -86,6 +87,12 @@ public final class WeaponHud {
 	private static final int CLOUD = 0xFFCDB58A;
 	private static final int BLADES = 0xFFFFE9B0;
 
+	private static final int DRAWN = 0xFFA9E4EC;
+	private static final int DRAWN_FULL = 0xFFF4FFFF;
+	private static final int RAIN = 0xFF7FC8F0;
+	private static final int BACKSTEP = 0xFFB8D0E0;
+	private static final int MIST = 0xFF6FD8C8;
+
 	private static Style held;
 	private static int since;
 	/** Whether somebody is where the dash would go. */
@@ -105,13 +112,13 @@ public final class WeaponHud {
 		});
 	}
 
-	/** The key for the skill of the greatsword, the trident, the whip, the hammer or the twin blades: asks the server for it, or says why nothing happens. */
+	/** The key for the skill of the greatsword, the trident, the whip, the hammer, the twin blades or the bow: asks the server for it, or says why nothing happens. */
 	public static void skill(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.screen != null || !ClientPlayNetworking.canSend(WeaponSkillPayload.TYPE)) {
 			return;
 		}
-		if (Style.of(player.getMainHandItem()) == Style.TWIN) {
+		if (four(Style.of(player.getMainHandItem()))) {
 			WeaponMotions.press(client, player, WeaponSwings.SKILL);
 			return;
 		}
@@ -144,7 +151,7 @@ public final class WeaponHud {
 		}
 		int left = graphics.guiWidth() / 2 - WIDTH / 2;
 		int top = graphics.guiHeight() / 2 + TOP;
-		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.HAMMER ? 8 : style == Style.TWIN ? 16 : 12), DARK);
+		graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + (style == Style.TRIDENT || style == Style.HAMMER ? 8 : four(style) ? 16 : 12), DARK);
 		float ready = 1.0f - player.getCooldowns().getCooldownPercent(stack, delta.getGameTimeDeltaPartialTick(false));
 		switch (style) {
 			// bright when a click would do something
@@ -181,6 +188,18 @@ public final class WeaponHud {
 				wait(graphics, left, top + 8, Technique.SANDSTORM.waiting(player, partialTick), true, CLOUD);
 				wait(graphics, left, top + 12, Technique.BLADES.waiting(player, partialTick), true, BLADES);
 			}
+			case BOW -> {
+				float partialTick = delta.getGameTimeDeltaPartialTick(false);
+				int drawn = WeaponMotions.raisedFor(player);
+				if (drawn >= 0) {
+					bar(graphics, left, top, drawn / (float) MistBow.FULL, drawn >= MistBow.FULL ? DRAWN_FULL : DRAWN);
+				} else {
+					wait(graphics, left, top, 1.0f - ready, true, DRAWN);
+				}
+				wait(graphics, left, top + 4, Technique.ARROW_RAIN.waiting(player, partialTick), true, RAIN);
+				wait(graphics, left, top + 8, Technique.BACKSTEP.waiting(player, partialTick), true, BACKSTEP);
+				wait(graphics, left, top + 12, Technique.MIST.waiting(player, partialTick), true, MIST);
+			}
 			case SUN -> sun(client, player, stack, graphics, left, top);
 		}
 		if (style == Style.THUNDER || style == Style.SCYTHE || style == Style.SUN) {
@@ -189,7 +208,7 @@ public final class WeaponHud {
 		int age = WeaponMotions.ticks() - since;
 		if (style == held && age < SHOWN && WeaponMotions.gatheredFor(player) < 0) {
 			int alpha = Math.clamp((SHOWN - age) * 255 / FADING, 8, 255);
-			int line = top + (style == Style.TWIN ? 22 : 18);
+			int line = top + (four(style) ? 22 : 18);
 			for (Component text : controls(style, client.options)) {
 				centred(client, graphics, text, line, alpha << 24 | 0xFFFFFF);
 				line += 10;
@@ -216,6 +235,11 @@ public final class WeaponHud {
 			ready = 1.0f - Technique.of(style, WeaponSwings.THIRD).waiting(player, partialTick);
 			bar(graphics, left, top + 8, ready, ready >= 1.0f ? third : dim(third));
 		}
+	}
+
+	/** Whether it has four bars, and a technique with the key for the skill. */
+	private static boolean four(Style style) {
+		return style == Style.TWIN || style == Style.BOW;
 	}
 
 	private static int dim(int colour) {

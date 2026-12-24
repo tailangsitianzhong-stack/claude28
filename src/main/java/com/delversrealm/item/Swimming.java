@@ -12,6 +12,9 @@ public final class Swimming {
 		public static final Shift CATCH = new Shift(1.1, 0.3);
 		public static final Shift CATCH_TRIDENT = new Shift(1.2, 0.4);
 		public static final Shift RUSH = new Shift(1.3, -0.2);
+		/** The mist longbow in the middle of a leap back, and when it shoots its mist. */
+		public static final Shift BACKSTEP = new Shift(1.6, 0.1);
+		public static final Shift MIST_SHOT = new Shift(0.7, 0.1);
 		public static final Shift SURGE = new Shift(1.6, 0.8);
 
 		public static Shift of(Style style) {
@@ -19,6 +22,7 @@ public final class Swimming {
 				case THUNDER, TRIDENT -> new Shift(1.2, 0.1);
 				case SUN, SCYTHE, HAMMER, TWIN -> new Shift(0.9, 0.2);
 				case WHIP -> new Shift(1.2, 0.2);
+				case BOW -> new Shift(1.1, 0.1);
 			};
 		}
 	}

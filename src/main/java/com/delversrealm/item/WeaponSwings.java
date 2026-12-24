@@ -78,7 +78,9 @@ public final class WeaponSwings {
 		HAMMER(0.7f, 1, new Stroke(WeaponMotionPayload.KNOCK, 19, new Blow(8, 3.5, 80.0, 1.0f)),
 				new Stroke(WeaponMotionPayload.SMASH, 25, new Blow(12, SMASH_AHEAD + SMASH_RADIUS, 45.0, 1.5f))),
 		/** Two blades, one after the other: fast, near, and hardest from behind. */
-		TWIN(7, 2, 3.0, 70.0, 0.6f, WeaponMotionPayload.TWIN1, WeaponMotionPayload.TWIN2, WeaponMotionPayload.TWIN3, WeaponMotionPayload.TWIN4);
+		TWIN(7, 2, 3.0, 70.0, 0.6f, WeaponMotionPayload.TWIN1, WeaponMotionPayload.TWIN2, WeaponMotionPayload.TWIN3, WeaponMotionPayload.TWIN4),
+		/** Not what a bow is made for: it keeps enemies off. */
+		BOW(0.6f, 2, new Stroke(WeaponMotionPayload.SWIPE1, 9, new Blow(3, 3.0, 75.0, 0.7f)), new Stroke(WeaponMotionPayload.SWIPE2, 9, new Blow(3, 3.0, 75.0, 0.7f)));
 
 		/** From the first swing to the next and until its blade gets there, in ticks. */
 		public final int pace;
@@ -115,7 +117,7 @@ public final class WeaponSwings {
 			Item item = stack.getItem();
 			return item == ModItems.THUNDER_SWORD ? THUNDER : item == ModItems.SUN_GREATSWORD ? SUN : item == ModItems.UMBRAL_SCYTHE ? SCYTHE
 					: item == ModItems.POSEIDON_TRIDENT ? TRIDENT : item == ModItems.VERDANT_WHIP ? WHIP
-					: item == ModItems.PRISM_HAMMER ? HAMMER : item == ModItems.SAND_KING_TWINBLADES ? TWIN : null;
+					: item == ModItems.PRISM_HAMMER ? HAMMER : item == ModItems.SAND_KING_TWINBLADES ? TWIN : item == ModItems.MIST_LONGBOW ? BOW : null;
 		}
 
 		/** Whether it takes both hands, so that the other one cannot do anything. */
@@ -265,7 +267,7 @@ public final class WeaponSwings {
 			return;
 		}
 		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
-				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : 1.3f);
+				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : style == Style.BOW ? 1.1f : 1.3f);
 		boolean smash = swing.stroke.motion == WeaponMotionPayload.SMASH;
 		List<LivingEntity> struck = hit(player, smash ? SunCombo.slammed(player, SMASH_AHEAD, SMASH_RADIUS)
 				: reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : blow.range, blow.halfAngle, swing.aimed), e -> blow.force * force(player, style, e),

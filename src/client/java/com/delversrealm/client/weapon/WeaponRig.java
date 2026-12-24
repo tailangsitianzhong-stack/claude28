@@ -21,7 +21,7 @@ public final class WeaponRig {
 	/** The rig has its waist here; the game turns the body about the neck. */
 	private static final float WAIST = 12.0f;
 	/** Motions that take the whole body off the ground or around, where the legs have to go too, even in the middle of a step. */
-	private static final Set<String> WHOLE = Set.of("flurry", "fissure", "whirl_start", "whirl", "whirl_throw", "sandstorm");
+	private static final Set<String> WHOLE = Set.of("flurry", "fissure", "whirl_start", "whirl", "whirl_throw", "sandstorm", "backstep");
 
 	/** What comes before the name of a motion for somebody who lies in the water; the game goes on laying them down, the motion does not. */
 	public static final String SWIM = "swim_";

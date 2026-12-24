@@ -152,7 +152,13 @@ public final class WeaponEffects {
 		EFFECTS.add(new Effect(model, (time, partialTick) -> at, yaw, pitch, roll, size, stretch, WeaponMotions.ticks(), model.length, PLAIN));
 	}
 
-	/** The same in so many ticks. */
+	/** The same, so many times as wide; below 0 turns left and right around. */
+	static void wide(String name, String motion, Vec3 at, float yaw, float pitch, float roll, float width) {
+		EffectModel model = model(name, motion);
+		EFFECTS.add(new Effect(model, (time, partialTick) -> at, yaw, pitch, roll, 1.0f, 1.0f, WeaponMotions.ticks(), model.length, PLAIN, width));
+	}
+
+	/** Like the first, in so many ticks. */
 	static void later(int delay, String name, String motion, Vec3 at, float yaw, float pitch, float roll, float size, float stretch) {
 		EffectModel model = model(name, motion);
 		EFFECTS.add(new Effect(model, (time, partialTick) -> at, yaw, pitch, roll, size, stretch, WeaponMotions.ticks() + delay, model.length, PLAIN));

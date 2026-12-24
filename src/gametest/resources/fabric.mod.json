@@ -32,6 +32,7 @@
 			"com.delversrealm.test.ThunderDashTests",
 			"com.delversrealm.test.TechniqueTests",
 			"com.delversrealm.test.TwinBladeTests",
+			"com.delversrealm.test.MistBowTests",
 			"com.delversrealm.test.SunComboTests",
 			"com.delversrealm.test.WeaponPartsTests",
 			"com.delversrealm.test.ArmorTests",
@@ -58,6 +59,7 @@
 			"com.delversrealm.test.client.TechniqueClientTest",
 			"com.delversrealm.test.client.SwimClientTest",
 			"com.delversrealm.test.client.TwinBladeClientTest",
+			"com.delversrealm.test.client.MistBowClientTest",
 			"com.delversrealm.test.client.ArmorClientTest"
 		]
 	},

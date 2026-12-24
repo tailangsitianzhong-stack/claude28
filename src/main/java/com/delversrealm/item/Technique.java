@@ -32,7 +32,13 @@ public enum Technique {
 	/** Twin blades: a cloud of sand in which enemies lose sight of everybody. */
 	SANDSTORM(Style.TWIN, WeaponSwings.SECOND, 300, false),
 	/** Twin blades: both are thrown and come back. */
-	BLADES(Style.TWIN, WeaponSwings.THIRD, 160, false);
+	BLADES(Style.TWIN, WeaponSwings.THIRD, 160, false),
+	/** Mist longbow: an arrow goes up, and many come down where the player looks. */
+	ARROW_RAIN(Style.BOW, WeaponSwings.SKILL, 240, false),
+	/** Mist longbow: a leap back, with a shot in the middle of it. */
+	BACKSTEP(Style.BOW, WeaponSwings.SECOND, 100, false),
+	/** Mist longbow: an arrow that leaves a mist where it ends, in which enemies are slow. */
+	MIST(Style.BOW, WeaponSwings.THIRD, 300, false);
 
 	public final Style style;
 	/** Which of the keys, and how long it is until the next one, in ticks. */

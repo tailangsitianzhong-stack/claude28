@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.client.DelversRealmClient;
 import com.delversrealm.item.HammerThrow;
 import com.delversrealm.item.HammerWave;
+import com.delversrealm.item.MistBow;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SandDance;
 import com.delversrealm.item.ScytheReap;
@@ -22,6 +23,7 @@ import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.item.WhipPull;
 import com.delversrealm.item.WhipThorns;
+import com.delversrealm.network.BowPayload;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.ScytheSlashPayload;
@@ -138,7 +140,10 @@ public final class WeaponMotions {
 		// waits a little longer than it takes for what follows
 		VANISH(Style.TWIN, "vanish", SandDance.BLINK + 6, 0), BACKSTAB(Style.TWIN, "backstab", SandDance.BACKSTAB_TICKS, 1),
 		FRENZY(Style.TWIN, "flurry", SandDance.FRENZY_TICKS, 0), SANDSTORM(Style.TWIN, "sandstorm", SandDance.SANDSTORM_TICKS, 0),
-		BLADES(Style.TWIN, "throw", HammerThrow.Kind.BLADES.throwTicks(), 0), CATCH_BLADES(Style.TWIN, "catch", HammerThrow.Kind.BLADES.catchTicks(), 0);
+		BLADES(Style.TWIN, "throw", HammerThrow.Kind.BLADES.throwTicks(), 0), CATCH_BLADES(Style.TWIN, "catch", HammerThrow.Kind.BLADES.catchTicks(), 0),
+		SWIPE1(Style.BOW, "swipe1", Style.BOW.pace, 2), SWIPE2(Style.BOW, "swipe2", Style.BOW.pace, 2),
+		DRAW(Style.BOW, "draw", 0, 0), SHOOT(Style.BOW, "shoot", MistBow.SHOOT_TICKS, 0), ARROW_RAIN(Style.BOW, "rain", MistBow.RAIN_TICKS, 0),
+		BACKSTEP(Style.BOW, "backstep", MistBow.BACKSTEP_TICKS, 0), MIST_SHOT(Style.BOW, "mist_shot", MistBow.MIST_TICKS, 0);
 
 		final Style style;
 		/** The name of the motion, unless it is made of several. */
@@ -161,7 +166,7 @@ public final class WeaponMotions {
 
 		/** Whether it goes on for as long as the use key is held. */
 		boolean raising() {
-			return this == RAISE || this == CHARGE;
+			return this == RAISE || this == CHARGE || this == DRAW;
 		}
 
 		/** Whether it goes on until the server says what follows. */
@@ -215,6 +220,12 @@ public final class WeaponMotions {
 				case WeaponMotionPayload.FRENZY -> FRENZY;
 				case WeaponMotionPayload.SANDSTORM -> SANDSTORM;
 				case WeaponMotionPayload.BLADES -> BLADES;
+				case WeaponMotionPayload.SWIPE1 -> SWIPE1;
+				case WeaponMotionPayload.SWIPE2 -> SWIPE2;
+				case WeaponMotionPayload.SHOOT -> SHOOT;
+				case WeaponMotionPayload.RAIN -> ARROW_RAIN;
+				case WeaponMotionPayload.BACKSTEP -> BACKSTEP;
+				case WeaponMotionPayload.MIST_SHOT -> MIST_SHOT;
 				default -> SWING1;
 			};
 		}
@@ -229,9 +240,10 @@ public final class WeaponMotions {
 		int raised;
 		/** Where the vine of the whip goes to. */
 		Vec3 vineTo;
-		/** The motion that just ended and is to ease into the stance, and when. */
+		/** The motion that just ended and is to ease into the stance, when, and how far into it that was, in ticks. */
 		Act ended;
 		int endedAt;
+		float endedIn;
 		/** When the player was last in water, and whether they lie flat without any: in a gap the weapon would be in the floor. */
 		int wetAt = -100;
 		boolean crawls;
@@ -277,6 +289,7 @@ public final class WeaponMotions {
 				client.player.setDeltaMovement(Vec3.ZERO); // no falling or running off in the few ticks beside the enemy
 			}
 			rush(client);
+			leap(client);
 			fly(client);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(WeaponMotions::tick);
@@ -291,6 +304,11 @@ public final class WeaponMotions {
 			Motion motion = MOTIONS.computeIfAbsent(payload.player(), id -> held());
 			boolean own = context.client().player != null && context.client().player.getId() == payload.player();
 			if (payload.motion() == WeaponMotionPayload.STOP) {
+				if (motion.act == Act.DRAW) { // let go too early
+					motion.ended = motion.act;
+					motion.endedAt = ticks;
+					motion.endedIn = Math.max(0, motion.raised - motion.start);
+				}
 				motion.act = null;
 				motion.heldSince = ticks;
 				if (own) {
@@ -300,12 +318,12 @@ public final class WeaponMotions {
 				return;
 			}
 			Act act = Act.of(payload.motion());
-			int raised = motion.act != null && motion.act.open() || motion.act == Act.RAISE ? ticks - motion.start : motion.act == Act.CHARGE ? motion.raised - motion.start : 0;
+			int raised = motion.act != null && motion.act.open() || motion.act == Act.RAISE ? ticks - motion.start : motion.act == Act.CHARGE || motion.act == Act.DRAW ? motion.raised - motion.start : 0;
 			start(motion, act);
 			if (act == Act.SLAM) {
 				motion.raised = raised;
 				motion.start -= Math.min(raised, SunCombo.SLAM_RAISED); // goes on from where it is
-			} else if (act == Act.BLAST || act == Act.SUN_BREAK || act == Act.GREAT_REAP) {
+			} else if (act == Act.BLAST || act == Act.SUN_BREAK || act == Act.GREAT_REAP || act == Act.SHOOT) {
 				motion.raised = raised;
 			} else if (act == Act.WHIRL && context.client().level.getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 				whirl(player, motion);
@@ -319,6 +337,7 @@ public final class WeaponMotions {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(TechniqueShowPayload.TYPE, (payload, context) -> show(context.client(), payload));
+		ClientPlayNetworking.registerGlobalReceiver(BowPayload.TYPE, (payload, context) -> MistBowView.on(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(ScytheSlashPayload.TYPE, (payload, context) -> {
 			Vec3 way = payload.to().subtract(payload.from());
 			float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
@@ -332,6 +351,7 @@ public final class WeaponMotions {
 			flyTo = null;
 			ThrownTridents.clear();
 			ThrownHammers.clear();
+			MistBowView.clear();
 			glideTo = null;
 			step = -1;
 			free = 0;
@@ -349,7 +369,7 @@ public final class WeaponMotions {
 	}
 
 	/** Whether that is the own player, looking out of their own eyes: what is close around the body would only be in the way. */
-	private static boolean ownView(Entity player) {
+	static boolean ownView(Entity player) {
 		Minecraft client = Minecraft.getInstance();
 		return player == client.player && client.options.getCameraType().isFirstPerson();
 	}
@@ -375,7 +395,8 @@ public final class WeaponMotions {
 					ModItems.POSEIDON_TRIDENT, new WeaponRig("poseidon_trident", 0.85f, -1.9f, true),
 					ModItems.VERDANT_WHIP, new WeaponRig("verdant_whip", 0.6f, 0.0f, false),
 					ModItems.PRISM_HAMMER, new WeaponRig("prism_hammer", 0.85f, 2.1f, true),
-					ModItems.SAND_KING_TWINBLADES, new WeaponRig("sand_king_twinblades", 0.56f, -5.7f, true));
+					ModItems.SAND_KING_TWINBLADES, new WeaponRig("sand_king_twinblades", 0.56f, -5.7f, true),
+					ModItems.MIST_LONGBOW, new WeaponRig("mist_longbow", 0.6f, 4.1f, true));
 		}
 		return rigs.get(stack.getItem());
 	}
@@ -392,6 +413,7 @@ public final class WeaponMotions {
 			return;
 		}
 		ticks++;
+		MistBowView.tick();
 		MOTIONS.keySet().removeIf(id -> client.level.getEntity(id) == null);
 		for (AbstractClientPlayer player : client.level.players()) {
 			if (rig(player.getMainHandItem()) == null) {
@@ -456,6 +478,21 @@ public final class WeaponMotions {
 			// onto the ground while there is some, so that steps are climbed, and straight on over gaps
 			client.player.setDeltaMovement(rushWay.x * TridentRush.SPEED, client.player.onGround() ? -0.08 : 0.0, rushWay.z * TridentRush.SPEED);
 		}
+	}
+
+	/** Carries the own player back in the leap with the bow: off the ground once, and on as long as they are in the air. */
+	private static void leap(Minecraft client) {
+		LocalPlayer player = client.player;
+		int age = player == null ? -1 : age(player, Act.BACKSTEP) + 1; // the one that begins
+		if (age < MistBow.LEAP || age > MistBow.LAND + 1 || client.isPaused() || !player.isAlive() || player.isPassenger()) {
+			return;
+		}
+		if (age > MistBow.LAND) {
+			player.setDeltaMovement(player.getDeltaMovement().multiply(0.3, 1.0, 0.3));
+			return;
+		}
+		Vec3 back = Vec3.directionFromRotation(0.0f, player.getYRot()).scale(-MistBow.LEAP_BACK / (MistBow.LAND - MistBow.LEAP));
+		player.setDeltaMovement(back.x, age == MistBow.LEAP && !player.isInWater() ? MistBow.LEAP_UP : player.getDeltaMovement().y, back.z);
 	}
 
 	/** Carries the own player along the vine until it is there, it takes too long or something is in the way. */
@@ -581,7 +618,7 @@ public final class WeaponMotions {
 			motion.heldSince = ticks;
 		}
 		if (raising(player)) {
-			Act act = style == Style.HAMMER ? Act.CHARGE : Act.RAISE;
+			Act act = style == Style.HAMMER ? Act.CHARGE : style == Style.BOW ? Act.DRAW : Act.RAISE;
 			if (motion.act != act) {
 				start(motion, act);
 				motion.start = ticks;
@@ -589,6 +626,8 @@ public final class WeaponMotions {
 			motion.raised = ticks;
 			if (act == Act.CHARGE && player == client.player) {
 				free = Math.max(ticks + 3, motion.start + HammerWave.RAISE + 3); // let go too early, it is raised all the way first
+			} else if (act == Act.DRAW && player == client.player) {
+				free = ticks + 3;
 			}
 			return;
 		}
@@ -602,6 +641,8 @@ public final class WeaponMotions {
 		}
 		if (motion.act == Act.FRENZY) {
 			frenzy(player, ticks - motion.start);
+		} else if (motion.act == Act.BACKSTEP) {
+			MistBowView.leap(player, ticks - motion.start);
 		}
 		if (motion.act.throwing() && ThrownHammers.away(player.getId())) {
 			return; // waits for it, hand outstretched
@@ -619,6 +660,7 @@ public final class WeaponMotions {
 		if (motion.act.raising() ? ticks - motion.raised > RAISED_FOR + (motion.act == Act.CHARGE ? HammerWave.RAISE : 0) : ticks - motion.start >= motion.act.length) {
 			motion.ended = motion.act.raising() ? null : motion.act;
 			motion.endedAt = ticks;
+			motion.endedIn = Float.MAX_VALUE;
 			motion.act = null;
 			motion.heldSince = ticks;
 			return;
@@ -629,10 +671,10 @@ public final class WeaponMotions {
 		}
 	}
 
-	/** Whether the player holds the greatsword up for a slam, or gathers force with the hammer. */
+	/** Whether the player holds the greatsword up for a slam, gathers force with the hammer or draws the bow. */
 	private static boolean raising(AbstractClientPlayer player) {
 		return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND
-				&& (player.getMainHandItem().is(ModItems.SUN_GREATSWORD) || player.getMainHandItem().is(ModItems.PRISM_HAMMER));
+				&& (player.getMainHandItem().is(ModItems.SUN_GREATSWORD) || player.getMainHandItem().is(ModItems.PRISM_HAMMER) || player.getMainHandItem().is(ModItems.MIST_LONGBOW));
 	}
 
 	/** For how long the player has been raising the weapon, or -1. */
@@ -663,8 +705,11 @@ public final class WeaponMotions {
 		if (storm >= 0 && storm < ThunderStorm.BACK || fissure >= 0 && fissure < SunBreak.FISSURE_BLOW + 9) {
 			return 0.0f;
 		}
-		if (age(player, Act.VANISH) >= 0) {
+		if (age(player, Act.VANISH) >= 0 || age(player, Act.BACKSTEP) >= 0 && age(player, Act.BACKSTEP) < MistBow.LAND) {
 			return 0.0f;
+		}
+		if (age(player, Act.ARROW_RAIN) >= 0 || age(player, Act.MIST_SHOT) >= 0) {
+			return 0.5f;
 		}
 		return gatheredFor(player) >= 0 || age(player, Act.SANDSTORM) >= 0 ? 0.5f : age(player, Act.FRENZY) >= 0 ? 0.7f : age(player, Act.WHIRL) >= 0 ? 0.8f : 1.0f;
 	}
@@ -833,6 +878,7 @@ public final class WeaponMotions {
 			case TWIN3 -> cut(player, false, -42.0f);
 			case TWIN4 -> cut(player, true, 42.0f);
 			case BACKSTAB -> cross(player, 31.0, 12.0, 1.0f);
+			case SWIPE1, SWIPE2 -> MistBowView.sweep(player, motion.act == Act.SWIPE2);
 			case SWING1, SWING2 -> WeaponEffects.add("sun_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.7, shift), yaw, tilt, over, flaming ? 1.5f : 1.0f, 1.0f);
 			case REAP, REAP_BACK -> WeaponEffects.add("umbral_arc", null, spot(player, 1.0f, yaw, 0.0, 0.0, 0.75, shift), yaw, tilt, over, 1.0f, 1.0f);
 			case THRUST -> {
@@ -1077,6 +1123,9 @@ public final class WeaponMotions {
 			} else if (motion.act == Act.CHARGE && acting >= HammerWave.RAISE) {
 				name = "charge_loop";
 				time = acting - HammerWave.RAISE;
+			} else if (motion.act == Act.DRAW && acting >= rig.length("draw")) {
+				name = "draw_hold";
+				time = acting - rig.length("draw");
 			} else if (motion.act.open() && acting >= motion.act.loopAt()) {
 				name = motion.act.loop();
 				time = acting - motion.act.loopAt();
@@ -1106,14 +1155,27 @@ public final class WeaponMotions {
 		Style style = Style.of(stack);
 		Moment moment = moment(rig, stack, motion, partialTick);
 		WeaponRig.Pose pose = rig.pose(way + moment.motion + view, moment.time);
+		if (motion != null && motion.act == Act.SHOOT && style == Style.BOW && moment.time < 1.0f && motion.raised < rig.length("draw")) {
+			// let go before it was drawn all the way: the motion begins from there
+			pose = rig.pose(way + "draw" + view, motion.raised).towards(pose, moment.time);
+		}
 		// only from motions of the weapon now held: another one may have been taken up meanwhile
 		if (motion != null && motion.act == null && motion.ended != null && motion.ended.style == style && rig.has(motion.ended.motion)) {
 			float settled = (now(partialTick) - motion.endedAt) / SETTLING;
 			if (settled < 1.0f) {
-				pose = rig.pose(way + motion.ended.motion + view, rig.length(motion.ended.motion)).towards(pose, Math.max(0.0f, settled));
+				pose = rig.pose(way + motion.ended.motion + view, Math.min(motion.endedIn, rig.length(motion.ended.motion))).towards(pose, Math.max(0.0f, settled));
 			}
 		}
 		return pose;
+	}
+
+	/** What the leading hand holds of that stack: one of two blades, or a bow bent as far as it is drawn. */
+	private static ItemStack leading(WeaponRig rig, ItemStack stack, AbstractClientPlayer player, float partialTick) {
+		if (!stack.is(ModItems.MIST_LONGBOW)) {
+			return blade(stack, false);
+		}
+		Moment moment = moment(rig, stack, MOTIONS.get(player.getId()), partialTick);
+		return MistBowView.bent(stack, moment.motion, moment.time);
 	}
 
 	/** The lash of the whip on that stack, or null for other weapons. It goes along with the pose. */
@@ -1151,7 +1213,10 @@ public final class WeaponMotions {
 		Act act = motion == null || motion.act == null || motion.act.style != style ? null : motion.act;
 		float acting = motion == null ? 0.0f : Math.max(0.0f, now(partialTick) - motion.start);
 		List<HeldWeapon.Attached> glowing = new ArrayList<>();
-		if (style == Style.SUN) {
+		if (style == Style.BOW) {
+			Moment moment = moment(rig(stack), stack, motion, partialTick);
+			glowing.add(MistBowView.ring(moment.motion, moment.time, now(partialTick)));
+		} else if (style == Style.SUN) {
 			HeldWeapon.Attached flame = flame(player, stack, partialTick);
 			if (flame == null && act == Act.SUN_GATHER) {
 				flame = HeldWeapon.Attached.flames(acting);
@@ -1202,7 +1267,7 @@ public final class WeaponMotions {
 		ItemStackRenderState other = null;
 		if (lash == null && !thrown(player)) {
 			item = new ItemStackRenderState();
-			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, blade(stack, false), ItemDisplayContext.NONE, player);
+			Minecraft.getInstance().getItemModelResolver().updateForLiving(item, leading(rig, stack, player, partialTick), ItemDisplayContext.NONE, player);
 			if (stack.is(ModItems.SAND_KING_TWINBLADES)) {
 				other = new ItemStackRenderState();
 				Minecraft.getInstance().getItemModelResolver().updateForLiving(other, blade(stack, true), ItemDisplayContext.NONE, player);
@@ -1254,7 +1319,7 @@ public final class WeaponMotions {
 		} else if (!thrown(player)) {
 			poseStack.pushPose();
 			rig.toWeapon(poseStack, pose, false);
-			renderer.renderItem(player, blade(stack, false), ItemDisplayContext.NONE, poseStack, collector, light);
+			renderer.renderItem(player, leading(rig, stack, player, partialTick), ItemDisplayContext.NONE, poseStack, collector, light);
 			poseStack.popPose();
 		}
 		attached(player, stack, partialTick, true).forEach(glowing -> glowing.submit(poseStack, collector, pose));

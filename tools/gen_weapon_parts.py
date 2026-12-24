@@ -322,6 +322,57 @@ o12o..o34o..o21o
 ..osssssssssso..
 ...oooooooooo...
 ................""",
+    "thread": """
+................
+......ooooo.....
+....oo22222oo...
+...o221112221o..
+..o21ooo11321o..
+..o1o..o223o2o..
+..oo.oo221oo2o..
+....o4431oo12o..
+...o3421o.o12o..
+..o1321ooo21o...
+..o12o12221o....
+..o21oooooo..o..
+..o1221....oo2o.
+...oo12221121o..
+.....ooooooo....
+................""",
+    "bow_string": """
+.............oo.
+............o4o.
+..........oo2o..
+.........o42o...
+........o24o....
+.......o42o.....
+......o24o......
+.....o3333o.....
+.....o3443o.....
+......o42o......
+.....o24o.......
+....o42o........
+...o24o.........
+..o2oo..........
+.o4o............
+.oo.............""",
+    "bow_limbs": """
+...ooooooo......
+..o1222221oo....
+..oo33oo1121o...
+....oo..oo121o..
+..........o121o.
+...........o13o.
+...........o123o
+............o12o
+............o12o
+...........o321o
+...........o31o.
+..........o11so.
+........oo11so..
+...o33oo111so...
+..o111111ssoo...
+...oooooooo.....""",
     "gear": """
 ................
 ......oooo......
@@ -437,6 +488,8 @@ SAND = palette("#2b1c10", "#9c7a4e", "#e6cf9d", "#d99a2b", "#fff0b8", "#64492b")
 SAND_KING = palette("#2a1b0c", "#8f8674", "#d9cfb6", "#e2a52f", "#fff0b0", "#5d5444")
 SENTINEL = palette("#221a12", "#7d6a4c", "#c0a873", "#c0682c", "#ffb25e", "#4d3f2c")
 WARDEN = palette("#211d1a", "#7a746c", "#b9b0a2", "#e08a22", "#ffd27a", "#4a4640")
+MIST = palette("#5c3524", "#c08a6c", "#f0cdb2", "#e08a2c", "#fff3d0", "#8f5a40")
+MIST_BOW = palette("#231c1a", "#6f6963", "#aaa39a", "#d9781f", "#ffd873", "#46403c")
 GOLD = palette("#2a1a08", "#b78a32", "#f1d479", "#57c8ea", "#f4feff", "#77551c")
 
 # name: (shape, palette, stack, Japanese name, Japanese lore, English name, English lore)
@@ -516,16 +569,24 @@ ITEMS = {
     # from the Forgotten Ruins (gen_forgotten_ruins.py says who leaves them)
     "tomb_steel": ("shard", SAND, "王墓の鋼片", "砂塵の王墓の墓守の戦士と砂の射手が落とす。砂王の双刃の材料",
                    "Tomb Steel", "Left by the warriors and archers of the Buried Dunes. For the sand king's blades"),
-    "sentinel_gear": ("gear", SENTINEL, "番兵の歯車", "苔むした都の石の番兵と石弓の番兵が落とす。砂王の双柄の材料",
-                      "Sentinel Gear", "Left by the sentinels and arbalists of the Forgotten City. For the sand king's hilts"),
-    "warden_core": ("core", WARDEN, "大番人の核", "大遺跡の遺跡の大番人が必ず落とす。砂王の鍔の材料",
-                    "Colossus Core", "Always left by the Ruin Colossus of the great ruins. For the sand king's guards"),
+    "sentinel_gear": ("gear", SENTINEL, "番兵の歯車", "苔むした都の石の番兵と石弓の番兵が落とす。砂王の双柄と霧の弓身の材料",
+                      "Sentinel Gear", "Left by the sentinels and arbalists of the Forgotten City. For the sand king's hilts and the limbs of the mist longbow"),
+    "warden_core": ("core", WARDEN, "大番人の核", "大遺跡の遺跡の大番人が必ず落とす。砂王の鍔と渦の宝玉の材料",
+                    "Colossus Core", "Always left by the Ruin Colossus of the great ruins. For the sand king's guards and the orb of the mist longbow"),
     "sand_blades": ("twin_blades", SAND_KING, "砂王の双刃", "砂王の双剣のパーツ。鍔・双柄と縦に並べて完成",
                     "Sand King's Blades", "A part of the Sand King's Twin Blades. Put them above the guards and the hilts"),
     "sand_guards": ("guard", SAND_KING, "砂王の鍔", "砂王の双剣のパーツ。双刃と双柄の間に置く",
                     "Sand King's Guards", "A part of the Sand King's Twin Blades. Go between blades and hilts"),
     "sand_hilts": ("hilt", SAND_KING, "砂王の双柄", "砂王の双剣のパーツ。双刃・鍔の下に置く",
                    "Sand King's Hilts", "A part of the Sand King's Twin Blades. Go below blades and guards"),
+    "mist_thread": ("thread", MIST, "霧の糸", "静寂の霧森の霧の狩人と霧の術師が落とす。霧の弦の材料",
+                    "Mist Thread", "Left by the stalkers and callers of the Silent Mistwood. For the string of the mist longbow"),
+    "mist_string": ("bow_string", MIST, "霧の弦", "霧の長弓のパーツ。渦の宝玉・霧の弓身と縦に並べて完成",
+                    "Mist String", "A part of the Mist Longbow. Put it above the orb and the limbs"),
+    "mist_pearl": ("pearl", MIST, "渦の宝玉", "霧の長弓のパーツ。霧の弦と霧の弓身の間に置く",
+                 "Swirling Orb", "A part of the Mist Longbow. Goes between string and limbs"),
+    "mist_limbs": ("bow_limbs", MIST_BOW, "霧の弓身", "霧の長弓のパーツ。霧の弦・渦の宝玉の下に置く",
+                   "Mist Limbs", "A part of the Mist Longbow. Go below string and orb"),
 }
 
 
@@ -587,6 +648,7 @@ WEAPONS = {
     "verdant_whip": (mc("emerald"), "mossy_shard", "mossy_core", "citadel_crest", "verdant_lash", "verdant_crown", "verdant_grip"),
     "prism_hammer": (mc("amethyst_block"), "mausoleum_shard", "mausoleum_soul", "colossus_heart", "prism_head", "prism_band", "prism_handle"),
     "sand_king_twinblades": ("sun_iron", "tomb_steel", "sentinel_gear", "warden_core", "sand_blades", "sand_guards", "sand_hilts"),
+    "mist_longbow": ("sun_iron", "mist_thread", "sentinel_gear", "warden_core", "mist_string", "mist_pearl", "mist_limbs"),
 }
 for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
     ore = ore if ":" in ore else mod(ore)

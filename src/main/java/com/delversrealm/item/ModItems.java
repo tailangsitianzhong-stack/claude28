@@ -182,6 +182,14 @@ public final class ModItems {
 	/** Both blades in one item; the fastest, and stronger from behind. Attack 6, speed 2.9. */
 	public static final Item SAND_KING_TWINBLADES = register("sand_king_twinblades", props -> new SandKingTwinbladesItem(weapon(props.sword(ToolMaterial.NETHERITE, 1.0f, -1.1f)
 			.durability(2400).repairable(TOMB_STEEL).rarity(Rarity.EPIC).fireResistant(), "sand_king_twinblades", 6)));
+	public static final Item MIST_THREAD = material("mist_thread", 64, Rarity.COMMON);
+	public static final Item MIST_STRING = material("mist_string", 16, Rarity.RARE);
+	public static final Item MIST_PEARL = material("mist_pearl", 16, Rarity.RARE);
+	public static final Item MIST_LIMBS = material("mist_limbs", 16, Rarity.RARE);
+	/** Makes its own arrows. Attack 7 (a swipe has less of it, a fully drawn shot more), speed 2.2. */
+	public static final Item MIST_LONGBOW = register("mist_longbow", props -> new MistLongbowItem(weapon(props.sword(ToolMaterial.NETHERITE, 2.0f, -1.8f)
+			.durability(2400).repairable(MIST_THREAD).rarity(Rarity.EPIC).fireResistant()
+			.component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5f)), "mist_longbow", 6)));
 
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
@@ -267,7 +275,7 @@ public final class ModItems {
 					COLOSSUS_HEART, THUNDER_BLADE, THUNDER_GUARD, THUNDER_HILT, SUN_BLADE, SUN_GUARD, SUN_HILT, UMBRAL_BLADE, UMBRAL_JOINT, UMBRAL_SHAFT,
 					OCEAN_SCALE, TIDE_CORE, LEVIATHAN_PEARL, TRIDENT_PRONGS, TRIDENT_COLLAR, TRIDENT_SHAFT,
 					STORM_SHARD, STORM_CORE, STORM_CREST, BLOOD_SHARD, BLOOD_CORE, REAPER_SKULL, VERDANT_LASH, VERDANT_CROWN, VERDANT_GRIP, PRISM_HEAD, PRISM_BAND, PRISM_HANDLE,
-					TOMB_STEEL, SENTINEL_GEAR, WARDEN_CORE, SAND_BLADES, SAND_GUARDS, SAND_HILTS}) {
+					TOMB_STEEL, SENTINEL_GEAR, WARDEN_CORE, SAND_BLADES, SAND_GUARDS, SAND_HILTS, MIST_THREAD, MIST_STRING, MIST_PEARL, MIST_LIMBS}) {
 				output.accept(item);
 			}
 		});
@@ -279,6 +287,7 @@ public final class ModItems {
 			output.accept(VERDANT_WHIP);
 			output.accept(PRISM_HAMMER);
 			output.accept(SAND_KING_TWINBLADES);
+			output.accept(MIST_LONGBOW);
 			output.accept(ABYSS_CROWN);
 			for (ArmorSet set : ArmorSet.values()) {
 				set.items().forEach(output::accept);

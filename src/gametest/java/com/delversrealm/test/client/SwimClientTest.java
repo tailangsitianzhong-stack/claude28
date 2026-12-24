@@ -2,7 +2,9 @@ package com.delversrealm.test.client;
 
 import com.delversrealm.client.weapon.HeldWeapon;
 import com.delversrealm.item.HammerThrow;
+import com.delversrealm.item.MistBow;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.network.BowPayload;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.TechniqueShowPayload;
@@ -78,6 +80,7 @@ public class SwimClientTest implements FabricClientGameTest {
 			others(context, server, "whip", ModItems.VERDANT_WHIP);
 			others(context, server, "hammer", ModItems.PRISM_HAMMER);
 			others(context, server, "twin", ModItems.SAND_KING_TWINBLADES);
+			others(context, server, "bow", ModItems.MIST_LONGBOW);
 			context.runOnClient(client -> client.options.fov().set(70));
 			own(context, server);
 		}
@@ -148,6 +151,14 @@ public class SwimClientTest implements FabricClientGameTest {
 				play(context, server, "whip_sweep", WeaponMotionPayload.SWEEP, 6, 8);
 				play(context, server, "whip_flurry", WeaponMotionPayload.FLURRY, 8, 12, 20);
 			}
+			case "bow" -> {
+				play(context, server, "bow_swipe1", WeaponMotionPayload.SWIPE1, 3);
+				play(context, server, "bow_swipe2", WeaponMotionPayload.SWIPE2, 3);
+				arrow(context, server, "bow_shoot", WeaponMotionPayload.SHOOT, 0, BowPayload.SHOT);
+				arrow(context, server, "bow_rain", WeaponMotionPayload.RAIN, MistBow.RAIN_SHOT, BowPayload.RAIN_SHOT);
+				arrow(context, server, "bow_backstep", WeaponMotionPayload.BACKSTEP, MistBow.LEAP_SHOT, BowPayload.BACKSTEP_SHOT);
+				arrow(context, server, "bow_mist_shot", WeaponMotionPayload.MIST_SHOT, MistBow.MIST_SHOT, BowPayload.MIST_SHOT);
+			}
 			case "twin" -> {
 				play(context, server, "twin_slash1", WeaponMotionPayload.TWIN1, 3);
 				play(context, server, "twin_slash4", WeaponMotionPayload.TWIN4, 3);
@@ -194,6 +205,18 @@ public class SwimClientTest implements FabricClientGameTest {
 			HeldWeapon weapon = state.getData(HeldWeapon.KEY);
 			return weapon == null ? -1.0f : weapon.pose().swims();
 		});
+	}
+
+	/** One of the motions in which an arrow leaves the bow: before and right after. */
+	private static void arrow(ClientGameTestContext context, TestServerContext server, String name, int motion, int shot, int what) {
+		toAll(server, i -> new WeaponMotionPayload(FIRST_ID + i, motion));
+		context.waitTicks(1 + Math.max(0, shot - 2));
+		context.takeScreenshot("swim_" + name + "_before");
+		context.waitTicks(Math.min(2, shot));
+		toAll(server, i -> new BowPayload(FIRST_ID + i, what, 1, PLACES[i].add(Vec3.directionFromRotation(PITCHES[i], YAWS[i]).scale(9.0)), 0));
+		context.waitTicks(1);
+		context.takeScreenshot("swim_" + name + "_after");
+		context.waitTicks(30);
 	}
 
 	private static void play(ClientGameTestContext context, TestServerContext server, String name, int motion, int... times) {

@@ -66,7 +66,8 @@ public class WeaponPartsTests {
 						ModItems.TRIDENT_SHAFT},
 				{Items.EMERALD, ModItems.MOSSY_SHARD, ModItems.MOSSY_CORE, ModItems.CITADEL_CREST, ModItems.VERDANT_LASH, ModItems.VERDANT_CROWN, ModItems.VERDANT_GRIP},
 				{Items.AMETHYST_BLOCK, ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART, ModItems.PRISM_HEAD, ModItems.PRISM_BAND, ModItems.PRISM_HANDLE},
-				{ModItems.SUN_IRON, ModItems.TOMB_STEEL, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.SAND_BLADES, ModItems.SAND_GUARDS, ModItems.SAND_HILTS}};
+				{ModItems.SUN_IRON, ModItems.TOMB_STEEL, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.SAND_BLADES, ModItems.SAND_GUARDS, ModItems.SAND_HILTS},
+				{ModItems.SUN_IRON, ModItems.MIST_THREAD, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE, ModItems.MIST_STRING, ModItems.MIST_PEARL, ModItems.MIST_LIMBS}};
 		for (Item[] w : weapons) {
 			Item o = w[0];
 			Item s = w[1];
@@ -105,7 +106,8 @@ public class WeaponPartsTests {
 	public void theGuardsOfTheRuinsLeaveMaterials(GameTestHelper ctx) {
 		floor(ctx);
 		Object[][] guards = {{ModEnemies.TOMB_WARRIOR, ModItems.TOMB_STEEL}, {ModEnemies.SAND_ARCHER, ModItems.TOMB_STEEL},
-				{ModEnemies.MOSS_SENTINEL, ModItems.SENTINEL_GEAR}, {ModEnemies.MOSS_ARBALIST, ModItems.SENTINEL_GEAR}};
+				{ModEnemies.MOSS_SENTINEL, ModItems.SENTINEL_GEAR}, {ModEnemies.MOSS_ARBALIST, ModItems.SENTINEL_GEAR},
+				{ModEnemies.MIST_STALKER, ModItems.MIST_THREAD}, {ModEnemies.MIST_CALLER, ModItems.MIST_THREAD}};
 		for (Object[] g : guards) {
 			int found = 0;
 			for (int i = 0; i < 60; i++) {

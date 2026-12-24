@@ -48,6 +48,13 @@ public record WeaponMotionPayload(int player, int motion) implements CustomPacke
 	public static final int FRENZY = 34;
 	public static final int SANDSTORM = 35;
 	public static final int BLADES = 36;
+	/** The mist longbow: struck with to either side, let go after it was drawn, and its three techniques. */
+	public static final int SWIPE1 = 37;
+	public static final int SWIPE2 = 38;
+	public static final int SHOOT = 39;
+	public static final int RAIN = 40;
+	public static final int BACKSTEP = 41;
+	public static final int MIST_SHOT = 42;
 
 	public static final CustomPacketPayload.Type<WeaponMotionPayload> TYPE = new CustomPacketPayload.Type<>(DelversRealm.id("weapon_motion"));
 
