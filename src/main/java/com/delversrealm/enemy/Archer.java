@@ -26,7 +26,7 @@ public class Archer extends DungeonMonster {
 	private static final double IN_RANGE = 14.0;
 
 	/** What it shoots. */
-	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST }
+	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST, SOUL }
 
 	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
 	public record Bow(int length, int loose, Missile missile) {}
@@ -154,6 +154,11 @@ public class Archer extends DungeonMonster {
 		if (bow.missile() == Missile.MIST) {
 			level.addFreshEntity(MistOrb.shoot(level, this, muzzle(level, target, 1.8, 0.0, 1.55), target));
 			this.playSound(SoundEvents.ILLUSIONER_CAST_SPELL, 0.8f, 1.2f);
+			return;
+		}
+		if (bow.missile() == Missile.SOUL) {
+			level.addFreshEntity(SoulOrb.shoot(level, this, muzzle(level, target, 0.9, -0.5, 1.6), target));
+			this.playSound(SoundEvents.FIRECHARGE_USE, 0.8f, 0.9f);
 			return;
 		}
 		ItemStack ammunition = new ItemStack(Items.ARROW);

@@ -78,7 +78,8 @@ public final class GuideContents {
 						new Section("rewards", ModItems.DRILL_CORE),
 						new Section("ruins", ModItems.FORGOTTEN_KEY),
 						new Section("guards", ModItems.RUIN_SIGIL),
-						new Section("abyss", ModItems.ABYSS_KEY))),
+						new Section("abyss", ModItems.ABYSS_KEY),
+						new Section("abyss_foes", ModItems.ABYSS_SIGIL))),
 				new Chapter("arms", List.of(
 						new Section("parts", ModItems.THUNDER_BLADE),
 						new Section("thunder", ModItems.THUNDER_SWORD, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),

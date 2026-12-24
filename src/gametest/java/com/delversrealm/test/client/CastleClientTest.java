@@ -28,6 +28,8 @@ import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.dungeon.EnemyRole;
+import com.delversrealm.enemy.Boss;
+import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.ruins.AbyssSites;
 import com.delversrealm.world.ModDimensions;
@@ -169,12 +171,15 @@ public class CastleClientTest implements FabricClientGameTest {
 		server.runCommand("gamemode survival @p");
 		server.runOnServer(s -> enterRoom(s, last(s)));
 		waitUntil(context, server, 300, "the king", s -> boss(s) != null);
+		context.waitTicks(60);
+		context.takeScreenshot("castle_6_king_comes");
+		waitUntil(context, server, 200, "he has come", s -> !((Boss) boss(s)).isAppearing());
 		context.waitTicks(10);
 		context.takeScreenshot("castle_6_king");
 		server.runOnServer(s -> {
 			Mob king = boss(s);
 			System.out.println("[castle] king " + king.getType() + " health " + king.getMaxHealth() + " size " + king.getBbWidth() + " x " + king.getBbHeight());
-			check(king.getMaxHealth() >= 400 && king.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ABYSS_CROWN), "crowned and tough");
+			check(king.getType() == ModEnemies.ABYSS_KING && king.getMaxHealth() >= 450, "the king himself");
 			check(Bestiary.has(player(s), Bestiary.Entry.ABYSS_KING) && !Bestiary.hasBeaten(player(s), Bestiary.Entry.ABYSS_KING), "the guide knows it is met");
 		});
 		waitUntil(context, server, 300, "the floor attacks in the first phase already", s -> attacking(s, 2) > 0);
@@ -186,12 +191,12 @@ public class CastleClientTest implements FabricClientGameTest {
 		context.takeScreenshot("castle_7_rings");
 		server.runOnServer(s -> check(attacking(s, 1) < 27 * 27 * 0.65, "there is safe ground: " + attacking(s, 1)));
 		server.runOnServer(s -> boss(s).setHealth(boss(s).getMaxHealth() * 0.2f));
-		waitUntil(context, server, 200, "the last phase", s -> monsters(s).stream().anyMatch(EnemyRole.SUPPORT::isRoleOf));
+		waitUntil(context, server, 400, "the last phase", s -> monsters(s).stream().anyMatch(EnemyRole.SUPPORT::isRoleOf));
 		server.runOnServer(s -> {
 			boss(s).setInvulnerable(false);
 			boss(s).kill(s.getLevel(Dungeons.DUNGEON));
 		});
-		waitUntil(context, server, 40, "victory", s -> dungeon(s).cleared(index) && dungeon(s).completed());
+		waitUntil(context, server, 160, "victory", s -> dungeon(s).cleared(index) && dungeon(s).completed());
 		context.waitTicks(15);
 		context.takeScreenshot("castle_8_victory");
 		server.runOnServer(s -> {

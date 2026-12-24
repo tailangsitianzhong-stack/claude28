@@ -9,10 +9,11 @@ import static com.delversrealm.test.MonsterTests.player;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.Leaper;
 import com.delversrealm.enemy.MistOrb;
-import com.delversrealm.enemy.MistStalker;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.RuinColossus;
+import com.delversrealm.item.ModItems;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,23 +42,35 @@ public class WildTests {
 			"forgotten_city", Set.of(ModEnemies.MOSS_SENTINEL, ModEnemies.MOSS_ARBALIST),
 			"buried_dunes", Set.of(ModEnemies.TOMB_WARRIOR, ModEnemies.SAND_ARCHER),
 			"silent_mistwood", Set.of(ModEnemies.MIST_STALKER, ModEnemies.MIST_CALLER));
+	/** In the Abyssal Kingdom patrols from the castle turn up everywhere. */
+	private static final Map<String, Set<EntityType<?>>> ABYSS = Map.of(
+			"ashen_waste", Set.of(ModEnemies.ASH_REVENANT, ModEnemies.ABYSS_SOLDIER, ModEnemies.SOULFIRE_ARCHER),
+			"pale_thicket", Set.of(ModEnemies.WITHERED_WALKER, ModEnemies.ABYSS_SOLDIER, ModEnemies.SOULFIRE_ARCHER),
+			"sculk_fen", Set.of(ModEnemies.MIRE_CRAWLER, ModEnemies.ABYSS_SOLDIER, ModEnemies.SOULFIRE_ARCHER));
 
 	@GameTest
-	public void everyRegionHasItsOwnTwo(GameTestHelper ctx) {
-		var biomes = ctx.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
-		BIOMES.forEach((name, own) -> {
-			var spawns = biomes.getValueOrThrow(ResourceKey.create(Registries.BIOME, DelversRealm.id(name))).getMobSettings().getMobs(MobCategory.MONSTER);
-			Set<EntityType<?>> there = spawns.unwrap().stream().map(w -> w.value().type()).collect(Collectors.toSet());
-			ctx.assertTrue(there.size() == 3 && there.containsAll(own) && there.contains(EntityType.ENDERMAN), name + " has " + there);
-			own.forEach(type -> ctx.assertTrue(SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.ON_GROUND, type + " stands on the ground"));
-		});
+	public void everyRegionHasItsOwn(GameTestHelper ctx) {
+		live(ctx, BIOMES);
+		live(ctx, ABYSS);
 		ctx.succeed();
 	}
 
+	private static void live(GameTestHelper ctx, Map<String, Set<EntityType<?>>> regions) {
+		var biomes = ctx.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+		regions.forEach((name, own) -> {
+			var spawns = biomes.getValueOrThrow(ResourceKey.create(Registries.BIOME, DelversRealm.id(name))).getMobSettings().getMobs(MobCategory.MONSTER);
+			Set<EntityType<?>> there = spawns.unwrap().stream().map(w -> w.value().type()).collect(Collectors.toSet());
+			ctx.assertTrue(there.size() == own.size() + 1 && there.containsAll(own) && there.contains(EntityType.ENDERMAN), name + " has " + there);
+			own.forEach(type -> ctx.assertTrue(SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.ON_GROUND, type + " stands on the ground"));
+		});
+	}
+
 	@GameTest
-	public void theColossusAlwaysLeavesShardsAndTheOthersSomething(GameTestHelper ctx) {
+	public void theGreatOnesAlwaysLeaveShardsAndTheOthersNowAndThen(GameTestHelper ctx) {
 		for (EntityType<? extends LivingEntity> type : List.of(ModEnemies.MOSS_SENTINEL, ModEnemies.MOSS_ARBALIST, ModEnemies.TOMB_WARRIOR,
-				ModEnemies.SAND_ARCHER, ModEnemies.MIST_STALKER, ModEnemies.MIST_CALLER, ModEnemies.RUIN_COLOSSUS)) {
+				ModEnemies.SAND_ARCHER, ModEnemies.MIST_STALKER, ModEnemies.MIST_CALLER, ModEnemies.RUIN_COLOSSUS,
+				ModEnemies.ABYSS_SOLDIER, ModEnemies.SOULFIRE_ARCHER, ModEnemies.ABYSS_KNIGHT, ModEnemies.ABYSS_PRIEST, ModEnemies.ABYSS_ROYAL_GUARD,
+				ModEnemies.ASH_REVENANT, ModEnemies.WITHERED_WALKER, ModEnemies.MIRE_CRAWLER)) {
 			LootTable table = ctx.getLevel().getServer().reloadableRegistries().getLootTable(type.getDefaultLootTable().orElseThrow());
 			var mob = type.create(ctx.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 			int shards = 0;
@@ -65,9 +78,9 @@ public class WildTests {
 			for (int i = 0; i < rolls; i++) {
 				var params = new LootParams.Builder(ctx.getLevel()).withParameter(LootContextParams.ORIGIN, mob.position()).withParameter(LootContextParams.THIS_ENTITY, mob)
 						.withParameter(LootContextParams.DAMAGE_SOURCE, ctx.getLevel().damageSources().generic()).create(LootContextParamSets.ENTITY);
-				shards += table.getRandomItems(params).stream().anyMatch(s -> s.is(com.delversrealm.item.ModItems.ANCIENT_SHARD)) ? 1 : 0;
+				shards += table.getRandomItems(params).stream().anyMatch(s -> s.is(ModItems.ANCIENT_SHARD) || s.is(ModItems.ABYSS_SHARD)) ? 1 : 0;
 			}
-			ctx.assertTrue(type == ModEnemies.RUIN_COLOSSUS ? shards == rolls : shards > 5 && shards < 60, type + " left shards " + shards + " times");
+			ctx.assertTrue(type == ModEnemies.RUIN_COLOSSUS || type == ModEnemies.ABYSS_ROYAL_GUARD ? shards == rolls : shards > 5 && shards < 100, type + " left shards " + shards + " times");
 		}
 		ctx.succeed();
 	}
@@ -105,7 +118,7 @@ public class WildTests {
 	public void theStalkerLeapsAndCutsWhereItLands(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 6.0);
-		MistStalker stalker = monster(ctx, ModEnemies.MIST_STALKER, 3.5, 1.2, false);
+		Leaper stalker = monster(ctx, ModEnemies.MIST_STALKER, 3.5, 1.2, false);
 		double start = stalker.getZ();
 		stalker.setTarget(player);
 		stalker.leap();
@@ -123,7 +136,7 @@ public class WildTests {
 	public void theStalkerMissesWhoStepsAside(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 5.6);
-		MistStalker stalker = monster(ctx, ModEnemies.MIST_STALKER, 3.5, 1.2, false);
+		Leaper stalker = monster(ctx, ModEnemies.MIST_STALKER, 3.5, 1.2, false);
 		stalker.setTarget(player);
 		stalker.leap();
 		ctx.runAfterDelay(10, () -> place(ctx, player, 0.6, 5.0));

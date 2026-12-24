@@ -44,10 +44,11 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
             "mausoleum_crystal_golem", "ember_soldier", "ember_archer", "ember_golem", "ember_acolyte", "ember_siege_beast",
             "ember_forge_master", "ocean_soldier", "ocean_archer", "ocean_golem", "ocean_acolyte", "ocean_seraph", "ocean_leviathan",
             "storm_soldier", "storm_archer", "storm_golem", "storm_acolyte", "storm_seraph", "storm_swordmaster",
-            "blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph", "blood_reaper"]
-# The monsters of the open realms: many cubes each, and many of them in sight at once, so that like armour they note
-# which faces are worth drawing.
-WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus"]
+            "blood_soldier", "blood_archer", "blood_golem", "blood_acolyte", "blood_seraph", "blood_reaper", "abyss_king"]
+# The monsters of the open realms and of the castle: many cubes each, and many of them in sight at once, so that like
+# armour they note which faces are worth drawing.
+WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus",
+        "abyss_soldier", "soulfire_archer", "abyss_knight", "abyss_priest", "abyss_royal_guard", "ash_revenant", "withered_walker", "mire_crawler"]
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.

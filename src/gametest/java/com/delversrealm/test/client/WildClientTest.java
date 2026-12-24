@@ -4,18 +4,25 @@ import static com.delversrealm.test.client.MonsterClientTest.act;
 import static com.delversrealm.test.client.MonsterClientTest.clear;
 import static com.delversrealm.test.client.MonsterClientTest.summon;
 
+import com.delversrealm.enemy.AbyssKing;
+import com.delversrealm.enemy.AbyssKnight;
+import com.delversrealm.enemy.AbyssPriest;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.DungeonMonster;
-import com.delversrealm.enemy.MistStalker;
+import com.delversrealm.enemy.Leaper;
+import com.delversrealm.enemy.RoyalGuard;
 import com.delversrealm.enemy.RuinColossus;
+import com.delversrealm.enemy.WitheredWalker;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.phys.AABB;
 
@@ -26,13 +33,14 @@ import net.minecraft.world.phys.AABB;
  */
 public class WildClientTest implements FabricClientGameTest {
 	private static final List<String> RUINS = List.of("moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus");
+	private static final List<String> ABYSS = List.of("abyss_soldier", "soulfire_archer", "abyss_knight", "abyss_priest", "abyss_royal_guard", "ash_revenant", "withered_walker", "mire_crawler", "abyss_king");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!CavernsClientTest.enabled("wild")) {
 			return;
 		}
-		context.runOnClient(client -> MonsterClientTest.dumpVertices(Path.of("wild_vertices.txt"), RUINS));
+		context.runOnClient(client -> MonsterClientTest.dumpVertices(Path.of("wild_vertices.txt"), Stream.concat(RUINS.stream(), ABYSS.stream()).toList()));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getClientLevel().waitForChunksRender();
 			TestServerContext server = world.getServer();
@@ -58,9 +66,22 @@ public class WildClientTest implements FabricClientGameTest {
 				context.waitTicks(time.equals("night") ? 100 : 30);
 				context.takeScreenshot("wild_" + time);
 				clear(context, server);
+				double[] there = {-9.0, -6.6, -4.2, -1.8, 1.4, 5.0, 8.4, 11.6};
+				for (int i = 0; i < there.length; i++) {
+					summon(server, ABYSS.get(i), there[i], 14, time.equals("back") ? 20 : 180);
+				}
+				summon(server, "abyss_king", 1.0, 20, time.equals("back") ? 20 : 180);
+				server.runCommand("summon minecraft:zombie -11.0 -60 14 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]}");
+				server.runCommand("tp @p 1.0 -57.4 -8.0 0 3");
+				context.waitTicks(110); // the king has to come first
+				context.takeScreenshot("wild_abyss_" + time);
+				clear(context, server);
 			}
 			server.runCommand("time set noon");
 			for (String name : RUINS) {
+				alone(context, server, name);
+			}
+			for (String name : ABYSS) {
 				alone(context, server, name);
 			}
 			missiles(context, server);
@@ -70,21 +91,49 @@ public class WildClientTest implements FabricClientGameTest {
 
 	/** One of them from close by: standing, walking, in the middle of its attacks and hurt. */
 	private static void alone(ClientGameTestContext context, TestServerContext server, String name) {
-		double back = name.equals("ruin_colossus") ? -4.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
-		summon(server, name, 0.0, 6, name.equals("mist_stalker") ? 100 : 150);
+		double back = name.equals("abyss_king") ? -9.0 : name.equals("ruin_colossus") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
+		summon(server, name, 0.0, 6, name.equals("mist_stalker") || name.equals("mire_crawler") ? 100 : 150);
 		server.runCommand("tp @p 0.0 -59.6 " + back + " 0 2");
-		context.waitTicks(20);
+		context.waitTicks(name.equals("abyss_king") ? 110 : 20);
 		context.takeScreenshot("wild_" + name + "_idle");
 		switch (name) {
 			case "moss_sentinel" -> motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 5, 8);
 			case "tomb_warrior" -> motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 7, 10);
 			case "mist_stalker" -> {
 				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 4, 7);
-				motion(context, server, name, "leap", m -> ((MistStalker) m).leap(), 7, 12, 17);
+				motion(context, server, name, "leap", m -> ((Leaper) m).leap(), 7, 12, 17);
 			}
 			case "ruin_colossus" -> {
 				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 11, 14);
 				motion(context, server, name, "slam", m -> ((RuinColossus) m).slam(), 18, 23, 28);
+			}
+			case "abyss_soldier", "ash_revenant" -> motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 5, 9);
+			case "abyss_knight" -> {
+				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 10, 14);
+				motion(context, server, name, "charge", m -> ((AbyssKnight) m).charge(), 10, 17);
+			}
+			case "abyss_priest" -> {
+				motion(context, server, name, "heal", m -> m.swing(InteractionHand.MAIN_HAND), 8, 12);
+				motion(context, server, name, "cast", m -> ((AbyssPriest) m).cast(m), 14, 20);
+			}
+			case "abyss_royal_guard" -> {
+				motion(context, server, name, "slash", m -> ((RoyalGuard) m).slash(), 9, 13);
+				motion(context, server, name, "thrust", m -> ((RoyalGuard) m).thrust(), 14, 20);
+			}
+			case "withered_walker" -> {
+				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 8, 12);
+				motion(context, server, name, "roots", m -> ((WitheredWalker) m).roots(m), 18, 23);
+			}
+			case "mire_crawler" -> {
+				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 4, 7);
+				motion(context, server, name, "leap", m -> ((Leaper) m).leap(), 7, 12, 17);
+			}
+			case "abyss_king" -> {
+				motion(context, server, name, "wave", m -> ((AbyssKing) m).wave(), 20, 26, 34);
+				motion(context, server, name, "cast", m -> ((AbyssKing) m).cast(), 22, 28);
+				server.runOnServer(s -> s.overworld().getEntitiesOfClass(AbyssKing.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(k -> k.onDungeonPhase(2)));
+				motion(context, server, name, "slam", m -> ((AbyssKing) m).slam(), 18, 24, 29);
+				motion(context, server, name, "summon", m -> ((AbyssKing) m).call(), 20, 28);
 			}
 			default -> motion(context, server, name, "shoot", m -> ((Archer) m).draw(), 14, 19, 23);
 		}
@@ -114,10 +163,10 @@ public class WildClientTest implements FabricClientGameTest {
 		context.waitTicks(45);
 	}
 
-	/** What the three archers send out leaves their weapons where it should. */
+	/** What the archers send out leaves their weapons where it should. */
 	private static void missiles(ClientGameTestContext context, TestServerContext server) {
-		String[] names = {"moss_arbalist", "sand_archer", "mist_caller"};
-		int[] looses = {22, 18, 18};
+		String[] names = {"moss_arbalist", "sand_archer", "mist_caller", "soulfire_archer"};
+		int[] looses = {22, 18, 18, 18};
 		for (int i = 0; i < names.length; i++) {
 			summon(server, names[i], -3.5, 7, -90);
 			server.runCommand("summon minecraft:pig 9.0 -60 7 {NoAI:1b,Silent:1b}");

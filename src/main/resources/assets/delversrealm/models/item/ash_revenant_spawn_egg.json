@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "delversrealm:item/ash_revenant_spawn_egg"
+	}
+}

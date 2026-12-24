@@ -53,8 +53,8 @@ public class DelversRealmClient implements ClientModInitializer {
 	}
 
 	/** The models of the open realms are made larger than the game needs them. */
-	private static <E extends DungeonMonster> void wildMonster(EntityType<E> type, String name, float shadow, double overhang) {
-		EntityRendererRegistry.register(type, context -> MonsterRenderer.<E>wild(context, name, shadow, overhang, 0.8f));
+	private static <E extends DungeonMonster> void wildMonster(EntityType<E> type, String name, float shadow, double overhang, float size) {
+		EntityRendererRegistry.register(type, context -> MonsterRenderer.<E>wild(context, name, shadow, overhang, size));
 	}
 
 	@Override
@@ -101,14 +101,24 @@ public class DelversRealmClient implements ClientModInitializer {
 		monster(ModEnemies.BLOOD_ACOLYTE, "blood_acolyte", 0.45f, 1.5);
 		monster(ModEnemies.BLOOD_SERAPH, "blood_seraph", 1.0f, 8.5);
 		monster(ModEnemies.BLOOD_REAPER, "blood_reaper", 1.7f, 9.5);
-		wildMonster(ModEnemies.MOSS_SENTINEL, "moss_sentinel", 0.55f, 1.5);
-		wildMonster(ModEnemies.MOSS_ARBALIST, "moss_arbalist", 0.55f, 1.0);
-		wildMonster(ModEnemies.TOMB_WARRIOR, "tomb_warrior", 0.5f, 1.8);
-		wildMonster(ModEnemies.SAND_ARCHER, "sand_archer", 0.4f, 1.0);
-		wildMonster(ModEnemies.MIST_STALKER, "mist_stalker", 0.5f, 1.6);
-		wildMonster(ModEnemies.MIST_CALLER, "mist_caller", 0.4f, 1.8);
-		wildMonster(ModEnemies.RUIN_COLOSSUS, "ruin_colossus", 1.1f, 2.8);
+		wildMonster(ModEnemies.MOSS_SENTINEL, "moss_sentinel", 0.55f, 1.5, 0.8f);
+		wildMonster(ModEnemies.MOSS_ARBALIST, "moss_arbalist", 0.55f, 1.0, 0.8f);
+		wildMonster(ModEnemies.TOMB_WARRIOR, "tomb_warrior", 0.5f, 1.8, 0.8f);
+		wildMonster(ModEnemies.SAND_ARCHER, "sand_archer", 0.4f, 1.0, 0.8f);
+		wildMonster(ModEnemies.MIST_STALKER, "mist_stalker", 0.5f, 1.6, 0.8f);
+		wildMonster(ModEnemies.MIST_CALLER, "mist_caller", 0.4f, 1.8, 0.8f);
+		wildMonster(ModEnemies.RUIN_COLOSSUS, "ruin_colossus", 1.1f, 2.8, 0.8f);
+		wildMonster(ModEnemies.ABYSS_SOLDIER, "abyss_soldier", 0.45f, 1.5, 0.75f);
+		wildMonster(ModEnemies.SOULFIRE_ARCHER, "soulfire_archer", 0.4f, 1.2, 0.75f);
+		wildMonster(ModEnemies.ABYSS_KNIGHT, "abyss_knight", 0.6f, 2.8, 0.8f);
+		wildMonster(ModEnemies.ABYSS_PRIEST, "abyss_priest", 0.4f, 1.5, 0.75f);
+		wildMonster(ModEnemies.ABYSS_ROYAL_GUARD, "abyss_royal_guard", 1.1f, 4.5, 0.9f);
+		EntityRendererRegistry.register(ModEnemies.ABYSS_KING, context -> new MonsterRenderer<>(context, "abyss_king", 1.7f, 9.0, 0.9f));
+		wildMonster(ModEnemies.ASH_REVENANT, "ash_revenant", 0.7f, 2.5, 0.65f);
+		wildMonster(ModEnemies.WITHERED_WALKER, "withered_walker", 0.8f, 2.5, 0.8f);
+		wildMonster(ModEnemies.MIRE_CRAWLER, "mire_crawler", 0.9f, 2.5, 0.65f);
 		EntityRendererRegistry.register(ModEnemies.MIST_ORB, context -> new ThrownItemRenderer<>(context, 1.4f, true));
+		EntityRendererRegistry.register(ModEnemies.SOUL_ORB, context -> new ThrownItemRenderer<>(context, 1.1f, true));
 		EntityRendererRegistry.register(ModEnemies.CRYSTAL_SPIKE, CrystalSpikeRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.BLOOD_ARROW, BloodArrowRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));

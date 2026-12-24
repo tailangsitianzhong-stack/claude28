@@ -23,7 +23,11 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	private final float size;
 
 	public MonsterRenderer(EntityRendererProvider.Context context, String name, float shadow, double overhang) {
-		this(context, name, CompanionGeometry.monster(name), shadow, overhang, 1.0f);
+		this(context, name, shadow, overhang, 1.0f);
+	}
+
+	public MonsterRenderer(EntityRendererProvider.Context context, String name, float shadow, double overhang, float size) {
+		this(context, name, CompanionGeometry.monster(name), shadow, overhang, size);
 		Identifier glow = DelversRealm.id("textures/entity/monster/" + name + "_glow.png");
 		if (Minecraft.getInstance().getResourceManager().getResource(glow).isPresent()) {
 			// eyes, crystals and embers that shine in the dark
@@ -36,7 +40,7 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 		}
 	}
 
-	/** A monster of the open realms. */
+	/** A monster of the open realms or of the castle: many cubes, and many of its kind. */
 	public static <E extends DungeonMonster> MonsterRenderer<E> wild(EntityRendererProvider.Context context, String name, float shadow, double overhang, float size) {
 		MonsterRenderer<E> renderer = new MonsterRenderer<>(context, name, CompanionGeometry.wildMonster(name, false), shadow, overhang, size);
 		renderer.glow(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"), new MonsterModel(CompanionGeometry.wildMonster(name, true)), state -> 1.0f);

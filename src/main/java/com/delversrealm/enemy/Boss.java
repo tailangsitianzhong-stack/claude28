@@ -341,6 +341,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			}
 			callIn = 100;
 		}
+		if (startsOther(level, target)) {
+			return;
+		}
 		if (wave) {
 			return;
 		}
@@ -366,6 +369,11 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 				slam();
 			}
 		}
+	}
+
+	/** Called while its hands are free: the place for attacks that only one of them has. True if it started one. */
+	protected boolean startsOther(ServerLevel level, LivingEntity target) {
+		return false;
 	}
 
 	private boolean canBreatheAt(LivingEntity target) {

@@ -7,10 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,7 +17,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** What the callers of the mistwood send out: a slow ball of glowing mist that bursts and slows whoever stands near. */
-public class MistOrb extends ThrowableItemProjectile {
+public class MistOrb extends MonsterMissile {
 	private static final float SPEED = 0.65f;
 	private static final int LASTS = 45;
 	private static final double RADIUS = 1.8;
@@ -49,11 +47,6 @@ public class MistOrb extends ThrowableItemProjectile {
 	@Override
 	protected double getDefaultGravity() {
 		return 0.0;
-	}
-
-	@Override
-	protected boolean canHitEntity(Entity entity) {
-		return super.canHitEntity(entity) && entity instanceof LivingEntity living && this.getOwner() instanceof DungeonMonster owner && owner.isFoe(living);
 	}
 
 	@Override

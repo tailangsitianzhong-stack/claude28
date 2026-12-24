@@ -60,8 +60,9 @@ public final class Bestiary {
 				() -> guardian(ModItems.BLOOD_SHARD, ModItems.BLOOD_CORE), Attacks.BLOOD_SERAPH),
 		BLOOD_REAPER(DungeonTheme.BLOOD, true, () -> ModEnemies.BLOOD_REAPER, 400,
 				() -> boss(ModItems.REAPER_SKULL), Attacks.REAPER),
-		/** Only the one on the throne, which {@link BossFight} reports; a vanilla monster stands in for it. */
-		ABYSS_KING(DungeonTheme.ABYSS, true, () -> EntityType.WITHER_SKELETON, (int) BossFight.STAND_IN_KING_HEALTH,
+		ABYSS_ROYAL_GUARD(DungeonTheme.ABYSS, false, () -> ModEnemies.ABYSS_ROYAL_GUARD, 100,
+				() -> List.of(new ItemStack(ModItems.ABYSS_SHARD, 3), new ItemStack(Items.NETHERITE_SCRAP)), Attacks.ROYAL_GUARD),
+		ABYSS_KING(DungeonTheme.ABYSS, true, () -> ModEnemies.ABYSS_KING, 450,
 				() -> List.of(new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(Items.NETHERITE_INGOT), new ItemStack(ModItems.ABYSS_CROWN),
 						new ItemStack(ModItems.PARTY_CHARTER)), Attacks.KING);
 
@@ -94,12 +95,12 @@ public final class Bestiary {
 		}
 
 		public Component title() {
-			return this == ABYSS_KING ? Component.translatable("dungeon.delversrealm.boss.abyss") : type().getDescription();
+			return type().getDescription();
 		}
 
 		private static Entry of(LivingEntity mob) {
 			for (Entry entry : values()) {
-				if (entry != ABYSS_KING && entry.type() == mob.getType()) {
+				if (entry.type() == mob.getType()) {
 					return entry;
 				}
 			}
@@ -121,7 +122,9 @@ public final class Bestiary {
 		static final List<Attack> BLOOD_SERAPH = List.of(new Attack("bloom", Action.BLOOM), new Attack("reap", Action.REAP));
 		static final List<Attack> REAPER = List.of(new Attack("sweep", Action.SLASH), new Attack("hurl", Action.SLAM), new Attack("shatter", Action.SUMMON),
 				new Attack("crystals", null), new Attack("floor", null));
-		static final List<Attack> KING = List.of(new Attack("sword", Action.ATTACK), new Attack("floor", null), new Attack("wrath", null));
+		static final List<Attack> KING = List.of(new Attack("sword", Action.SLASH), new Attack("flurry", Action.FLURRY), new Attack("slam", Action.SLAM),
+				new Attack("wave", Action.WAVE), new Attack("floor", Action.CAST), new Attack("call", Action.SUMMON));
+		static final List<Attack> ROYAL_GUARD = List.of(new Attack("slash", Action.SLASH), new Attack("thrust", Action.THRUST));
 	}
 
 	private static List<ItemStack> guardian(Item soldiers, Item golems) {

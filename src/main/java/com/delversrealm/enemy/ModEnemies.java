@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -174,17 +175,55 @@ public final class ModEnemies {
 			new Brawler.Swing(18, 9, 30, 1.8, 60, 0.5, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.7f));
 	public static final EntityType<Archer> SAND_ARCHER = archer("sand_archer", 0.7f, 1.9f, stats(18, 4, 0.27, 0),
 			new Look(SoundEvents.SAND_HIT, SoundEvents.SAND_BREAK), new Archer.Bow(26, 18, Archer.Missile.ARROW));
-	public static final EntityType<MistStalker> MIST_STALKER = register("mist_stalker", (type, level) -> new MistStalker(type, level,
+	public static final EntityType<Leaper> MIST_STALKER = register("mist_stalker", (type, level) -> new Leaper(type, level,
 			new Look(SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH),
-			new Brawler.Swing(12, 6, 20, 1.5, 65, 0.2, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f)), 0.8f, 1.9f, stats(22, 5, 0.31, 2));
+			new Brawler.Swing(12, 6, 20, 1.5, 65, 0.2, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f),
+			new Leaper.Pounce(SoundEvents.CREAKING_SWAY, null, 0)), 0.8f, 1.9f, stats(22, 5, 0.31, 2));
 	public static final EntityType<Archer> MIST_CALLER = archer("mist_caller", 0.7f, 1.95f, stats(20, 5, 0.24, 0),
 			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH), new Archer.Bow(28, 18, Archer.Missile.MIST));
 	/** Lower than it looks, so that it gets through the doors of the ruins. */
 	public static final EntityType<RuinColossus> RUIN_COLOSSUS = register("ruin_colossus", (type, level) -> new RuinColossus(type, level,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
 			new Brawler.Swing(24, 13, 40, 2.0, 75, 0.9, 0.2, false, SoundEvents.IRON_GOLEM_ATTACK, 1.0f, 0.6f)), 1.6f, 2.9f, RuinColossus.attributes());
+
+	// ---- the Abyssal Kingdom: the castle, whose soldiers hold the seal towers and patrol outside as well ----
+	public static final EntityType<Brawler> ABYSS_SOLDIER = brawler("abyss_soldier", 0.8f, 1.95f, stats(24, 5, 0.28, 6),
+			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_SKELETON_DEATH),
+			new Brawler.Swing(14, 7, 24, 1.6, 60, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.0f));
+	public static final EntityType<Archer> SOULFIRE_ARCHER = archer("soulfire_archer", 0.7f, 2.1f, stats(19, 5, 0.26, 2),
+			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.SOUL_ESCAPE.value()), new Archer.Bow(26, 18, Archer.Missile.SOUL));
+	public static final EntityType<AbyssKnight> ABYSS_KNIGHT = register("abyss_knight", (type, level) -> new AbyssKnight(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Brawler.Swing(24, 13, 38, 2.0, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.5f)), 1.0f, 2.2f,
+			stats(36, 8, 0.23, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.6));
+	public static final EntityType<AbyssPriest> ABYSS_PRIEST = register("abyss_priest", (type, level) -> new AbyssPriest(type, level,
+			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.SOUL_ESCAPE.value())), 0.7f, 2.1f, stats(22, 5, 0.25, 2));
+	public static final EntityType<RoyalGuard> ABYSS_ROYAL_GUARD = register("abyss_royal_guard", (type, level) -> new RoyalGuard(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.BEACON_DEACTIVATE)), 1.8f, 3.5f, RoyalGuard.attributes());
+	/** What only he does is in {@link AbyssKing}. */
+	public static final EntityType<Boss> ABYSS_KING = register("abyss_king", (type, level) -> new AbyssKing(type, level,
+			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(40, 16, 3.1, 100),
+					new Boss.Slam(48, 22, 0.0, 4.5, false, SoulFire.BLUE, ParticleTypes.SOUL_FIRE_FLAME),
+					new Boss.Call(48, 22, 3.2, 1.0, () -> ModEnemies.ABYSS_SOLDIER, () -> ModEnemies.ABYSS_PRIEST, ParticleTypes.SOUL_FIRE_FLAME),
+					null, null, new Boss.Flurry(56, List.of(18, 27, 38), 3.1, 4.0, 80), BossScene.ABYSS_KING, SoundEvents.SOUL_ESCAPE.value(), 0.5f)),
+			2.6f, 5.8f, Boss.attributes().add(Attributes.MAX_HEALTH, 360.0));
+
+	// ---- the Abyssal Kingdom: one for each region ----
+	public static final EntityType<Brawler> ASH_REVENANT = brawler("ash_revenant", 1.0f, 2.0f, stats(34, 8, 0.31, 4),
+			new Look(SoundEvents.PHANTOM_HURT, SoundEvents.PHANTOM_DEATH),
+			new Brawler.Swing(16, 8, 24, 1.4, 55, 0.4, 0.0, false, SoundEvents.PHANTOM_BITE, 1.0f, 0.7f));
+	public static final EntityType<WitheredWalker> WITHERED_WALKER = register("withered_walker", (type, level) -> new WitheredWalker(type, level,
+			new Look(SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH),
+			new Brawler.Swing(20, 11, 34, 1.7, 65, 0.7, 0.2, false, SoundEvents.CREAKING_ATTACK, 1.0f, 0.7f)), 1.1f, 2.9f,
+			stats(46, 9, 0.2, 6).add(Attributes.KNOCKBACK_RESISTANCE, 0.6));
+	public static final EntityType<Leaper> MIRE_CRAWLER = register("mire_crawler", (type, level) -> new Leaper(type, level,
+			new Look(SoundEvents.SPIDER_HURT, SoundEvents.SPIDER_DEATH),
+			new Brawler.Swing(12, 6, 22, 1.4, 60, 0.3, 0.0, false, SoundEvents.SPIDER_HURT, 0.8f, 0.6f),
+			new Leaper.Pounce(SoundEvents.SPIDER_AMBIENT, MobEffects.POISON, 80)), 1.5f, 1.2f, stats(30, 6, 0.3, 4));
 	/** Those that turn up in the open, see the biomes. */
-	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER);
+	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
+			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
 
 	public static final EntityType<CrystalSpike> CRYSTAL_SPIKE = register("crystal_spike",
 			EntityType.Builder.<CrystalSpike>of(CrystalSpike::new, MobCategory.MISC).noSave().sized(0.5f, 1.5f).clientTrackingRange(8).updateInterval(20));
@@ -193,6 +232,7 @@ public final class ModEnemies {
 	public static final EntityType<EmberShell> EMBER_SHELL = missile("ember_shell", EmberShell::new, 0.6f);
 	public static final EntityType<WaterBolt> WATER_BOLT = missile("water_bolt", WaterBolt::new, 0.4f);
 	public static final EntityType<MistOrb> MIST_ORB = missile("mist_orb", MistOrb::new, 0.5f);
+	public static final EntityType<SoulOrb> SOUL_ORB = missile("soul_orb", SoulOrb::new, 0.5f);
 
 	private ModEnemies() {}
 

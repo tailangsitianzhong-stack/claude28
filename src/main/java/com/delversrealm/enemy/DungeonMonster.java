@@ -36,14 +36,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A monster of one of the dungeons or of the Forgotten Ruins. Its attacks are actions with a wind-up: the animation starts, and only when the blow
+ * A monster of one of the dungeons or of the realms beyond them. Its attacks are actions with a wind-up: the animation starts, and only when the blow
  * of the animation falls does it hurt, so that it can be stepped out of. It stands still while doing that and stops
  * turning shortly before the blow.
  */
 public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
-		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, REAP, BLOOM, LEAP;
+		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, REAP, BLOOM, LEAP, CHARGE, CAST, ROOTS, WAVE;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);

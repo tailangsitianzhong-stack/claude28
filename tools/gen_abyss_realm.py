@@ -180,12 +180,17 @@ def biome(name, attributes, effects, music, spikes, plants, monsters, temperatur
     features[6] = ORES
     features[9] = plants
     spawners = {k: [] for k in ("ambient", "axolotls", "creature", "misc", "monster", "underground_water_creature", "water_ambient", "water_creature")}
-    spawners["monster"] = [{"type": mc(t), "weight": w, "minCount": a, "maxCount": b} for t, w, a, b in monsters]
+    spawners["monster"] = [{"type": t, "weight": w, "minCount": a, "maxCount": b} for t, w, a, b in monsters]
     write(f"{DATA}/worldgen/biome/{name}.json", {
         "attributes": {"minecraft:audio/background_music": {"default": {"min_delay": 6000, "max_delay": 18000, "sound": mc(music)}},
                        **{f"minecraft:visual/{k}": v for k, v in attributes.items()}},
         "carvers": [], "downfall": downfall, "effects": effects, "features": features, "has_precipitation": False,
         "spawn_costs": {}, "spawners": spawners, "temperature": temperature})
+
+
+def wild(own, weight, least, most):
+    """The monsters of a region: its own, now and then a patrol from the castle, and endermen."""
+    return [(mod(own), weight, least, most), (mod("abyss_soldier"), 40, 1, 2), (mod("soulfire_archer"), 30, 1, 1), (mc("enderman"), 10, 1, 1)]
 
 
 def drifting(particle, probability): return [{"particle": {"type": mc(particle)}, "probability": probability}]
@@ -194,15 +199,15 @@ def drifting(particle, probability): return [{"particle": {"type": mc(particle)}
 biome("ashen_waste", {"fog_color": "#3a3658", "sky_color": "#17152c", "water_fog_color": "#0d0a22", "ambient_particles": drifting("white_ash", 0.02)},
       {"water_color": "#2a2560"}, "music.nether.soul_sand_valley", ["abyss_spikes_small", "abyss_spikes_large"],
       [mod("abyss_soul_fire")],
-      [("wither_skeleton", 50, 1, 2), ("skeleton", 70, 2, 3), ("husk", 80, 2, 3), ("enderman", 15, 1, 2), ("vindicator", 12, 1, 2)], 1.0, 0.0)
+      wild("ash_revenant", 100, 1, 2), 1.0, 0.0)
 biome("pale_thicket", {"fog_color": "#6f7088", "sky_color": "#2a2b42", "water_fog_color": "#1a1c33", "fog_end_distance": 140.0},
       {"water_color": "#4a5080", "grass_color": "#778272", "foliage_color": "#878d76", "dry_foliage_color": "#a0a69c"}, "music.overworld.deep_dark", ["abyss_spikes_small"],
       [mod("abyss_pale_oaks"), mc("pale_moss_patch"), mc("pale_garden_flowers")],
-      [("stray", 80, 1, 3), ("zombie", 80, 2, 3), ("spider", 60, 1, 3), ("witch", 20, 1, 1), ("vindicator", 20, 1, 2)], 0.3, 0.6)
+      wild("withered_walker", 100, 1, 2), 0.3, 0.6)
 biome("sculk_fen", {"fog_color": "#12303c", "sky_color": "#0b1524", "water_fog_color": "#04141a", "fog_end_distance": 170.0, "ambient_particles": drifting("ash", 0.01)},
       {"water_color": "#123f4c"}, "music.nether.warped_forest", ["abyss_spikes_small", "abyss_spikes_large"],
       [mod("abyss_soul_fire"), mc("sculk_vein")],
-      [("bogged", 80, 1, 3), ("zombie", 80, 2, 3), ("cave_spider", 50, 1, 3), ("enderman", 40, 1, 2), ("witch", 15, 1, 1)], 0.8, 0.9)
+      wild("mire_crawler", 100, 1, 3), 0.8, 0.9)
 
 # ------------------------------------------------------------------ tags, block loot, recipes
 def add_tag(path, *values):
@@ -261,28 +266,22 @@ write(f"{DATA}/recipe/cracked_abyss_bricks.json", {"type": mc("smelting"), "cate
 for name, count in (("abyss_tiles", 1), ("abyss_brick_stairs", 1), ("abyss_brick_slab", 2), ("abyss_brick_wall", 1), ("chiseled_abyss_bricks", 1)):
     write(f"{DATA}/recipe/{name}_from_stonecutting.json", {"type": mc("stonecutting"), "ingredient": mod("abyss_bricks"), "result": {"id": mod(name), "count": count}})
 
-# ------------------------------------------------------------------ enemies, see docs/ENEMIES_ABYSS.md. Written only once: they are meant to be edited by hand.
-def write_once(path, obj):
-    if not os.path.exists(os.path.join(ROOT, path)): write(path, obj)
+# ------------------------------------------------------------------ enemies: the castle, and the guards of the seal towers and of the castle's yard
+for role, names in {"front": ["abyss_soldier"], "ranged": ["soulfire_archer"], "heavy": ["abyss_knight"], "support": ["abyss_priest"],
+                    "guardian": ["abyss_royal_guard"], "boss": ["abyss_king"]}.items():
+    write(f"{DATA}/tags/entity_type/dungeon/abyss/{role}.json", {"values": [mod(n) for n in names]})
 
 
-for role, types in {"front": ["husk", "zombie"], "ranged": ["stray", "pillager"], "heavy": ["wither_skeleton"], "support": ["witch"],
-                    "guardian": ["vindicator"], "boss": ["wither_skeleton"]}.items():
-    write_once(f"{DATA}/tags/entity_type/dungeon/abyss/{role}.json", {"values": [mc(t) for t in types]})
+def guard(entity, weight, health):
+    return {"weight": weight, "data": {"entity": {"id": mod(entity), "Health": health, "attributes": [{"id": mc("max_health"), "base": health}]}}}
 
 
-def guard(entity, weight, health, equipment=None, **attributes):
-    data = {"entity": {"id": mc(entity), "Health": health, "attributes":
-            [{"id": mc("max_health"), "base": health}] + [{"id": mc(k), "base": v} for k, v in attributes.items()]}}
-    if equipment: data["equipment"] = {"loot_table": mod(f"equipment/{equipment}"), "slot_drop_chances": 0.0}
-    return {"weight": weight, "data": data}
-
-
-GUARDS = [guard("wither_skeleton", 3, 40.0, "abyss_melee"), guard("husk", 4, 40.0, "abyss_melee"), guard("stray", 3, 34.0, "abyss_ranged"), guard("vindicator", 2, 44.0, "abyss_heavy")]
+PATROL = [guard("abyss_soldier", 4, 40.0), guard("soulfire_archer", 3, 32.0), guard("abyss_knight", 1, 56.0)]
+GUARDS = [guard("abyss_soldier", 4, 40.0), guard("soulfire_archer", 3, 32.0), guard("abyss_knight", 2, 56.0), guard("abyss_priest", 1, 36.0)]
 for kind, total, at_once in (("patrol", 6.0, 3.0), ("normal", 10.0, 4.0), ("ominous", 15.0, 5.0)):
-    write_once(f"{DATA}/trial_spawner/abyss/{kind}.json", {"spawn_range": 4, "total_mobs": total, "total_mobs_added_per_player": 3.0 if kind == "patrol" else 5.0,
-               "simultaneous_mobs": at_once, "simultaneous_mobs_added_per_player": 2.0, "ticks_between_spawn": 30, "spawn_potentials": GUARDS,
-               "loot_tables_to_eject": [{"data": mod("spawners/abyss_supply" if kind == "patrol" else "spawners/abyss_sigil"), "weight": 1}]})
+    write(f"{DATA}/trial_spawner/abyss/{kind}.json", {"spawn_range": 4, "total_mobs": total, "total_mobs_added_per_player": 3.0 if kind == "patrol" else 5.0,
+          "simultaneous_mobs": at_once, "simultaneous_mobs_added_per_player": 2.0, "ticks_between_spawn": 30, "spawn_potentials": PATROL if kind == "patrol" else GUARDS,
+          "loot_tables_to_eject": [{"data": mod("spawners/abyss_supply" if kind == "patrol" else "spawners/abyss_sigil"), "weight": 1}]})
 
 
 # ------------------------------------------------------------------ loot
@@ -301,11 +300,24 @@ def table(path, kind, *pools):
 
 
 EMPTY = lambda w: {"type": mc("empty"), "weight": w}
-level = lambda **e: {"function": mc("set_enchantments"), "enchantments": {mc(k): float(v) for k, v in e.items()}, "add": False}
-armour = [(1, 1, [item("diamond_helmet", 1), item("iron_helmet", 2), EMPTY(2)]), (1, 1, [item("iron_chestplate", 2), EMPTY(3)])]
-table("equipment/abyss_melee", "equipment", (1, 1, [item("diamond_sword", 2), item("iron_axe", 2), item("iron_sword", 2, functions=[level(sharpness=3)])]), *armour)
-table("equipment/abyss_ranged", "equipment", (1, 1, [item("bow", 1, functions=[level(power=2)]), item("bow", 1, functions=[level(power=3)])]), *armour)
-table("equipment/abyss_heavy", "equipment", (1, 1, [item("diamond_axe", 1), item("iron_axe", 2, functions=[level(sharpness=3)])]), *armour)
+CHANCE = lambda c: {"condition": mc("random_chance"), "chance": c}
+
+
+def leaves(name, *drops):
+    """What a monster leaves: (item, chance, least, most)."""
+    write(f"{DATA}/loot_table/entities/{name}.json", {"type": mc("entity"), "random_sequence": mod(f"entities/{name}"), "pools": [
+        {"rolls": 1, "bonus_rolls": 0.0, "entries": [item(what, 1, lo, hi)], **({"conditions": [CHANCE(chance)]} if chance < 1 else {})} for what, chance, lo, hi in drops]})
+
+
+SHARD = mod("abyss_shard")
+leaves("abyss_soldier", (SHARD, 0.15, 1, 1), ("bone", 0.5, 1, 2))
+leaves("soulfire_archer", (SHARD, 0.15, 1, 1), ("blaze_powder", 0.3, 1, 1))
+leaves("abyss_knight", (SHARD, 0.35, 1, 1), ("iron_ingot", 0.5, 1, 3), ("gold_ingot", 0.3, 1, 2))
+leaves("abyss_priest", (SHARD, 0.25, 1, 1), (mod("healing_incense"), 0.12, 1, 1))
+leaves("abyss_royal_guard", (SHARD, 1, 3, 3), ("netherite_scrap", 1, 1, 1))
+leaves("ash_revenant", (SHARD, 0.12, 1, 1), ("bone", 0.5, 1, 2), ("phantom_membrane", 0.2, 1, 1))
+leaves("withered_walker", (SHARD, 0.15, 1, 1), ("pale_oak_log", 0.6, 1, 3), ("resin_clump", 0.4, 1, 3))
+leaves("mire_crawler", (SHARD, 0.12, 1, 1), ("string", 0.6, 1, 2), ("spider_eye", 0.3, 1, 1))
 table("spawners/abyss_sigil", "chest", (1, 1, [item(mod("abyss_sigil"))]))
 table("spawners/abyss_supply", "chest", (1, 1, [item("golden_carrot", 4, 3, 6), item("cooked_beef", 3, 3, 6), item("spectral_arrow", 3, 6, 12), item(mod("abyss_shard"), 3, 1, 2), item(mod("healing_incense"), 2)]))
 table("chests/abyss_common", "chest",
@@ -534,4 +546,13 @@ for y in range(16):
         t = sum(p[:3]) / 765
         key.putpixel((x, y), (GHOST[4] if x < 12 else GHOST[2] if gem else (0, 0, 0)) + (255,) if gem else blend([STONE[1], STONE[4], (120, 124, 168), (214, 222, 255)], t) + (255,))
 save(key, "item/abyss_key.png")
+orb = Image.new("RGBA", (16, 16))  # what the archers throw
+for y in range(16):
+    for x in range(16):
+        q = math.hypot(x - 7.5, y - 7.5) + 0.7 * math.sin(3 * math.atan2(y - 7.5, x - 7.5) + 0.6)
+        if q < 6.6:
+            orb.putpixel((x, y), rgb("#f2feff" if q < 2 else "#a8f0ff" if q < 3.4 else "#4cc8f4" if q < 4.8 else "#1c78c0") + (255,))
+save(orb, "item/soul_orb.png")
+write(f"{ASSETS}/models/item/soul_orb.json", {"parent": mc("item/generated"), "textures": {"layer0": mod("item/soul_orb")}})
+item_def("soul_orb", mod("item/soul_orb"))
 print("abyss realm data written")

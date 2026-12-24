@@ -66,7 +66,16 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("sand_archer", "砂の射手", "Sand Archer", "#d0b882", "#e09a2b"),
             ("mist_stalker", "霧の狩人", "Mist Stalker", "#4a4a50", "#c8c4d0"),
             ("mist_caller", "霧の術師", "Mist Caller", "#2f2b3c", "#ffcf6b"),
-            ("ruin_colossus", "遺跡の大番人", "Ruin Colossus", "#7a746c", "#ffa62b")]
+            ("ruin_colossus", "遺跡の大番人", "Ruin Colossus", "#7a746c", "#ffa62b"),
+            ("abyss_soldier", "深淵の兵士", "Abyssal Soldier", "#33304a", "#5fd8ff"),
+            ("soulfire_archer", "魂火の射手", "Soulfire Archer", "#2b2640", "#35b6e8"),
+            ("abyss_knight", "深淵の重騎士", "Abyssal Knight", "#454350", "#c06a3a"),
+            ("abyss_priest", "深淵の司祭", "Abyssal Priest", "#3a2a4a", "#8fe6ff"),
+            ("abyss_royal_guard", "深淵の近衛騎士", "Abyssal Royal Guard", "#4c4b58", "#4cc8f4"),
+            ("abyss_king", "深淵の王", "The Abyssal King", "#241f33", "#e0a838"),
+            ("ash_revenant", "灰をまとう屍", "Ash Revenant", "#4a4450", "#3cc0f0"),
+            ("withered_walker", "枯れ木の亡者", "Withered Walker", "#4a3a30", "#46c4f0"),
+            ("mire_crawler", "沼を這うもの", "Mire Crawler", "#30263c", "#7fe0f4")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

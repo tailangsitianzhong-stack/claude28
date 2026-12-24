@@ -3,10 +3,8 @@ package com.delversrealm.enemy;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,7 +13,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /** What the archers of the ocean shoot: a ball of water that pushes back whom it hits. */
-public class WaterBolt extends ThrowableItemProjectile {
+public class WaterBolt extends MonsterMissile {
 	private static final float SPEED = 1.2f;
 
 	public WaterBolt(EntityType<? extends WaterBolt> type, Level level) {
@@ -38,11 +36,6 @@ public class WaterBolt extends ThrowableItemProjectile {
 	@Override
 	protected Item getDefaultItem() {
 		return Items.HEART_OF_THE_SEA;
-	}
-
-	@Override
-	protected boolean canHitEntity(Entity entity) {
-		return super.canHitEntity(entity) && entity instanceof LivingEntity living && this.getOwner() instanceof DungeonMonster owner && owner.isFoe(living);
 	}
 
 	@Override

@@ -26,6 +26,16 @@ public interface DungeonBoss {
 		return false;
 	}
 
+	/** Whether the floor attacks only at the word of the boss, see {@link #raisesFloor}, and not by itself again and again. */
+	default boolean commandsFloor() {
+		return false;
+	}
+
+	/** Called again and again while the floor is calm: true once when it should attack now. */
+	default boolean raisesFloor() {
+		return false;
+	}
+
 	/** False when the boss calls its own helpers. */
 	default boolean usesRoomHelpers() {
 		return true;

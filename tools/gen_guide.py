@@ -162,6 +162,14 @@ section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
     "明けない夜の世界。封印の塔の守り手を全滅させると「深淵の証」。3つまとめて王城の祭壇に捧げると、城の迷宮が開く。\n\n"
     "最後に深淵の王が待つ。鍵を空中で使うと城と塔の方向がわかる。冥晶はここで採れる。",
     "Abyss Key: 4 Royal Seals, 4 ancient shards, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
+section("abyss_foes", ("深淵の敵", "Foes of the Abyss"), (
+    "王城の者は塔も守り、外も見回る。床の青い印が次に来る場所。\n\n"
+    "・魂火の射手: 火の玉は初めだけ曲がる。近くまで引きつけて横へ\n・重騎士: 離れると青い2本線を突進する。線の外へ\n"
+    "・司祭: 足元の輪に火柱。仲間も治すので先に倒す\n\n"
+    "・灰をまとう屍: とても速い\n・枯れ木の亡者: 足元の輪から根が出て、捕まると遅くなる\n・沼を這うもの: 身を縮めたら跳ぶ。毒がある",
+    "They hold castle and towers, and patrol. Blue marks warn you.\n\n"
+    "- Archer: its fire bends only at first\n- Knight: charges between two blue lines\n- Priest: a pillar in the ring. Heals; kill it first\n\n"
+    "- Revenant: very fast\n- Walker: roots in the ring\n- Crawler: leaps; poison"))
 section("parts", ("迷宮の武器", "Dungeon Weapons"), (
     "パーツを3つ作り、作業台で縦に 刃・鍔・柄の順に並べる。鉱石は下の( )の物。\n\n"
     "・刃: 兵士と射手の素材8+鉱石1\n・鍔: ボスの素材2+鉱石4\n・柄: ゴーレムと侍祭の素材4+棒2\n\n"
@@ -281,7 +289,7 @@ for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き",
                       "cannon": ("大砲", "Cannon"), "thrust": ("突き", "Thrust"), "tide": ("水柱", "Tide"), "breath": ("水のブレス", "Water breath"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),
                       "flurry": ("連続打ち", "Flurry"), "flash": ("一閃", "Flash"), "bloom": ("翼の開花", "Unfolding wings"), "reap": ("大鎌投げ", "Scythe throw"), "hurl": ("鎖斧投げ", "Axe throw"),
                       "shatter": ("結晶砕き", "Shattering"), "crystals": ("命を吸う結晶", "Leech crystals"),
-                      "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wrath": ("王の怒り", "The king's wrath")}.items():
+                      "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wave": ("魂の波", "Soul wave")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
 SWEEP = ("前を広く薙ぐ。2回続く。後ろへ回るか、離れる。", "Wide, twice in a row. Get behind it or back off.")
@@ -341,10 +349,16 @@ ATTACKS = {
         "shatter": ("左右に柱が落ちる。背の結晶が無い約1秒は1.5倍効く。", "Pillars beside him. Then hit: 1.5x."),
         "crystals": ("2/3から手下と命を吸う結晶。結晶を先に壊す。", "From 2/3, with helpers. Break them."),
         "floor": ("2/3から光る床に棘。光らない床へ。", "From 2/3. Spikes where it glows.")},
+    "abyss_royal_guard": {
+        "slash": ("大鉈で前と左右を広く斬る。振りかぶったら後ろへ回るか、離れる。", "Cuts wide to the front and sides. Get behind it or back off as it winds up."),
+        "thrust": ("青い2本線の間を7.5マス先まで貫き、衰弱させる。線の外へ、横によける。体力が半分を切ると、狙い直して2回続ける。", "Pierces 7.5 blocks between two blue lines; it withers. Step sideways out of them. Below half health it aims again and thrusts twice.")},
     "abyss_king": {
-        "sword": ("斬られると衰弱する。間合いを取り、盾で防ぐ。", "Its cuts wither you. Keep your distance and use a shield."),
-        "floor": ("最初から来る。光った床から槍が出て、衰弱する。体力2/3からは輪の形、1/3からは帯の形も。間の光らない床へ。", "From the start: spikes that wither you. Rings from 2/3 health, strips from 1/3. Stand on the floor between."),
-        "wrath": ("体力2/3と1/3で周りを吹き飛ばし、手下を呼ぶ。1/3では回復役も来るので先に倒す。", "At 2/3 and 1/3 health it throws you back and calls helpers, at 1/3 a healer too. Kill that first.")},
+        "sword": ("前を薙ぐ。全ての攻撃に衰弱。", "Wide. All he does withers you."),
+        "flurry": ("正面へ3回。最後は遠くまで。", "Three ahead, the last one far."),
+        "slam": ("足元の輪の外へ。2/3からは床を走る裂け目の間に立つ。", "Leave the ring. From 2/3, stand between the cracks."),
+        "wave": ("胸の火から広がる輪を跳ぶ。段階ごとに1つ増える。", "Jump the rings, one more per phase."),
+        "floor": ("光る床に槍。2/3から輪、1/3から帯の形。光らない床へ。", "Spears where it glows. Rings, then strips."),
+        "call": ("2/3から兵士、1/3から司祭。", "Soldiers, then a priest.")},
 }
 for boss, attacks in ATTACKS.items():
     for attack, text in attacks.items():
@@ -354,7 +368,8 @@ for i, lang in enumerate(("ja_jp", "en_us")):
     path = os.path.join(ASSETS, "lang", f"{lang}.json")
     with open(path, encoding="utf-8") as f:
         table = json.load(f)
-    table.pop("guide.delversrealm.hint", None)
+    for old in ("hint", "attack.wrath", "boss.abyss_king.wrath"):
+        table.pop(f"guide.delversrealm.{old}", None)
     table.update({key: value[i] for key, value in TEXT.items()})
     write(path, table)
 print(len(TEXT), "guide texts written")

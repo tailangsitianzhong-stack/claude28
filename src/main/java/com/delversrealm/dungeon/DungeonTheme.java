@@ -82,12 +82,12 @@ public enum DungeonTheme {
 
 	/** How many times as much its monsters can take as those of the first dungeons. */
 	public double toughness() {
-		return this == STORM || this == BLOOD ? 1.25 : 1.0;
+		return this == STORM || this == BLOOD || this == ABYSS ? 1.25 : 1.0;
 	}
 
 	/** How many times as hard its monsters hit. */
 	double force() {
-		return this == STORM || this == BLOOD ? 1.15 : 1.0;
+		return this == STORM || this == BLOOD || this == ABYSS ? 1.15 : 1.0;
 	}
 
 	public Component title() {

@@ -1,35 +1,53 @@
 package com.delversrealm.enemy;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** A quick hunter that crouches a few blocks away, leaps at its prey and cuts with both sickles as it lands. */
-public class MistStalker extends Brawler {
+/** A quick hunter that crouches a few blocks away, leaps at its prey and strikes as it lands. */
+public class Leaper extends Brawler {
 	private static final int EVERY = 80;
 	private static final int LENGTH = 24;
 	private static final int TAKES_OFF = 8;
 	private static final int LANDS = 16;
 	private static final double FARTHEST = 4.0;
-	/** It comes down this far before its prey, where the sickles reach. */
+	/** It comes down this far before its prey, where its weapons reach. */
 	private static final double SHORT_OF = 1.1;
 
+	/** @param venom what its blows do besides, null for nothing; it lasts {@code ticks} */
+	public record Pounce(SoundEvent crouch, Holder<MobEffect> venom, int ticks) {}
+
+	private final Pounce pounce;
 	private int leapIn = 30;
 	private Vec3 step = Vec3.ZERO;
 
-	public MistStalker(EntityType<? extends MistStalker> type, Level level, Look look, Swing swing) {
+	public Leaper(EntityType<? extends Leaper> type, Level level, Look look, Swing swing, Pounce pounce) {
 		super(type, level, look, swing);
+		this.pounce = pounce;
 	}
 
 	public void leap() {
 		leapIn = EVERY + this.random.nextInt(40);
-		this.playSound(SoundEvents.CREAKING_SWAY, 1.0f, 1.4f);
+		this.playSound(pounce.crouch(), 1.0f, 1.4f);
 		startAction(Action.LEAP, LENGTH, LANDS);
+	}
+
+	@Override
+	protected boolean strike(ServerLevel level, LivingEntity target, float strength, double push) {
+		boolean hurt = super.strike(level, target, strength, push);
+		if (hurt && pounce.venom() != null) {
+			target.addEffect(new MobEffectInstance(pounce.venom(), pounce.ticks()), this);
+		}
+		return hurt;
 	}
 
 	/** Where it will land is settled when it takes off. */

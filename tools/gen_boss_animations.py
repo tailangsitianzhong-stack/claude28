@@ -1110,6 +1110,82 @@ class Reaper(Colossus):
         return out
 
 
+class AbyssLord(Actor):
+    """Leaning on the sword he has driven into the floor he comes up and takes his fire; leaning on it he burns away."""
+    FIRES = ("crown_fire", "right_wingfire", "left_wingfire")
+    ROOTS = ("body", "right_leg", "left_leg")
+    LEANS = 1.5  # when he does in his slam
+
+    def __init__(self):
+        super().__init__("abyss_king")
+        self.leaning = self.rig.played("slam", self.LEANS)
+        for n in self.rig.effects:
+            self.leaning.set(n, "scale", GONE)
+
+    def burn(self, pose, size, t):
+        """His fires: 0 out, 1 as always."""
+        for i, n in enumerate(self.FIRES):
+            wide = size * (1 + 0.10 * noise(t, i + 1, 2))
+            pose.set(n, "scale", np.array([min(wide, 1.35), wide, min(wide, 1.35)]) - 1)
+        for i in range(1, 8):  # and the sparks around him
+            pose.set(f"spark_{i}", "scale", GONE * (1 - min(1.0, size)))
+
+    def spawn(self):
+        lit, turns = 2.75, 2.4  # the wave of his heart runs {turns} behind this animation
+        wakes = 3.0
+        end = turns + self.rig.animations["wave"]["length"]
+
+        def at(t):
+            pose = self.leaning.copy()
+            pose.add("head", "rotation", [curve(t, (2.3, 40), (lit + 0.15, -4, "out")), 0, 0])
+            shift(pose, self.ROOTS, [0, curve(t, (0.35, 128), (2.2, 0, "out")), 0])
+            if t > wakes:
+                pose = pose.mixed(self.rig.played("wave", t - turns), smooth((t - wakes) / 0.5))
+            if t < end - 0.8:
+                self.burn(pose, float(curve(t, (lit, 0), (lit + 0.2, 1.7, "out"), (lit + 0.7, 1.0))), t)
+            if t < 3.35:
+                ring = curve(t, (0.05, 0), (0.5, 4.4, "out"), (2.6, 4.0), (3.3, 0, "in"))
+                effect(pose, "fx_wave", [0, FLOOR, 0], [ring, ring * 0.45, ring], [0, -70 * t, 0])
+            return pose
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 0.0], [2.3, 0.0], [lit, 0.9], [lit + 0.2, 0.5], [3.6, 1.0]]
+        return out
+
+    def death(self):
+        falls, out_, end = 1.0, 2.7, 5.5
+        # what the fire takes, one after the other: the part, when, for how long
+        burns = (("left_cape", 2.9, 0.7), ("right_cape", 3.0, 0.7), ("cloth_back", 3.05, 0.7), ("cloth_left", 3.1, 0.6), ("cloth_right", 3.15, 0.6), ("cloth_front", 3.2, 0.6),
+                 ("left_crown", 3.1, 0.5), ("right_crown", 3.2, 0.5), ("left_leg", 3.3, 0.7), ("right_leg", 3.4, 0.7), ("left_pauldron", 3.55, 0.6), ("left_arm", 3.6, 0.7),
+                 ("right_pauldron", 3.75, 0.6), ("right_arm", 3.9, 0.7), ("body", 4.45, 0.65))
+
+        def at(t):
+            pose = self.rest.copy()
+            stagger = curve(t, (0, 0), (0.25, 1, "out"), (0.55, 0.7), (falls, 0, "in"))
+            self.body(pose, [0, 0, 5 * stagger], [-9 * stagger, 0, 4 * stagger])
+            for side in SIDES:
+                self.foot(pose, side, [0, 0, (7 if side == "left" else 0) * smooth(t / 0.3)])
+            self.solved = pose.copy()
+            pose = pose.mixed(self.leaning, float(curve(t, (0.35, 0), (falls, 1, "in"))))
+            jolt = math.exp(-6 * max(0, t - falls)) * math.sin(22 * max(0, t - falls))
+            pose.add("chest", "rotation", [2.5 * jolt + curve(t, (out_ - 0.3, 0), (out_ + 0.4, 9)), 0, 0])
+            pose.add("head", "rotation", curve(t, (0, (0, 0, 0)), (0.2, (-22, 10, 0), "out"), (falls, (14, 0, 0)), (1.7, (-14, -5, 0)), (2.1, (-14, -5, 0)), (out_ + 0.1, (40, 0, 4), "in")))
+            # it flares up once more and goes out
+            self.burn(pose, max(0.0, float(curve(t, (0, 1), (0.2, 1.8, "out"), (0.8, 0.8), (1.7, 0.55), (2.0, 1.2), (out_, 0, "in")))), t)
+            shift(pose, self.ROOTS, [0, -9 * smooth((t - 3.0) / 2.0), 0])
+            for part, start, lasts in burns:
+                left = 1 - smooth((t - start) / lasts)
+                if left < 1:
+                    pose.set(part, "scale", GONE * (1 - left))
+            soul = curve(t, (4.7, 0), (4.95, 4.0, "out"), (5.2, 2.6), (end, 0, "in"))
+            effect(pose, "fx_orb", [0, FLOOR - 62 - 34 * smooth((t - 4.8) / 0.7), -4], soul, [0, 200 * t, 0])
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.3, 1.0], [0.9, 0.6], [1.7, 0.5], [2.0, 0.9], [out_, 0.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1139,7 +1215,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

@@ -370,6 +370,67 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** He comes up leaning on his sword, his crown catches fire and his heart sends out a wave. In the end he leans on it again and burns away. */
+	static final BossScene ABYSS_KING = new BossScene(96, 110, (stage, t) -> {
+		if (t < 56 && t % 3 == 1) {
+			DungeonMonster.ring(stage.level, ParticleTypes.SOUL_FIRE_FLAME, stage.at(0, 0, 0), 3.4);
+		}
+		if (t > 6 && t < 42) {
+			stage.rubble(1.8, 10);
+			stage.sparks(ParticleTypes.SOUL, 0.3, 1.2, 0.2, 2, 0.05);
+			if (t % 6 == 0) {
+				stage.sound(SoundEvents.DEEPSLATE_BRICKS_BREAK, 1.5f, 0.5f);
+			}
+		}
+		switch (t) {
+			case 1 -> stage.sound(SoundEvents.BEACON_AMBIENT, 2.0f, 0.5f);
+			case 20, 34, 46 -> stage.sound(SoundEvents.WARDEN_HEARTBEAT, 3.0f, 0.5f);
+			case 56 -> {
+				stage.sound(SoundEvents.FIRECHARGE_USE, 2.5f, 0.5f);
+				stage.sound(SoundEvents.BEACON_ACTIVATE, 2.0f, 0.5f);
+				stage.sparks(ParticleTypes.SOUL_FIRE_FLAME, 5.4, 0.9, 0.6, 60, 0.12);
+			}
+			case 73 -> {
+				stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.4f);
+				stage.sound(SoundEvents.WITHER_SPAWN, 0.8f, 0.7f);
+				stage.quake(4.5, ParticleTypes.SOUL_FIRE_FLAME);
+				stage.shove(7.0, 1.1);
+			}
+			default -> {
+				if (t > 73 && t < 92) {
+					SoulFire.ring(stage.level, stage.at(0, 0, 0), 1.5 + (t - 73) * 0.6, 0.6);
+				}
+			}
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 2 -> stage.sound(SoundEvents.WITHER_HURT, 2.0f, 0.5f);
+			case 20 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.dust(2.4, 24);
+			}
+			case 36 -> stage.sound(SoundEvents.BEACON_AMBIENT, 2.0f, 0.5f);
+			case 54 -> {
+				stage.sound(SoundEvents.BEACON_DEACTIVATE, 2.0f, 0.5f);
+				stage.sound(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.6f);
+				stage.sparks(ParticleTypes.LARGE_SMOKE, 5.0, 0.6, 0.4, 20, 0.02);
+			}
+			case 60, 68, 76, 84 -> stage.sound(SoundEvents.SOUL_ESCAPE.value(), 2.5f, 0.4f + t * 0.006f);
+			case 97 -> {
+				stage.sound(SoundEvents.BEACON_POWER_SELECT, 2.0f, 0.6f);
+				stage.sparks(ParticleTypes.SOUL, 3.8, 0.5, 0.5, 30, 0.12);
+			}
+			default -> {}
+		}
+		if (t > 58 && t < 104) { // from the feet up
+			double up = 0.6 + (t - 58) * 0.075;
+			stage.sparks(ParticleTypes.SOUL_FIRE_FLAME, up, 0.9, 0.5, 8, 0.03);
+			if (t % 3 == 0) {
+				stage.sparks(ParticleTypes.SOUL, up, 0.8, 0.5, 4, 0.06);
+			}
+		}
+	});
+
 	/** Where it plays: around a boss. */
 	record Stage(ServerLevel level, Boss boss) {
 		Vec3 at(double side, double up, double ahead) {

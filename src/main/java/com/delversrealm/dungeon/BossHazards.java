@@ -39,6 +39,8 @@ import net.minecraft.world.phys.Vec3;
 final class BossHazards {
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
 	static final int WARNING = 30;
+	/** The same when the boss gives the word: when he closes his hand it comes. */
+	private static final int COMMANDED = 25;
 	private static final int ACTIVE = 20;
 	private static final int ANSWER = 25;
 	private static final int[] PAUSE = {0, 130, 110, 70};
@@ -70,6 +72,7 @@ final class BossHazards {
 	}
 
 	void tick(List<ServerPlayer> players, int phase, Entity boss) {
+		boolean commanded = boss instanceof DungeonBoss lord && lord.commandsFloor();
 		timer -= DungeonFight.INTERVAL;
 		if (timer > 0) {
 			return;
@@ -84,8 +87,11 @@ final class BossHazards {
 			if (waveNext && boss instanceof DungeonBoss special && !special.leavesRoomForWave()) {
 				return; // asks again in a moment
 			}
+			if (commanded && !((DungeonBoss) boss).raisesFloor()) {
+				return;
+			}
 			warn(players, phase);
-			timer = WARNING;
+			timer = commanded ? COMMANDED : WARNING;
 		} else if (!struck) {
 			strike(boss);
 			timer = ACTIVE;
@@ -98,7 +104,7 @@ final class BossHazards {
 			timer = ANSWER;
 		} else {
 			stop();
-			timer = PAUSE[phase];
+			timer = commanded ? 0 : PAUSE[phase];
 		}
 	}
 
