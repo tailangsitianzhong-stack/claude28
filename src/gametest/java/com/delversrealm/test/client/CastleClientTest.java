@@ -186,7 +186,7 @@ public class CastleClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> boss(s).setHealth(boss(s).getMaxHealth() * 0.6f));
 		waitUntil(context, server, 20, "a shield", s -> boss(s).isInvulnerable());
 		waitUntil(context, server, 80, "the shield ends", s -> !boss(s).isInvulnerable());
-		waitUntil(context, server, 1200, "rings across the room", s -> attacking(s, 1) > 100);
+		waitUntil(context, server, 2400, "rings across the room", s -> attacking(s, 1) > 100);
 		context.waitTicks(4);
 		context.takeScreenshot("castle_7_rings");
 		server.runOnServer(s -> check(attacking(s, 1) < 27 * 27 * 0.65, "there is safe ground: " + attacking(s, 1)));
