@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_helmet",
+		"S": "delversrealm:mist_thread",
+		"C": "delversrealm:sentinel_gear"
+	},
+	"result": {
+		"id": "delversrealm:mist_helmet"
+	}
+}

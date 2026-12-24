@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_boots",
+		"S": "delversrealm:ash_ember",
+		"C": "delversrealm:pale_heartwood"
+	},
+	"result": {
+		"id": "delversrealm:withered_king_boots"
+	}
+}

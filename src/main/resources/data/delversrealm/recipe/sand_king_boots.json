@@ -1,0 +1,17 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		" C ",
+		"SDS",
+		" S "
+	],
+	"key": {
+		"D": "minecraft:diamond_boots",
+		"S": "delversrealm:tomb_steel",
+		"C": "delversrealm:sentinel_gear"
+	},
+	"result": {
+		"id": "delversrealm:sand_king_boots"
+	}
+}

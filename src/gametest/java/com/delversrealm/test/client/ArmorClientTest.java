@@ -51,7 +51,7 @@ public class ArmorClientTest implements FabricClientGameTest {
 				server.runCommand(cmd);
 			}
 			together(context, server);
-			for (ArmorSet set : ArmorSet.values()) {
+			for (ArmorSet set : seen()) {
 				others(context, server, set);
 				anybody(context, server, set);
 				own(context, server, set);
@@ -60,9 +60,14 @@ public class ArmorClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** The sets whose models have arrived: the others are worn unseen. */
+	private static java.util.List<ArmorSet> seen() {
+		return java.util.Arrays.stream(ArmorSet.values()).filter(com.delversrealm.client.RealmArmorRenderer::hasModel).toList();
+	}
+
 	/** All sets next to each other: from the front and from behind, then as items with what they tell. */
 	private static void together(ClientGameTestContext context, TestServerContext server) {
-		java.util.List<ArmorSet> sets = java.util.List.of(ArmorSet.values());
+		java.util.List<ArmorSet> sets = seen();
 		server.runCommand("tp @p 0.0 -60 -7.0 0 6");
 		context.runOnClient(client -> {
 			client.options.hideGui = true;

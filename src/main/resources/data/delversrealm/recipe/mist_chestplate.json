@@ -1,0 +1,18 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS",
+		"SBS"
+	],
+	"key": {
+		"D": "minecraft:diamond_chestplate",
+		"S": "delversrealm:mist_thread",
+		"C": "delversrealm:sentinel_gear",
+		"B": "delversrealm:warden_core"
+	},
+	"result": {
+		"id": "delversrealm:mist_chestplate"
+	}
+}

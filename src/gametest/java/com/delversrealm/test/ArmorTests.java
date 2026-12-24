@@ -170,7 +170,7 @@ public class ArmorTests {
 		return ctx.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, ctx.getLevel()).map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
 	}
 
-	/** Every set in the same way, each of what its own dungeon leaves, which also repairs it. */
+	/** Every set in the same way, each of what its own dungeon or realm leaves, the first of which also repairs it. */
 	@GameTest
 	public void everySetIsMadeOfWhatItsDungeonLeaves(GameTestHelper ctx) {
 		Item[][] materials = {
@@ -179,7 +179,11 @@ public class ArmorTests {
 				{ModItems.MAUSOLEUM_SHARD, ModItems.MAUSOLEUM_SOUL, ModItems.COLOSSUS_HEART},
 				{ModItems.OCEAN_SCALE, ModItems.TIDE_CORE, ModItems.LEVIATHAN_PEARL},
 				{ModItems.STORM_SHARD, ModItems.STORM_CORE, ModItems.STORM_CREST},
-				{ModItems.BLOOD_SHARD, ModItems.BLOOD_CORE, ModItems.REAPER_SKULL}};
+				{ModItems.BLOOD_SHARD, ModItems.BLOOD_CORE, ModItems.REAPER_SKULL},
+				{ModItems.TOMB_STEEL, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE},
+				{ModItems.MIST_THREAD, ModItems.SENTINEL_GEAR, ModItems.WARDEN_CORE},
+				{ModItems.ASH_EMBER, ModItems.PALE_HEARTWOOD, ModItems.ROYAL_CREST},
+				{ModItems.SOUL_IRON, ModItems.MIRE_FANG, ModItems.ROYAL_CREST}};
 		ctx.assertTrue(materials.length == ArmorSet.values().length, "as many as there are sets");
 		ItemStack o = ItemStack.EMPTY;
 		for (ArmorSet set : ArmorSet.values()) {
@@ -192,27 +196,33 @@ public class ArmorTests {
 			ctx.assertTrue(craft(ctx, o, c, o, s, new ItemStack(Items.DIAMOND_BOOTS), s, o, s, o).is(set.get(ArmorType.BOOTS)), "boots of " + set);
 			for (Item piece : set.items()) {
 				ctx.assertTrue(new ItemStack(piece).isValidRepairItem(s), "repaired with its shards: " + piece);
-				ctx.assertTrue(new ItemStack(piece).has(DataComponents.DAMAGE_RESISTANT) == (set == ArmorSet.SUN_IRON), "only sun iron does not burn: " + piece);
+				ctx.assertTrue(new ItemStack(piece).has(DataComponents.DAMAGE_RESISTANT) == (set == ArmorSet.SUN_IRON || set.compareTo(ArmorSet.SAND_KING) >= 0),
+						"sun iron and those of the realms do not burn: " + piece);
 			}
 		}
 		ctx.succeed();
 	}
 
-	/** All as good as diamond, but those of the two hard dungeons are as tough as netherite. */
+	/** The dungeons give as much armour as diamond, the hard two as tough as netherite; the realms give netherite's, and the abyss more than that. */
 	@GameTest(maxTicks = 40)
 	public void theHardDungeonsGiveTheToughestArmor(GameTestHelper ctx) {
 		EquipmentTests.floor(ctx);
 		Mob[] wearers = new Mob[ArmorSet.values().length];
 		for (ArmorSet set : ArmorSet.values()) {
-			Mob mob = PerkTests.husk(ctx, 1 + set.ordinal(), 3, 20);
+			Mob mob = PerkTests.husk(ctx, 1 + set.ordinal() % 6, 2 + 2 * (set.ordinal() / 6), 20);
 			set.pieces().forEach(piece -> mob.setItemSlot(piece.getSlot(), new ItemStack(set.get(piece))));
 			wearers[set.ordinal()] = mob;
 		}
 		ctx.runAfterDelay(5, () -> {
 			for (ArmorSet set : ArmorSet.values()) {
 				Mob mob = wearers[set.ordinal()];
-				double toughness = set == ArmorSet.THUNDER || set == ArmorSet.UMBRAL ? 12.0 : 10.0;
-				ctx.assertTrue(mob.getArmorValue() == 22, "2 of its own and 20 with " + set + ": " + mob.getArmorValue());
+				boolean abyss = set == ArmorSet.WITHERED_KING || set == ArmorSet.SOULFIRE;
+				boolean netherite = set == ArmorSet.THUNDER || set == ArmorSet.UMBRAL || set == ArmorSet.SAND_KING || set == ArmorSet.MIST;
+				double toughness = abyss ? 16.0 : netherite ? 12.0 : 10.0;
+				double steady = abyss ? 0.5 : set.compareTo(ArmorSet.SAND_KING) >= 0 ? 0.4 : 0.2;
+				ctx.assertTrue(mob.getArmorValue() == (abyss ? 24 : 22), "2 of its own and that of " + set + ": " + mob.getArmorValue());
+				ctx.assertTrue(Math.abs(mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) - steady) < 0.001,
+						"hold against knockback of " + set + ": " + mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 				ctx.assertTrue(mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == toughness, "toughness of " + set + ": " + mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
 			}
 			ctx.succeed();

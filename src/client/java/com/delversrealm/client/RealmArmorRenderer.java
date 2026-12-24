@@ -103,9 +103,16 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	public static void init() {
 		for (ArmorSet set : ArmorSet.values()) {
 			for (ArmorType piece : set.pieces()) {
-				ArmorRenderer.register(context -> new RealmArmorRenderer(set.id + "_" + piece.getName()), set.get(piece));
+				if (hasModel(set)) {
+					ArmorRenderer.register(context -> new RealmArmorRenderer(set.id + "_" + piece.getName()), set.get(piece));
+				}
 			}
 		}
+	}
+
+	/** Those whose models have not arrived yet are worn unseen. */
+	public static boolean hasModel(ArmorSet set) {
+		return RealmArmorRenderer.class.getResource("/assets/delversrealm/armor_models/" + set.id + "_helmet.json") != null;
 	}
 
 	@Override

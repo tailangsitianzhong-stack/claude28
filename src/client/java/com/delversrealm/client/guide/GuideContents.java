@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -100,7 +101,7 @@ public final class GuideContents {
 						new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),
 						new Section("revival", ModItems.REVIVAL_FEATHER))),
 				new Chapter("armor", Stream.concat(Stream.of(new Section("armor", Items.DIAMOND_CHESTPLATE)),
-						Arrays.stream(ArmorSet.values()).map(Section::armor)).toList()),
+						booked().map(Section::armor)).toList()),
 				new Chapter("recipes", List.of(
 						Section.recipes("recipes_tools", ModItems.DRILL_PICK_MK2, ModItems.GUIDE_BOOK, ModItems.DRILL_PICK_MK1, ModItems.DRILL_PICK_MK2,
 								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE),
@@ -120,9 +121,14 @@ public final class GuideContents {
 								ModItems.KING_AXE_HEAD, ModItems.KING_AXE_VORTEX, ModItems.KING_AXE_HAFT, ModItems.WITHERED_KING_AXE,
 								ModItems.SOULFIRE_CLAWS, ModItems.SOULFIRE_ORB, ModItems.SOULFIRE_HAFT, ModItems.SOULFIRE_STAFF),
 						Section.recipes("recipes_armor", ArmorSet.VERDANT_KING.get(ArmorType.CHESTPLATE),
-								Arrays.stream(ArmorSet.values()).flatMap(set -> set.items().stream()).toArray(Item[]::new)),
+								booked().flatMap(set -> set.items().stream()).toArray(Item[]::new)),
 						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
 				new Chapter("bosses", Arrays.stream(Bestiary.Entry.values()).map(Section::boss).toList()));
+	}
+
+	/** The sets the book has words about. */
+	private static Stream<ArmorSet> booked() {
+		return Arrays.stream(ArmorSet.values()).filter(set -> Language.getInstance().has("guide.delversrealm.set_" + set.id + ".title"));
 	}
 
 	private GuideContents() {}

@@ -19,7 +19,7 @@ import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 
 /**
- * The armour of the dungeons, four pieces for each. Its look is a model of its own for every piece (RealmArmorRenderer),
+ * The armour of the dungeons and of the two realms, four pieces for each. Its look is a model of its own for every piece (RealmArmorRenderer),
  * not the flat texture other armour has. Names, tags and item models come from tools/gen_armor.py.
  */
 public enum ArmorSet {
@@ -34,20 +34,35 @@ public enum ArmorSet {
 	/** Of the purple lightning, a harder dungeon: a little better, as tough as netherite. */
 	THUNDER(37, 3.0f, props -> props),
 	/** Of the crystal of blood, the other hard one. */
-	UMBRAL(37, 3.0f, props -> props);
+	UMBRAL(37, 3.0f, props -> props),
+	/*
+	 * Those of the four weapons of the realms, a step above: netherite's toughness and hold against knockback for the two of
+	 * the Forgotten Ruins, more of everything for the two of the Abyssal Kingdom. None of them burns.
+	 */
+	SAND_KING(40, 3.0f, 0.1f, 0, Item.Properties::fireResistant),
+	MIST(40, 3.0f, 0.1f, 0, Item.Properties::fireResistant),
+	WITHERED_KING(48, 4.0f, 0.125f, ArmorSet.ABYSSAL, Item.Properties::fireResistant),
+	SOULFIRE(48, 4.0f, 0.125f, ArmorSet.ABYSSAL, Item.Properties::fireResistant);
 
-	/** Of each piece; four of them make half of what netherite gives. */
+	/** How much more the helmet and the chestplate of the abyss give than diamond does, one point each; so 22 in all. */
+	private static final int ABYSSAL = 1;
+	/** Of each piece of a dungeon's set; four of them make half of what netherite gives. */
 	private static final float STURDY = 0.05f;
 
 	public final String id = name().toLowerCase(Locale.ROOT);
 	private final Map<ArmorType, Item> items = new EnumMap<>(ArmorType.class);
 
 	ArmorSet(int durability, float toughness, UnaryOperator<Item.Properties> more) {
-		Map<ArmorType, Integer> defense = Map.of(ArmorType.HELMET, 3, ArmorType.CHESTPLATE, 8, ArmorType.LEGGINGS, 6, ArmorType.BOOTS, 3, ArmorType.BODY, 11);
-		ArmorMaterial material = new ArmorMaterial(durability, defense, 14, SoundEvents.ARMOR_EQUIP_DIAMOND, toughness, STURDY,
+		this(durability, toughness, STURDY, 0, more);
+	}
+
+	ArmorSet(int durability, float toughness, float sturdy, int extra, UnaryOperator<Item.Properties> more) {
+		Map<ArmorType, Integer> defense = Map.of(ArmorType.HELMET, 3 + extra, ArmorType.CHESTPLATE, 8 + extra, ArmorType.LEGGINGS, 6,
+				ArmorType.BOOTS, 3, ArmorType.BODY, 11);
+		ArmorMaterial material = new ArmorMaterial(durability, defense, 14, SoundEvents.ARMOR_EQUIP_DIAMOND, toughness, sturdy,
 				TagKey.create(Registries.ITEM, DelversRealm.id("repairs_" + id + "_armor")), ResourceKey.create(EquipmentAssets.ROOT_ID, DelversRealm.id(id)));
 		for (ArmorType piece : new ArmorType[] {ArmorType.HELMET, ArmorType.CHESTPLATE, ArmorType.LEGGINGS, ArmorType.BOOTS}) {
-			items.put(piece, ModItems.register(id + "_" + piece.getName(), props -> new Item(more.apply(props.humanoidArmor(material, piece).rarity(Rarity.RARE)))));
+			items.put(piece, ModItems.register(id + "_" + piece.getName(), props -> new Item(more.apply(props.humanoidArmor(material, piece).rarity(sturdy > STURDY ? Rarity.EPIC : Rarity.RARE)))));
 		}
 	}
 

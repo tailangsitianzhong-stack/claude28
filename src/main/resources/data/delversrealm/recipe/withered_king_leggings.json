@@ -1,0 +1,16 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SCS",
+		"SDS"
+	],
+	"key": {
+		"D": "minecraft:diamond_leggings",
+		"S": "delversrealm:ash_ember",
+		"C": "delversrealm:pale_heartwood"
+	},
+	"result": {
+		"id": "delversrealm:withered_king_leggings"
+	}
+}

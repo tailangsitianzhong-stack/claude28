@@ -29,6 +29,22 @@
 		"delversrealm:sand_king_twinblades",
 		"delversrealm:mist_longbow",
 		"delversrealm:withered_king_axe",
-		"delversrealm:soulfire_staff"
+		"delversrealm:soulfire_staff",
+		"delversrealm:sand_king_helmet",
+		"delversrealm:sand_king_chestplate",
+		"delversrealm:sand_king_leggings",
+		"delversrealm:sand_king_boots",
+		"delversrealm:mist_helmet",
+		"delversrealm:mist_chestplate",
+		"delversrealm:mist_leggings",
+		"delversrealm:mist_boots",
+		"delversrealm:withered_king_helmet",
+		"delversrealm:withered_king_chestplate",
+		"delversrealm:withered_king_leggings",
+		"delversrealm:withered_king_boots",
+		"delversrealm:soulfire_helmet",
+		"delversrealm:soulfire_chestplate",
+		"delversrealm:soulfire_leggings",
+		"delversrealm:soulfire_boots"
 	]
 }
