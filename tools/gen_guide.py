@@ -209,10 +209,10 @@ section("hammer", ("大晶の金槌", "Prism Hammer"), (
 section("relics", ("遺跡界の武器", "Ruins Weapons"), (
     "忘却の遺跡界の守り手の素材で作る、迷宮の武器より一段強い武器。作り方は同じで、パーツを3つ作り、作業台で縦に並べる。\n\n"
     "砂王の双剣(鉱石は陽鉄):\n・双刃: 王墓の鋼片8+陽鉄1(砂塵の王墓の戦士と射手)\n・鍔: 大番人の核2+陽鉄4(大遺跡の大番人が必ず落とす)\n・双柄: 番兵の歯車4+棒2(苔むした都の番兵)\n\n"
-    "霧の長弓(陽鉄):\n・弦: 霧の糸8+陽鉄1(静寂の霧森の狩人と術師)\n・宝玉: 大番人の核2+陽鉄4\n・弓身: 番兵の歯車4+棒2",
+    "霧の長弓(陽鉄):\n・弦: 霧の糸8+陽鉄1(静寂の霧森の狩人と術師)\n・宝玉: 大番人の核2+霧の糸2+陽鉄2\n・弓身: 番兵の歯車4+棒2",
     "A step above the dungeon weapons, made of what the guards of the Forgotten Ruins leave. Craft three parts and stack them.\n\n"
     "Twin Blades (sun iron):\n- Blades: 8 tomb steel, 1 iron (Buried Dunes)\n- Guards: 2 colossus cores, 4 iron (great ruins)\n- Hilts: 4 sentinel gears, 2 sticks (Forgotten City)\n\n"
-    "Mist Longbow (sun iron):\n- String: 8 mist threads, 1 iron (Silent Mistwood)\n- Orb: 2 colossus cores, 4 iron\n- Limbs: 4 sentinel gears, 2 sticks"))
+    "Mist Longbow (sun iron):\n- String: 8 mist threads, 1 iron (Silent Mistwood)\n- Orb: 2 colossus cores, 2 threads, 2 iron\n- Limbs: 4 sentinel gears, 2 sticks"))
 section("twinblades", ("砂王の双剣", "Twin Blades"), (
     "両手に1本ずつ持つ、一番速い剣。背後から斬ると1.5倍。反対の手は使えない。\n\n左クリック: 左右交互の斬り\n"
     "右クリック: 砂に消え、狙った敵(10マスまで)の背後から斬る。5秒ごと。\n\n%1$sキー: 8連の乱れ斬りととどめ。10秒ごと。\n"

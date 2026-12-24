@@ -579,8 +579,8 @@ ITEMS = {
                     "Sand King's Guards", "A part of the Sand King's Twin Blades. Go between blades and hilts"),
     "sand_hilts": ("hilt", SAND_KING, "砂王の双柄", "砂王の双剣のパーツ。双刃・鍔の下に置く",
                    "Sand King's Hilts", "A part of the Sand King's Twin Blades. Go below blades and guards"),
-    "mist_thread": ("thread", MIST, "霧の糸", "静寂の霧森の霧の狩人と霧の術師が落とす。霧の弦の材料",
-                    "Mist Thread", "Left by the stalkers and callers of the Silent Mistwood. For the string of the mist longbow"),
+    "mist_thread": ("thread", MIST, "霧の糸", "静寂の霧森の霧の狩人と霧の術師が落とす。霧の弦と渦の宝玉の材料",
+                    "Mist Thread", "Left by the stalkers and callers of the Silent Mistwood. For the string and the orb of the mist longbow"),
     "mist_string": ("bow_string", MIST, "霧の弦", "霧の長弓のパーツ。渦の宝玉・霧の弓身と縦に並べて完成",
                     "Mist String", "A part of the Mist Longbow. Put it above the orb and the limbs"),
     "mist_pearl": ("pearl", MIST, "渦の宝玉", "霧の長弓のパーツ。霧の弦と霧の弓身の間に置く",
@@ -653,6 +653,10 @@ WEAPONS = {
 for ore, shard, core, crest, blade, guard, hilt in WEAPONS.values():
     ore = ore if ":" in ore else mod(ore)
     part(blade, ["SSS", "SOS", "SSS"], {"S": mod(shard), "O": ore})
+    if blade == "mist_string":  # made of the same as the twin blades, so not in the same pattern
+        part(guard, ["TBT", "OBO"], {"O": ore, "B": mod(crest), "T": mod(shard)})
+        part(hilt, ["CS", "CC", "CS"], {"C": mod(core), "S": mc("stick")})
+        continue
     part(guard, ["OBO", "OBO"], {"O": ore, "B": mod(crest)})
     part(hilt, ["CSC", "CSC"], {"C": mod(core), "S": mc("stick")})
 

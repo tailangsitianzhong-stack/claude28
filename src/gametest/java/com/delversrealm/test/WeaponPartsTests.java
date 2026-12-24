@@ -74,6 +74,11 @@ public class WeaponPartsTests {
 			Item c = w[2];
 			Item b = w[3];
 			ctx.assertTrue(craft(ctx, s, s, s, s, o, s, s, s, s).is(w[4]), "blade " + w[4]);
+			if (w[4] == ModItems.MIST_STRING) { // made of the same as the twin blades, so in other patterns
+				ctx.assertTrue(craft(ctx, s, b, s, o, b, o, null, null, null).is(w[5]), "orb " + w[5]);
+				ctx.assertTrue(craft(ctx, c, Items.STICK, null, c, c, null, c, Items.STICK, null).is(w[6]), "limbs " + w[6]);
+				continue;
+			}
 			ctx.assertTrue(craft(ctx, o, b, o, o, b, o, null, null, null).is(w[5]), "guard " + w[5]);
 			ctx.assertTrue(craft(ctx, c, Items.STICK, c, c, Items.STICK, c, null, null, null).is(w[6]), "hilt " + w[6]);
 		}

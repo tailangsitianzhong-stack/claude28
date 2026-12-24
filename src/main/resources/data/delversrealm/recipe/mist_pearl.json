@@ -2,12 +2,13 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"pattern": [
-		"OBO",
+		"TBT",
 		"OBO"
 	],
 	"key": {
 		"O": "delversrealm:sun_iron",
-		"B": "delversrealm:warden_core"
+		"B": "delversrealm:warden_core",
+		"T": "delversrealm:mist_thread"
 	},
 	"result": {
 		"id": "delversrealm:mist_pearl"
