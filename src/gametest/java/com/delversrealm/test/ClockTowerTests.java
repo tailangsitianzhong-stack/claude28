@@ -79,7 +79,8 @@ public class ClockTowerTests {
 				regent.setTarget(player);
 				regent.thrust();
 			});
-			ctx.runAfterDelay(20 + i * 50 + 37, () -> ctx.assertTrue(regent.getNavigation().isInProgress(), "stands there after attack " + round));
+			// it may just be time for his wheels: then he is not idle either
+			ctx.runAfterDelay(20 + i * 50 + 37, () -> ctx.assertTrue(regent.getNavigation().isInProgress() || regent.busy(), "stands there after attack " + round));
 		}
 		ctx.runAfterDelay(330, () -> {
 			regent.discard();
