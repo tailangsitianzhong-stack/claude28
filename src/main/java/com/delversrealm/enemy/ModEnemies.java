@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.dungeon.CannonBall;
 import com.delversrealm.dungeon.ClockCannon;
 import com.delversrealm.dungeon.CourseDevice;
+import com.delversrealm.dungeon.SpiritLantern;
 import com.delversrealm.dungeon.TimeCore;
 import com.delversrealm.dungeon.WaypointStele;
 import java.util.ArrayList;
@@ -270,6 +271,27 @@ public final class ModEnemies {
 					new Boss.Call(48, 22, 3.5, 1.0, () -> ModEnemies.TOMB_BLADE, () -> ModEnemies.WRAP_PRIEST, ParticleTypes.WAX_ON),
 					BossScene.PHARAOH, SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 0.5f)),
 			2.0f, 4.6f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
+	// ---------------------------------------------------------------- the mist corridor, under the silent mistwood
+	public static final EntityType<MistDancer> MIST_DANCER = register("mist_dancer", (type, level) -> new MistDancer(type, level,
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH)), 0.7f, 1.7f, stats(22, 5, 0.32, 3));
+	public static final EntityType<Archer> LAMP_ARCHER = archer("lamp_archer", 0.7f, 1.7f, stats(20, 5, 0.24, 3),
+			new Look(SoundEvents.SKELETON_HURT, SoundEvents.SKELETON_DEATH), new Archer.Bow(26, 18, Archer.Missile.BURNING_ARROW));
+	public static final EntityType<ResinWeaver> RESIN_WEAVER = register("resin_weaver", (type, level) -> new ResinWeaver(type, level,
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH)), 0.8f, 1.7f, stats(22, 4, 0.25, 2));
+	/** Drifts over the chasms, not in the fights. */
+	public static final EntityType<Strayfire> STRAYFIRE = register("strayfire", (type, level) -> new Strayfire(type, level,
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.FIRE_EXTINGUISH)), 0.8f, 0.9f, stats(8, 3, 0.25, 0));
+	public static final EntityType<AntlerKeeper> ANTLER_KEEPER = register("antler_keeper", (type, level) -> new AntlerKeeper(type, level,
+			new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH)), 1.4f, 3.0f,
+			stats(80, 9, 0.23, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.8));
+	/** What only it does is in {@link MistSovereign}. */
+	public static final EntityType<Boss> MIST_SOVEREIGN = register("mist_sovereign", (type, level) -> new MistSovereign(type, level,
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(24, 12, 3.2, 80), null, null, BossScene.SOVEREIGN, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.6f)),
+			1.9f, 4.4f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
+	/** The empty shapes behind the lanterns. */
+	public static final EntityType<MistMirage> MIST_MIRAGE = shape("mist_mirage", (type, level) -> new MistMirage(type, level,
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH)), 1.9f, 4.4f);
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
@@ -290,6 +312,9 @@ public final class ModEnemies {
 	public static final EntityType<SoulOrb> SOUL_ORB = missile("soul_orb", SoulOrb::new, 0.5f);
 	public static final EntityType<SpearShot> SPEAR_SHOT = missile("spear_shot", SpearShot::new, 0.5f);
 	public static final EntityType<HurledAxe> HURLED_AXE = missile("hurled_axe", HurledAxe::new, 1.4f);
+	public static final EntityType<LampOrb> LAMP_ORB = missile("lamp_orb", LampOrb::new, 0.5f);
+	public static final EntityType<SpiritLantern> SPIRIT_LANTERN = register("spirit_lantern",
+			EntityType.Builder.<SpiritLantern>of(SpiritLantern::new, MobCategory.MISC).noSave().noSummon().sized(0.9f, 1.5f).clientTrackingRange(8));
 	public static final EntityType<GearDisc> GEAR_DISC = missile("gear_disc", GearDisc::new, 0.8f);
 	/** What the players need to break the barrier of the regent, there only while he stands behind it. */
 	public static final EntityType<ClockCannon> CLOCK_CANNON = register("clock_cannon",
@@ -360,6 +385,13 @@ public final class ModEnemies {
 		FabricDefaultAttributeRegistry.register(type, attributes);
 		ResourceKey<Item> egg = ResourceKey.create(Registries.ITEM, DelversRealm.id(name + "_spawn_egg"));
 		EGGS.add(Registry.register(BuiltInRegistries.ITEM, egg, new SpawnEggItem(new Item.Properties().setId(egg).spawnEgg(type))));
+		return type;
+	}
+
+	/** Looks like a monster and is none: nobody can place one, and it is never saved. */
+	private static <T extends DungeonMonster> EntityType<T> shape(String name, EntityType.EntityFactory<T> factory, float width, float height) {
+		EntityType<T> type = register(name, EntityType.Builder.of(factory, MobCategory.MISC).noSave().noSummon().sized(width, height).clientTrackingRange(10));
+		FabricDefaultAttributeRegistry.register(type, stats(1, 0, 0.0, 0));
 		return type;
 	}
 

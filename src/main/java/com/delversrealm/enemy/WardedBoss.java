@@ -195,9 +195,17 @@ public abstract class WardedBoss extends Boss {
 		this.playSound(SoundEvents.BEACON_POWER_SELECT, 2.0f, 0.6f);
 	}
 
+	/** Whether the barrier keeps people out just now. */
+	protected boolean fends() {
+		return true;
+	}
+
 	/** Nobody stays inside of the barrier. */
 	private void fend(ServerLevel level) {
 		this.setDeltaMovement(0.0, Math.min(0.0, this.getDeltaMovement().y), 0.0);
+		if (!fends()) {
+			return;
+		}
 		for (LivingEntity e : foesAround(level, this.position(), WARD - 0.4)) {
 			Vec3 way = e.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
 			Vec3 push = (way.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0.0f, this.getYRot()) : way.normalize()).scale(0.25);

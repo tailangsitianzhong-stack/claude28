@@ -27,6 +27,7 @@ abstract class Ordeal {
 		return switch (fight.dungeon.layout().theme) {
 			case CLOCKTOWER -> new CoreHunt(fight);
 			case TOMB -> new TrialHunt(fight);
+			case MIST -> new MistHunt(fight);
 			default -> null;
 		};
 	}

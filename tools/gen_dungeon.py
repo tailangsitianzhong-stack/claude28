@@ -523,8 +523,8 @@ ENEMIES = {
                    "guardian": ["delversrealm:bell_warden"], "boss": ["delversrealm:clockwork_regent"]},
     "tomb": {"front": ["delversrealm:tomb_blade"], "ranged": ["delversrealm:spear_warden"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:wrap_priest"],
              "guardian": ["delversrealm:jackal_executioner"], "boss": ["delversrealm:trial_pharaoh"]},
-    "mist": {"front": ["delversrealm:mist_stalker"], "ranged": ["stray"], "heavy": ["delversrealm:crystal_golem"], "support": ["delversrealm:mist_caller"],
-             "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
+    "mist": {"front": ["delversrealm:mist_dancer"], "ranged": ["delversrealm:lamp_archer"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:resin_weaver"],
+             "guardian": ["delversrealm:antler_keeper"], "boss": ["delversrealm:mist_sovereign"]},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():

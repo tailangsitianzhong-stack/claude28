@@ -96,12 +96,13 @@ final class CourseWorks {
 	}
 
 	/**
-	 * Over the harder chasms something waits, once: moths in the clock tower, beetles on the stones of the trial corridor.
+	 * Over the harder chasms something waits, once: moths in the clock tower, beetles on the stones of the trial corridor,
+	 * strayfires in the mist.
 	 * Whoever has brought them down is rid of them.
 	 */
 	private static void pests(ServerLevel level, Dungeon dungeon, Room room, Live live, List<ServerPlayer> players) {
 		DungeonLayout layout = dungeon.layout();
-		if (layout.theme == DungeonTheme.MIST || players.isEmpty() || dungeon.cleared(room.index())) {
+		if (players.isEmpty() || dungeon.cleared(room.index())) {
 			return;
 		}
 		dungeon.setState(room.index(), Dungeon.CLEARED);
@@ -112,7 +113,7 @@ final class CourseWorks {
 		}
 		AABB home = room.inside(dungeon.origin());
 		for (int i = 1; i < layout.tier(room); i++) {
-			CogMoth moth = ModEnemies.COG_MOTH.create(level, EntitySpawnReason.TRIGGERED);
+			CogMoth moth = (layout.theme == DungeonTheme.MIST ? ModEnemies.STRAYFIRE : ModEnemies.COG_MOTH).create(level, EntitySpawnReason.TRIGGERED);
 			moth.snapTo(home.getCenter().x + i * 3.0 - 4.5, home.maxY - 5.0, home.getCenter().z, 0.0f, 0.0f);
 			moth.setHome(home);
 			release(level, dungeon, moth);

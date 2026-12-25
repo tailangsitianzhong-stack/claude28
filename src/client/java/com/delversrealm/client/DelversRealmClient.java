@@ -133,6 +133,15 @@ public class DelversRealmClient implements ClientModInitializer {
 		wildMonster(ModEnemies.TRIAL_PHARAOH, "trial_pharaoh", 1.4f, 9.0, 1.0f);
 		EntityRendererRegistry.register(ModEnemies.SPEAR_SHOT, context -> new ThrownPartRenderer<>(context, "spear_warden", "spear", 1.0f, 0.21f, 0.0f, 0.0f));
 		EntityRendererRegistry.register(ModEnemies.HURLED_AXE, context -> new ThrownPartRenderer<>(context, "jackal_executioner", "axe", 0.7f, 1.22f, 0.11f, 40.0f));
+		wildMonster(ModEnemies.MIST_DANCER, "mist_dancer", 0.45f, 2.0, 1.0f);
+		wildMonster(ModEnemies.LAMP_ARCHER, "lamp_archer", 0.45f, 1.5, 1.0f);
+		wildMonster(ModEnemies.RESIN_WEAVER, "resin_weaver", 0.45f, 2.0, 1.0f);
+		wildMonster(ModEnemies.STRAYFIRE, "strayfire", 0.3f, 1.0, 1.0f);
+		wildMonster(ModEnemies.ANTLER_KEEPER, "antler_keeper", 0.9f, 3.0, 1.0f);
+		wildMonster(ModEnemies.MIST_SOVEREIGN, "mist_sovereign", 1.2f, 9.0, 1.0f);
+		wildMonster(ModEnemies.MIST_MIRAGE, "mist_sovereign", 1.2f, 4.0, 1.0f);
+		EntityRendererRegistry.register(ModEnemies.LAMP_ORB, context -> new ThrownPartRenderer<>(context, "mist_sovereign", "orb_1", 1.0f, -0.25f, 0.0f, ThrownPartRenderer.UPRIGHT));
+		EntityRendererRegistry.register(ModEnemies.SPIRIT_LANTERN, SpiritLanternRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.GEAR_DISC, GearDiscRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.CLOCK_CANNON, ClockCannonRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.TIME_CORE, TimeCoreRenderer::new);

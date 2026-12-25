@@ -32,6 +32,9 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 	/** Degrees a tick it turns end over end; 0: it points where it flies. */
 	private final float spins;
 
+	/** As {@code spins}: it flies the way it was held, upright. */
+	public static final float UPRIGHT = -1.0f;
+
 	public ThrownPartRenderer(EntityRendererProvider.Context context, String monster, String bone, float size, float up, float aside, float spins) {
 		super(context);
 		this.part = CompanionGeometry.wildMonster(monster, false).find(bone);
@@ -63,7 +66,7 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 		poses.translate(0.0f, state.boundingBoxHeight / 2.0f, 0.0f);
 		poses.mulPose(Axis.YP.rotationDegrees(state.yaw)); // from here on it flies towards positive x
 		// what it held upright points downwards in the space of a model
-		poses.mulPose(Axis.ZP.rotationDegrees(spins == 0.0f ? 90.0f + state.pitch : -state.ageInTicks * spins));
+		poses.mulPose(Axis.ZP.rotationDegrees(spins == 0.0f ? 90.0f + state.pitch : spins == UPRIGHT ? 180.0f : -state.ageInTicks * spins));
 		poses.scale(size, size, size);
 		poses.translate(-aside, up, 0.0f);
 		collector.submitModelPart(part, poses, look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);

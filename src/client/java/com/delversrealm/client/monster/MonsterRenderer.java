@@ -58,7 +58,7 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	}
 
 	private void glow(Identifier texture, MonsterModel model, ToDoubleFunction<MonsterRenderState> brightness) {
-		this.addLayer(new LivingEntityEmissiveLayer<>(this, state -> texture, (state, age) -> (float) brightness.applyAsDouble(state), model,
+		this.addLayer(new LivingEntityEmissiveLayer<>(this, state -> texture, (state, age) -> state.isInvisible ? 0.0f : (float) brightness.applyAsDouble(state), model,
 				RenderTypes::entityTranslucentEmissive, false));
 	}
 

@@ -11,6 +11,14 @@ import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.BellWarden;
 import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.ClockworkRegent;
+import com.delversrealm.enemy.Strayfire;
+import net.minecraft.world.entity.EntitySpawnReason;
+import com.delversrealm.enemy.ResinWeaver;
+import com.delversrealm.enemy.MistSovereign;
+import com.delversrealm.enemy.ModEnemies;
+import com.delversrealm.enemy.MistDancer;
+import com.delversrealm.enemy.MistMirage;
+import com.delversrealm.enemy.AntlerKeeper;
 import com.delversrealm.enemy.TrialPharaoh;
 import com.delversrealm.enemy.Executioner;
 import com.delversrealm.enemy.TombScarab;
@@ -49,6 +57,9 @@ public class WildClientTest implements FabricClientGameTest {
 		}
 		if (CavernsClientTest.enabled("trial")) {
 			trial(context);
+		}
+		if (CavernsClientTest.enabled("mist")) {
+			mist(context);
 		}
 		if (!CavernsClientTest.enabled("wild")) {
 			return;
@@ -140,6 +151,61 @@ public class WildClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Those of the mist corridor, the same way. */
+	private static void mist(ClientGameTestContext context) {
+		List<String> names = List.of("mist_dancer", "lamp_archer", "resin_weaver", "strayfire", "antler_keeper");
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getClientLevel().waitForChunksRender();
+			TestServerContext server = world.getServer();
+			context.runOnClient(client -> {
+				client.options.hideGui = true;
+				client.options.fov().set(40);
+			});
+			for (String cmd : new String[] {"time set noon", "weather clear", "gamerule advance_time false", "gamerule advance_weather false",
+					"gamerule spawn_mobs false", "difficulty normal", "kill @e[type=!player]", "gamemode spectator @p"}) {
+				server.runCommand(cmd);
+			}
+			for (String time : new String[] {"front", "night"}) {
+				if (time.equals("night")) {
+					server.runCommand("time set midnight");
+				}
+				double[] at = {-4.2, -2.2, -0.3, 1.5, 4.4};
+				for (int i = 0; i < at.length; i++) {
+					summon(server, names.get(i), at[i], 8, 180);
+				}
+				server.runCommand("summon minecraft:zombie -6.0 -60 8 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]}");
+				server.runCommand("tp @p -0.3 -58.6 -6.0 0 0");
+				context.waitTicks(time.equals("night") ? 100 : 30);
+				context.takeScreenshot("mist_" + time);
+				clear(context, server);
+			}
+			server.runCommand("time set noon");
+			for (String name : names) {
+				alone(context, server, name);
+			}
+			missile(context, server, "lamp_archer", 18);
+			// the true shape on the left and an empty one on the right, as far away as from the middle of the room
+			server.runOnServer(s -> {
+				for (int i = 0; i < 2; i++) {
+					MistMirage shape = ModEnemies.MIST_MIRAGE.create(s.overworld(), EntitySpawnReason.MOB_SUMMONED);
+					shape.snapTo(i == 0 ? 3.0 : -3.0, -60.0, 9.0, 180.0f, 0.0f);
+					shape.setYBodyRot(180.0f);
+					shape.setYHeadRot(180.0f);
+					shape.show(i == 0);
+					s.overworld().addFreshEntity(shape);
+				}
+			});
+			server.runCommand("tp @p 0.0 -60.0 0.0 0 -8");
+			context.runOnClient(client -> client.options.fov().set(70));
+			context.waitTicks(40);
+			context.takeScreenshot("mist_shapes_true_and_false");
+			context.runOnClient(client -> client.options.fov().set(40));
+			clear(context, server);
+			alone(context, server, "mist_sovereign");
+			context.runOnClient(client -> client.options.hideGui = false);
+		}
+	}
+
 	/** Those of the clock tower: together from both sides and in the dark, then each alone, and what the gunner shoots. */
 	private static void clock(ClientGameTestContext context) {
 		List<String> names = List.of("gear_footman", "clock_gunner", "winding_mender", "cog_moth", "bell_warden");
@@ -180,10 +246,10 @@ public class WildClientTest implements FabricClientGameTest {
 
 	/** One of them from close by: standing, walking, in the middle of its attacks and hurt. */
 	private static void alone(ClientGameTestContext context, TestServerContext server, String name) {
-		double back = name.equals("abyss_king") || name.equals("clockwork_regent") || name.equals("trial_pharaoh") ? -9.0 : name.equals("ruin_colossus") || name.equals("bell_warden") || name.equals("jackal_executioner") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
+		double back = name.equals("abyss_king") || name.equals("clockwork_regent") || name.equals("trial_pharaoh") || name.equals("mist_sovereign") ? -9.0 : name.equals("ruin_colossus") || name.equals("bell_warden") || name.equals("jackal_executioner") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
 		summon(server, name, 0.0, 6, name.equals("mist_stalker") || name.equals("mire_crawler") ? 100 : 150);
 		server.runCommand("tp @p 0.0 -59.6 " + back + " 0 2");
-		context.waitTicks(name.equals("abyss_king") || name.equals("clockwork_regent") || name.equals("trial_pharaoh") ? 120 : 20);
+		context.waitTicks(name.equals("abyss_king") || name.equals("clockwork_regent") || name.equals("trial_pharaoh") || name.equals("mist_sovereign") ? 120 : 20);
 		context.takeScreenshot("wild_" + name + "_idle");
 		switch (name) {
 			case "moss_sentinel" -> motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 5, 8);
@@ -219,6 +285,26 @@ public class WildClientTest implements FabricClientGameTest {
 				context.waitTicks(3);
 				motion(context, server, name, "sandstorm", m -> ((TrialPharaoh) m).sandstorm(), 14, 24, 30);
 				motion(context, server, name, "summon", m -> ((TrialPharaoh) m).call(), 22);
+			}
+			case "mist_dancer" -> {
+				motion(context, server, name, "attack", m -> ((MistDancer) m).cut(), 6);
+				motion(context, server, name, "fade", m -> ((MistDancer) m).fade(), 6, 12, 20);
+			}
+			case "lamp_archer" -> motion(context, server, name, "shoot", m -> ((Archer) m).draw(), 12, 17);
+			case "resin_weaver" -> motion(context, server, name, "weave", m -> ((ResinWeaver) m).weave(m.position().add(0.0, 0.0, -2.0)), 12, 19, 30);
+			case "strayfire" -> motion(context, server, name, "burst", m -> ((Strayfire) m).dive(), 16, 21);
+			case "antler_keeper" -> {
+				motion(context, server, name, "attack", m -> ((AntlerKeeper) m).smash(), 8, 12);
+				server.runCommand("tp @p 6.0 -58.6 -2.0 50 5");
+				context.waitTicks(3);
+				motion(context, server, name, "charge", m -> ((AntlerKeeper) m).charge(), 14, 22);
+			}
+			case "mist_sovereign" -> {
+				motion(context, server, name, "slash", m -> ((MistSovereign) m).sweep(), 9, 13, 16);
+				server.runCommand("tp @p 5.5 -58.6 -7.0 25 5");
+				context.waitTicks(3);
+				motion(context, server, name, "volley", m -> ((MistSovereign) m).volley(), 14, 23, 28);
+				motion(context, server, name, "blink", m -> ((MistSovereign) m).blink(), 6, 12, 19);
 			}
 			case "clockwork_regent" -> {
 				motion(context, server, name, "sweep", m -> ((ClockworkRegent) m).sweep(), 10, 14, 18);

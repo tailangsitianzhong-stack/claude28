@@ -87,7 +87,13 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("wrap_priest", "包帯の呪術師", "Wrapped Priest", "#d8ceb0", "#8a6a3a"),
             ("tomb_scarab", "墓の甲虫", "Tomb Scarab", "#2a4f8a", "#e8c04a"),
             ("jackal_executioner", "犬面の処刑人", "Jackal Executioner", "#22222a", "#d9a32e"),
-            ("trial_pharaoh", "試練の王", "The Pharaoh of Trials", "#c89a30", "#2a4f9a")]
+            ("trial_pharaoh", "試練の王", "The Pharaoh of Trials", "#c89a30", "#2a4f9a"),
+            ("mist_dancer", "霧の剣舞者", "Mist Dancer", "#4a5a62", "#ffa63c"),
+            ("lamp_archer", "灯火の射手", "Lamp Archer", "#3c4a50", "#ff9a30"),
+            ("resin_weaver", "樹脂の織り手", "Resin Weaver", "#3a3f44", "#d9822b"),
+            ("strayfire", "迷い火", "Strayfire", "#2f5f5a", "#ffb648"),
+            ("antler_keeper", "角の大番", "Antler Keeper", "#4c5a42", "#d8a050"),
+            ("mist_sovereign", "霧幻の主", "Sovereign of the Mist", "#232a33", "#ff9f40")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

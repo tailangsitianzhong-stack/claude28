@@ -250,7 +250,7 @@ class Actor:
         for n in self.rig.effects:
             self.rest.set(n, "scale", GONE)
         self.last = self.rest.copy()
-        self.ankles = {side: self.rest.world(f"{side}_foot") for side in ("right", "left")}
+        self.ankles = {side: self.rest.world(f"{side}_foot") for side in ("right", "left") if f"{side}_foot" in self.rig.turn}
 
     def begin(self):
         return self.rest.copy()
@@ -1381,6 +1381,90 @@ class Pharaoh(Actor):
         return out
 
 
+class Sovereign(Actor):
+    """The master of the mist corridor. Its four lights come first and circle where nothing is, then it forms out of the mist between
+    them and raises its lantern. In the end it sinks, the lights drop, it goes to mist from the hem up and the lantern is left to fall."""
+
+    def __init__(self):
+        super().__init__("mist_sovereign")
+
+    def shown(self, animation, t):
+        pose = self.rig.played(animation, t)
+        for n in self.rig.effects:
+            pose.set(n, "scale", GONE)
+        return pose
+
+    def spawn(self):
+        forms, formed, raises, ready, end = 1.8, 2.6, 3.0, 4.4, 5.0
+
+        def at(t):
+            if t < raises:  # the second half of its blink, where it comes back, drawn out
+                pose = self.shown("blink", 0.4 if t < forms else 0.4 + (t - forms) / (raises - forms) * 0.8)
+            elif t < ready:
+                pose = self.shown("pose", min(1.5, t - raises)).mixed(self.shown("blink", 1.2), 1 - smooth((t - raises) / 0.3))
+            else:
+                pose = self.shown("guard", t - ready).mixed(self.rest, smooth((t - ready - 0.2) / 0.35))
+            body = smooth((t - forms) / (formed - forms))
+            if body < 1:
+                pose.set("body", "scale", GONE * (1 - body))
+                for i in range(1, 5):
+                    pose.set(f"mist_{i}", "scale", GONE * (1 - body))
+            for i in range(1, 5):  # the lights, one after another
+                lit = smooth((t - 0.25 * i) / 0.3)
+                pose.set(f"orb_{i}", "scale", GONE * (1 - lit))
+            for i, start in enumerate((0.3, 0.9, 1.5, 1.9), 1):
+                swirl = curve(t, (start, 0), (start + 0.35, 3.5, "out"), (start + 0.8, 0, "in"))
+                effect(pose, f"fx_mist_{i}", [(-1) ** i * 10, FLOOR - 12 - 14 * i, 0], swirl, [0, 90 * t, 0])
+            burst = curve(t, (raises + 0.8, 0), (raises + 0.95, 1.4, "out"), (raises + 1.4, 0, "in"))
+            effect(pose, "fx_burst", [0, FLOOR - 66, 0], burst, [0, 0, 120 * t])
+            return pose
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 0.3], [forms, 0.4], [formed, 0.7], [raises + 0.9, 1.0], [end, 1.0]]
+        return out
+
+    def death(self):
+        falls, end = 1.6, 5.4
+        flat = {  # what comes off, when, how fast, how it lies, how long it turns
+            "staff": (2.9, (-14, -8, -10), rot([0, 25, 90]), 0.7),
+            "head": (4.1, (6, -16, -12), rot([20, -30, 0]), 0.6),
+        }
+        loose = [Loose(self, n, s, v, lie, d) for n, (s, v, lie, d) in flat.items()]
+        # what goes to mist, one after the other: the part, when, for how long
+        gone = (("robe_front", 2.0, 0.8), ("robe_back", 2.1, 0.8), ("right_leg", 2.3, 0.7), ("left_leg", 2.4, 0.7), ("robe_core", 2.6, 0.6),
+                ("rib_c_1", 2.0, 0.5), ("rib_d_1", 2.1, 0.5), ("rib_e_1", 2.2, 0.5), ("rib_f_1", 2.3, 0.5), ("rib_a_1", 2.9, 0.6), ("rib_b_1", 3.0, 0.6),
+                ("right_arm", 3.3, 0.7), ("left_arm", 3.4, 0.7), ("veil_back", 3.5, 0.7), ("chest", 4.0, 0.8),
+                ("mist_1", 3.6, 0.8), ("mist_2", 3.8, 0.8), ("mist_3", 4.0, 0.8), ("mist_4", 4.2, 0.8))
+
+        def at(t):
+            pose = self.shown("stagger", min(t * 1.05, 1.6))
+            pose = self.rest.mixed(pose, smooth(t / 0.2))
+            for i in range(1, 5):  # its lights go out where they lie
+                out = smooth((t - 1.4 - 0.25 * i) / 0.4)
+                if out > 0:
+                    pose.set(f"orb_{i}", "scale", pose.get(f"orb_{i}", "scale") * (1 - out) + GONE * out)
+            pose.add("head", "rotation", curve(t, (falls, (0, 0, 0)), (falls + 0.6, (-16, 0, 0)), (falls + 1.4, (24, 0, 4), "in")))
+            for piece in loose:
+                where = piece.step(pose, t)
+                if where is not None:
+                    left = 1 - smooth((t - 4.7) / 0.5)
+                    pose.place(piece.name, where, self.rig.turn[piece.name] + self.last.get(piece.name, "rotation"))
+                    if left < 1:
+                        pose.set(piece.name, "scale", (1 + pose.get(piece.name, "scale")) * max(left, 0.001) - 1)
+            for part, start, lasts in gone:
+                left = 1 - smooth((t - start) / lasts)
+                if left < 1:
+                    pose.set(part, "scale", GONE * (1 - left))
+            for i, start in enumerate((2.1, 2.9, 3.6, 4.2), 1):
+                swirl = curve(t, (start, 0), (start + 0.35, 4.0, "out"), (start + 0.9, 0, "in"))
+                effect(pose, f"fx_mist_{i}", [(-1) ** i * 9, FLOOR - 10 - 11 * i, 0], swirl, [0, 70 * t, 0])
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.3, 0.6], [1.6, 0.7], [3.0, 0.35], [4.4, 0.2], [4.8, 0.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1410,7 +1494,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh, Sovereign):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

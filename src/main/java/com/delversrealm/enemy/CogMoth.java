@@ -39,6 +39,19 @@ public class CogMoth extends DungeonMonster {
 		this.xpReward = 2;
 	}
 
+	/** How far to the side of its target it circles, how high above its feet, and from how near it attacks. */
+	protected double circles() {
+		return AWAY;
+	}
+
+	protected double above() {
+		return 1.6;
+	}
+
+	protected double dartsFrom() {
+		return DARTS_FROM;
+	}
+
 	public void setHome(AABB home) {
 		this.home = home;
 	}
@@ -94,12 +107,12 @@ public class CogMoth extends DungeonMonster {
 			Vec3 middle = home == null ? this.position() : new Vec3(home.getCenter().x, home.maxY - 7.0, home.getCenter().z);
 			to = middle.add(Math.cos(turn) * 3.0, Math.sin(turn * 1.7) * 0.7, Math.sin(turn) * 3.0);
 		} else {
-			to = target.position().add(Math.cos(turn) * AWAY, 1.6 + Math.sin(turn * 2.3) * 0.5, Math.sin(turn) * AWAY);
+			to = target.position().add(Math.cos(turn) * circles(), above() + Math.sin(turn * 2.3) * 0.5, Math.sin(turn) * circles());
 			Vec3 way = target.position().subtract(this.position());
 			this.setYRot((float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0));
 			this.yBodyRot = this.getYRot();
 			this.yHeadRot = this.getYRot();
-			if (--diveIn <= 0 && this.distanceTo(target) < DARTS_FROM && this.hasLineOfSight(target)) {
+			if (--diveIn <= 0 && this.distanceTo(target) < dartsFrom() && this.hasLineOfSight(target)) {
 				dive();
 				return;
 			}

@@ -28,7 +28,7 @@ final class WardView {
 		state.wardSize = 1.0f;
 		state.ward = 0.0f;
 		state.wardColour = boss.wardColour();
-		if (state.action == null || state.deathTime > 0 || state.dyingTime >= 0) {
+		if (state.action == null || state.deathTime > 0 || state.dyingTime >= 0 || boss.isInvisible()) { // unseen, it has none that could be seen
 			return;
 		}
 		float t = state.actionTime;

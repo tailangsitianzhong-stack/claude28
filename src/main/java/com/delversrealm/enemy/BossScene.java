@@ -548,6 +548,42 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** Four lights circle where nothing is; it forms out of the mist between them and raises its lantern. In the end it goes back to mist. */
+	static final BossScene SOVEREIGN = new BossScene(100, 108, (stage, t) -> {
+		if (t < 52 && t % 3 == 0) {
+			stage.sparks(ParticleTypes.CLOUD, 1.0, 2.4, 1.4, 10, 0.02);
+		}
+		switch (t) {
+			case 1 -> stage.sound(SoundEvents.AMBIENT_CAVE.value(), 2.0f, 0.7f);
+			case 5, 10, 15, 20 -> stage.sound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.5f, 0.6f + t * 0.03f);
+			case 36 -> stage.sound(SoundEvents.ILLUSIONER_PREPARE_MIRROR, 3.0f, 0.5f);
+			case 56 -> stage.sound(SoundEvents.ILLUSIONER_MIRROR_MOVE, 3.0f, 0.5f);
+			case 76 -> {
+				stage.sound(SoundEvents.BELL_RESONATE, 3.0f, 0.6f);
+				stage.sparks(ParticleTypes.FLAME, 4.6, 1.0, 0.6, 50, 0.12);
+				stage.shove(6.0, 0.8);
+			}
+			default -> {
+			}
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 2 -> stage.sound(SoundEvents.ILLUSIONER_HURT, 2.0f, 0.5f);
+			case 28, 33, 38, 43 -> stage.sound(SoundEvents.FIRE_EXTINGUISH, 1.2f, 1.2f);
+			case 58 -> stage.sound(SoundEvents.AMETHYST_BLOCK_BREAK, 2.0f, 0.5f);
+			case 82 -> stage.sound(SoundEvents.ANVIL_LAND, 0.6f, 1.4f);
+			case 100 -> {
+				stage.sound(SoundEvents.SOUL_ESCAPE.value(), 3.0f, 0.5f);
+				stage.sparks(ParticleTypes.CLOUD, 1.0, 1.6, 1.0, 60, 0.05);
+			}
+			default -> {
+				if (t > 40 && t % 3 == 0) {
+					stage.sparks(ParticleTypes.CLOUD, 1.2, 1.2, 1.0, 8, 0.02);
+				}
+			}
+		}
+	});
+
 	/** Where it plays: around a boss. */
 	record Stage(ServerLevel level, Boss boss) {
 		Vec3 at(double side, double up, double ahead) {

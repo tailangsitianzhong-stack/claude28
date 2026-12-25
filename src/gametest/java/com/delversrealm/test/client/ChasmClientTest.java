@@ -36,7 +36,11 @@ import com.delversrealm.dungeon.RuinAltars;
 import com.delversrealm.dungeon.TimeCore;
 import com.delversrealm.dungeon.WaypointStele;
 import com.delversrealm.enemy.ClockworkRegent;
+import com.delversrealm.dungeon.SpiritLantern;
 import com.delversrealm.enemy.CogMoth;
+import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.MistMirage;
+import com.delversrealm.enemy.MistSovereign;
 import com.delversrealm.enemy.TombScarab;
 import com.delversrealm.enemy.TrialPharaoh;
 import com.delversrealm.enemy.WardedBoss;
@@ -81,7 +85,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home, "regent" and "pharaoh" only the masters of the clock tower and of the trial corridor (with "_more": only the harder chasms of several others), "chasm_view" looks at all three and at their altars. */
+/** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home, "regent", "pharaoh" and "sovereign" only the masters of the three (with "_more": only the harder chasms of several others), "chasm_view" looks at all three and at their altars. */
 public class ChasmClientTest implements FabricClientGameTest {
 	private static ServerLevel ruins(MinecraftServer server) {
 		return server.getLevel(ModDimensions.FORGOTTEN_RUINS);
@@ -96,6 +100,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 		suites.put("chasm_view", null);
 		suites.put("regent", DungeonTheme.CLOCKTOWER);
 		suites.put("pharaoh", DungeonTheme.TOMB);
+		suites.put("sovereign", DungeonTheme.MIST);
 		for (Map.Entry<String, DungeonTheme> suite : suites.entrySet()) {
 			boolean more = (suite.getKey() + "_more").equals(System.getenv("DR_CLIENT_TEST"));
 			if (!more && !CavernsClientTest.enabled(suite.getKey())) {
@@ -106,7 +111,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 				for (String cmd : new String[] {"gamerule spawn_mobs false", "difficulty normal", "gamemode creative @p"}) {
 					server.runCommand(cmd);
 				}
-				if (suite.getKey().equals("regent") || suite.getKey().equals("pharaoh")) {
+				if (List.of("regent", "pharaoh", "sovereign").contains(suite.getKey())) {
 					only(context, server, suite.getValue());
 				} else if (more) {
 					more(context, server, suite.getValue());
@@ -501,7 +506,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 			check(steles == (dungeon(s).layout().isCheckpoint(room) ? 2 : 0), "steles: " + steles);
 			check(level.getEntitiesOfClass(WaypointStele.class, inside).stream().allMatch(WaypointStele::isLit), "they are lit");
 			List<CogMoth> moths = level.getEntitiesOfClass(CogMoth.class, inside);
-			int expected = dungeon(s).layout().theme == DungeonTheme.CLOCKTOWER ? dungeon(s).layout().tier(room) - 1 : 0;
+			int expected = dungeon(s).layout().theme != DungeonTheme.TOMB ? dungeon(s).layout().tier(room) - 1 : 0;
 			check(moths.size() == expected, "moths: " + moths.size() + " instead of " + expected);
 			moths.forEach(Entity::discard);
 			List<TombScarab> scarabs = level.getEntitiesOfClass(TombScarab.class, inside);
@@ -799,6 +804,114 @@ public class ChasmClientTest implements FabricClientGameTest {
 		return monsters(s).stream().filter(m -> !(m instanceof WardedBoss)).toList();
 	}
 
+	private static List<MistMirage> shapes(MinecraftServer s) {
+		return player(s).level().getEntitiesOfClass(MistMirage.class, player(s).getBoundingBox().inflate(40.0));
+	}
+
+	private static List<SpiritLantern> lanterns(MinecraftServer s) {
+		return player(s).level().getEntitiesOfClass(SpiritLantern.class, player(s).getBoundingBox().inflate(40.0));
+	}
+
+	private static long lit(MinecraftServer s) {
+		return lanterns(s).stream().filter(SpiritLantern::isLit).count();
+	}
+
+	/** Walks up to the lantern before a shape, the true one or an empty one, and lights it with the use key as a player does. */
+	private static void light(ClientGameTestContext context, TestServerContext server, Vec3 middle, boolean real) {
+		Vec3 lantern = server.computeOnServer(s -> {
+			MistMirage shape = shapes(s).stream().filter(m -> (m.shownAction() == DungeonMonster.Action.GUARD) == real).findFirst().orElseThrow();
+			return lanterns(s).stream().min(Comparator.comparingDouble(l -> l.distanceTo(shape))).orElseThrow().position();
+		});
+		Vec3 out = lantern.subtract(middle).multiply(1.0, 0.0, 1.0).normalize();
+		watch(context, server, lantern.subtract(out.scale(2.0)), lantern.add(0.0, 0.8, 0.0));
+		context.waitTicks(4);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(12);
+	}
+
+	/** Strikes it down to the barrier, fails once, finds it twice behind the lanterns, and beats it. */
+	private static void sovereign(ClientGameTestContext context, TestServerContext server, Room last) {
+		waitUntil(context, server, 200, "it is there", s -> !boss(s).isAppearing());
+		Vec3 middle = server.computeOnServer(s -> Vec3.atBottomCenterOf(dungeon(s).origin().offset(last.floor())));
+		watch(context, server, middle.add(0.0, 0.0, -10.0), middle.add(0.0, 2.5, 0.0));
+		context.waitTicks(15);
+		context.takeScreenshot("sovereign_1_there");
+		server.runOnServer(s -> {
+			player(s).setInvulnerable(false);
+			player(s).addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 4));
+			boss(s).setTarget(player(s));
+			((MistSovereign) boss(s)).volley();
+		});
+		context.waitTicks(26);
+		context.takeScreenshot("sovereign_2_volley");
+		waitUntil(context, server, 300, "it follows", s -> boss(s).distanceTo(player(s)) < 6.0f);
+		strike(server);
+		server.runOnServer(s -> check(Math.abs(share(s) - 0.75f) < 0.001f, "held at three quarters: " + share(s)));
+		waitUntil(context, server, 20, "it withdraws", s -> boss(s).isWarded());
+		waitUntil(context, server, 130, "the shapes", s -> !shapes(s).isEmpty());
+		// from above and behind: all four shapes and the lanterns before them
+		server.runCommand("gamemode spectator @p");
+		watch(context, server, middle.add(0.0, 8.0, -10.0), middle.add(0.0, 1.0, 1.0));
+		context.waitTicks(30);
+		context.takeScreenshot("sovereign_3_shapes");
+		server.runCommand("gamemode survival @p");
+		server.runOnServer(s -> {
+			check(((MistSovereign) boss(s)).isHidden() && boss(s).isInvisible(), "not to be seen");
+			check(shapes(s).size() == 4 && lanterns(s).size() == 6, "four shapes, six lanterns: " + shapes(s).size() + ", " + lanterns(s).size());
+			check(shapes(s).stream().filter(m -> m.shownAction() == DungeonMonster.Action.GUARD).count() == 1, "one of them is true");
+			strikeAt(s, 50.0f);
+			check(Math.abs(share(s) - 0.75f) < 0.001f, "nothing hurts it now");
+		});
+		light(context, server, middle, true);
+		context.takeScreenshot("sovereign_4_one_lit");
+		server.runOnServer(s -> check(lit(s) == 1 && shapes(s).size() == 4, "one lit, new shapes: " + lit(s) + ", " + shapes(s).size()));
+		light(context, server, middle, false);
+		context.takeScreenshot("sovereign_4_wrong");
+		server.runOnServer(s -> check(lit(s) == 0, "all out again: " + lit(s)));
+		waitUntil(context, server, 950, "the time is over", s -> !boss(s).isGuarding());
+		server.runOnServer(s -> {
+			check(shapes(s).isEmpty() && !boss(s).isInvisible(), "it is there again");
+			player(s).removeAllEffects();
+			player(s).setHealth(player(s).getMaxHealth());
+		});
+		watch(context, server, middle.add(0.0, 0.0, -9.0), middle.add(0.0, 2.5, 0.0));
+		context.waitTicks(12);
+		context.takeScreenshot("sovereign_5_unleash");
+		context.waitTicks(30);
+		server.runOnServer(s -> {
+			check(player(s).getHealth() < player(s).getMaxHealth() && player(s).isAlive(), "everybody is struck: " + player(s).getHealth());
+			check(Math.abs(share(s) - 0.9f) < 0.01f, "it mends: " + share(s));
+			player(s).addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 4));
+		});
+		for (int time = 1; time <= 2; time++) {
+			int need = 2 + time;
+			waitUntil(context, server, 200, "the shapes", s -> !shapes(s).isEmpty());
+			context.waitTicks(10);
+			for (int i = 0; i < need; i++) {
+				long before = i;
+				server.runOnServer(s -> check(lit(s) == before, "lit so far: " + lit(s)));
+				light(context, server, middle, true);
+				if (i == need - 2) {
+					context.takeScreenshot("sovereign_6_lit" + time);
+				}
+			}
+			waitUntil(context, server, 20, "it is found", s -> boss(s).isKneeling());
+			server.runOnServer(s -> check(!boss(s).isInvisible() && shapes(s).isEmpty(), "there, and alone"));
+			Vec3 at = server.computeOnServer(s -> boss(s).position());
+			watch(context, server, at.add(middle.subtract(at).normalize().scale(7.0)), at.add(0.0, 1.5, 0.0));
+			context.waitTicks(20);
+			context.takeScreenshot("sovereign_7_kneels" + time);
+			strike(server);
+			if (time == 1) {
+				server.runOnServer(s -> check(Math.abs(share(s) - 0.4f) < 0.001f, "held at 40%: " + share(s)));
+			}
+		}
+		context.waitTicks(50);
+		context.takeScreenshot("sovereign_8_falls");
+		waitUntil(context, server, 200, "it is gone", s -> dungeon(s).cleared(last.index()));
+		server.runOnServer(s -> check(lanterns(s).isEmpty() && shapes(s).isEmpty(), "nothing is left behind"));
+	}
+
 	/** Strikes the king down to the barrier, fails once, breaks it twice by striking the guard down, and beats the king. */
 	private static void pharaoh(ClientGameTestContext context, TestServerContext server, Room last) {
 		waitUntil(context, server, 200, "the king is there", s -> !boss(s).isAppearing());
@@ -1024,7 +1137,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 		} else if (server.computeOnServer(s -> dungeon(s).layout().theme == DungeonTheme.TOMB)) {
 			pharaoh(context, server, last);
 		} else {
-			clear(context, server, last);
+			sovereign(context, server, last);
 		}
 		waitUntil(context, server, 200, "victory", s -> dungeon(s).completed());
 		context.waitTicks(20);

@@ -4,6 +4,7 @@ import com.delversrealm.dungeon.WaypointStele;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -23,6 +24,12 @@ public class WaypointSteleRenderer extends PropRenderer<WaypointStele, WaypointS
 			KeyframeAnimation lit = geometry.animation("lit", (part, channel) -> true);
 			float length = geometry.length("light") * 20.0f;
 			return state -> {
+				if (state.lit >= 0.0f) {
+					for (String name : new String[] {"fx_ring"}) { // animations add to how a part rests
+						ModelPart part = geometry.find(name);
+						part.xScale = part.yScale = part.zScale = 1.0f;
+					}
+				}
 				if (state.lit >= length) {
 					lit.apply((long) ((state.lit - length) * 50.0f), 1.0f);
 				} else if (state.lit >= 0.0f) {
