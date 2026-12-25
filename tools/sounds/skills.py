@@ -1,6 +1,5 @@
 """What the techniques of the weapons sound like. Each weapon has its own stuff: fire, souls, water, vines, crystal, sand, wind, wood."""
-from book import sound
-from kit import *
+from keen import *
 
 W = "weapon."
 
@@ -8,53 +7,58 @@ W = "weapon."
 # ------------------------------------------------------------------ the stuff
 
 def flame(sec, low=260.0, high=900.0, crackle_rate=90.0, flutter=26.0):
-    """Fire: a roar that flutters, with little pops, and nothing sharp on top."""
+    """Fire: a roar that flutters, the hiss of the heat above it, and sparks that fly."""
+    low, high = low * 1.5, high * 1.7
     path = curve(sec, (0, low), (sec * 0.25, high), (sec, low * 0.8), log=True)
-    roar = air(sec, path, 0.9) * (0.45 + 0.55 * wander(sec, flutter))
-    return mix((0.0, 1.0, unit(roar)), (0.0, 0.35, crackle(sec, crackle_rate, 3200.0)))
+    beat = 0.35 + 0.65 * wander(sec, flutter)
+    return unit(mix((0.0, 1.0, air(sec, path, 0.8) * beat), (0.0, 0.42, air(sec, np.minimum(path * 4.5, 6500.0), 0.8) * beat), (0.0, 0.42, crackle(sec, crackle_rate * 2.0))))
 
 
 def souls(sec, pitches, shape=None, breath=0.35):
-    """Voices of the dead: low and hollow, with breath in them."""
+    """Voices of the dead: hollow, and a whisper close to the ear."""
     shape = bump(sec, sec * 0.3, 0.8) if shape is None else shape
-    return mix((0.0, 1.0, unit(choir(sec, pitches, shape, 9.0))), (0.0, breath, air(sec, 700 * 2 ** wander(sec, 6.0, -0.6, 0.6), 0.6) * shape))
+    whisper = air(sec, 2600 * 2 ** wander(sec, 7.0, -0.8, 0.8), 0.55) * (0.3 + 0.7 * wander(sec, 13.0))
+    return mix((0.0, 0.8, unit(choir(sec, [p * 1.5 for p in pitches], shape, 9.0))), (0.0, 0.30 + breath, whisper * shape))
 
 
 def water(sec, weight=0.4):
-    """A splash: a sheet of water thrown up and coming down again in drops."""
-    sheet = air(sec, curve(sec, (0, 1900), (sec, 380), log=True), 0.9) * bump(sec, 0.06, 0.9)
-    drops = scatter(sec, int(18 + 30 * weight), lambda _: tone(0.03, curve(0.03, (0, rnd(500, 1100)), (0.03, rnd(1500, 2600)), log=True)) * np.exp(-clock(0.03) / 0.01) * 0.4, 1.3)
-    return mix((0.0, 1.0, unit(sheet)), (0.03, 0.4, unit(drops)))
+    """A splash: a sheet of water thrown up, spray, and coming down again in drops."""
+    sheet = air(sec, curve(sec, (0, 5200), (sec * 0.3, 2400), (sec, 900), log=True), 0.9) * bump(sec, 0.035, 0.9)
+    drops = scatter(sec, int(26 + 40 * weight), lambda _: tone(0.03, curve(0.03, (0, rnd(900, 1900)), (0.03, rnd(2400, 4600)), log=True)) * np.exp(-clock(0.03) / 0.007) * 0.4, 1.3)
+    return mix((0.0, 1.0, unit(sheet)), (0.0, 0.35, hiss(sec, 4500, 14000, 0.004, sec * 0.14)), (0.03, 0.45, unit(drops)))
 
 
 def sand(sec, shape=None, grain=900.0):
-    """Sand on the move: countless grains, not a hiss."""
+    """Sand on the move: countless grains, dry and fine."""
     shape = bump(sec, sec * 0.35, 0.9) if shape is None else shape
-    body = air(sec, 1300 * 2 ** wander(sec, 9.0, -0.5, 0.5), 0.8) * (0.3 + 0.7 * wander(sec, 70.0))
-    return mix((0.0, 0.8, body * shape), (0.0, 1.0, crackle(sec, grain, 3600.0) * shape))
+    body = air(sec, 2600 * 2 ** wander(sec, 9.0, -0.6, 0.6), 0.8) * (0.3 + 0.7 * wander(sec, 70.0))
+    return mix((0.0, 0.7, body * shape), (0.0, 0.8, crackle(sec, grain * 1.5) * shape), (0.0, 0.3, air(sec, 7000.0, 0.6) * shape * wander(sec, 40.0)))
 
 
 def creak(sec, low=90.0, high=260.0):
-    """Wood and tough plants under strain: it gives in little jerks."""
+    """Wood and tough plants under strain: it gives in little jerks, and fibres snap."""
     def jerk(p):
-        return modes(0.07, [(rnd(low, high) * p, 0.02, 1.0), (rnd(2.2, 2.6) * low * p, 0.009, 0.5)])
-    return unit(scatter(sec, int(sec * 55), jerk, 1.0))
+        f = rnd(low, high) * 1.8
+        return mix((0.0, 1.0, modes(0.06, [(f, 0.014, 1.0), (f * 2.4, 0.008, 0.6), (f * 5.3, 0.005, 0.4)])), (0.0, 0.5 * rnd(), snap()))
+    return unit(scatter(sec, int(sec * 60), jerk, 1.0))
 
 
 def crystals(v, sec=0.9, pitch=392.0):
-    """Amethyst: clear notes that belong to no scale."""
-    return unit(modes(sec, [((pitch + 24 * v) * r, 0.20 / r ** 0.6, 0.72 ** i) for i, r in enumerate((1.0, 2.32, 3.87, 5.1))]))
+    """Amethyst: clear, glittering notes that belong to no scale."""
+    base = (pitch + 24 * v) * 2.0
+    return unit(mix((0.0, 1.0, unit(modes(sec, [(base * r, 0.22 / r ** 0.5, 0.84 ** i) for i, r in enumerate((1.0, 1.51, 2.32, 3.13, 3.87, 5.1, 6.7))]))), (0.0, 0.3, sparkle(sec, 300, 0.12, 4000))))
 
 
 def wind(sec, low, high, peak=None):
     path = curve(sec, (0, low), (sec * 0.4, high), (sec, low * 0.7), log=True)
-    return air(sec, path, 0.45) * bump(sec, sec * 0.3 if peak is None else peak, 0.7)
+    shape = bump(sec, sec * 0.3 if peak is None else peak, 0.6)
+    return unit(air(sec, path * 1.6, 0.5) * shape + 0.5 * air(sec, np.minimum(path * 5.0, 7500.0), 0.6) * shape ** 1.6)
 
 
 def gathering(sec, low, high):
     """Force drawn in: something that climbs and swells."""
     t = clock(sec) / sec
-    return (air(sec, curve(sec, (0, low), (sec, high), log=True), 0.6) + 0.5 * tone(sec, curve(sec, (0, low * 0.5), (sec, high * 0.5), log=True), drift=0.01)) * t ** 1.5 * np.minimum(1.0, (1 - t) * 12)
+    return (air(sec, curve(sec, (0, low * 1.5), (sec, high * 2.2), log=True), 0.6) + 0.5 * air(sec, curve(sec, (0, 1500), (sec, 7000), log=True), 0.6) * t + 0.4 * tone(sec, curve(sec, (0, low * 0.5), (sec, high * 0.5), log=True), drift=0.01)) * t ** 1.5 * np.minimum(1.0, (1 - t) * 12)
 
 
 def skill(weapon, what, level, variants=1, ja="", en=""):
@@ -71,7 +75,7 @@ def sun_ignite(v):
 
 @skill("sun_greatsword", "slam", -6.0, 2, ja="大剣が地を叩く", en="Greatsword slams down")
 def sun_slam(v):
-    return room(mix((0.0, 1.0, blow(0.85, 1.2)), (0.0, 0.55, flame(0.9, 140, 850, 140.0) * fall(0.9, 0.005, 0.22)), (0.02, 0.35, rubble(0.8, 14, 0.8))), 0.5, 0.16)
+    return room(mix((0.0, 1.0, blow(0.85, 1.4)), (0.0, 0.4, shing(0.9, 2100 + 150 * v, 9500, 0.2)), (0.0, 0.5, flame(0.9, 140, 850, 140.0) * fall(0.9, 0.005, 0.2)), (0.02, 0.35, rubble(0.8, 14, 0.8))), 0.5, 0.16)
 
 
 @skill("sun_greatsword", "charged", -12.0, ja="陽の力が満ちる", en="Greatsword is charged")
@@ -81,7 +85,7 @@ def sun_charged(v):
 
 @skill("sun_greatsword", "full", -10.0, ja="大剣の力がみなぎる", en="Greatsword brims with force")
 def sun_full(v):
-    return room(mix((0.0, 1.0, flame(0.8, 200, 1300, 160.0) * fall(0.8, 0.02, 0.22)), (0.0, 0.7, boom(0.5, 200, 70, 0.09))), 0.3, 0.14)
+    return room(mix((0.0, 0.7, flame(0.8, 200, 1300, 160.0) * fall(0.8, 0.004, 0.2)), (0.0, 1.0, blow(0.5, 0.9)), (0.0, 0.35, shing(0.8, 2600, 11000, 0.2))), 0.3, 0.14)
 
 
 @skill("sun_greatsword", "gather", -18.0, ja="炎が集まる", en="Flames gather")
@@ -108,7 +112,7 @@ def sun_erupt(v):
 @skill("sun_greatsword", "sun_cut", -5.5, ja="灼熱の斬撃が飛ぶ", en="A blazing cut flies out")
 def sun_cut(v):
     sec = 1.1
-    return room(mix((0.0, 1.0, heave(0.85, 0.12)), (0.06, 0.8, flame(sec, 160, 1500, 150.0) * fall(sec, 0.04, 0.3)), (0.08, 0.9, blow(0.85, 1.0))), 0.6, 0.18)
+    return room(mix((0.0, 1.0, heave(0.85, 0.12)), (0.10, 0.7, flame(sec, 160, 1500, 150.0) * fall(sec, 0.02, 0.26)), (0.11, 1.0, blow(0.85, 1.4)), (0.11, 0.6, slice_(0.45, 9000, 1400, 0.07)), (0.11, 0.3, shing(1.0, 2200, 10000, 0.22))), 0.6, 0.18)
 
 
 # ------------------------------------------------------------------ 冥晶の大鎌: souls
@@ -118,7 +122,7 @@ SOUL = (98.0, 116.5, 146.8)
 
 @skill("umbral_scythe", "slash", -10.0, 2, ja="大鎌の斬撃が飛ぶ", en="The scythe's cut flies out")
 def scythe_slash(v):
-    return room(mix((0.0, 1.0, whoosh(0.45, 0.05, 260, 1500 + 120 * v, 0.6, 0.4)), (0.02, 0.5, souls(0.7, SOUL, fall(0.7, 0.03, 0.18)))), 0.4, 0.18)
+    return room(mix((0.0, 1.0, whoosh(0.4, 0.05, 500, 2600 + 200 * v, 0.6, 0.4)), (0.04, 0.6, slice_(0.3, 9500, 2200, 0.05)), (0.04, 0.35, shing(0.7, 2700 + 150 * v, 10500, 0.17)), (0.02, 0.5, souls(0.7, SOUL, fall(0.7, 0.03, 0.18)))), 0.4, 0.18)
 
 
 @skill("umbral_scythe", "whirl", -12.0, 2, ja="大鎌が回る", en="The scythe whirls")
@@ -130,7 +134,7 @@ def scythe_whirl(v):
 def scythe_gather(v):
     sec = 0.6
     beat = mix((0.0, 1.0, boom(0.3, 120, 45, 0.06)), (0.16, 0.7, boom(0.3, 105, 42, 0.06)))
-    return mix((0.0, 0.8, beat), (0.0, 0.5, souls(sec, SOUL, bump(sec, 0.25, 0.8))))
+    return mix((0.0, 1.5, beat), (0.0, 0.35, souls(sec, SOUL, bump(sec, 0.25, 0.8))))
 
 
 @skill("umbral_scythe", "full", -10.0, ja="大鎌が魂で満ちる", en="The scythe is full of souls")
@@ -140,7 +144,7 @@ def scythe_full(v):
 
 @skill("umbral_scythe", "reap", -6.5, ja="大いなる刈り取り", en="The great reaping")
 def scythe_reap(v):
-    return room(mix((0.0, 1.0, blow(0.75, 1.0)), (0.0, 0.8, whoosh(0.6, 0.07, 200, 1500, 0.65, 0.5)), (0.03, 0.55, souls(1.2, SOUL, fall(1.2, 0.05, 0.35)))), 0.7, 0.22)
+    return room(mix((0.0, 1.0, blow(0.75, 1.4)), (0.0, 0.7, slice_(0.5, 9500, 1500, 0.08)), (0.0, 0.4, shing(1.1, 2400, 10500, 0.26)), (0.0, 0.4, whoosh(0.6, 0.07, 300, 2200, 0.65, 0.5)), (0.03, 0.55, souls(1.2, SOUL, fall(1.2, 0.05, 0.35)))), 0.7, 0.22)
 
 
 @skill("umbral_scythe", "split", -9.0, ja="斬撃が砕けて分かれる", en="The cut shatters into five")
@@ -163,7 +167,7 @@ def trident_throw(v):
 
 @skill("poseidon_trident", "burst", -7.5, ja="水が炸裂する", en="Water bursts")
 def trident_burst(v):
-    return room(mix((0.0, 1.0, blow(0.55, 1.1)), (0.0, 0.9, water(1.2, 0.9)), (0.02, 0.6, boom(0.8, 170, 50, 0.14))), 0.5, 0.16)
+    return room(mix((0.0, 1.0, blow(0.55, 1.4)), (0.0, 0.8, water(1.2, 0.9)), (0.02, 0.6, boom(0.8, 170, 50, 0.14))), 0.5, 0.16)
 
 
 @skill("poseidon_trident", "splash", -15.0, 2, ja="水しぶきがあがる", en="Water splashes")
@@ -258,22 +262,22 @@ def twin_appear(v):
 
 @skill("sand_king_twinblades", "backstab", -12.0, 2, ja="背後から斬る", en="Strikes from behind")
 def twin_backstab(v):
-    return mix((0.0, 1.0, whoosh(0.22, 0.05, 700, 3000 + 200 * v, 0.5, 0.0)), (0.04, 0.6, blow(0.12, 1.2)))
+    return mix((0.0, 0.6, whoosh(0.22, 0.05, 900, 4200 + 300 * v, 0.5, 0.0)), (0.045, 1.0, blow(0.14, 1.3)), (0.045, 0.5, slice_(0.14, 10500, 3400, 0.018)), (0.045, 0.3, shing(0.3, 3800, 12000, 0.06)))
 
 
 @skill("sand_king_twinblades", "stab", -10.0, 2, ja="急所を突く", en="A vital strike")
 def twin_stab(v):
-    return mix((0.0, 1.0, blow(0.3, 1.4)), (0.0, 0.4, air(0.12, 2400.0, 0.6) * fall(0.12, 0.001, 0.025)), (0.01, 0.4, boom(0.25, 220, 90, 0.04)))
+    return mix((0.0, 1.0, blow(0.3, 1.5)), (0.0, 0.6, slice_(0.16, 10500, 2800, 0.02)), (0.0, 0.35, shing(0.4, 3400 + 200 * v, 12000, 0.09)), (0.01, 0.4, boom(0.25, 220, 90, 0.04)))
 
 
 @skill("sand_king_twinblades", "frenzy", -15.0, 3, ja="乱れ斬り", en="A flurry of cuts")
 def twin_frenzy(v):
-    return mix((0.0, 1.0, whoosh(0.13, 0.035, 900, 3200 + 250 * v, 0.55, 0.0)), (0.02, 0.35, blow(0.05, 1.2)))
+    return mix((0.0, 0.7, whoosh(0.12, 0.022, 1200, 4600 + 350 * v, 0.55, 0.0)), (0.018, 0.9, blow(0.06, 1.3)), (0.018, 0.5, slice_(0.09, 10500 - 500 * v, 3800, 0.012)), (0.018, 0.22, shing(0.16, 4200, 12000, 0.03)))
 
 
 @skill("sand_king_twinblades", "frenzy_last", -9.0, ja="渾身の一撃", en="A final mighty cut")
 def twin_frenzy_last(v):
-    return room(mix((0.0, 1.0, whoosh(0.35, 0.06, 300, 2200, 0.6, 0.4)), (0.05, 1.0, blow(0.55, 1.2)), (0.06, 0.4, sand(0.6, fall(0.6, 0.01, 0.15)))), 0.3, 0.14)
+    return room(mix((0.0, 0.7, whoosh(0.3, 0.05, 500, 3600, 0.6, 0.3)), (0.05, 1.0, blow(0.5, 1.5)), (0.05, 0.6, slice_(0.25, 10000, 2200, 0.035)), (0.05, 0.4, shing(0.7, 3000, 12000, 0.17)), (0.06, 0.4, sand(0.6, fall(0.6, 0.01, 0.15)))), 0.3, 0.14)
 
 
 @skill("sand_king_twinblades", "sand_raise", -16.0, ja="砂を巻き上げる", en="Stirs up the sand")
@@ -311,7 +315,7 @@ def bow_full(v):
 
 @skill("mist_longbow", "shoot", -10.0, 3, ja="矢を放つ", en="Arrow flies")
 def bow_shoot(v):
-    return mix((0.0, 1.0, unit(string(0.35, 130 + 8 * v, 0.07))), (0.0, 0.5, blow(0.08, 1.0)), (0.005, 0.7, whoosh(0.3, 0.035, 900, 3200 + 200 * v, 0.45, 0.0)), (0.0, 0.25, wind(0.4, 500, 1100, 0.06)))
+    return mix((0.0, 1.0, unit(string(0.35, 130 + 8 * v, 0.07))), (0.0, 0.5, blow(0.08, 1.0)), (0.0, 0.7, snap(1.2)), (0.004, 0.8, slice_(0.25, 9500 + 300 * v, 2600, 0.035)), (0.0, 0.25, wind(0.4, 500, 1100, 0.06)))
 
 
 @skill("mist_longbow", "arrow_hit", -12.0, 3, ja="矢が突き刺さる", en="Arrow strikes home")
@@ -362,7 +366,7 @@ def axe_root(v):
 
 @skill("withered_king_axe", "through", -8.0, ja="渾身の一撃", en="A blow with all its weight")
 def axe_through(v):
-    return room(mix((0.0, 1.0, heave(0.95, 0.1)), (0.08, 1.0, blow(0.95, 1.2))), 0.4, 0.16)
+    return room(mix((0.0, 0.7, heave(0.95, 0.1)), (0.09, 1.0, blow(0.95, 1.5)), (0.09, 0.5, slice_(0.35, 8500, 1300, 0.05)), (0.09, 0.22, shing(0.7, 1900, 9000, 0.15))), 0.4, 0.16)
 
 
 @skill("withered_king_axe", "break", -7.0, ja="守りを打ち砕く", en="The guard is broken")

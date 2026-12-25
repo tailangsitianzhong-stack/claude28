@@ -11,7 +11,7 @@ from multiprocessing import Pool
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "sounds"))
 import numpy as np
-import kit
+import kit, keen
 from book import SOUNDS, LOUD
 import thunder_sword, weapons, skills, clockwork_regent, stone_guards  # noqa: F401  they fill the book
 
@@ -27,14 +27,16 @@ def make(job):
     s = SOUNDS[name]
     kit.seed(zlib.crc32(f"{name}#{v}".encode()))
     exact = s["ticks"] * 0.05 if s["ticks"] and not name.endswith(".swing") else None
-    if isinstance(s["kind"], str):
+    if s["clear"]:
+        x = keen.clear(s["make"](v), s["kind"], exact, not s["natural"])
+    elif isinstance(s["kind"], str):
         x = kit.finish(s["make"](v), LOUD[s["kind"]], exact)
     else:
         x = kit.finish(s["make"](v), s["kind"], exact, 0.89, kit.loudest, 0.012) if s["natural"] else kit.finish(kit.carry(kit.unit(s["make"](v))), s["kind"], exact, 0.84, kit.loudest)
     path = os.path.join(ASSETS, "sounds", file_of(name, v) + ".ogg")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(kit.SR), "-ac", "1", "-i", "-", "-map_metadata", "-1",
-                    "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "4", path], input=x.astype(np.float32).tobytes(), check=True)
+                    "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "6" if s["clear"] else "4", path], input=x.astype(np.float32).tobytes(), check=True)
     return name, v, len(x) / kit.SR, kit.loudness(x)
 
 
