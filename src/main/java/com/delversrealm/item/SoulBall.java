@@ -9,8 +9,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -76,8 +74,7 @@ public final class SoulBall {
 		SoulBall ball = new SoulBall(player);
 		WeaponSwings.send(player, new SoulBallPayload(player.getId(), second ? SoulBallPayload.BOLT2 : SoulBallPayload.BOLT1, ball.id, ball.at, ball.way,
 				ball.target == null ? -1 : ball.target.getId()), true);
-		WeaponSwings.sound(player, SoundEvents.BLAZE_SHOOT, 0.5f, 1.4f);
-		WeaponSwings.sound(player, SoundEvents.SOUL_ESCAPE.value(), 1.0f, 1.2f);
+		WeaponSwings.sound(player, "soulfire_staff.bolt", 1.0f);
 		if (ball.fly()) {
 			BALLS.add(ball);
 		}
@@ -146,7 +143,7 @@ public final class SoulBall {
 
 	private void burst(Vec3 where) {
 		WeaponSwings.send(player, new SoulBallPayload(player.getId(), SoulBallPayload.HIT, id, where, way, -1), true);
-		level.playSound(null, where.x, where.y, where.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.4f, 1.5f);
+		WeaponSwings.sound(level, where, "soulfire_staff.burst", 1.0f, 1.0f);
 	}
 
 	/** It takes the place of a blow with the staff, so what the staff is enchanted with works. */

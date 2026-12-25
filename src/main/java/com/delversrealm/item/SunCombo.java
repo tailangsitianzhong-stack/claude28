@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -77,8 +76,7 @@ public final class SunCombo {
 				return false;
 			}
 			if (pending.power < 0.0f) {
-				WeaponSwings.sound(player, SoundEvents.FIRECHARGE_USE, 1.0f, 0.7f);
-				WeaponSwings.sound(player, SoundEvents.BLAZE_SHOOT, 0.7f, 0.6f);
+				WeaponSwings.sound(player, "sun_greatsword.ignite", 1.0f);
 			} else if (player.getMainHandItem().is(ModItems.SUN_GREATSWORD)) {
 				strike(player, pending.power);
 			}
@@ -155,8 +153,7 @@ public final class SunCombo {
 	private static void strike(ServerPlayer player, float power) {
 		ItemStack weapon = player.getMainHandItem();
 		boolean flaming = flaming(weapon, player.level().getGameTime());
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
-		WeaponSwings.sound(player, SoundEvents.GENERIC_EXPLODE.value(), (flaming ? 0.7f : 0.35f) + 0.3f * power, 1.3f - 0.4f * power);
+		WeaponSwings.sound(player, "sun_greatsword.slam", 1.08f - 0.16f * power);
 		landed(player, weapon, WeaponSwings.hit(player, slammed(player, slamAhead(flaming), slamRadius(flaming, power)), 1.0f + SLAM_FORCE * power, 1.0f, 0.8 + 0.4 * power));
 	}
 
@@ -183,7 +180,7 @@ public final class SunCombo {
 		}
 		int charge = charge(weapon) + 1;
 		if (charge == CHARGE_FULL) {
-			WeaponSwings.sound(player, SoundEvents.PLAYER_LEVELUP, 0.6f, 1.6f);
+			WeaponSwings.sound(player, "sun_greatsword.charged", 1.0f);
 		}
 		weapon.set(ModComponents.SUN_CHARGE, charge);
 	}

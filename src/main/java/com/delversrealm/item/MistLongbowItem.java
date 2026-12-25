@@ -1,7 +1,6 @@
 package com.delversrealm.item;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,9 +40,9 @@ public class MistLongbowItem extends Item {
 		if (user instanceof ServerPlayer player) {
 			int held = getUseDuration(stack, user) - remaining;
 			if (held == MistBow.NOCKED) {
-				WeaponSwings.sound(player, SoundEvents.CROSSBOW_LOADING_START.value(), 0.6f, 1.3f);
+				WeaponSwings.sound(player, "mist_longbow.draw", 1.0f);
 			} else if (held == MistBow.FULL) {
-				WeaponSwings.sound(player, SoundEvents.CROSSBOW_LOADING_END.value(), 0.6f, 1.5f); // as strong as it gets
+				WeaponSwings.sound(player, "mist_longbow.full", 1.0f); // as strong as it gets
 			}
 		}
 	}

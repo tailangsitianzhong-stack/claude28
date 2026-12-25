@@ -15,7 +15,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -142,6 +141,7 @@ public final class WhipThorns {
 		player.getCooldowns().addCooldown(timer(), COOLDOWN);
 		WeaponSwings.occupy(player, LENGTH);
 		WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.BIND, player.position()), true);
+		WeaponSwings.sound(player, "verdant_whip.raise", 1.0f);
 		return true;
 	}
 
@@ -152,8 +152,7 @@ public final class WhipThorns {
 		if (above.y - patch.from.y < DEEP - 0.01) { // they need ground to come out of: whoever swims high above it has none
 			WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.THORNS, patch.from, patch.yaw), true);
 		}
-		WeaponSwings.sound(player, SoundEvents.ROOTED_DIRT_BREAK, 1.2f, 0.7f);
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.7f);
+		WeaponSwings.sound(player, "verdant_whip.thorns", 1.0f);
 		if (tick(patch) && !patch.caught.isEmpty()) {
 			player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 		}

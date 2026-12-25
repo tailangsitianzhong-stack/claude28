@@ -5,8 +5,6 @@ import com.delversrealm.network.WeaponMotionPayload;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -75,10 +73,9 @@ public final class UmbralStorm {
 		}
 		if (run.mark == 0) {
 			if (age == FULL) {
-				WeaponSwings.sound(player, SoundEvents.SOUL_ESCAPE.value(), 1.2f, 0.6f); // as strong as it gets
-				WeaponSwings.sound(player, SoundEvents.WARDEN_HEARTBEAT, 1.0f, 1.2f);
+				WeaponSwings.sound(player, "umbral_scythe.full", 1.0f); // as strong as it gets
 			} else if (age < FULL && age % 8 == 4) {
-				WeaponSwings.sound(player, SoundEvents.WARDEN_HEARTBEAT, 0.8f, 0.7f + 0.6f * age / FULL);
+				WeaponSwings.sound(player, "umbral_scythe.gather", 0.8f + 0.45f * age / FULL);
 			}
 			if (run.let >= 0 && age >= RAISE) {
 				run.mark = age;
@@ -96,7 +93,7 @@ public final class UmbralStorm {
 
 	/** Once around: everybody near. */
 	private static void whirl(ServerPlayer player, Techniques.Run run) {
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f);
+		WeaponSwings.sound(player, "umbral_scythe.whirl", 1.0f);
 		for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(WHIRL_RANGE + 2.0, 1.5, WHIRL_RANGE + 2.0), e -> {
 			AABB box = e.getBoundingBox();
 			return WeaponSwings.flat(e.position().subtract(player.position())).length() <= WHIRL_RANGE + e.getBbWidth() / 2.0 && box.maxY >= player.getY() - 0.5
@@ -123,13 +120,12 @@ public final class UmbralStorm {
 			cut.onEnd(() -> split(cut, at, damage * SHARD_FORCE));
 		}
 		Techniques.show(player, TechniqueShowPayload.UMBRAL_CUT, cut.at(SHOWN_FROM), cut.at(cut.length), 0.0f, size, 0);
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.4f);
-		WeaponSwings.sound(player, SoundEvents.SOUL_ESCAPE.value(), 1.0f, 0.8f);
+		WeaponSwings.sound(player, "umbral_scythe.reap", 1.1f - 0.15f * power);
 		cut.send(SHOWN_FROM);
 	}
 
 	private static void split(GreatCut great, Vec3 at, float damage) {
-		great.level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.2f, 0.5f);
+		WeaponSwings.sound(great.level, at, "umbral_scythe.split", 1.0f, 1.0f);
 		Set<Integer> passed = new HashSet<>(); // each of them strikes once more, whichever of the five gets there first
 		for (int angle : SHARDS) {
 			double turn = Math.toRadians(angle);

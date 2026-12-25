@@ -1,7 +1,6 @@
 package com.delversrealm.item;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +41,7 @@ public class SunGreatswordItem extends Item {
 	@Override
 	public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
 		if (user instanceof ServerPlayer player && getUseDuration(stack, user) - remaining == SunCombo.SLAM_FULL) {
-			WeaponSwings.sound(player, SoundEvents.ANVIL_LAND, 0.25f, 1.8f); // as strong as it gets
+			WeaponSwings.sound(player, "sun_greatsword.full", 1.0f); // as strong as it gets
 		}
 	}
 

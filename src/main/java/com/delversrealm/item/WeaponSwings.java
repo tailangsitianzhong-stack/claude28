@@ -437,6 +437,11 @@ public final class WeaponSwings {
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
 	}
 
+	/** One of the weapon sounds of the mod's own, at a place; louder than 1 it carries farther. */
+	static void sound(ServerLevel level, Vec3 at, String own, float volume, float pitch) {
+		level.playSound(null, at.x, at.y, at.z, ModSounds.get("weapon." + own), SoundSource.PLAYERS, volume, pitch);
+	}
+
 	/** One of the weapon sounds of the mod's own. */
 	static void sound(ServerPlayer player, String own, float pitch) {
 		sound(player, ModSounds.get("weapon." + own), 1.0f, pitch);

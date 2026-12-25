@@ -19,9 +19,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -113,8 +110,8 @@ public final class SoulFire {
 			return (int) (level.getGameTime() - start);
 		}
 
-		void sound(SoundEvent sound, float volume, float pitch) {
-			level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+		void sound(String own, float volume) {
+			WeaponSwings.sound(level, at, own, volume, 1.0f);
 		}
 
 		/** Hurts somebody with that part of the attack damage, and with the first of them the staff wears a little. */
@@ -166,7 +163,7 @@ public final class SoulFire {
 	private static void begin(ServerPlayer player, int motion, int ticks) {
 		Techniques.occupy(player, ticks);
 		WeaponSwings.show(player, motion, true);
-		WeaponSwings.sound(player, SoundEvents.SOUL_ESCAPE.value(), 1.0f, 0.8f);
+		WeaponSwings.sound(player, "soulfire_staff.raise", 1.0f);
 	}
 
 	/** False at the end. */
@@ -181,8 +178,7 @@ public final class SoulFire {
 			}
 			case HEAL -> {
 				if (age == HEAL_BLOW) {
-					WeaponSwings.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 0.8f);
-					WeaponSwings.sound(player, SoundEvents.BEACON_POWER_SELECT, 0.5f, 1.6f);
+					WeaponSwings.sound(player, "soulfire_staff.heal", 1.0f);
 					FIRES.add(new Fire(Kind.HEAL, player, player.position(), 0));
 				}
 				return age < HEAL_TICKS;
@@ -195,8 +191,7 @@ public final class SoulFire {
 			}
 			default -> {
 				if (age == RING_BURSTS) {
-					WeaponSwings.sound(player, SoundEvents.MACE_SMASH_GROUND, 0.6f, 1.1f);
-					WeaponSwings.sound(player, SoundEvents.FIRECHARGE_USE, 1.0f, 0.7f);
+					WeaponSwings.sound(player, "soulfire_staff.ring", 1.0f);
 					FIRES.add(new Fire(Kind.RING, player, player.position(), 0));
 				}
 				return age < RING_TICKS;
@@ -240,15 +235,16 @@ public final class SoulFire {
 		Fire fire = new Fire(Kind.PILLAR, player, at, PILLAR_ERUPTS - PILLAR_MARK);
 		FIRES.add(fire);
 		Techniques.show(player, TechniqueShowPayload.PILLAR, at, at, player.getYRot(), 1.0f, PILLAR_BURNS);
-		fire.sound(SoundEvents.SOUL_ESCAPE.value(), 1.2f, 0.6f);
+		fire.sound("soulfire_staff.mark", 1.0f);
 	}
 
 	private static boolean burn(Fire fire, int age) {
 		if (age >= 0 && age % PILLAR_EVERY == 0) {
 			boolean erupts = age == 0;
 			if (erupts) {
-				fire.sound(SoundEvents.FIRECHARGE_USE, 1.0f, 0.6f);
-				fire.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.4f, 1.5f);
+				fire.sound("soulfire_staff.pillar", 1.3f);
+			} else {
+				fire.sound("soulfire_staff.burning", 1.0f);
 			}
 			for (LivingEntity enemy : within(fire, PILLAR_RADIUS, 0.5, PILLAR_HEIGHT)) {
 				if (!Targets.mayHit(fire.player, enemy) || !open(fire, enemy) || !erupts && Immunity.BURNING.covers(enemy)) {
@@ -288,8 +284,7 @@ public final class SoulFire {
 	}
 
 	private static void empower(ServerPlayer player) {
-		WeaponSwings.sound(player, SoundEvents.BEACON_ACTIVATE, 0.7f, 1.5f);
-		WeaponSwings.sound(player, SoundEvents.BLAZE_SHOOT, 0.6f, 0.7f);
+		WeaponSwings.sound(player, "soulfire_staff.empower", 1.0f);
 		for (LivingEntity friend : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(MIGHT_RADIUS),
 				e -> friendly(e) && e.distanceTo(player) <= MIGHT_RADIUS)) {
 			strength(friend, true);

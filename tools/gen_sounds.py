@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(HERE, "sounds"))
 import numpy as np
 import kit
 from book import SOUNDS, LOUD
-import thunder_sword, weapons, clockwork_regent, stone_guards  # noqa: F401  they fill the book
+import thunder_sword, weapons, skills, clockwork_regent, stone_guards  # noqa: F401  they fill the book
 
 ASSETS = os.path.join(HERE, "../src/main/resources/assets/delversrealm")
 

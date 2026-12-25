@@ -20,7 +20,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -148,7 +147,7 @@ public final class KingAxe {
 	private static void begin(ServerPlayer player, int motion, int ticks) {
 		Techniques.occupy(player, ticks);
 		WeaponSwings.show(player, motion, true);
-		WeaponSwings.sound(player, SoundEvents.SOUL_ESCAPE.value(), 0.8f, 0.6f);
+		WeaponSwings.sound(player, "withered_king_axe.raise", 1.0f);
 	}
 
 	/** False at the end. */
@@ -168,8 +167,7 @@ public final class KingAxe {
 				if (age == BITE) {
 					bite(player);
 				} else if (age == THROUGH) {
-					WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.4f);
-					WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.5f);
+					WeaponSwings.sound(player, "withered_king_axe.through", 1.0f);
 					WeaponSwings.hit(player, WeaponSwings.reached(player, GUARD_RANGE, GUARD_ANGLE, -1), GUARD_FORCE, 1.0f, 0.5);
 				}
 				return age < GUARD_TICKS;
@@ -213,7 +211,7 @@ public final class KingAxe {
 
 	/** Once around: everybody near, and out of the way a little. */
 	private static void around(ServerPlayer player, Techniques.Run run) {
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
+		WeaponSwings.sound(player, "withered_king_axe.spin", 1.0f);
 		boolean struck = false;
 		for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(SPIN_RANGE + 2.0, 1.5, SPIN_RANGE + 2.0), e -> {
 			AABB box = e.getBoundingBox();
@@ -235,9 +233,7 @@ public final class KingAxe {
 		Vec3 above = player.position().add(0.0, 0.6, 0.0);
 		double length = ScytheReap.clip(player, above, above.add(way.scale(ROOT_RANGE))).distanceTo(above);
 		Vec3 ground = ScytheReap.clip(player, above, above.add(0.0, -DEEP, 0.0));
-		WeaponSwings.sound(player, SoundEvents.MACE_SMASH_GROUND, 0.7f, 0.8f);
-		WeaponSwings.sound(player, SoundEvents.ROOTED_DIRT_BREAK, 1.3f, 0.6f);
-		WeaponSwings.sound(player, SoundEvents.CREAKING_ACTIVATE, 0.8f, 0.7f);
+		WeaponSwings.sound(player, "withered_king_axe.root", 1.0f);
 		if (above.y - ground.y < DEEP - 0.01 && length > ROOT_FROM) { // it runs through ground: whoever swims high above it has none
 			Techniques.show(player, TechniqueShowPayload.ROOT, ground.add(way.scale(ROOT_FROM)), ground.add(way.scale(length)), player.getYRot(), 1.0f, 0);
 		}
@@ -296,10 +292,9 @@ public final class KingAxe {
 			BARE.put(enemy, player.level().getGameTime() + BARED);
 		}
 		if (reached.isEmpty()) {
-			WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.4f);
+			WeaponSwings.sound(player, "withered_king_axe.bite_miss", 1.0f);
 		} else {
-			WeaponSwings.sound(player, SoundEvents.SHIELD_BREAK.value(), 1.0f, 0.7f);
-			WeaponSwings.sound(player, SoundEvents.ANVIL_LAND, 0.4f, 0.7f);
+			WeaponSwings.sound(player, "withered_king_axe.break", 1.0f);
 		}
 	}
 

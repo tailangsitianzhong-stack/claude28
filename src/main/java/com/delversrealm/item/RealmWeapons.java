@@ -13,7 +13,6 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -128,6 +127,6 @@ public final class RealmWeapons {
 		ServerLevel level = player.level();
 		level.sendParticles(ParticleTypes.SOUL, killed.getX(), killed.getY(0.5), killed.getZ(), 6, 0.3, 0.3, 0.3, 0.03);
 		level.sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.6, player.getZ(), 2, 0.3, 0.2, 0.3, 0.0);
-		level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+		WeaponSwings.sound(level, player.position(), "umbral_scythe.drink", 1.0f, 1.0f);
 	}
 }

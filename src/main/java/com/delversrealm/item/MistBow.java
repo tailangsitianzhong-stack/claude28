@@ -13,8 +13,6 @@ import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -137,7 +135,7 @@ public final class MistBow {
 	private static void begin(ServerPlayer player, int motion, int ticks) {
 		Techniques.occupy(player, ticks);
 		WeaponSwings.show(player, motion, true);
-		WeaponSwings.sound(player, SoundEvents.CROSSBOW_LOADING_START.value(), 0.6f, 1.4f);
+		WeaponSwings.sound(player, "mist_longbow.draw", 1.0f);
 	}
 
 	/** False at the end. */
@@ -152,7 +150,7 @@ public final class MistBow {
 			}
 			case BACKSTEP -> {
 				if (age == LEAP) {
-					WeaponSwings.sound(player, SoundEvents.BREEZE_JUMP, 0.6f, 1.3f);
+					WeaponSwings.sound(player, "mist_longbow.leap", 1.0f);
 				} else if (age == LEAP_SHOT) {
 					MistArrow.shoot(player, BowPayload.BACKSTEP_SHOT, BACKSTEP_FORCE, at -> {});
 				}
@@ -182,7 +180,7 @@ public final class MistBow {
 	private static void mist(ServerPlayer player, Vec3 end) {
 		Vec3 at = ground(player, end, DEEP);
 		WeaponSwings.send(player, new BowPayload(player.getId(), BowPayload.MIST, 0, at, MIST_LASTS), true);
-		player.level().playSound(null, at.x, at.y, at.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 0.7f, 0.7f);
+		WeaponSwings.sound(player.level(), at, "mist_longbow.mist", 1.0f, 1.0f);
 		FIELDS.add(new Field(player, at, 0, 0.0f));
 	}
 
@@ -205,7 +203,7 @@ public final class MistBow {
 			return age < MIST_LASTS - MIST_FADES;
 		}
 		if (age >= RAIN_FIRST && (age - RAIN_FIRST) % RAIN_EVERY == 0) {
-			field.level.playSound(null, field.at.x, field.at.y, field.at.z, SoundEvents.ARROW_HIT, SoundSource.PLAYERS, 0.7f, 1.2f + field.level.getRandom().nextFloat() * 0.4f);
+			WeaponSwings.sound(field.level, field.at, "mist_longbow.rain", 1.0f, 0.92f + field.level.getRandom().nextFloat() * 0.16f);
 			field.level.sendParticles(ParticleTypes.POOF, field.at.x, field.at.y + 0.1, field.at.z, 6, RAIN_RADIUS * 0.5, 0.05, RAIN_RADIUS * 0.5, 0.02);
 			for (LivingEntity enemy : within(field, RAIN_RADIUS, 4.0)) {
 				Techniques.cut(field.player, enemy, field.damage);

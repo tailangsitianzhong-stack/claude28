@@ -14,7 +14,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -120,8 +119,7 @@ public final class ScytheReap {
 		cut.length = clip(player, cut.from, cut.from.add(cut.way.scale(RANGE))).distanceTo(cut.from);
 		Vec3 shown = cut.from.add(cut.way.scale(Math.min(SHOWN_FROM, cut.length)));
 		WeaponSwings.send(player, new ScytheSlashPayload(shown, cut.from.add(cut.way.scale(cut.length))), true);
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
-		WeaponSwings.sound(player, SoundEvents.SOUL_ESCAPE.value(), 0.6f, 1.4f);
+		WeaponSwings.sound(player, "umbral_scythe.slash", 1.0f);
 		cut.travelled = Math.min(SHOWN_FROM, cut.length);
 		strike(cut, 0.0, cut.travelled);
 		if (cut.travelled < cut.length) {

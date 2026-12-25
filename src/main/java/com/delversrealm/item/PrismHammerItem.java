@@ -1,7 +1,6 @@
 package com.delversrealm.item;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,10 +42,9 @@ public class PrismHammerItem extends Item {
 		}
 		int held = getUseDuration(stack, user) - remaining;
 		if (held == HammerWave.FULL) {
-			WeaponSwings.sound(player, SoundEvents.AMETHYST_CLUSTER_PLACE, 1.0f, 0.6f); // as strong as it gets
-			WeaponSwings.sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 1.4f);
+			WeaponSwings.sound(player, "prism_hammer.full", 1.0f); // as strong as it gets
 		} else if (held < HammerWave.FULL && held % 6 == 3) {
-			WeaponSwings.sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 0.6f + 0.8f * held / HammerWave.FULL);
+			WeaponSwings.sound(player, "prism_hammer.gather", 0.75f + 0.6f * held / HammerWave.FULL);
 		}
 	}
 

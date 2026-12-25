@@ -81,6 +81,9 @@ public class SoundClientTest implements FabricClientGameTest {
 		scene(context, "sounds_regent", SoundClientTest::regent, "monster.clockwork_regent.", "monster.gear_disc.", "monster.warded.", "monster.boss.", "monster.sunlit.");
 		scene(context, "sounds_stone", SoundClientTest::stone, "monster.stone", "monster.bow.", "monster.moss_arbalist.", "monster.ruin_colossus.");
 		scene(context, "sounds_thunder", SoundClientTest::thunder, "weapon.thunder_sword.");
+		scene(context, "sounds_skills_a", SoundClientTest::skillsA, "weapon.sun_greatsword.", "weapon.umbral_scythe.", "weapon.poseidon_trident.");
+		scene(context, "sounds_skills_b", SoundClientTest::skillsB, "weapon.verdant_whip.", "weapon.prism_hammer.", "weapon.sand_king_twinblades.");
+		scene(context, "sounds_skills_c", SoundClientTest::skillsC, "weapon.mist_longbow.", "weapon.withered_king_axe.", "weapon.soulfire_staff.");
 		scene(context, "sounds_weight", SoundClientTest::weight, OTHERS.stream().map(name -> "weapon." + name + ".").toArray(String[]::new));
 	}
 
@@ -111,6 +114,11 @@ public class SoundClientTest implements FabricClientGameTest {
 			Set<String> never = ModSounds.all().keySet().stream().filter(name -> !EVER.contains(name) && Stream.of(names).anyMatch(name::startsWith)).collect(Collectors.toCollection(TreeSet::new));
 			// only when the way to the middle of the room is blocked for him
 			never.remove("monster.warded.ward.vanish");
+			if (suite.startsWith("sounds_skills")) {
+				never.removeIf(name -> name.matches(".*\\.(swing|hit|tip|smash)")); // the weight scenes have those
+			} else if (suite.equals("sounds_weight")) {
+				never.removeIf(name -> !name.matches(".*\\.(swing|hit|tip|smash)")); // and the skill scenes the rest
+			}
 			check(never.isEmpty(), "never heard: " + never);
 		}
 	}
@@ -307,6 +315,136 @@ public class SoundClientTest implements FabricClientGameTest {
 			check(Math.abs(hit - swing - lead) <= 1, name + " swings at " + swing + " and strikes at " + hit + ", not after " + lead);
 		}
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	// ------------------------------------------------------------------ every technique of the other weapons
+
+	private static void skillsA(ClientGameTestContext context, TestServerContext server) {
+		husks(context, server, "sun_greatsword[delversrealm:sun_charge=5]");
+		film(context, server, "sun_greatsword", () -> {
+			click(context, 40); // fills the gauge
+			key(context, GLFW.GLFW_KEY_R, 1, 45); // sets it alight
+			use(context, 40, 40);
+			key(context, SECOND, 1, 70);
+			key(context, THIRD, 45, 55);
+		});
+		weapon(context, server, "umbral_scythe", -5.5);
+		film(context, server, "umbral_scythe", () -> {
+			click(context, 25);
+			use(context, 1, 35);
+			key(context, SECOND, 75, 60);
+			key(context, THIRD, 45, 55);
+			// a soul is drunk only by who is hurt and kills
+			server.runCommand("effect clear @p");
+			server.runCommand("damage @p 6");
+			server.runCommand("summon minecraft:husk 0.5 -60 -3.6 {NoAI:1b,Silent:1b,Health:1f}");
+			context.waitTicks(5);
+			click(context, 30);
+		});
+		weapon(context, server, "poseidon_trident", -5.5);
+		film(context, server, "poseidon_trident", () -> {
+			use(context, 1, 60);
+			key(context, GLFW.GLFW_KEY_R, 1, 45);
+		});
+	}
+
+	private static void skillsB(ClientGameTestContext context, TestServerContext server) {
+		husks(context, server, "verdant_whip");
+		film(context, server, "verdant_whip", () -> {
+			use(context, 1, 45); // pulls who is aimed at
+			server.runCommand("tp @p 0.5 -60 -8.3 0 6");
+			context.waitTicks(30);
+			click(context, 35);
+			key(context, GLFW.GLFW_KEY_R, 1, 60);
+		});
+		weapon(context, server, "prism_hammer", -5.5);
+		film(context, server, "prism_hammer", () -> {
+			use(context, 14, 100);
+			use(context, 45, 55);
+			key(context, GLFW.GLFW_KEY_R, 1, 60);
+		});
+		weapon(context, server, "sand_king_twinblades", -5.5);
+		film(context, server, "sand_king_twinblades", () -> {
+			use(context, 1, 45);
+			server.runCommand("tp @p 0.5 -60 -5.5 0 6");
+			context.waitTicks(20);
+			key(context, GLFW.GLFW_KEY_R, 1, 50);
+			key(context, SECOND, 1, 60);
+			key(context, THIRD, 1, 60);
+		});
+	}
+
+	private static void skillsC(ClientGameTestContext context, TestServerContext server) {
+		husks(context, server, "mist_longbow");
+		film(context, server, "mist_longbow", () -> {
+			use(context, 30, 30);
+			server.runCommand("tp @p 0.5 -60 -5.5 180 30"); // into the floor behind
+			context.waitTicks(5);
+			use(context, 30, 30);
+			server.runCommand("tp @p 0.5 -60 -5.5 0 6");
+			context.waitTicks(15);
+			key(context, GLFW.GLFW_KEY_R, 1, 70);
+			key(context, THIRD, 1, 50);
+			key(context, SECOND, 1, 40);
+		});
+		weapon(context, server, "withered_king_axe", -5.5);
+		film(context, server, "withered_king_axe", () -> {
+			use(context, 45, 30);
+			key(context, GLFW.GLFW_KEY_R, 1, 50);
+			key(context, SECOND, 1, 40);
+			server.runCommand("tp @p 0.5 -60 -5.5 180 6");
+			context.waitTicks(10);
+			key(context, SECOND, 1, 40);
+			context.waitTicks(130); // the same blow again only after a while
+			key(context, SECOND, 1, 40);
+			server.runCommand("tp @p 0.5 -60 -5.5 0 6");
+			context.waitTicks(10);
+			key(context, THIRD, 1, 60);
+		});
+		weapon(context, server, "soulfire_staff", -6.5);
+		film(context, server, "soulfire_staff", () -> {
+			click(context, 40);
+			use(context, 1, 70);
+			key(context, GLFW.GLFW_KEY_R, 1, 45);
+			key(context, SECOND, 1, 45);
+			key(context, THIRD, 1, 50);
+		});
+	}
+
+	/** Another weapon in the hand, and back to where one stands for it. */
+	private static void weapon(ClientGameTestContext context, TestServerContext server, String weapon, double z) {
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:" + weapon);
+		server.runCommand("tp @p 0.5 -60 " + z + " 0 6");
+		context.waitTicks(30);
+	}
+
+	/** What one does with a weapon, as one scene; everything of its own has to be heard in the suite, none of the game's blows. */
+	private static void film(ClientGameTestContext context, TestServerContext server, String weapon, Runnable does) {
+		begin();
+		does.run();
+		end("skills_" + weapon);
+		check(HEARD.stream().noneMatch(line -> line.contains("player.attack.")), weapon + " and nothing of the game's: " + HEARD);
+	}
+
+	private static void click(ClientGameTestContext context, int then) {
+		context.getInput().holdKey(options -> options.keyAttack);
+		pass(context, 2);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		pass(context, then);
+	}
+
+	private static void use(ClientGameTestContext context, int held, int then) {
+		context.getInput().holdKey(options -> options.keyUse);
+		pass(context, held);
+		context.getInput().releaseKey(options -> options.keyUse);
+		pass(context, then);
+	}
+
+	private static void key(ClientGameTestContext context, int key, int held, int then) {
+		context.getInput().holdKey(key);
+		pass(context, held);
+		context.getInput().releaseKey(key);
+		pass(context, then);
 	}
 
 	private static int first(String name) {

@@ -16,7 +16,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -268,16 +267,23 @@ public final class HammerThrow {
 				strike(player, thrown, blade, blade.at, to, since * 2 <= thrown.ticks ? blade.out : blade.back);
 				blade.at = to;
 				if (since % 4 == 0 && !blade.other) {
-					thrown.level.playSound(null, to.x, to.y, to.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5f, thrown.kind == Kind.BLADES ? 1.5f : 0.6f);
+					sound(thrown, to, "fly");
 				}
 			}
 			if (since == thrown.ticks && !thrown.caught) {
 				thrown.caught = true;
-				WeaponSwings.sound(player, thrown.kind == Kind.HAMMER ? SoundEvents.AMETHYST_BLOCK_HIT : SoundEvents.TRIDENT_RETURN, 1.2f, 0.6f);
-				WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.6f, thrown.kind == Kind.BLADES ? 1.3f : 0.6f);
+				sound(thrown, player.position(), "catch");
 			}
 		}
 		return since < thrown.ticks + thrown.kind.catchTicks() - thrown.kind.catchAt();
+	}
+
+	/** What the weapon that flies sounds like when it does that. */
+	private static void sound(Thrown thrown, Vec3 at, String what) {
+		var own = WeaponSwings.own(thrown.weapon, what);
+		if (own != null) {
+			thrown.level.playSound(null, at.x, at.y, at.z, own.event(), SoundSource.PLAYERS, 1.0f, 1.0f);
+		}
 	}
 
 	private static boolean left(Player player) {
@@ -315,7 +321,7 @@ public final class HammerThrow {
 		if (thrown.kind != Kind.BLADES) {
 			player.getCooldowns().addCooldown(thrown.weapon, busy);
 		}
-		WeaponSwings.sound(player, SoundEvents.TRIDENT_THROW.value(), 1.0f, thrown.kind == Kind.BLADES ? 1.2f : 0.5f);
+		sound(thrown, player.position(), "throw");
 		for (Blade blade : thrown.blades) {
 			blade.at = blade.from;
 			WeaponSwings.send(player, new HammerPayload(player.getId(), blade.other ? HammerPayload.THROWN_WIND : thrown.kind.step, blade.from, thrown.way, blade.width, thrown.ticks), true);
@@ -366,7 +372,9 @@ public final class HammerThrow {
 				enemy.knockback(thrown.kind == Kind.BLADES ? 0.15 : 0.4, -way.x, -way.z);
 				if (thrown.kind == Kind.HAMMER) {
 					HammerWave.splinters(thrown.level, middle, 10, 0.3);
-					thrown.level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
+					WeaponSwings.sound(thrown.level, middle, "prism_hammer.strike", 1.0f, 1.0f);
+				} else {
+					sound(thrown, middle, "hit");
 				}
 				if (!thrown.worn && player.getMainHandItem() == thrown.weapon) {
 					thrown.worn = true;

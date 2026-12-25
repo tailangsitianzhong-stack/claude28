@@ -10,8 +10,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -98,7 +96,7 @@ public final class SunBreak {
 		if (run.technique == Technique.FISSURE) {
 			Techniques.occupy(player, FISSURE_TICKS);
 			WeaponSwings.show(player, WeaponMotionPayload.FISSURE, true);
-			WeaponSwings.sound(player, SoundEvents.BLAZE_SHOOT, 0.5f, 0.6f);
+			WeaponSwings.sound(player, "sun_greatsword.fissure_raise", 1.0f);
 		} else {
 			Techniques.occupy(player, Techniques.LONGEST + RAISE + BREAK_TICKS);
 			WeaponSwings.show(player, WeaponMotionPayload.SUN_GATHER, true);
@@ -115,10 +113,9 @@ public final class SunBreak {
 		}
 		if (run.mark == 0) {
 			if (age == FULL) {
-				WeaponSwings.sound(player, SoundEvents.FIRECHARGE_USE, 0.8f, 0.6f); // as strong as it gets
-				WeaponSwings.sound(player, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
+				WeaponSwings.sound(player, "sun_greatsword.full", 1.0f); // as strong as it gets
 			} else if (age < FULL && age % 8 == 4) {
-				WeaponSwings.sound(player, SoundEvents.FIRE_AMBIENT, 1.0f, 0.6f + 0.8f * age / FULL);
+				WeaponSwings.sound(player, "sun_greatsword.gather", 0.8f + 0.5f * age / FULL);
 			}
 			if (run.let >= 0 && age >= RAISE) {
 				run.mark = age;
@@ -138,8 +135,7 @@ public final class SunBreak {
 
 	private static void fissure(ServerPlayer player, Techniques.Run run) {
 		boolean flaming = SunCombo.flaming(run.weapon, run.level.getGameTime());
-		WeaponSwings.sound(player, SoundEvents.GENERIC_EXPLODE.value(), 0.8f, 0.7f);
-		WeaponSwings.sound(player, SoundEvents.MACE_SMASH_GROUND, 0.9f, 0.7f);
+		WeaponSwings.sound(player, "sun_greatsword.fissure", 1.0f);
 		SunCombo.landed(player, run.weapon, WeaponSwings.hit(player, SunCombo.slammed(player, FISSURE_AHEAD, FISSURE_RADIUS), 1.0f, 1.0f, 0.4));
 		Vec3 ahead = Vec3.directionFromRotation(0.0f, player.getYRot());
 		Vec3 at = floor(player, player.position());
@@ -178,8 +174,7 @@ public final class SunBreak {
 		}
 		Vec3 middle = crack.at.add(crack.ahead.scale(crack.length / 2.0));
 		if (age == 3) {
-			crack.level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 0.6f);
-			crack.level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.35f, 1.2f);
+			WeaponSwings.sound(crack.level, middle, "sun_greatsword.erupt", 1.0f, 1.0f);
 			crack.level.sendParticles(ParticleTypes.LAVA, middle.x, middle.y + 0.2, middle.z, 8, 0.6, 0.1, 0.6, 0.0);
 			for (LivingEntity enemy : on(crack, 2.2)) {
 				if (Techniques.cut(crack.player, enemy, crack.damage * ERUPT_FORCE)) {
@@ -224,9 +219,7 @@ public final class SunBreak {
 					}
 				});
 		Techniques.show(player, TechniqueShowPayload.SUN_CUT, cut.at(SHOWN_FROM), cut.at(cut.length), player.getMainArm() == HumanoidArm.RIGHT ? TILT : -TILT, size, 0);
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.4f);
-		WeaponSwings.sound(player, SoundEvents.FIRECHARGE_USE, 1.0f, 0.5f);
-		WeaponSwings.sound(player, SoundEvents.GENERIC_EXPLODE.value(), 0.3f + 0.5f * power, 1.2f - 0.5f * power);
+		WeaponSwings.sound(player, "sun_greatsword.sun_cut", 1.1f - 0.2f * power);
 		cut.send(SHOWN_FROM);
 	}
 }

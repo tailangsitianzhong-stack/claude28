@@ -15,7 +15,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -103,7 +102,7 @@ public final class TridentRush {
 		player.getCooldowns().addCooldown(timer(), COOLDOWN);
 		WeaponSwings.occupy(player, END);
 		WeaponSwings.send(player, new TridentPayload(player.getId(), TridentPayload.RUSH, player.position(), way, 0), true);
-		WeaponSwings.sound(player, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.8f, 1.1f);
+		WeaponSwings.sound(player, "poseidon_trident.rush", 1.0f);
 		return true;
 	}
 
@@ -135,9 +134,6 @@ public final class TridentRush {
 		for (LivingEntity enemy : met) {
 			rush.passed.add(enemy.getId());
 			WeaponSwings.hit(player, List.of(enemy), 1.0f, 1.0f, 0.4);
-		}
-		if (!met.isEmpty()) {
-			WeaponSwings.sound(player, SoundEvents.TRIDENT_HIT, 0.8f, 1.2f);
 		}
 	}
 

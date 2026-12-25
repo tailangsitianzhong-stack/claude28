@@ -12,8 +12,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -88,8 +86,7 @@ final class MistArrow {
 	/** Any arrow leaves the bow: how that looks and sounds, and what it costs the bow. */
 	static void leaves(ServerPlayer player, int what, int id, Vec3 to) {
 		WeaponSwings.send(player, new BowPayload(player.getId(), what, id, to, 0), true);
-		WeaponSwings.sound(player, SoundEvents.ARROW_SHOOT, 0.9f, 1.3f);
-		WeaponSwings.sound(player, SoundEvents.BREEZE_SHOOT, 0.35f, 1.6f);
+		WeaponSwings.sound(player, "mist_longbow.shoot", 1.0f);
 		player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 	}
 
@@ -117,7 +114,7 @@ final class MistArrow {
 		if (travelled < length) {
 			return true;
 		}
-		level.playSound(null, next.x, next.y, next.z, SoundEvents.ARROW_HIT, SoundSource.PLAYERS, 0.5f, 1.5f);
+		WeaponSwings.sound(level, next, "mist_longbow.arrow_land", 1.0f, 1.0f);
 		ended.accept(next.subtract(way.scale(Math.min(0.2, length)))); // not right in the wall
 		return false;
 	}
@@ -135,9 +132,8 @@ final class MistArrow {
 			if (burns && !Immunity.BURNING.covers(enemy)) {
 				enemy.igniteForSeconds(FLAME);
 			}
-			WeaponSwings.sound(player, SoundEvents.ARROW_HIT_PLAYER, 0.4f, 1.4f);
 		}
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.ARROW_HIT, SoundSource.PLAYERS, 0.8f, 1.3f);
+		WeaponSwings.sound(level, at, "mist_longbow.arrow_hit", 1.0f, 1.0f);
 		ended.accept(new Vec3(enemy.getX(), at.y, enemy.getZ()));
 	}
 }

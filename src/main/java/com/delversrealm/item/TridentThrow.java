@@ -13,8 +13,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -103,7 +101,7 @@ public final class TridentThrow {
 		if (thrown.back > 0) {
 			if (!thrown.caught && now >= thrown.back) {
 				thrown.caught = true;
-				WeaponSwings.sound(player, SoundEvents.TRIDENT_RETURN, 1.0f, 1.0f);
+				WeaponSwings.sound(player, "poseidon_trident.catch", 1.0f);
 			}
 			return now < thrown.back + CATCH_TICKS - CATCH_AT;
 		}
@@ -127,7 +125,7 @@ public final class TridentThrow {
 		thrown.travelled = 0.0;
 		double shown = Math.min(1.3, thrown.length);
 		send(player, TridentPayload.THROWN, thrown.from.add(thrown.way.scale(shown)), thrown.from.add(thrown.way.scale(thrown.length)), 0);
-		WeaponSwings.sound(player, SoundEvents.TRIDENT_THROW.value(), 1.0f, 0.9f);
+		WeaponSwings.sound(player, "poseidon_trident.throw", 1.0f);
 		fly(player, thrown, shown);
 	}
 
@@ -166,7 +164,7 @@ public final class TridentThrow {
 		// a little before the wall, so that what stands in front of it is in sight
 		Vec3 centre = first != null ? first.getBoundingBox().getCenter() : at.subtract(thrown.way.scale(0.3));
 		List<LivingEntity> struck = around(player, thrown.level, centre, BURST_RADIUS, first);
-		thrown.level.playSound(null, at.x, at.y, at.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 1.0f, 0.9f);
+		WeaponSwings.sound(thrown.level, at, "poseidon_trident.burst", 1.3f, 1.0f);
 		splash(thrown.level, at);
 		if (struck.isEmpty()) {
 			return;
@@ -195,7 +193,7 @@ public final class TridentThrow {
 
 	static void splash(ServerLevel level, Vec3 at) {
 		level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, at.x, at.y, at.z, 40, 0.8, 0.4, 0.8, 0.2);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.5f, 1.2f);
+		WeaponSwings.sound(level, at, "poseidon_trident.splash", 1.0f, 1.0f);
 	}
 
 	private static void send(ServerPlayer player, int step, Vec3 at, Vec3 to, int ticks) {

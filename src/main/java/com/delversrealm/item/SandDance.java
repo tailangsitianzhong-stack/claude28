@@ -16,8 +16,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -133,7 +131,7 @@ public final class SandDance {
 				}
 				Techniques.occupy(player, BLINK + BACKSTAB_TICKS);
 				WeaponSwings.show(player, WeaponMotionPayload.VANISH, true);
-				WeaponSwings.sound(player, SoundEvents.SAND_BREAK, 1.2f, 0.7f);
+				WeaponSwings.sound(player, "sand_king_twinblades.vanish", 1.0f);
 			}
 			case FRENZY -> {
 				Techniques.occupy(player, FRENZY_TICKS);
@@ -142,7 +140,7 @@ public final class SandDance {
 			case SANDSTORM -> {
 				Techniques.occupy(player, SANDSTORM_TICKS);
 				WeaponSwings.show(player, WeaponMotionPayload.SANDSTORM, true);
-				WeaponSwings.sound(player, SoundEvents.BRUSH_SAND, 1.5f, 0.7f);
+				WeaponSwings.sound(player, "sand_king_twinblades.sand_raise", 1.0f);
 			}
 			default -> HammerThrow.launch(player, HammerThrow.Kind.BLADES);
 		}
@@ -174,7 +172,7 @@ public final class SandDance {
 			}
 			WeaponSwings.show(player, WeaponMotionPayload.BACKSTAB, true);
 		} else if (age == BLOW) {
-			WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.2f);
+			WeaponSwings.sound(player, "sand_king_twinblades.backstab", 1.0f);
 			if (there && run.step == 1 && player.distanceTo(target) < 4.0 + target.getBbWidth()) {
 				// the enemy may have begun to turn round: what counts is where the player came from
 				float force = BACKSTAB_FORCE * (run.mark == 1 ? BEHIND_FORCE : 1.0f);
@@ -200,18 +198,17 @@ public final class SandDance {
 		Techniques.show(player, TechniqueShowPayload.APPEAR, from, spot, yaw, 1.0f, 0);
 		run.level.sendParticles(sand(), from.x, from.y + 0.9, from.z, 25, 0.3, 0.6, 0.3, 0.0);
 		run.level.sendParticles(sand(), spot.x, spot.y + 0.9, spot.z, 15, 0.3, 0.6, 0.3, 0.0);
-		run.level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.SAND_PLACE, SoundSource.PLAYERS, 1.2f, 0.8f);
+		WeaponSwings.sound(run.level, spot, "sand_king_twinblades.appear", 1.0f, 1.0f);
 	}
 
 	private static boolean frenzy(ServerPlayer player, Techniques.Run run) {
 		int age = run.age();
 		if (run.step < CUTS.length && age >= CUTS[run.step]) {
 			run.step++;
-			WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.4f + run.step * 0.05f);
+			WeaponSwings.sound(player, "sand_king_twinblades.frenzy", 0.92f + run.step * 0.03f);
 			WeaponSwings.cuts(player, 3.2, 65.0, CUT_FORCE);
 		} else if (age == LAST_CUT) {
-			WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.8f);
-			WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.8f);
+			WeaponSwings.sound(player, "sand_king_twinblades.frenzy_last", 1.0f);
 			WeaponSwings.cuts(player, 3.8, 50.0, LAST_FORCE);
 		}
 		return age < FRENZY_TICKS;
@@ -220,7 +217,7 @@ public final class SandDance {
 	/** Shows and lets be heard that a cut came from behind. */
 	static void stabbed(ServerPlayer player, LivingEntity enemy) {
 		player.level().sendParticles(ParticleTypes.CRIT, enemy.getX(), enemy.getY(0.6), enemy.getZ(), 8, 0.2, 0.3, 0.2, 0.25);
-		player.level().playSound(null, enemy.getX(), enemy.getY(), enemy.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.6f, 1.1f);
+		WeaponSwings.sound(player.level(), enemy.position(), "sand_king_twinblades.stab", 1.0f, 1.0f);
 	}
 
 	// ------------------------------------------------------------------ where to come out of the sand
@@ -272,8 +269,7 @@ public final class SandDance {
 		Vec3 at = player.position();
 		CLOUDS.add(new Cloud(level, at, player, level.getGameTime() + CLOUD_TICKS));
 		Techniques.show(player, TechniqueShowPayload.CLOUD, at, at, player.getYRot(), 1.0f, CLOUD_TICKS);
-		WeaponSwings.sound(player, SoundEvents.SAND_BREAK, 1.6f, 0.5f);
-		WeaponSwings.sound(player, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.8f, 0.6f);
+		WeaponSwings.sound(player, "sand_king_twinblades.sandstorm", 1.0f);
 		level.sendParticles(sand(), at.x, at.y + 1.0, at.z, 120, 1.8, 0.9, 1.8, 0.0);
 		for (Mob mob : enemies(level, at, player, LOST_RANGE)) {
 			lose(mob, LOST_TICKS);

@@ -19,8 +19,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -167,11 +165,7 @@ public final class HammerWave {
 		wave.damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * Mth.lerp(power, FORCE, FULL_FORCE);
 		wave.full = power >= 1.0f;
 		aim(wave, Mth.lerp(power, RANGE, FULL_RANGE));
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.4f);
-		WeaponSwings.sound(player, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.2f, wave.full ? 0.5f : 0.8f);
-		if (wave.full) {
-			WeaponSwings.sound(player, SoundEvents.MACE_SMASH_GROUND, 0.9f, 0.8f);
-		}
+		WeaponSwings.sound(player, wave.full ? "prism_hammer.wave_full" : "prism_hammer.wave", 1.0f);
 		wave.travelled = Math.min(SHOWN_FROM, wave.length);
 		show(wave);
 		strike(wave, 0.0, wave.travelled);
@@ -277,7 +271,7 @@ public final class HammerWave {
 		}
 		if (last != null) {
 			splinters(wave.level, last, 8, 0.8);
-			wave.level.playSound(null, last.x, last.y, last.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.7f, 0.7f + (float) at * 0.03f);
+			WeaponSwings.sound(wave.level, last, "prism_hammer.crystal", 1.0f, Math.min(1.5f, 0.85f + (float) at * 0.025f));
 		}
 	}
 

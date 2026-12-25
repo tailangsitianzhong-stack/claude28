@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -92,7 +91,7 @@ public final class WhipPull {
 		player.getCooldowns().addCooldown(whip, COOLDOWN);
 		WeaponSwings.occupy(player, LENGTH);
 		WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.PULL, target.position().add(0.0, target.getBbHeight() * 0.6, 0.0)), true);
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.7f);
+		WeaponSwings.sound(player, "verdant_whip.cast", 1.0f);
 		return true;
 	}
 
@@ -111,14 +110,14 @@ public final class WhipPull {
 				return false; // got away
 			}
 			pull.level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY(0.6), target.getZ(), 12, target.getBbWidth() * 0.5, 0.3, target.getBbWidth() * 0.5, 0.0);
-			pull.level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.VINE_PLACE, player.getSoundSource(), 1.2f, 0.8f);
+			WeaponSwings.sound(pull.level, target.position(), "verdant_whip.grip", 1.0f, 1.0f);
 		}
 		if (age == TUG) {
 			target.invulnerableTime = 0;
 			if (target.hurtServer(pull.level, pull.level.damageSources().playerAttack(player), (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * SHARE)) {
 				player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 			}
-			WeaponSwings.sound(player, SoundEvents.FISHING_BOBBER_RETRIEVE, 1.0f, 0.7f);
+			WeaponSwings.sound(player, "verdant_whip.yank", 1.0f);
 			if (pull.heavy) {
 				WeaponSwings.send(player, new WhipPayload(player.getId(), WhipPayload.FLY, landing(player, target)), true);
 			}
