@@ -15,4 +15,8 @@ public class MonsterRenderState extends LivingEntityRenderState {
 	public float glow = 1;
 	/** How much of a shadow it throws, from 0 to 1. */
 	public float shadow = 1;
+	/** How much of the barrier around it is to be seen, from 0 to 1, how large that is and its colour. */
+	public float ward;
+	public float wardSize = 1;
+	public int wardColour;
 }

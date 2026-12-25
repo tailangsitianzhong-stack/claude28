@@ -44,14 +44,21 @@ public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
 		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, REAP, BLOOM, LEAP, CHARGE, CAST, ROOTS, WAVE,
-		DIVE, SWING, TOLL;
+		DIVE, SWING, TOLL, GEARS, POSE, GUARD, UNLEASH, STAGGER;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
 		}
+
+		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
+		public boolean goesOn() {
+			return this == GUARD || this == UNLEASH || this == STAGGER;
+		}
 	}
 
-	/** Which action started last: a running number times 32, plus the action. */
+	/** So many actions there can be at most. */
+	private static final int MOST = 64;
+	/** Which action started last: a running number times {@link #MOST}, plus the action. */
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
 	/** Ticks before the blow during which the monster no longer turns after its target. */
 	private static final int COMMITTED = 4;
@@ -152,7 +159,7 @@ public abstract class DungeonMonster extends Monster {
 	/** The action last started, or null if there was none yet. */
 	public Action shownAction() {
 		int value = this.entityData.get(ACTION);
-		return value == 0 ? null : Action.values()[value % 32];
+		return value == 0 ? null : Action.values()[value % MOST];
 	}
 
 	/** Ticks since that action was seen to start. */
@@ -195,7 +202,13 @@ public abstract class DungeonMonster extends Monster {
 		actionLength = length;
 		blowAt = blow;
 		lockedYaw = this.getYRot();
-		this.entityData.set(ACTION, (this.entityData.get(ACTION) / 32 + 1) * 32 + what.ordinal());
+		this.entityData.set(ACTION, (this.entityData.get(ACTION) / MOST + 1) * MOST + what.ordinal());
+	}
+
+	/** Breaks off whatever it is doing. */
+	protected void stopAction() {
+		action = null;
+		this.entityData.set(ACTION, 0);
 	}
 
 	@Override

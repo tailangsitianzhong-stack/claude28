@@ -902,5 +902,18 @@
 	"block.delversrealm.waypoint_stele": "Waypoint Stele",
 	"entity.delversrealm.course_device": "Dungeon Contraption",
 	"entity.delversrealm.waypoint_stele": "Waypoint Stele",
-	"entity.delversrealm.gun_ball": "Gun Ball"
+	"entity.delversrealm.gun_ball": "Gun Ball",
+	"entity.delversrealm.clockwork_regent": "The Clockwork Regent",
+	"item.delversrealm.clockwork_regent_spawn_egg": "The Clockwork Regent Spawn Egg",
+	"dungeon.delversrealm.ordeal.bar": "%1$s   %2$s   %3$s s left",
+	"dungeon.delversrealm.ordeal.clocktower.start": "The regent raises a barrier in the middle of the room!",
+	"dungeon.delversrealm.ordeal.clocktower.goal": "Cores of time: %s",
+	"dungeon.delversrealm.ordeal.clocktower.done": "The barrier breaks! Strike while the regent kneels!",
+	"dungeon.delversrealm.ordeal.clocktower.failed": "Too late! The regent unleashes its power and mends itself...",
+	"dungeon.delversrealm.ordeal.clocktower.how": "Cannons rise from the floor. Shoot down all the cores of time before the time is over!\nRight-click a cannon: get on   Left-click: fire where you look   Sneak: get off",
+	"dungeon.delversrealm.cannon": "Left-click: fire   Sneak: get off",
+	"entity.delversrealm.clock_cannon": "Clock Tower Cannon",
+	"entity.delversrealm.time_core": "Core of Time",
+	"entity.delversrealm.cannon_ball": "Cannon Ball",
+	"entity.delversrealm.gear_disc": "Regent's Wheel"
 }

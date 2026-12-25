@@ -10,6 +10,7 @@ import com.delversrealm.enemy.AbyssPriest;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.BellWarden;
 import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.ClockworkRegent;
 import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.Leaper;
@@ -127,16 +128,17 @@ public class WildClientTest implements FabricClientGameTest {
 				alone(context, server, name);
 			}
 			missile(context, server, "clock_gunner", 22);
+			alone(context, server, "clockwork_regent");
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
 	}
 
 	/** One of them from close by: standing, walking, in the middle of its attacks and hurt. */
 	private static void alone(ClientGameTestContext context, TestServerContext server, String name) {
-		double back = name.equals("abyss_king") ? -9.0 : name.equals("ruin_colossus") || name.equals("bell_warden") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
+		double back = name.equals("abyss_king") || name.equals("clockwork_regent") ? -9.0 : name.equals("ruin_colossus") || name.equals("bell_warden") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
 		summon(server, name, 0.0, 6, name.equals("mist_stalker") || name.equals("mire_crawler") ? 100 : 150);
 		server.runCommand("tp @p 0.0 -59.6 " + back + " 0 2");
-		context.waitTicks(name.equals("abyss_king") ? 110 : 20);
+		context.waitTicks(name.equals("abyss_king") || name.equals("clockwork_regent") ? 110 : 20);
 		context.takeScreenshot("wild_" + name + "_idle");
 		switch (name) {
 			case "moss_sentinel" -> motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 5, 8);
@@ -151,6 +153,16 @@ public class WildClientTest implements FabricClientGameTest {
 			case "bell_warden" -> {
 				motion(context, server, name, "swing", m -> ((Brawler) m).attack(), 9, 13);
 				motion(context, server, name, "toll", m -> ((BellWarden) m).toll(), 10, 18, 27, 34);
+			}
+			case "clockwork_regent" -> {
+				motion(context, server, name, "sweep", m -> ((ClockworkRegent) m).sweep(), 10, 14, 18);
+				motion(context, server, name, "thrust", m -> ((ClockworkRegent) m).thrust(), 10, 18, 22);
+				server.runCommand("tp @p 5.5 -58.6 -7.0 25 5");
+				context.waitTicks(3);
+				motion(context, server, name, "gears", m -> {
+					((ClockworkRegent) m).onDungeonPhase(3);
+					((ClockworkRegent) m).gears();
+				}, 12, 22, 25, 28, 32);
 			}
 			case "ruin_colossus" -> {
 				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 11, 14);

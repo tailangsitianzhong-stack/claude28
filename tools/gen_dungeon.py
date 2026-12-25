@@ -467,6 +467,26 @@ picture("bounce_pad_top", cushion)
 picture("bounce_pad_side", lambda x, y: spring(x, y, "#ff9ad0" if y < 2 else "#b45cc8" if y < 4 else "#5a4a78" if x in (0, 15) or y in (4, 15) else "#3c3254"))
 
 
+# the barrier of the bosses under the Forgotten Ruins: white honeycomb, which the game colours for each of them
+def honeycomb(x, y, w=32.0, h=56.0):
+    d = []
+    for cx, cy in ((0, 0), (w, 0), (0, h), (w, h), (w / 2, h / 2), (w / 2, -h / 2), (-w / 2, h / 2), (w * 1.5, h / 2), (w / 2, h * 1.5)):
+        dx, dy = abs(x % w - cx), abs(y % h - cy)
+        d.append(max(dx, dx * 0.5 + dy * 0.8660254 * w / 32.0))
+    a, b = sorted(d)[:2]
+    return b - a
+
+
+def ward(x, y):
+    edge = honeycomb(x + 0.5, y + 0.5)
+    return (255, 255, 255, 235 if edge < 1.6 else 150 if edge < 3.2 else 70 if edge < 6 else 38)
+
+
+ward_picture = Image.new("RGBA", (64, 56))
+ward_picture.putdata([ward(x, y) for y in range(56) for x in range(64)])
+ward_picture.save(os.path.join(ROOT, f"{ASSETS}/textures/entity/ward.png"))
+
+
 def course_model(name, texture, low):
     """A plate as thick as the upper half of a block, or a whole one."""
     sides = {f: {"uv": [0, 0, 16, 16 - low], "texture": "#all"} for f in ("north", "south", "west", "east")}
@@ -500,7 +520,7 @@ ENEMIES = {
               ("support", "acolyte"), ("guardian", "seraph"), ("boss", "reaper"))},
     # as far as those of docs/FORGOTTEN_DUNGEON_MONSTERS.md are not there yet, others stand in for them
     "clocktower": {"front": ["delversrealm:gear_footman"], "ranged": ["delversrealm:clock_gunner"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:winding_mender"],
-                   "guardian": ["delversrealm:bell_warden"], "boss": ["ravager"]},
+                   "guardian": ["delversrealm:bell_warden"], "boss": ["delversrealm:clockwork_regent"]},
     "tomb": {"front": ["delversrealm:tomb_warrior"], "ranged": ["delversrealm:sand_archer"], "heavy": ["delversrealm:ember_golem"], "support": ["delversrealm:ember_acolyte"],
              "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
     "mist": {"front": ["delversrealm:mist_stalker"], "ranged": ["stray"], "heavy": ["delversrealm:crystal_golem"], "support": ["delversrealm:mist_caller"],

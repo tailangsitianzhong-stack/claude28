@@ -3,13 +3,16 @@ package com.delversrealm.client.monster;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.CompanionGeometry;
 import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.WardedBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
@@ -83,6 +86,17 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 			state.hasRedOverlay = entity.hurtTime > 0;
 		}
 		this.getModel().light(state);
+		if (entity instanceof WardedBoss boss) {
+			WardView.extract(boss, state);
+		}
+	}
+
+	@Override
+	public void submit(MonsterRenderState state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+		super.submit(state, poses, collector, camera);
+		if (state.ward > 0) {
+			WardView.submit(state, poses, collector);
+		}
 	}
 
 	/** Where the light goes out, the stone and the armour are dull as well. */

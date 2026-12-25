@@ -66,12 +66,15 @@ public final class CompanionGeometry {
 	 * @param glowing only the faces that glow
 	 */
 	public static CompanionGeometry wildMonster(String name, boolean glowing) {
-		return new CompanionGeometry(json("/assets/delversrealm/monster_models/" + name + ".json"), glowing ? "glows" : "faces");
+		return withMore(new CompanionGeometry(json("/assets/delversrealm/monster_models/" + name + ".json"), glowing ? "glows" : "faces"), name);
 	}
 
 	/** The model of a monster: assets/delversrealm/monster_models/<name>.json, and what monster_animations/<name>.json adds to it. */
 	public static CompanionGeometry monster(String name) {
-		CompanionGeometry geometry = read("/assets/delversrealm/monster_models/" + name + ".json");
+		return withMore(read("/assets/delversrealm/monster_models/" + name + ".json"), name);
+	}
+
+	private static CompanionGeometry withMore(CompanionGeometry geometry, String name) {
 		if (CompanionGeometry.class.getResource("/assets/delversrealm/monster_animations/" + name + ".json") != null) {
 			JsonObject more = json("/assets/delversrealm/monster_animations/" + name + ".json").getAsJsonObject("animations");
 			more.entrySet().forEach(e -> geometry.json.getAsJsonObject("animations").add(e.getKey(), e.getValue()));
@@ -145,6 +148,10 @@ public final class CompanionGeometry {
 	/** Length of an animation in seconds. */
 	public float length(String name) {
 		return json.getAsJsonObject("animations").getAsJsonObject(name).get("length").getAsFloat();
+	}
+
+	public boolean loops(String name) {
+		return json.getAsJsonObject("animations").getAsJsonObject(name).get("loop").getAsBoolean();
 	}
 
 	/** How brightly the model shines during an animation, as pairs of a time in seconds and a share from 0 to 1; empty if it says nothing about that. */

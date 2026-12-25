@@ -13,6 +13,7 @@ import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionJob;
+import com.delversrealm.dungeon.ClockCannon;
 import com.delversrealm.dungeon.Course;
 import com.delversrealm.dungeon.Course.Stone;
 import com.delversrealm.dungeon.CourseDevice;
@@ -32,7 +33,9 @@ import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.dungeon.RuinAltars;
+import com.delversrealm.dungeon.TimeCore;
 import com.delversrealm.dungeon.WaypointStele;
+import com.delversrealm.enemy.ClockworkRegent;
 import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.Techniques;
@@ -51,6 +54,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,7 +77,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home (with "_more": only the harder chasms of several others), "chasm_view" looks at all three and at their altars. */
+/** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home, "regent" only the master of the clock tower (with "_more": only the harder chasms of several others), "chasm_view" looks at all three and at their altars. */
 public class ChasmClientTest implements FabricClientGameTest {
 	private static ServerLevel ruins(MinecraftServer server) {
 		return server.getLevel(ModDimensions.FORGOTTEN_RUINS);
@@ -86,6 +90,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 		suites.put("chasm_tomb", DungeonTheme.TOMB);
 		suites.put("chasm_mist", DungeonTheme.MIST);
 		suites.put("chasm_view", null);
+		suites.put("regent", DungeonTheme.CLOCKTOWER);
 		for (Map.Entry<String, DungeonTheme> suite : suites.entrySet()) {
 			boolean more = (suite.getKey() + "_more").equals(System.getenv("DR_CLIENT_TEST"));
 			if (!more && !CavernsClientTest.enabled(suite.getKey())) {
@@ -96,7 +101,9 @@ public class ChasmClientTest implements FabricClientGameTest {
 				for (String cmd : new String[] {"gamerule spawn_mobs false", "difficulty normal", "gamemode creative @p"}) {
 					server.runCommand(cmd);
 				}
-				if (more) {
+				if (suite.getKey().equals("regent")) {
+					only(context, server, suite.getValue());
+				} else if (more) {
 					more(context, server, suite.getValue());
 				} else if (suite.getValue() != null) {
 					play(context, server, suite.getValue());
@@ -754,6 +761,168 @@ public class ChasmClientTest implements FabricClientGameTest {
 		});
 	}
 
+	/** Straight to the master, in a dungeon that is always the same. */
+	private static void only(ClientGameTestContext context, TestServerContext server, DungeonTheme theme) {
+		Altar altar = go(context, server, theme);
+		BlockPos base = altar.base().orElseThrow();
+		Direction facing = altar.facing();
+		server.runCommand("gamemode survival @p");
+		server.runOnServer(s -> {
+			BlockPos spot = base.relative(facing, 2);
+			player(s).teleportTo(ruins(s), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), facing.getOpposite().toYRot(), 0.0f, true);
+			CompanionContracts.recruit(ruins(s), player(s), base.relative(facing, 3).getBottomCenter(), CompanionJob.WARRIOR);
+			check(Dungeons.open(ruins(s), DungeonAltars.altarBlock(base, facing), 1).isEmpty(), "opened");
+		});
+		waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+		context.waitTicks(20);
+		enter(context, server, base, facing);
+		context.waitTicks(20);
+		master(context, server, server.computeOnServer(s -> dungeon(s).layout().rooms.getLast()), base);
+	}
+
+	private static ClockworkRegent boss(MinecraftServer s) {
+		return monsters(s).stream().filter(ClockworkRegent.class::isInstance).map(ClockworkRegent.class::cast).findFirst().orElseThrow();
+	}
+
+	private static float share(MinecraftServer s) {
+		return boss(s).getHealth() / boss(s).getMaxHealth();
+	}
+
+	/** Strikes him down to his barrier, fails once, breaks it twice with the cannons as a player would, and beats him. */
+	private static void regent(ClientGameTestContext context, TestServerContext server, Room last) {
+		waitUntil(context, server, 200, "he is there", s -> !boss(s).isAppearing());
+		Vec3 middle = server.computeOnServer(s -> Vec3.atBottomCenterOf(dungeon(s).origin().offset(last.floor())));
+		watch(context, server, middle.add(0.0, 0.0, -10.0), middle.add(0.0, 2.5, 0.0));
+		context.waitTicks(15);
+		context.takeScreenshot("regent_1_there");
+		server.runOnServer(s -> {
+			player(s).setInvulnerable(false); // he does not see who cannot be hurt
+			player(s).addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 4));
+			boss(s).setTarget(player(s));
+			boss(s).gears();
+		});
+		context.waitTicks(29);
+		context.takeScreenshot("regent_2_wheel");
+		waitUntil(context, server, 200, "he follows", s -> boss(s).distanceTo(player(s)) < 6.0f);
+		strike(server);
+		server.runOnServer(s -> check(Math.abs(share(s) - 0.75f) < 0.001f, "held at three quarters: " + share(s)));
+		waitUntil(context, server, 20, "he withdraws", s -> boss(s).isWarded());
+		context.waitTicks(10);
+		context.takeScreenshot("regent_3_withdraws");
+		waitUntil(context, server, 130, "he guards", s -> boss(s).isGuarding() && !cores(s).isEmpty());
+		watch(context, server, middle.add(1.5, 0.0, -10.5), middle.add(0.0, 2.5, 0.0));
+		context.waitTicks(30);
+		context.takeScreenshot("regent_4_barrier");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(3);
+		context.takeScreenshot("regent_4_barrier_and_cannon");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runOnServer(s -> {
+			check(cores(s).size() == 3 && cannons(s).size() == 4, "three cores, four cannons: " + cores(s).size() + ", " + cannons(s).size());
+			strikeAt(s, 50.0f);
+			check(Math.abs(share(s) - 0.75f) < 0.001f, "nothing hurts him now");
+			player(s).addEffect(new MobEffectInstance(MobEffects.REGENERATION, 850, 4));
+		});
+		waitUntil(context, server, 950, "the time is over", s -> !boss(s).isGuarding());
+		server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth())); // the floor has struck it all the while
+		server.runOnServer(s -> player(s).removeAllEffects());
+		context.waitTicks(15);
+		context.takeScreenshot("regent_5_unleash");
+		context.waitTicks(15);
+		context.takeScreenshot("regent_5_unleashed");
+		server.runOnServer(s -> {
+			check(player(s).getHealth() < player(s).getMaxHealth() && player(s).isAlive(), "everybody is struck: " + player(s).getHealth());
+			check(Math.abs(share(s) - 0.9f) < 0.01f, "he mends: " + share(s));
+			player(s).addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 4));
+			check(cannons(s).size() == 4 && cores(s).isEmpty(), "the cannons stay, the cores are gone");
+		});
+		for (int time = 1; time <= 2; time++) {
+			int count = time;
+			waitUntil(context, server, 200, "he guards", s -> boss(s).isGuarding() && !cores(s).isEmpty());
+			server.runOnServer(s -> check(cores(s).size() == 2 + count, "cores: " + cores(s).size()));
+			gunner(context, server, "regent_6_time" + time);
+			waitUntil(context, server, 20, "the barrier breaks", s -> boss(s).isKneeling());
+			context.waitTicks(24);
+			context.takeScreenshot("regent_7_kneels" + time);
+			server.runOnServer(s -> check(!player(s).isPassenger() && player(s).position().distanceTo(middle) > 5.0, "the cannon let go: " + player(s).position().subtract(middle)));
+			waitUntil(context, server, 40, "the cannons sink", s -> cannons(s).isEmpty());
+			strike(server);
+			if (time == 1) {
+				server.runOnServer(s -> check(Math.abs(share(s) - 0.4f) < 0.001f, "held at 40%: " + share(s)));
+			}
+		}
+		context.waitTicks(50);
+		context.takeScreenshot("regent_8_falls");
+		waitUntil(context, server, 200, "he is gone", s -> dungeon(s).cleared(last.index()));
+	}
+
+	private static void strike(TestServerContext server) {
+		server.runOnServer(s -> strikeAt(s, 100_000.0f));
+	}
+
+	private static void strikeAt(MinecraftServer s, float damage) {
+		boss(s).invulnerableTime = 0;
+		boss(s).hurtServer(player(s).level(), player(s).damageSources().playerAttack(player(s)), damage);
+	}
+
+	private static List<TimeCore> cores(MinecraftServer s) {
+		return player(s).level().getEntitiesOfClass(TimeCore.class, player(s).getBoundingBox().inflate(40.0), c -> !c.isShot());
+	}
+
+	private static List<ClockCannon> cannons(MinecraftServer s) {
+		return player(s).level().getEntitiesOfClass(ClockCannon.class, player(s).getBoundingBox().inflate(40.0));
+	}
+
+	private static void watch(ClientGameTestContext context, TestServerContext server, Vec3 from, Vec3 to) {
+		Vec3 way = to.subtract(from.add(0.0, 1.62, 0.0));
+		server.runOnServer(s -> player(s).teleportTo(player(s).level(), from.x, from.y, from.z, Set.of(), (float) Math.toDegrees(Math.atan2(-way.x, way.z)),
+				(float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())), true));
+		context.waitTicks(3);
+	}
+
+	/** Walks up to a cannon, gets on it with the use key and shoots with the attack key, both as a player does. */
+	private static void gunner(ClientGameTestContext context, TestServerContext server, String name) {
+		waitUntil(context, server, 40, "the cannons are up", s -> cannons(s).stream().allMatch(ClockCannon::isReady));
+		Vec3 cannon = server.computeOnServer(s -> cannons(s).getFirst().position());
+		Vec3 out = cannon.subtract(server.computeOnServer(s -> boss(s).position())).normalize();
+		watch(context, server, cannon.add(out.scale(1.9)), cannon.add(0.0, 1.0, 0.0));
+		context.getInput().pressKey(options -> options.keyUse);
+		waitUntil(context, server, 10, "on the cannon", s -> player(s).getVehicle() instanceof ClockCannon);
+		context.waitTicks(6);
+		context.takeScreenshot(name + "_on_it");
+		int shots = 0;
+		context.getInput().holdKey(options -> options.keyAttack);
+		for (int t = 0; t < 700 && server.computeOnServer(s -> !cores(s).isEmpty()); t++) {
+			context.runOnClient(client -> {
+				LocalPlayer p = client.player;
+				Vec3 eye = p.getEyePosition();
+				TimeCore core = client.level.getEntitiesOfClass(TimeCore.class, p.getBoundingBox().inflate(40.0), c -> !c.isShot()).stream()
+						.min(Comparator.comparingDouble(c -> c.distanceToSqr(p))).orElse(null);
+				if (core != null) { // where it will be when the ball is there
+					double flight = core.middle().distanceTo(eye) / 2.2 + 2.0;
+					Vec3 way = core.at(client.level.getGameTime() + flight).add(0.0, TimeCore.MIDDLE, 0.0).subtract(eye);
+					p.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+					p.setXRot((float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+				}
+			});
+			context.waitTick();
+			if (t % 25 == 6 && shots < 4) {
+				context.takeScreenshot(name + "_shot" + shots++);
+			}
+			if (t == 40) {
+				context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			} else if (t == 60) {
+				context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+			}
+			if (server.computeOnServer(s -> cores(s).isEmpty())) {
+				System.out.println("[chasm] all cores shot after " + t + " ticks");
+			}
+		}
+		context.getInput().releaseKey(options -> options.keyAttack);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runOnServer(s -> check(cores(s).isEmpty(), "all cores shot"));
+	}
+
 	private static void master(ClientGameTestContext context, TestServerContext server, Room last, BlockPos base) {
 		server.runOnServer(s -> {
 			player(s).setInvulnerable(true);
@@ -763,7 +932,11 @@ public class ChasmClientTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		context.takeScreenshot("chasm_7_master");
 		server.runOnServer(s -> System.out.println("[chasm] master: " + monsters(s).stream().map(m -> m.getType().toShortString() + " " + m.getMaxHealth()).toList()));
-		clear(context, server, last);
+		if (server.computeOnServer(s -> dungeon(s).layout().theme == DungeonTheme.CLOCKTOWER)) {
+			regent(context, server, last);
+		} else {
+			clear(context, server, last);
+		}
 		waitUntil(context, server, 200, "victory", s -> dungeon(s).completed());
 		context.waitTicks(20);
 		context.takeScreenshot("chasm_8_victory");

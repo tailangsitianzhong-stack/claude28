@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.client.guide.GuideScreen;
 import com.delversrealm.client.monster.BloodArrowRenderer;
 import com.delversrealm.client.monster.CrystalSpikeRenderer;
+import com.delversrealm.client.monster.GearDiscRenderer;
 import com.delversrealm.client.monster.MonsterRenderer;
 import com.delversrealm.client.weapon.WeaponEffects;
 import com.delversrealm.client.weapon.WeaponHud;
@@ -122,6 +123,11 @@ public class DelversRealmClient implements ClientModInitializer {
 		wildMonster(ModEnemies.WINDING_MENDER, "winding_mender", 0.4f, 1.5, 1.0f);
 		wildMonster(ModEnemies.COG_MOTH, "cog_moth", 0.35f, 1.0, 1.0f);
 		wildMonster(ModEnemies.BELL_WARDEN, "bell_warden", 0.9f, 3.0, 1.0f);
+		wildMonster(ModEnemies.CLOCKWORK_REGENT, "clockwork_regent", 1.3f, 9.0, 1.0f);
+		EntityRendererRegistry.register(ModEnemies.GEAR_DISC, GearDiscRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.CLOCK_CANNON, ClockCannonRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.TIME_CORE, TimeCoreRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.CANNON_BALL, CannonBallRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.MIST_ORB, context -> new ThrownItemRenderer<>(context, 1.4f, true));
 		EntityRendererRegistry.register(ModEnemies.SOUL_ORB, context -> new ThrownItemRenderer<>(context, 1.1f, true));
 		EntityRendererRegistry.register(ModEnemies.GUN_BALL, context -> new ThrownItemRenderer<>(context, 0.9f, false));
@@ -134,6 +140,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 		RealmArmorRenderer.init();
 		ArmorTooltip.init();
+		CannonControl.init(); // before the weapons: whoever sits on a cannon does not swing one
 		WeaponMotions.init();
 		WeaponEffects.init();
 		WeaponHud.init();

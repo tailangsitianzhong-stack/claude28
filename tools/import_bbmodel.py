@@ -49,7 +49,8 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
 # armour they note which faces are worth drawing.
 WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus",
         "abyss_soldier", "soulfire_archer", "abyss_knight", "abyss_priest", "abyss_royal_guard", "ash_revenant", "withered_walker", "mire_crawler",
-        "gear_footman", "clock_gunner", "winding_mender", "cog_moth", "bell_warden", "waypoint_stele"]
+        "gear_footman", "clock_gunner", "winding_mender", "cog_moth", "bell_warden", "waypoint_stele",
+        "clockwork_regent", "clock_cannon", "cannonball", "time_core"]
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.
@@ -58,7 +59,7 @@ ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king", "sun_iron", "p
 PLAYER_BONES = {"head": (0, 24, 0), "hat": (0, 24, 0), "body": (0, 24, 0), "right_arm": (5, 22, 0), "left_arm": (-5, 22, 0),
                 "right_leg": (1.9, 12, 0), "left_leg": (-1.9, 12, 0)}
 # Animations the game calls by another name.
-CALLED = {"blood_reaper": {"rend": "slash", "hurl": "slam", "shatter": "summon"}}
+CALLED = {"blood_reaper": {"rend": "slash", "hurl": "slam", "shatter": "summon"}, "clockwork_regent": {"sweep": "slash"}}
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
 # Keyframes per second when an animation has to be turned into another order, which only works point by point.
@@ -305,7 +306,7 @@ def read(path):
         return node if isinstance(node, str) else {**groups.get(node["uuid"], {}), **node, "children": [whole(c) for c in node["children"]]}
 
     model["outliner"] = [whole(n) for n in model["outliner"]]
-    for a in model["animations"]:
+    for a in model.setdefault("animations", []):
         for animator in a["animators"].values():
             for k in animator.setdefault("keyframes", []):
                 if int(model["meta"]["format_version"].split(".")[0]) >= 5 and k["channel"] != "scale":

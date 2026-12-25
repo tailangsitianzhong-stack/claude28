@@ -28,7 +28,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	public enum Show { ALL, MONSTER, EFFECTS }
 
 	/** An animation: how it poses the parts, which it scales, and how brightly the monster shines meanwhile. */
-	public record Motion(KeyframeAnimation pose, KeyframeAnimation scale, float lengthInTicks, float[][] glow) {
+	public record Motion(KeyframeAnimation pose, KeyframeAnimation scale, float lengthInTicks, float[][] glow, boolean loops) {
 		float glowAt(float ticks) {
 			float t = ticks / 20.0f;
 			for (int i = 0; i < glow.length; i++) {
@@ -62,7 +62,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		this.show = show;
 		for (String name : geometry.animations()) {
 			motions.put(name, new Motion(geometry.animation(name, (part, channel) -> !channel.equals("scale")),
-					geometry.animation(name, (part, channel) -> channel.equals("scale")), geometry.length(name) * 20.0f, geometry.glow(name)));
+					geometry.animation(name, (part, channel) -> channel.equals("scale")), geometry.length(name) * 20.0f, geometry.glow(name), geometry.loops(name)));
 		}
 		this.idle = motions.get("idle");
 		this.walk = motions.containsKey("walk") ? motions.get("walk") : motions.get("move");
@@ -113,10 +113,12 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		super.setupAnim(state); // back to the resting pose
 		Motion action = state.action == null ? null : motions.get(state.action.animation());
 		float acting = 0;
-		if (action != null && state.actionTime < action.lengthInTicks() && state.deathTime <= 0) {
+		// a pose is held until something else follows it
+		boolean stays = action != null && (action.loops() || state.action == DungeonMonster.Action.POSE);
+		if (action != null && (stays || state.actionTime < action.lengthInTicks()) && state.deathTime <= 0) {
 			// what is only just appearing was not standing there before
-			float in = state.action == DungeonMonster.Action.SPAWN ? 1.0f : state.actionTime / BLEND_IN;
-			acting = Mth.clamp(Math.min(in, (action.lengthInTicks() - state.actionTime) / BLEND_OUT), 0.0f, 1.0f);
+			float in = state.action == DungeonMonster.Action.SPAWN || state.action.goesOn() ? 1.0f : state.actionTime / BLEND_IN;
+			acting = Mth.clamp(stays ? in : Math.min(in, (action.lengthInTicks() - state.actionTime) / BLEND_OUT), 0.0f, 1.0f);
 		}
 		if (state.dyingTime >= 0) {
 			die(state, action, acting);

@@ -5,6 +5,7 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonData.Phase;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.network.CannonPayload;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
@@ -50,6 +57,16 @@ public final class Courses {
 
 	static void init() {
 		EntityElytraEvents.ALLOW.register(entity -> !(entity instanceof ServerPlayer player) || !isForgotten(player));
+		PayloadTypeRegistry.serverboundPlay().register(CannonPayload.TYPE, CannonPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(CannonPayload.TYPE, (payload, context) -> {
+			if (context.player().getVehicle() instanceof ClockCannon cannon) {
+				cannon.fire(context.player());
+			}
+		});
+		// the hands of a gunner are on the cannon
+		UseItemCallback.EVENT.register((player, level, hand) -> player.getVehicle() instanceof ClockCannon ? InteractionResult.FAIL : InteractionResult.PASS);
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> player.getVehicle() instanceof ClockCannon ? InteractionResult.FAIL : InteractionResult.PASS);
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> player.getVehicle() instanceof ClockCannon ? InteractionResult.FAIL : InteractionResult.PASS);
 	}
 
 	// ---------------------------------------------------------------- where somebody is

@@ -1186,6 +1186,113 @@ class AbyssLord(Actor):
         return out
 
 
+class Regent(Actor):
+    """The master of the clock tower. His last pose of "stagger", on his knees, is where he lands and where he ends."""
+    ROOTS = ("body", "right_leg", "left_leg")
+    KNEELS = 1.6  # when he does in "stagger"
+    RISES = 3.3
+
+    def __init__(self):
+        super().__init__("clockwork_regent")
+        self.kneeling = self.rig.played("stagger", self.KNEELS)
+        self.guarding = self.rig.played("guard", 0.0)
+        for pose in (self.kneeling, self.guarding):
+            for n in self.rig.effects:
+                pose.set(n, "scale", GONE)
+
+    def hands(self, pose, long, short):
+        """The hands of the dial on his back, in degrees."""
+        pose.set("hand_long", "rotation", [0, 0, long])
+        pose.set("hand_short", "rotation", [0, 0, short])
+
+    def spawn(self):
+        lands, rises, strikes = 1.9, 2.9, 4.2
+        end = 5.0
+
+        def at(t):
+            # down from the dark in his pose, the hands of his dial racing; on his knees; up, and the dial strikes
+            pose = self.guarding.mixed(self.kneeling, float(curve(t, (lands - 0.25, 0), (lands + 0.05, 1, "in"))))
+            if t > rises:
+                pose = self.rig.played("stagger", min(4.0, self.RISES + (t - rises) * 0.8))
+                for n in self.rig.effects:
+                    pose.set(n, "scale", GONE)
+                pose = pose.mixed(self.rest, smooth((t - rises - 0.8) / 0.5))
+            shift(pose, self.ROOTS, [0, curve(t, (0, -190), (lands, 0, "in"), (lands + 0.1, 3, "out"), (lands + 0.35, 0)), 0])
+            shown = smooth(t / 0.3)
+            if shown < 1:
+                for n in self.ROOTS:
+                    pose.set(n, "scale", GONE * (1 - shown))
+            race = float(curve(t, (0, -2160), (lands, -720, "linear"), (strikes, 0, "out")))
+            self.hands(pose, race, race / 12.0)
+            for n, way in (("gear_1", 1), ("gear_2", -1), ("gear_3", 1)):
+                pose.set(n, "rotation", [0, 0, way * race / 3.0])
+            jolt = math.exp(-5 * max(0, t - strikes)) * math.sin(20 * max(0, t - strikes))
+            if t > strikes:
+                pose.add("halo", "rotation", [2.5 * jolt, 0, 0])
+                pose.add("head", "rotation", [-5 * math.exp(-4 * (t - strikes)) * (1 - math.exp(-20 * (t - strikes))), 0, 0])
+            wave = curve(t, (lands - 0.02, 0), (lands + 0.3, 1.0, "out"), (lands + 0.6, 0, "in"))
+            effect(pose, "fx_wave", [0, FLOOR - 2, 0], [2.2 * wave, 0.6 * wave, 2.2 * wave], [0, 80 * t, 0])
+            burst = curve(t, (strikes - 0.02, 0), (strikes + 0.12, 1.3, "out"), (strikes + 0.4, 0, "in"))
+            effect(pose, "fx_burst", [0, FLOOR - 67, 10], burst, [0, 0, 160 * t])
+            return pose
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 0.2], [lands, 0.5], [lands + 0.1, 1.0], [lands + 0.5, 0.35], [strikes - 0.1, 0.5], [strikes, 1.0]]
+        return out
+
+    def death(self):
+        falls, stops, end = 0.9, 2.5, 5.4
+        flat = {  # what comes off, when, how fast, how it lies, how long it turns
+            "gear_1": (1.0, (46, -90, 40), rot([88, 0, 30]), 0.7),
+            "gear_3": (1.35, (-20, -70, 60), rot([92, 0, -50]), 0.7),
+            "gear_2": (1.7, (-60, -80, 30), rot([88, 0, 80]), 0.7),
+            "sword_short": (2.55, (16, -4, -6), rot([0, 60, 88]), 0.4),
+            "sword_long": (2.75, (-16, -4, -6), rot([0, -50, -88]), 0.4),
+            "halo": (3.0, (0, -14, 34), rot([88, 0, 12]), 0.75),
+        }
+        loose = [Loose(self, n, s, v, lie, d) for n, (s, v, lie, d) in flat.items()]
+        # what crumbles to dust, one after the other: the part, when, for how long
+        dust = (("cloth_front", 3.5, 0.6), ("cloth_back", 3.5, 0.6), ("cloth_left", 3.6, 0.5), ("cloth_right", 3.6, 0.5), ("left_leg", 3.8, 0.6), ("right_leg", 3.9, 0.6),
+                ("left_arm", 4.0, 0.6), ("right_arm", 4.1, 0.6), ("left_pauldron", 4.2, 0.5), ("right_pauldron", 4.25, 0.5), ("head", 4.45, 0.5))
+        wrecks = (("gear_1", 4.5), ("gear_3", 4.55), ("gear_2", 4.6), ("sword_short", 4.6), ("sword_long", 4.65), ("halo", 4.75))
+
+        def at(t):
+            pose = self.rig.played("stagger", min(t * 1.05, self.KNEELS))
+            for n in self.rig.effects:
+                pose.set(n, "scale", GONE)
+            pose = self.rest.mixed(pose, smooth(t / 0.2))
+            jolts = sum(math.exp(-7 * (t - s)) * math.sin(26 * (t - s)) for s in (falls, 1.35, 1.7, stops) if t > s)
+            pose.add("chest", "rotation", [2.5 * jolts + curve(t, (stops, 0), (stops + 0.6, 10)), 0, 1.5 * jolts])
+            pose.add("head", "rotation", curve(t, (falls, (0, 0, 0)), (1.6, (-16, -6, 0)), (2.2, (-18, -6, 0)), (stops + 0.3, (24, 0, 5), "in")))
+            # his dial runs backwards, slower and slower, and stands still
+            run = float(curve(t, (0, 0), (0.5, -200, "in"), (stops, -2100, "out")))
+            self.hands(pose, run, run / 12.0)
+            self.solved = pose.copy()
+            for piece in loose:
+                where = piece.step(pose, t)
+                if where is not None:
+                    left = 1.0
+                    for n, s in wrecks:
+                        if n == piece.name:
+                            left = 1 - smooth((t - s) / 0.5)
+                    pose.place(piece.name, where, self.rig.turn[piece.name] + self.last.get(piece.name, "rotation"))
+                    if left < 1:
+                        pose.set(piece.name, "scale", (1 + pose.get(piece.name, "scale")) * max(left, 0.001) - 1)
+            for part, start, lasts in dust:
+                left = 1 - smooth((t - start) / lasts)
+                if left < 1:
+                    pose.set(part, "scale", GONE * (1 - left))
+            sink = smooth((t - 4.6) / 0.8)
+            burst = curve(t, (4.95, 0), (5.1, 1.2, "out"), (end, 0, "in"))
+            effect(pose, "fx_burst", [0, FLOOR - 30, 0], burst, [0, 0, 160 * t])
+            pose.add("body", "position", [0, 50 * sink ** 1.5, 0])
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.3, 0.5], [0.6, 1.0], [falls, 0.4], [1.5, 0.9], [stops, 0.5], [stops + 0.15, 0.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1215,7 +1322,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

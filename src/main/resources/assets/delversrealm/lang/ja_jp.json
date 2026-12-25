@@ -902,5 +902,18 @@
 	"block.delversrealm.waypoint_stele": "中継の碑",
 	"entity.delversrealm.course_device": "迷宮の仕掛け",
 	"entity.delversrealm.waypoint_stele": "中継の碑",
-	"entity.delversrealm.gun_ball": "砲弾"
+	"entity.delversrealm.gun_ball": "砲弾",
+	"entity.delversrealm.clockwork_regent": "刻の番人王",
+	"item.delversrealm.clockwork_regent_spawn_egg": "刻の番人王のスポーンエッグ",
+	"dungeon.delversrealm.ordeal.bar": "%1$s　%2$s　残り%3$s秒",
+	"dungeon.delversrealm.ordeal.clocktower.start": "番人王が部屋の中央でバリアを張る！",
+	"dungeon.delversrealm.ordeal.clocktower.goal": "刻の核 あと%s個",
+	"dungeon.delversrealm.ordeal.clocktower.done": "バリアが割れた！膝をついている間に攻めろ！",
+	"dungeon.delversrealm.ordeal.clocktower.failed": "時間切れ！番人王が力を解き放ち、傷を癒やす…",
+	"dungeon.delversrealm.ordeal.clocktower.how": "床から大砲が出た。飛び回る「刻の核」を時間内に全部撃ち落とせ！\n大砲を右クリック: 乗る　左クリック: 撃つ（狙いは視線の先）　スニーク: 降りる",
+	"dungeon.delversrealm.cannon": "左クリック: 撃つ　スニーク: 降りる",
+	"entity.delversrealm.clock_cannon": "時計塔の大砲",
+	"entity.delversrealm.time_core": "刻の核",
+	"entity.delversrealm.cannon_ball": "砲弾",
+	"entity.delversrealm.gear_disc": "番人王の歯車"
 }

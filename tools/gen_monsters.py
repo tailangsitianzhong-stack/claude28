@@ -80,7 +80,8 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("clock_gunner", "時打ちの砲手", "Clock Gunner", "#5f5a56", "#e8962c"),
             ("winding_mender", "ぜんまいの繕い手", "Winding Mender", "#7a5a34", "#6fe08a"),
             ("cog_moth", "歯車の羽虫", "Cog Moth", "#a8803c", "#e8dcb8"),
-            ("bell_warden", "鐘守", "Bell Warden", "#6e6258", "#d89a34")]
+            ("bell_warden", "鐘守", "Bell Warden", "#6e6258", "#d89a34"),
+            ("clockwork_regent", "刻の番人王", "The Clockwork Regent", "#3a3f58", "#e8b04a")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

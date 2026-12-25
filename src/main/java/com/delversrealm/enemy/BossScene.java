@@ -431,6 +431,72 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** The dial on his back races as he comes down from the dark, lands on his knees, and it strikes when he is up. In the end it runs backwards, stands still, and he falls to pieces. */
+	static final BossScene REGENT = new BossScene(100, 108, (stage, t) -> {
+		if (t < 38) {
+			if (t % 3 == 1) {
+				DungeonMonster.ring(stage.level, ParticleTypes.WAX_ON, stage.at(0, 0, 0), 3.0);
+			}
+			if (t % 4 == 1) { // ticking, faster than any clock
+				stage.sound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 0.7f + t * 0.02f);
+			}
+		}
+		switch (t) {
+			case 1 -> stage.sound(SoundEvents.BELL_RESONATE, 2.0f, 0.5f);
+			case 39 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 2.0f, 0.5f);
+				stage.quake(4.0, ParticleTypes.WAX_ON);
+				stage.shove(6.0, 1.0);
+			}
+			case 60 -> stage.sound(SoundEvents.PISTON_EXTEND, 1.5f, 0.5f);
+			case 84 -> {
+				stage.sound(SoundEvents.BELL_BLOCK, 3.0f, 0.5f);
+				stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.5f);
+				stage.sparks(ParticleTypes.WAX_ON, 5.4, 1.2, 0.9, 50, 4.0);
+				stage.shove(6.0, 0.8);
+			}
+			default -> {
+				if (t > 40 && t < 84 && t % 8 == 0) { // and slower now
+					stage.sound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 0.6f);
+				}
+			}
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 2 -> stage.sound(SoundEvents.BELL_BLOCK, 3.0f, 0.8f);
+			case 18 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.dust(2.2, 20);
+			}
+			case 20, 27, 34 -> {
+				stage.sound(SoundEvents.CHAIN_BREAK, 2.0f, 0.6f);
+				stage.sparks(ParticleTypes.CRIT, 3.0, 0.6, 0.5, 20, 0.4);
+			}
+			case 50 -> {
+				stage.sound(SoundEvents.BEACON_DEACTIVATE, 2.0f, 0.5f);
+				stage.sound(SoundEvents.BELL_BLOCK, 3.0f, 0.4f);
+			}
+			case 57, 61 -> stage.sound(SoundEvents.ANVIL_LAND, 0.8f, 1.4f);
+			case 70 -> {
+				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.6f);
+				stage.dust(2.6, 24);
+			}
+			case 100 -> {
+				stage.sound(SoundEvents.SOUL_ESCAPE.value(), 3.0f, 0.7f);
+				stage.sparks(ParticleTypes.WAX_ON, 1.4, 0.8, 0.8, 60, 5.0);
+			}
+			default -> {
+				if (t < 50 && t % (3 + t / 8) == 0) {
+					stage.sound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 1.4f - t * 0.015f);
+				}
+				if (t > 70 && t % 2 == 0) {
+					stage.sparks(ParticleTypes.WHITE_ASH, 1.4, 1.2, 0.8, 8, 0.02);
+					stage.sparks(ParticleTypes.WAX_ON, 1.2, 1.0, 0.7, 3, 1.0);
+				}
+			}
+		}
+	});
+
 	/** Where it plays: around a boss. */
 	record Stage(ServerLevel level, Boss boss) {
 		Vec3 at(double side, double up, double ahead) {

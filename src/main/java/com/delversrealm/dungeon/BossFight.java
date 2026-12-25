@@ -3,6 +3,7 @@ package com.delversrealm.dungeon;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.enemy.Boss;
+import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.world.ModDimensions;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -21,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The fight in the last chamber: one boss in three phases. At two thirds and at one third of its health it shakes
  * everyone off, cannot be hurt for a moment and calls helpers; from then on the floor attacks as well.
+ * <p>A {@link WardedBoss} does so at three quarters and at 40%, and there it stands behind its barrier until an {@link Ordeal} is done.
  */
 final class BossFight extends DungeonFight {
 	private static final int PHASES = 3;
@@ -31,6 +33,10 @@ final class BossFight extends DungeonFight {
 	private static final double STAND_IN_HEALTH = 240.0;
 
 	private final BossHazards hazards;
+	/** What breaks the barrier of a {@link WardedBoss}, or null. */
+	private final Ordeal ordeal;
+	/** Ticks left for it, or 0 while it has not begun. */
+	private int left;
 	/** The last enemy of all: its floor attacks from the start. */
 	private final boolean king;
 	private Mob boss;
@@ -43,6 +49,7 @@ final class BossFight extends DungeonFight {
 	BossFight(ServerLevel level, Dungeon dungeon, Room room, List<ServerPlayer> players) {
 		super(level, dungeon, room, players);
 		this.hazards = new BossHazards(level, dungeon, room);
+		this.ordeal = Ordeal.of(level, dungeon, room);
 		this.king = dungeon.layout().theme == DungeonTheme.ABYSS;
 		this.delay = 60;
 		bar.setColor(BossEvent.BossBarColor.PURPLE);
@@ -102,6 +109,7 @@ final class BossFight extends DungeonFight {
 	private Result falling() {
 		if (fallen == 0) {
 			hazards.end();
+			endOrdeal();
 			bar.setProgress(0.0f);
 			for (Mob helper : monsters()) {
 				level.sendParticles(ParticleTypes.POOF, helper.getX(), helper.getY() + helper.getBbHeight() / 2.0, helper.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
@@ -128,7 +136,16 @@ final class BossFight extends DungeonFight {
 			bar.setProgress(own.appeared());
 			return Result.RUNNING;
 		}
-		if (shield > 0) {
+		if (ordeal != null && boss instanceof WardedBoss warded) {
+			if (warded.isWarded()) {
+				ordeal(players, warded);
+				return Result.RUNNING;
+			}
+			if (phase < PHASES && health <= warded.phaseEnds() + 0.001f) {
+				nextBarrier(players, warded);
+				return Result.RUNNING;
+			}
+		} else if (shield > 0) {
 			shield -= INTERVAL;
 			level.sendParticles(ParticleTypes.WITCH, boss.getX(), boss.getY() + boss.getBbHeight() / 2.0, boss.getZ(), 25, boss.getBbWidth() * 0.7, boss.getBbHeight() * 0.4, boss.getBbWidth() * 0.7, 0.1);
 			if (shield <= 0) {
@@ -147,11 +164,67 @@ final class BossFight extends DungeonFight {
 		return Result.RUNNING;
 	}
 
-	private void nextPhase(List<ServerPlayer> players, int present) {
+	/** It has lost so much that it goes behind its barrier. */
+	private void nextBarrier(List<ServerPlayer> players, WardedBoss warded) {
+		shakeOff(players);
+		hazards.stop();
+		warded.onDungeonPhase(phase);
+		warded.withdraw(Vec3.atBottomCenterOf(dungeon.origin().offset(room.floor())), inside);
+		tell(players, "start");
+	}
+
+	/** While it is there: the floor attacks now and then, and there is something to be done before the time is over. */
+	private void ordeal(List<ServerPlayer> players, WardedBoss warded) {
+		if (!warded.isGuarding()) {
+			return;
+		}
+		if (left <= 0) {
+			ordeal.begin(players, phase - 1);
+			left = ordeal.limit();
+			bar.setColor(BossEvent.BossBarColor.BLUE);
+		} else if (ordeal.tick(players)) {
+			endOrdeal();
+			warded.shatter();
+			tell(players, "done");
+			return;
+		} else if ((left -= INTERVAL) <= 0) {
+			ordeal.fail();
+			hazards.stop();
+			warded.unleash();
+			colour();
+			tell(players, "failed");
+			return;
+		}
+		hazards.tick(players, 1, boss);
+		bar.setName(Component.translatable("dungeon.delversrealm.ordeal.bar", boss.getDisplayName(), ordeal.goal(), (left + 19) / 20));
+		bar.setProgress((float) left / ordeal.limit());
+		if (left <= 200 && left % 20 == 0) {
+			players.forEach(player -> level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.HOSTILE, 1.0f, left <= 100 ? 1.4f : 1.0f));
+		}
+	}
+
+	private void endOrdeal() {
+		if (ordeal != null) {
+			ordeal.end();
+			left = 0;
+			colour();
+		}
+	}
+
+	private void tell(List<ServerPlayer> players, String what) {
+		Component text = Component.translatable("dungeon.delversrealm.ordeal." + dungeon.layout().theme.id + "." + what)
+				.withStyle(what.equals("done") ? ChatFormatting.GOLD : ChatFormatting.RED);
+		players.forEach(player -> player.sendSystemMessage(text, true));
+	}
+
+	private void colour() {
+		bar.setColor(phase == PHASES ? BossEvent.BossBarColor.RED : phase == 2 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.PURPLE);
+	}
+
+	/** The next phase begins, and whoever is near is thrown back. */
+	private void shakeOff(List<ServerPlayer> players) {
 		phase++;
-		shield = SHIELD;
-		boss.setInvulnerable(true);
-		bar.setColor(phase == PHASES ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
+		colour();
 		level.sendParticles(ParticleTypes.EXPLOSION, boss.getX(), boss.getY() + 1.0, boss.getZ(), 10, 1.5, 0.8, 1.5, 0.0);
 		for (ServerPlayer player : players) {
 			Vec3 away = player.position().subtract(boss.position()).multiply(1.0, 0.0, 1.0);
@@ -160,8 +233,16 @@ final class BossFight extends DungeonFight {
 				player.push(push.x, 0.4, push.z);
 				player.hurtMarked = true;
 			}
-			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.boss.phase" + phase).withStyle(ChatFormatting.RED), true);
 			level.playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.0f, 0.6f);
+		}
+	}
+
+	private void nextPhase(List<ServerPlayer> players, int present) {
+		shield = SHIELD;
+		boss.setInvulnerable(true);
+		shakeOff(players);
+		for (ServerPlayer player : players) {
+			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.boss.phase" + phase).withStyle(ChatFormatting.RED), true);
 		}
 		if (boss instanceof DungeonBoss special) {
 			special.onDungeonPhase(phase);
@@ -180,5 +261,6 @@ final class BossFight extends DungeonFight {
 	void stop() {
 		super.stop();
 		hazards.end();
+		endOrdeal();
 	}
 }

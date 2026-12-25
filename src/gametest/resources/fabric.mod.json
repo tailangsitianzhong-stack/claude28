@@ -45,7 +45,8 @@
 			"com.delversrealm.test.BloodTests",
 			"com.delversrealm.test.BestiaryTests",
 			"com.delversrealm.test.ImmunityTests",
-			"com.delversrealm.test.CourseTests"
+			"com.delversrealm.test.CourseTests",
+			"com.delversrealm.test.ClockTowerTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",

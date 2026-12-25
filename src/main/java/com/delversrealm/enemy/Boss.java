@@ -96,7 +96,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	public record Flurry(int length, List<Integer> blows, double reach, double lastReach, double arc) {}
 
 	/**
-	 * @param breath null for those who have none, as are {@code flash} and {@code flurry}
+	 * @param slam   null for those who have none, as are {@code call}, {@code breath}, {@code flash} and {@code flurry}
 	 * @param voice  heard now and then, at {@code pitch}
 	 */
 	public record Style(Sweep sweep, Slam slam, Call call, Breath breath, Flash flash, Flurry flurry, BossScene scene, SoundEvent voice, float pitch) {
@@ -333,7 +333,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			}
 			breathesAgain = false;
 		}
-		if (phase > 1 && --callIn <= 0) {
+		if (phase > 1 && style.call() != null && --callIn <= 0) {
 			forgetTheFallen(level);
 			if (soldiers.size() < SOLDIERS || phase >= 3 && acolytes.isEmpty()) {
 				call();
@@ -362,7 +362,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			}
 		}
 		// A slam that reaches far in front is also thrown at somebody who stays away.
-		double ahead = style.slam().ahead();
+		double ahead = style.slam() == null ? 0.0 : style.slam().ahead();
 		if (ahead > 0 && !(this instanceof Reaper) && --farSlamIn <= 0) { // who throws his axe further
 			double distance = this.distanceTo(target);
 			if (distance > ahead - 1.0 && distance < ahead + style.slam().radius() && this.hasLineOfSight(target)) {

@@ -1,7 +1,10 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.dungeon.CannonBall;
+import com.delversrealm.dungeon.ClockCannon;
 import com.delversrealm.dungeon.CourseDevice;
+import com.delversrealm.dungeon.TimeCore;
 import com.delversrealm.dungeon.WaypointStele;
 import java.util.ArrayList;
 import java.util.List;
@@ -238,6 +241,11 @@ public final class ModEnemies {
 	public static final EntityType<BellWarden> BELL_WARDEN = register("bell_warden", (type, level) -> new BellWarden(type, level,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
 			new Brawler.Swing(24, 13, 40, 2.1, 75, 0.9, 0.2, true, SoundEvents.IRON_GOLEM_ATTACK, 1.0f, 0.6f)), 1.5f, 3.0f, BellWarden.attributes());
+	/** What only he does is in {@link ClockworkRegent}, how he stands behind his barrier in {@link WardedBoss}. */
+	public static final EntityType<Boss> CLOCKWORK_REGENT = register("clockwork_regent", (type, level) -> new ClockworkRegent(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(28, 14, 3.5, 80), null, null, BossScene.REGENT, SoundEvents.COPPER_BULB_TURN_ON, 0.5f)),
+			2.0f, 4.6f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
@@ -256,6 +264,14 @@ public final class ModEnemies {
 	public static final EntityType<MistOrb> MIST_ORB = missile("mist_orb", MistOrb::new, 0.5f);
 	public static final EntityType<GunBall> GUN_BALL = missile("gun_ball", GunBall::new, 0.4f);
 	public static final EntityType<SoulOrb> SOUL_ORB = missile("soul_orb", SoulOrb::new, 0.5f);
+	public static final EntityType<GearDisc> GEAR_DISC = missile("gear_disc", GearDisc::new, 0.8f);
+	/** What the players need to break the barrier of the regent, there only while he stands behind it. */
+	public static final EntityType<ClockCannon> CLOCK_CANNON = register("clock_cannon",
+			EntityType.Builder.<ClockCannon>of(ClockCannon::new, MobCategory.MISC).noSummon().sized(1.7f, 1.6f).clientTrackingRange(8).updateInterval(20));
+	public static final EntityType<TimeCore> TIME_CORE = register("time_core",
+			EntityType.Builder.<TimeCore>of(TimeCore::new, MobCategory.MISC).noSave().noSummon().sized(1.25f, 1.25f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
+	public static final EntityType<CannonBall> CANNON_BALL = register("cannon_ball",
+			EntityType.Builder.<CannonBall>of(CannonBall::new, MobCategory.MISC).noSave().noSummon().sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
 
 	private ModEnemies() {}
 
