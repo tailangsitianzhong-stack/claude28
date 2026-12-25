@@ -87,6 +87,7 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home, "regent", "pharaoh" and "sovereign" only the masters of the three (with "_more": only the harder chasms of several others), "sun_clocktower", "sun_tomb" and "sun_mist" cross the last chasms of the three opened with a sunlit key and beat their masters, "chasm_view" looks at all three and at their altars. */
@@ -963,8 +964,15 @@ public class ChasmClientTest implements FabricClientGameTest {
 			return lanterns(s).stream().min(Comparator.comparingDouble(l -> l.distanceTo(shape))).orElseThrow().position();
 		});
 		Vec3 out = lantern.subtract(middle).multiply(1.0, 0.0, 1.0).normalize();
-		watch(context, server, lantern.subtract(out.scale(2.0)), lantern.add(0.0, 0.8, 0.0));
-		context.waitTicks(4);
+		for (int time = 1; time <= 4; time++) {
+			watch(context, server, lantern.subtract(out.scale(2.0)), lantern.add(0.0, 0.8, 0.0));
+			context.waitTicks(4);
+			if (context.computeOnClient(client -> client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof SpiritLantern)) {
+				break;
+			}
+			System.out.println("[chasm] thrown aside before the lantern, time " + time); // a missile of the sovereign: a player would step up again, too
+			context.waitTicks(15);
+		}
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(12);
 	}
@@ -1031,6 +1039,9 @@ public class ChasmClientTest implements FabricClientGameTest {
 				long before = i;
 				server.runOnServer(s -> check(lit(s) == before, "lit so far: " + lit(s)));
 				light(context, server, middle, true);
+				if (i < need - 1) {
+					waitUntil(context, server, 100, "lantern " + (i + 1) + " at barrier " + time, s -> lit(s) == before + 1);
+				}
 				if (i == need - 2) {
 					context.takeScreenshot("sovereign_6_lit" + time);
 				}

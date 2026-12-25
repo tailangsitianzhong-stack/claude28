@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +44,7 @@ public class TrialPharaoh extends WardedBoss {
 	/** By phase: how many pillars besides the one at each of its foes. */
 	private static final int[] PILLARS = {0, 4, 6, 9};
 	private static final double SCATTERS = 9.0;
+	private static final ParticleOptions SUN = new DustParticleOptions(0xFFE07A, 1.8f);
 
 	private int stormIn = 120;
 	private final List<Vec3> marks = new ArrayList<>();
@@ -94,8 +96,9 @@ public class TrialPharaoh extends WardedBoss {
 		}
 		if (ticks == FALLS || ticks == FALLS_AGAIN) {
 			for (Vec3 at : marks) {
-				for (double up = 0.2; up < 9.0; up += 0.6) {
-					level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + up, at.z, 3, 0.35, 0.2, 0.35, 0.01);
+				for (double up = 0.2; up < 9.0; up += 0.5) {
+					level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + up, at.z, 4, PILLAR * 0.3, 0.2, PILLAR * 0.3, 0.01);
+					level.sendParticles(SUN, at.x, at.y + up, at.z, 7, PILLAR * 0.35, 0.2, PILLAR * 0.35, 0.0);
 				}
 				level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFF0C0), at.x, at.y + 1.0, at.z, 1, 0.0, 0.0, 0.0, 0.0);
 				level.sendParticles(ParticleTypes.WAX_ON, at.x, at.y + 0.4, at.z, 20, PILLAR * 0.5, 0.3, PILLAR * 0.5, 2.0);
@@ -104,7 +107,10 @@ public class TrialPharaoh extends WardedBoss {
 			marks.clear();
 			this.playSound(SoundEvents.TRIDENT_THUNDER.value(), 1.5f, 1.5f);
 		} else if (ticks % 3 == 1) {
-			marks.forEach(at -> ring(level, ParticleTypes.WAX_ON, at, PILLAR));
+			marks.forEach(at -> {
+				ring(level, SUN, at, PILLAR);
+				ring(level, ParticleTypes.WAX_ON, at, PILLAR * 0.5);
+			});
 		}
 	}
 

@@ -64,6 +64,30 @@ public class ClockTowerTests {
 		});
 	}
 
+	/** Somebody who stands still out of reach is no reason to stand still as well. */
+	@GameTest(maxTicks = 400, environment = "delversrealm-test:sun_five")
+	public void heSetsOutAgainAfterEveryAttack(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 7.4);
+		ClockworkRegent regent = regent(ctx, 3.5, 0.6, true);
+		for (int i = 0; i < 6; i++) {
+			int round = i;
+			ctx.runAfterDelay(20 + i * 50, () -> {
+				well(ctx, player, 3.5, 7.4);
+				Vec3 from = ctx.absoluteVec(new Vec3(3.5, 1.0, 0.6));
+				regent.teleportTo(from.x, regent.getY(), from.z);
+				regent.setTarget(player);
+				regent.thrust();
+			});
+			ctx.runAfterDelay(20 + i * 50 + 37, () -> ctx.assertTrue(regent.getNavigation().isInProgress(), "stands there after attack " + round));
+		}
+		ctx.runAfterDelay(330, () -> {
+			regent.discard();
+			player.discard();
+			ctx.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 100, environment = "delversrealm-test:apart")
 	public void hisWheelsRollOverWhoIsInTheirWay(GameTestHelper ctx) {
 		floor(ctx);

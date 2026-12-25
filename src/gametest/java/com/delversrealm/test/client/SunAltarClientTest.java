@@ -5,6 +5,7 @@ import com.delversrealm.client.SunAltarScreen;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SunAltarMenu;
+import com.delversrealm.item.SunKey;
 import com.delversrealm.item.SunUpgrade;
 import com.delversrealm.storage.ModComponents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -99,6 +100,39 @@ public class SunAltarClientTest implements FabricClientGameTest {
 			context.waitTicks(200);
 			context.takeScreenshot("altar_settled");
 			context.runOnClient(client -> client.options.hideGui = false);
+
+			// one key of several, for five more shards
+			world.getServer().runOnServer(s -> s.getPlayerList().getPlayers().get(0).getInventory().setItem(4, new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY, 3)));
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(client -> client.screen instanceof SunAltarScreen);
+			put(context, 4);
+			click(context);
+			context.waitFor(client -> SunUpgrade.power(piece(client.player.containerMenu)) == 1);
+			context.takeScreenshot("altar_key_one");
+			press(context);
+			context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			context.waitFor(client -> SunKey.is(piece(client.player.containerMenu)), 100);
+			context.waitTicks(10);
+			context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			check(context.computeOnClient(client -> SunAltarMenu.shards(client.player)) == 7, "five shards were taken");
+			context.takeScreenshot("altar_key_full");
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitFor(client -> client.screen == null);
+			world.getServer().runOnServer(s -> {
+				ServerPlayer player = s.getPlayerList().getPlayers().get(0);
+				int plain = 0;
+				int sunlit = 0;
+				for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+					ItemStack stack = player.getInventory().getItem(i);
+					if (stack.is(ModItems.FORGOTTEN_DUNGEON_KEY)) {
+						plain += SunKey.is(stack) ? 0 : stack.getCount();
+						sunlit += SunKey.is(stack) ? stack.getCount() : 0;
+						player.getInventory().setItem(i, ItemStack.EMPTY);
+					}
+				}
+				check(plain == 2 && sunlit == 1, "one of the three: " + plain + ", " + sunlit);
+			});
 
 			// the blades came back; the bow is filled on the server, to see both in the hand
 			world.getServer().runOnServer(s -> {

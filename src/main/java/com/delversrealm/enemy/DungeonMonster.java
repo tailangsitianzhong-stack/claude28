@@ -368,15 +368,34 @@ public abstract class DungeonMonster extends Monster {
 
 	/** Walks up to the target like any melee monster, but starts an action instead of hitting at once. */
 	protected static class SwingGoal extends MeleeAttackGoal {
+		/** Whether an action has kept it where it was since it last set out. */
+		private boolean held;
+		private final double pace;
 		private final DungeonMonster monster;
 		private final Runnable swing;
 		private final int interval;
 
 		SwingGoal(DungeonMonster monster, double speed, int interval, Runnable swing) {
 			super(monster, speed, true);
+			this.pace = speed;
 			this.monster = monster;
 			this.swing = swing;
 			this.interval = interval;
+		}
+
+		/** Vanilla hardly ever looks for a new way to somebody who stands still: after an action it would stay where it is, for seconds at times. */
+		@Override
+		public void tick() {
+			super.tick();
+			LivingEntity target = monster.getTarget();
+			if (monster.busy()) {
+				held = true;
+			} else if (held && target != null) {
+				held = false;
+				if (monster.getNavigation().isDone() && !monster.isWithinMeleeAttackRange(target)) {
+					monster.getNavigation().moveTo(target, pace);
+				}
+			}
 		}
 
 		@Override
