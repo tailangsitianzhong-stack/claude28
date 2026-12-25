@@ -1,6 +1,7 @@
 package com.delversrealm.client.guide;
 
 import com.delversrealm.dungeon.Bestiary;
+import com.delversrealm.storage.ModComponents;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -182,7 +183,9 @@ public class GuideScreen extends Screen {
 	/** The recipes a section shows: of the things it lists, or of whatever no section lists. */
 	private List<GuideRecipes.Recipe> shownBy(GuideContents.Section section) {
 		if (!section.makes().isEmpty()) {
-			return section.makes().stream().flatMap(item -> recipes.stream().filter(r -> r.result().is(item))).toList();
+			// an upgrade makes the same item again, so what it makes of it tells it from the recipe that makes it first
+			boolean sunlit = section.id().equals(GuideContents.SUNLIT_RECIPES);
+			return section.makes().stream().flatMap(item -> recipes.stream().filter(r -> r.result().is(item) && r.result().has(ModComponents.SUNLIT) == sunlit)).toList();
 		}
 		return recipes.stream().filter(r -> chapters.stream().flatMap(c -> c.sections().stream())
 				.noneMatch(other -> other.makes() != null && other.makes().stream().anyMatch(r.result()::is))).toList();
@@ -280,7 +283,7 @@ public class GuideScreen extends Screen {
 
 	/** The middle of the {@code n}th line of a contents page, for clicking. */
 	public int entryY(int n) {
-		return bookY + MARGIN + 18 + n * 11 + 4;
+		return bookY + MARGIN + 18 + n * LINE + 4;
 	}
 
 	public int entryX(int side) {
@@ -296,7 +299,7 @@ public class GuideScreen extends Screen {
 			}
 			List<GuideContents.Section> sections = contents.chapter().sections();
 			for (int n = 0; n < sections.size(); n++) {
-				if (y >= entryY(n) - 5 && y < entryY(n) + 6) {
+				if (y >= entryY(n) - 5 && y < entryY(n) + 5) {
 					return sections.get(n);
 				}
 			}

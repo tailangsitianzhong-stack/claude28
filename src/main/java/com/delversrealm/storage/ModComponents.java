@@ -6,6 +6,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.util.Unit;
 
 public final class ModComponents {
 	public static final DataComponentType<StorageContents> STORAGE = Registry.register(
@@ -25,6 +26,12 @@ public final class ModComponents {
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			DelversRealm.id("sun_ignited"),
 			DataComponentType.<Long>builder().persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG).ignoreSwapAnimation().build());
+
+	/** Arms and armour that sun shards have made stronger ({@code item/SunUpgrade}). */
+	public static final DataComponentType<Unit> SUNLIT = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			DelversRealm.id("sunlit"),
+			DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
 
 	private ModComponents() {}
 

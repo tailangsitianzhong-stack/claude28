@@ -184,6 +184,8 @@ public final class ModItems {
 	/** Both blades in one item; the fastest, and stronger from behind. Attack 6, speed 2.9. */
 	public static final Item SAND_KING_TWINBLADES = register("sand_king_twinblades", props -> new SandKingTwinbladesItem(weapon(props.sword(ToolMaterial.NETHERITE, 1.0f, -1.1f)
 			.durability(2400).repairable(TOMB_STEEL).rarity(Rarity.EPIC).fireResistant(), "sand_king_twinblades", 6)));
+	/** Of the three Forgotten dungeons; what makes the arms and armour of the Sand King and the Mist Hunter sunlit. */
+	public static final Item SUN_SHARD = material("sun_shard", 64, Rarity.RARE);
 	public static final Item MIST_THREAD = material("mist_thread", 64, Rarity.COMMON);
 	public static final Item MIST_STRING = material("mist_string", 16, Rarity.RARE);
 	public static final Item MIST_PEARL = material("mist_pearl", 16, Rarity.RARE);
@@ -308,6 +310,7 @@ public final class ModItems {
 			output.accept(POSEIDON_TRIDENT);
 			output.accept(VERDANT_WHIP);
 			output.accept(PRISM_HAMMER);
+			output.accept(SUN_SHARD);
 			output.accept(SAND_KING_TWINBLADES);
 			output.accept(MIST_LONGBOW);
 			output.accept(WITHERED_KING_AXE);

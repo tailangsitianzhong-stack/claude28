@@ -105,7 +105,7 @@ chest("dungeon_reward_blood", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWAR
 # the three of the Forgotten Ruins, harder still
 for theme in ("clocktower", "tomb", "mist"):
     chest(f"dungeon_reward_{theme}", (7, 9, REWARD[0][2]), (2, 3, REWARD[1][2]), REWARD[2], (1, 1, [item(mod("forgotten_tablet"), 1, 1, 2)]), *REWARD[4:],
-          (1, 1, [item(mod("ancient_shard"), 1, 4, 8)]))
+          (1, 1, [item(mod("ancient_shard"), 1, 4, 8)]), (1, 1, [item(mod("sun_shard"), 1, 4, 6)]))
 write(f"{DATA}/recipe/forgotten_dungeon_key.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": [" A ", "AKA", " T "],
       "key": {"A": mod("ancient_shard"), "K": mod("dungeon_key"), "T": mod("forgotten_tablet")}, "result": {"id": mod("forgotten_dungeon_key")}})
 

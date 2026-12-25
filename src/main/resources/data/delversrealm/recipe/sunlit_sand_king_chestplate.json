@@ -1,0 +1,22 @@
+{
+	"type": "delversrealm:armor_upgrade",
+	"category": "equipment",
+	"pattern": [
+		"SSS",
+		"SAS",
+		" S "
+	],
+	"key": {
+		"A": "delversrealm:sand_king_chestplate",
+		"S": "delversrealm:sun_shard"
+	},
+	"result": {
+		"id": "delversrealm:sand_king_chestplate",
+		"components": {
+			"delversrealm:sunlit": {},
+			"minecraft:item_name": {
+				"translate": "item.delversrealm.sunlit_sand_king_chestplate"
+			}
+		}
+	}
+}

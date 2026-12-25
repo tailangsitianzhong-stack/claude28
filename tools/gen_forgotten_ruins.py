@@ -286,19 +286,19 @@ table("entities/gear_footman", "entity", SHARD, PART("sentinel_gear"), some("cop
 table("entities/clock_gunner", "entity", SHARD, PART("sentinel_gear"), some("gunpowder", 2), (1, 1, [item("copper_ingot", 1), EMPTY(2)]))
 table("entities/winding_mender", "entity", SHARD, PART("sentinel_gear"), some("redstone", 3))
 table("entities/cog_moth", "entity", (1, 1, [item("copper_nugget", 1, 1, 3), EMPTY(1)]))
-table("entities/bell_warden", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item(mod("warden_core"), 1)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]))
+table("entities/bell_warden", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item(mod("warden_core"), 1)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]), (1, 1, [item(mod("sun_shard"), 1, 1, 2)]))
 # and those of the trial corridor, under the tomb of the sand, the same as the guards of the tomb
 table("entities/tomb_blade", "entity", SHARD, PART("tomb_steel"), some("gold_nugget", 4))
 table("entities/spear_warden", "entity", SHARD, PART("tomb_steel"), some("bone", 2))
 table("entities/wrap_priest", "entity", SHARD, PART("tomb_steel"), some("string", 3))
 table("entities/tomb_scarab", "entity", (1, 1, [item("gold_nugget", 1, 1, 3), EMPTY(1)]))
-table("entities/jackal_executioner", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item(mod("warden_core"), 1)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]))
+table("entities/jackal_executioner", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item(mod("warden_core"), 1)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]), (1, 1, [item(mod("sun_shard"), 1, 1, 2)]))
 # and those of the mist corridor, under the silent mistwood, the same as the hunters of the wood
 table("entities/mist_dancer", "entity", SHARD, PART("mist_thread"), some("string", 2))
 table("entities/lamp_archer", "entity", SHARD, PART("mist_thread"), some("arrow", 3), (1, 1, [item("glowstone_dust", 1, 1, 2), EMPTY(2)]))
 table("entities/resin_weaver", "entity", SHARD, PART("mist_thread"), some("resin_clump", 3))
 table("entities/strayfire", "entity", (1, 1, [item("glowstone_dust", 1, 1, 2), EMPTY(1)]))
-table("entities/antler_keeper", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item(mod("warden_core"), 1)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]))
+table("entities/antler_keeper", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item(mod("warden_core"), 1)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]), (1, 1, [item(mod("sun_shard"), 1, 1, 2)]))
 table("archaeology/ruins", "archaeology", (1, 1, [item(mod("ancient_shard"), 6), item("emerald", 3), item("gold_nugget", 4), item("diamond", 1), item("bone", 3),
       item("arms_up_pottery_sherd"), item("brewer_pottery_sherd"), item("miner_pottery_sherd"), item("prize_pottery_sherd"), item("skull_pottery_sherd")]))
 

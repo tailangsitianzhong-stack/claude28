@@ -60,6 +60,7 @@ TEXT = {
     "guide.delversrealm.chapter.recipes": ("レシピ", "Recipes"),
     "guide.delversrealm.more": ("続き: %s ▶", "More: %s ▶"),
     "guide.delversrealm.chapter.bosses": ("ボス図鑑", "Bestiary"),
+    "guide.delversrealm.chapter.bosses_forgotten": ("忘却の主", "Forgotten Bosses"),
     "guide.delversrealm.met": ("冒険の手引きの図鑑に「%s」が加わった", "Added to your guide: %s"),
     "guide.delversrealm.beaten": ("冒険の手引きに「%s」の落とし物が加わった", "Your guide now lists what is left by: %s"),
     "guide.delversrealm.boss.unknown": ("？？？", "???"),
@@ -75,6 +76,7 @@ TEXT = {
     "guide.delversrealm.recipes_allies.title": ("仲間の品", "For Companions"),
     "guide.delversrealm.recipes_weapons.title": ("武器とパーツ", "Weapons & Parts"),
     "guide.delversrealm.recipes_armor.title": ("防具", "Armour"),
+    "guide.delversrealm.recipes_sunlit.title": ("陽光の強化", "Sunlit Gear"),
     "guide.delversrealm.recipes_other.title": ("素材と建材", "Materials"),
     "guide.delversrealm.recipe.shapeless": ("順不同", "any way"),
     "guide.delversrealm.recipe.furnace": ("かまど", "furnace"),
@@ -163,6 +165,18 @@ section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
     "明けない夜の世界。封印の塔の守り手を全滅させると「深淵の証」。3つまとめて王城の祭壇に捧げると、城の迷宮が開く。\n\n"
     "最後に深淵の王が待つ。鍵を空中で使うと城と塔の方向がわかる。冥晶はここで採れる。",
     "Abyss Key: 4 Royal Seals, 4 ancient shards, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
+section("forgotten", ("忘却の迷宮", "Forgotten Dungeons"), (
+    "大遺跡の近くに封印の祭壇が建つ。鍵(迷宮の鍵+忘却の石板+古代片3)を使う。行き先は地域で決まる:\n・苔むした都: 歯車の時計塔\n・砂塵の王墓: 王の試練回廊\n・静寂の霧森: 霧幻の回廊\n\n"
+    "裂け目を跳んで渡る。落ちると中継の碑に戻り、ハート2個。仲間は入れない。回復は合計50まで。\n\n"
+    "ボスは途中で2回バリアを張る。45秒で解けないと全体攻撃を受け、体力が15%戻る。宝箱に太陽の欠片。",
+    "Sealed altars stand by the great ruins. Key: a Dungeon Key, a tablet and 3 ancient shards. The region picks the dungeon:\n- City: Clocktower\n- Tomb: Trial Corridor\n- Mistwood: Mist Corridor\n\n"
+    "Leap the chasms; a fall costs 2 hearts and sends you to the last stele. No companions. Healing: 50.\n\n"
+    "Twice a boss raises a barrier; break it in 45 s or it heals. Chests hold Sun Shards."))
+section("sunlit", ("陽光の強化", "Sunlit Gear"), (
+    "忘却の迷宮の太陽の欠片で、砂王の双剣・霧の長弓と、その装束を一段強くする。エンチャントと名前は残る。1つにつき1回だけ。\n\n"
+    "作業台で真ん中に品物、周りに欠片:\n・武器: 8個(攻撃力+20%)\n・兜と靴: 3個\n・脚甲: 4個\n・鎧: 6個\n(防具は1つごとに防御力+1・強度+1)",
+    "Sun Shards strengthen the Sand King's blades, the Mist Longbow and their sets, once each. Enchantments stay.\n\n"
+    "On a crafting table, the piece amid shards:\n- Weapon: 8 (+20% damage)\n- Helmet, boots: 3\n- Leggings: 4\n- Chestplate: 6\n(+1 armor, +1 toughness each)"))
 section("abyss_foes", ("深淵の敵", "Foes of the Abyss"), (
     "王城の者は塔も守り、外も見回る。床の青い印が次に来る場所。\n\n"
     "・魂火の射手: 火の玉は初めだけ曲がる。近くまで引きつけて横へ\n・重騎士: 離れると青い2本線を突進する。線の外へ\n"
@@ -370,7 +384,10 @@ for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き",
                       "cannon": ("大砲", "Cannon"), "thrust": ("突き", "Thrust"), "tide": ("水柱", "Tide"), "breath": ("水のブレス", "Water breath"), "sweep": ("横薙ぎ", "Sweep"), "slam": ("叩きつけ", "Slam"), "call": ("手下を呼ぶ", "Call to arms"),
                       "flurry": ("連続打ち", "Flurry"), "flash": ("一閃", "Flash"), "bloom": ("翼の開花", "Unfolding wings"), "reap": ("大鎌投げ", "Scythe throw"), "hurl": ("鎖斧投げ", "Axe throw"),
                       "shatter": ("結晶砕き", "Shattering"), "crystals": ("命を吸う結晶", "Leech crystals"),
-                      "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wave": ("魂の波", "Soul wave")}.items():
+                      "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wave": ("魂の波", "Soul wave"),
+                      "strike": ("鐘の棒", "Bell hammer"), "toll": ("大鐘", "The great bell"), "gears": ("歯車投げ", "Thrown gears"), "chop": ("振り下ろし", "Chop"),
+                      "axe": ("斧投げ", "Thrown axe"), "sandstorm": ("砂嵐", "Sandstorm"), "charge": ("突進", "Charge"), "volley": ("4つの灯", "Four lights"),
+                      "blink": ("霧渡り", "Mist step"), "ordeal": ("バリア", "Barrier")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
 SWEEP = ("前を広く薙ぐ。2回続く。後ろへ回るか、離れる。", "Wide, twice in a row. Get behind it or back off.")
@@ -440,6 +457,31 @@ ATTACKS = {
         "wave": ("胸の火から広がる輪を跳ぶ。段階ごとに1つ増える。", "Jump each ring."),
         "floor": ("光る床に槍。2/3から輪、1/3から帯の形。光らない床へ。", "Step off the glow."),
         "call": ("2/3から兵士、1/3から司祭。", "Soldiers, then a priest.")},
+    "bell_warden": {
+        "strike": ("前を大きく打つ。振りかぶったら離れる。", "A wide blow ahead. Back off as it winds up."),
+        "toll": ("大鐘を置く。下にいると潰される。鳴った後の広がる輪は跳ぶ。当たると足が鈍る。", "Sets down its bell: get out from under. Jump the ring it sends; it slows you.")},
+    "clockwork_regent": {
+        "sweep": ("長針で前を薙ぐ。2段階目からは突きが続く。", "Sweeps with the long hand. Later a thrust follows."),
+        "thrust": ("短針で2本線の間を突く。横へ。", "Stabs between two lines. Step aside."),
+        "gears": ("歯車を転がす。1・3・5枚と増える。線の間へ。", "Rolls 1, 3, then 5 gears. Stand between."),
+        "ordeal": ("75%と40%で無敵。大砲(右クリックで乗り左で撃つ)で飛ぶ核を45秒以内に全部壊す。", "At 75% and 40% use a cannon (right to board, left to fire) on every core in 45 s.")},
+    "jackal_executioner": {
+        "chop": ("正面に斧を振り下ろす。横か後ろへ。", "Chops ahead. Go to its side or back."),
+        "axe": ("離れると斧を投げる。光る線の外へ。人は貫き、壁で止まる。", "Hurls its axe at the far. Leave the line.")},
+    "trial_pharaoh": {
+        "sweep": ("前を広く薙ぐ。離れる。", "Wide. Back off."),
+        "slam": ("正面に杖を突き、砂の輪。外へ。", "A ring of sand. Get out."),
+        "call": ("2段階目から刃兵と呪術師を呼ぶ。", "Later calls blades and a priest."),
+        "sandstorm": ("離れると扇形の砂嵐。扇の外へ。", "A fan of sand at the far. Leave it."),
+        "ordeal": ("75%と40%で無敵。呼んだ手下を45秒以内に全部倒す。", "At 75% and 40%: kill all in 45 s.")},
+    "antler_keeper": {
+        "chop": ("灯籠の鎚を正面に振り下ろす。横か後ろへ。", "Smashes ahead. Go to its side or back."),
+        "charge": ("離れると2本線の間を突進する。線の外へ。", "Charges between two lines. Get off them.")},
+    "mist_sovereign": {
+        "sweep": ("長柄で前を薙ぐ。離れる。", "Wide. Back off."),
+        "volley": ("4つの灯を放つ。床の炎の線の間に立つ。", "Four lights. Stand between the flames."),
+        "blink": ("霧になって背後に現れる。すぐ振り向く。", "Appears behind you. Turn at once."),
+        "ordeal": ("75%と40%で姿を消す。大灯籠を右手に持つ影が本物。その前の灯籠を右クリック。偽物の前を灯すと全部消える。", "Hides at 75% and 40%. The real shape holds its lantern in its right hand: light the lantern before it.")},
 }
 for boss, attacks in ATTACKS.items():
     for attack, text in attacks.items():

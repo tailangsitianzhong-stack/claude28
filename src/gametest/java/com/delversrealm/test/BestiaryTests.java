@@ -50,7 +50,7 @@ public class BestiaryTests {
 			for (ItemStack drop : entry.drops()) {
 				ctx.assertTrue(loot.stream().anyMatch(s -> s.is(drop.getItem()) && s.getCount() >= drop.getCount()), entry + " leaves " + drop);
 			}
-			ctx.assertTrue(DefaultAttributes.getSupplier(entry.type()).getBaseValue(Attributes.MAX_HEALTH) * entry.theme.toughness() == entry.health, "health of " + entry);
+			ctx.assertTrue(Math.abs(DefaultAttributes.getSupplier(entry.type()).getBaseValue(Attributes.MAX_HEALTH) * entry.theme.toughness() - entry.health) < 0.01, "health of " + entry);
 		}
 		ctx.succeed();
 	}

@@ -48,7 +48,8 @@
 			"com.delversrealm.test.CourseTests",
 			"com.delversrealm.test.ClockTowerTests",
 			"com.delversrealm.test.TrialCorridorTests",
-			"com.delversrealm.test.MistCorridorTests"
+			"com.delversrealm.test.MistCorridorTests",
+			"com.delversrealm.test.SunUpgradeTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",

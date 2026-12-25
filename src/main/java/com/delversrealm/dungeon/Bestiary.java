@@ -64,7 +64,20 @@ public final class Bestiary {
 				() -> List.of(new ItemStack(ModItems.ABYSS_SHARD, 3), new ItemStack(Items.NETHERITE_SCRAP)), Attacks.ROYAL_GUARD),
 		ABYSS_KING(DungeonTheme.ABYSS, true, () -> ModEnemies.ABYSS_KING, 450,
 				() -> List.of(new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(Items.NETHERITE_INGOT), new ItemStack(ModItems.ABYSS_CROWN),
-						new ItemStack(ModItems.PARTY_CHARTER)), Attacks.KING);
+						new ItemStack(ModItems.PARTY_CHARTER)), Attacks.KING),
+		// last, as the book has a chapter of its own for them
+		BELL_WARDEN(DungeonTheme.CLOCKTOWER, false, () -> ModEnemies.BELL_WARDEN, 112,
+				Bestiary::forgottenGuardian, Attacks.BELL_WARDEN),
+		CLOCKWORK_REGENT(DungeonTheme.CLOCKTOWER, true, () -> ModEnemies.CLOCKWORK_REGENT, 476,
+				Bestiary::forgottenBoss, Attacks.REGENT),
+		JACKAL_EXECUTIONER(DungeonTheme.TOMB, false, () -> ModEnemies.JACKAL_EXECUTIONER, 112,
+				Bestiary::forgottenGuardian, Attacks.EXECUTIONER),
+		TRIAL_PHARAOH(DungeonTheme.TOMB, true, () -> ModEnemies.TRIAL_PHARAOH, 476,
+				Bestiary::forgottenBoss, Attacks.PHARAOH),
+		ANTLER_KEEPER(DungeonTheme.MIST, false, () -> ModEnemies.ANTLER_KEEPER, 112,
+				Bestiary::forgottenGuardian, Attacks.KEEPER),
+		MIST_SOVEREIGN(DungeonTheme.MIST, true, () -> ModEnemies.MIST_SOVEREIGN, 476,
+				Bestiary::forgottenBoss, Attacks.SOVEREIGN);
 
 		public final String id = name().toLowerCase(Locale.ROOT);
 		public final DungeonTheme theme;
@@ -125,6 +138,15 @@ public final class Bestiary {
 		static final List<Attack> KING = List.of(new Attack("sword", Action.SLASH), new Attack("flurry", Action.FLURRY), new Attack("slam", Action.SLAM),
 				new Attack("wave", Action.WAVE), new Attack("floor", Action.CAST), new Attack("call", Action.SUMMON));
 		static final List<Attack> ROYAL_GUARD = List.of(new Attack("slash", Action.SLASH), new Attack("thrust", Action.THRUST));
+		static final List<Attack> BELL_WARDEN = List.of(new Attack("strike", Action.SWING), new Attack("toll", Action.TOLL));
+		static final List<Attack> REGENT = List.of(new Attack("sweep", Action.SLASH), new Attack("thrust", Action.THRUST), new Attack("gears", Action.GEARS),
+				new Attack("ordeal", Action.GUARD));
+		static final List<Attack> EXECUTIONER = List.of(new Attack("chop", Action.ATTACK), new Attack("axe", Action.SHOOT));
+		static final List<Attack> PHARAOH = List.of(new Attack("sweep", Action.SLASH), new Attack("slam", Action.SLAM), new Attack("call", Action.SUMMON),
+				new Attack("sandstorm", Action.SANDSTORM), new Attack("ordeal", Action.GUARD));
+		static final List<Attack> KEEPER = List.of(new Attack("chop", Action.ATTACK), new Attack("charge", Action.CHARGE));
+		static final List<Attack> SOVEREIGN = List.of(new Attack("sweep", Action.SLASH), new Attack("volley", Action.VOLLEY), new Attack("blink", Action.BLINK),
+				new Attack("ordeal", Action.GUARD));
 	}
 
 	private static List<ItemStack> guardian(Item soldiers, Item golems) {
@@ -133,6 +155,15 @@ public final class Bestiary {
 
 	private static List<ItemStack> boss(Item own) {
 		return List.of(new ItemStack(own), new ItemStack(ModItems.DRILL_CORE), new ItemStack(ModItems.FORGOTTEN_TABLET), new ItemStack(ModItems.PARTY_CHARTER));
+	}
+
+	private static List<ItemStack> forgottenGuardian() {
+		return List.of(new ItemStack(ModItems.ANCIENT_SHARD, 2), new ItemStack(ModItems.WARDEN_CORE), new ItemStack(ModItems.SUN_SHARD, 2));
+	}
+
+	private static List<ItemStack> forgottenBoss() {
+		return List.of(new ItemStack(ModItems.SUN_SHARD, 5), new ItemStack(ModItems.ANCIENT_SHARD, 6), new ItemStack(ModItems.DRILL_CORE),
+				new ItemStack(ModItems.FORGOTTEN_TABLET), new ItemStack(ModItems.PARTY_CHARTER));
 	}
 
 	/** Who sees it from no farther away than this has met it. */
