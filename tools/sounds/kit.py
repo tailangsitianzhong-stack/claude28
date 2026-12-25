@@ -399,10 +399,10 @@ def loudness(x):
     return 20 * np.log10(np.sqrt((env[env > env.max() * 0.1] ** 2).mean()) + 1e-9)
 
 
-def limit(x, ceiling):
+def limit(x, ceiling, window=0.0025):
     """Holds down peaks for a moment instead of cutting them off."""
     need = np.minimum(1.0, ceiling / (np.abs(x) + 1e-9))
-    w = size(0.0025)
+    w = size(window)
     padded = np.pad(need, w, constant_values=1.0)
     held = np.lib.stride_tricks.sliding_window_view(padded, 2 * w + 1).min(axis=1)
     smooth = np.hanning(w + 2)[1:-1]
@@ -417,7 +417,7 @@ def carry(x):
     return x - 0.65 * low + 1.0 * over * np.abs(low).max()
 
 
-def finish(x, target, exact=None, ceiling=0.80, measure=loudness):
+def finish(x, target, exact=None, ceiling=0.80, measure=loudness, window=0.0025):
     """Brings a sound to its loudness, takes away what nobody hears and what hurts, and lets it start and end in silence."""
     x = band(x, 32.0, 9000.0, 1)
     if exact:
@@ -432,7 +432,7 @@ def finish(x, target, exact=None, ceiling=0.80, measure=loudness):
     x[-fade_out:] *= np.cos(np.linspace(0, np.pi / 2, fade_out)) ** 2
     x = unit(x)
     for _ in range(6):
-        x = limit(x * 10 ** ((target - measure(x)) / 20), ceiling)
+        x = limit(x * 10 ** ((target - measure(x)) / 20), ceiling, window)
     return x
 
 
@@ -473,24 +473,162 @@ def blow(weight, hard=1.0):
     return drive(x, 1.5 + 1.8 * weight)
 
 
+def through(x, y):
+    """x sounding through y: a convolution."""
+    n = len(x) + len(y) - 1
+    m = 1 << int(np.ceil(np.log2(n)))
+    return np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(y, m), m)[:n]
+
+
+OCTAVES = 31.25 * 2.0 ** np.arange(9)  # and the middle of each, for shaping
+# How loud the octaves of real thunder are against one another, measured in recordings of six strikes; the lowest are held back, as
+# hardly any speaker has them. What matters: above 1 kHz it only ever gets less. A hiss that stays there is what a sheet of tin does.
+CRACK = (-22, -9, -2, 0, -3, -7, -13, -21, -34)
+ROAR = (-14, -4, 0, -1, -4, -9, -18, -32, -50)
+ROLL = (-10, -2, 0, -2, -8, -16, -29, -45, -60)
+
+
+def shaped(x, *marks):
+    """Gives the octaves the balance of the profiles, (time, profile) each, and leaves how loud it is at every moment as it was."""
+    win, hop = 4096, 1024
+    window = np.sin(np.pi * (np.arange(win) + 0.5) / win)
+    padded = np.concatenate([np.zeros(win), x, np.zeros(2 * win)])
+    count = (len(padded) - win) // hop
+    at = np.arange(count) * hop
+    f = np.fft.fft(padded[at[:, None] + np.arange(win)] * window, axis=1)[:, :win // 2 + 1]
+    hz = np.maximum(np.fft.rfftfreq(win, 1 / SR), 8.0)
+    place = np.log2(hz / (OCTAVES[0] * 2 ** 0.5))
+    power = np.abs(f) ** 2
+    have = np.stack([power[:, (place >= i - 0.5) & (place < i + 0.5)].sum(1) for i in range(9)], 1) + 1e-12
+    soft = np.hanning(9)[:, None]
+    have = np.stack([np.convolve(have[:, i], soft[:, 0] / soft.sum(), "same") for i in range(9)], 1) + 1e-9 * have.max()
+    t = (at - win / 2) / SR
+    want = np.stack([np.interp(t, [m[0] for m in marks], [m[1][i] for m in marks]) for i in range(9)], 1)
+    gain = want - 10 * np.log10(have / have.sum(1, keepdims=True))
+    gain = np.stack([np.interp(place, np.arange(9), g) for g in gain])
+    new = f * 10 ** (np.clip(gain, -60, 40) / 20)
+    new *= np.sqrt(power.sum(1, keepdims=True) / ((np.abs(new) ** 2).sum(1, keepdims=True) + 1e-12))
+    back = np.fft.irfft(new, win, axis=1) * window
+    out = np.zeros(len(padded))
+    for i, s in enumerate(at):
+        out[s:s + win] += back[i]
+    return out[win:win + len(x)] * hop * 2 / win
+
+
 @level
-def thunder(sec, size, tear=0.0):
-    """Lightning right here: the air tears, bursts in one clap after another, and the roar rolls away and back."""
-    claps = [np.zeros(1)]
-    for i in range(3 + int(9 * size)):
-        at = 0.0 if i == 0 else rnd() ** 1.7 * sec * 0.42
-        far = at / sec
-        length = rnd(0.10, 0.2) + 0.3 * size * rnd(0.4, 1.0)
-        burst = air(length, curve(length, (0, (2800 - 3400 * far) * rnd(0.8, 1.1) + 200), (length * 0.3, 700), (length, 230), log=True), 1.15) * fall(length, 0.0006 + 0.02 * far, length / 3.5)
-        claps.append((at, (1.0 if i == 0 else rnd(0.45, 0.85) * (1 - 1.1 * far)), burst))
-        claps.append((at + 0.006, (1.0 if i == 0 else rnd(0.4, 0.8) * (1 - far)) * (0.32 + 0.33 * size), boom(length + 0.15 + 0.3 * size, rnd(130, 190), rnd(42, 58), 0.07 + 0.12 * size, 3.0)))
-    roll = (1.3 * air(sec, curve(sec, (0, 620), (sec * 0.4, 330), (sec, 140), log=True), 0.9) + 0.9 * air(sec, 75.0, 0.6)) * (0.15 + wander(sec, 8.0) ** 2) * fall(sec, 0.03, sec / 3.4)
-    x = drive(pad(mix(*claps), sec), 3.2) + 0.9 * unit(roll)
-    x = drive(x, 1.8)
-    if tear:  # first it rips
-        rip = arc(tear, 170, 0.15, 1200, 4200) * clock(tear) / tear
-        return mix((0.0, 0.5, rip), (tear, 1.0, x))
-    return x
+def bolt(sec, near=30.0, fade=1.0, bright=1.0, dark=0.0):
+    """
+    Thunder as it comes about: a bolt of a few kilometres, crooked, is heated all at once, and every piece of it sends out a shock wave.
+    The nearest piece is heard first, as the crack; the rest arrives later and later, all pieces that lie across the line to the ear
+    together, as a clap, the others as the roll in between. The farther away, the longer the wave, the duller, the more scattered.
+    Nothing in it has a pitch or a beat, and nothing is pushed into distortion.
+    """
+    step, sound_speed = 5.0, 340.0
+    pieces = []
+
+    def grow(at, way, length, loud):
+        course = way.copy()
+        for i in range(int(length / step)):
+            if i % 26 == 0:  # it takes another course every hundred metres or so
+                course = unit_of(way + _rng.normal(0, 0.75, 3))
+            along = unit_of(course + _rng.normal(0, 0.45, 3))
+            pieces.append((at + along * step / 2, along, loud))
+            at = at + along * step
+            if loud == 1.0 and rnd() < 0.010:
+                grow(at, unit_of(way + _rng.normal(0, 1.1, 3)), length * rnd(0.05, 0.2), 0.5)
+
+    unit_of = lambda v: v / np.linalg.norm(v)
+    grow(np.array([near, 0.0, 0.0]), unit_of(np.array([0.45, 0.3, 0.85])), sec * sound_speed * 1.15, 1.0)
+    where, along, loud = (np.array(v) for v in zip(*pieces))
+    r = np.linalg.norm(where, axis=1)
+    across = np.abs((where * along).sum(1)) / r
+    strength = loud * (np.exp(-(across / 0.22) ** 2) + 0.05) * (near / r) ** (0.33 * fade) * _rng.gamma(0.7, 1.4, len(r))
+    late = (r - r.min()) / sound_speed
+    n = size(sec)
+    out = np.zeros(n)
+    edges = near * np.array([0, 1.6, 3, 6, 12, 25, 50, 1e9])
+    for i in range(len(edges) - 1):
+        those = (r >= edges[i]) & (r < edges[i + 1]) & (late < sec)
+        if not those.any():
+            continue
+        far = i / 6
+        at, loudness_ = np.minimum((late[those] * SR).astype(int), n - 1), strength[those]
+        # The air breaks every wave up in a way of its own. One and the same echo for all of them would be a filter: some pitches
+        # would stand out the whole time, and that is exactly the ring of metal.
+        power = np.zeros(n)
+        np.add.at(power, at, loudness_ ** 2)
+        smear = size(0.006 + 0.075 * far)
+        env = np.sqrt(np.maximum(through(power, np.exp(-np.arange(smear) / smear * 3.0) * 3.0 / smear)[:n], 0.0))
+        straight = np.zeros(n)
+        np.add.at(straight, at, loudness_ * (1 - far))
+        long = size(0.0035 + 0.009 * far)
+        out += band(through(env * _rng.standard_normal(n) + 0.8 * straight, np.linspace(1, -1, long) / np.sqrt(long))[:n], 24.0, (7000.0 * bright) / (1 + 14 * far), 1)
+    # hills and clouds give it back, from everywhere at once and without one echo that could be told from the others
+    n2 = size(min(2.2, sec * 0.6))
+    slow = np.exp(-np.arange(n2) / n2 * 4.0) * np.minimum(1.0, np.arange(n2) / size(0.05))
+    given = np.sqrt(np.maximum(through(out ** 2, slow / slow.sum())[:n], 0.0))
+    out = out + 0.55 * given * band(_rng.standard_normal(n), 40.0, 700.0, 1) * 6.0
+    first = size(0.0008)
+    out[:first] *= np.linspace(0, 1, first)
+    crack_, roar, roll = (np.array(p) - dark * (np.arange(9) - 2.0) for p in (CRACK, ROAR, ROLL))  # dark: so many dB less with every octave
+    out = shaped(out, (0.0, crack_), (0.10, crack_), (0.35, roar), (max(0.8, sec * 0.35), roar), (max(1.2, sec * 0.8), roll))
+    return out * np.clip((sec - clock(sec)) / (sec * 0.45), 0, 1) ** 1.3
+
+
+@level
+def shock(sec=0.25, wide=0.006):
+    """The front of it, right here: the air is thrown aside once, and not a sound with a pitch."""
+    n = size(sec)
+    x = np.zeros(n)
+    for at, loud in ((0.0, 1.0), (rnd(0.006, 0.014), rnd(0.5, 0.8)), (rnd(0.018, 0.034), rnd(0.3, 0.6)), (rnd(0.04, 0.07), rnd(0.2, 0.45))):
+        long = size(wide * rnd(0.8, 1.5))
+        wave = np.linspace(1, -1, long) * np.minimum(1.0, np.arange(long) / 12)
+        s = size(at)
+        x[s:s + long] += loud * wave
+    return band(x, 28.0, 6000.0, 1) + 0.35 * unit(band(noise(sec), 120.0, 2600.0, 1) * fall(sec, 0.0006, 0.022))
+
+
+@level
+def crackle(sec, rate=160.0, dull=2600.0):
+    """Electricity in the air: tiny shocks, each when it likes. No beat, or it buzzes like a broken lamp."""
+    n = size(sec)
+    x = np.zeros(n)
+    many = _rng.poisson(rate * sec)
+    np.add.at(x, _rng.integers(0, n, many), (rnd(0.05, 1.0, many) ** 3) * np.sign(_rng.standard_normal(many)))
+    x *= wander(sec, 14.0) ** 1.5
+    return band(through(x, np.linspace(1, -1, size(0.0009)))[:n], 260.0, dull, 1)
+
+
+@level
+def thunder(sec, near=30.0, fade=1.0, front=0.8, dark=0.0, deep=1.0):
+    """Struck right here: the front, and then the whole length of the bolt."""
+    x = settled(bolt(sec, near, fade, dark=dark), 0.3)
+    t = clock(sec)
+    return mix((0.0, front, shock()), (0.0, 1.0, unit(heaving(x * np.exp(-t / (sec * 0.7)), deep))))
+
+
+def heaving(x, deep=1.0, gap=0.24):
+    """The claps in the roar: each comes at once and sinks back, no two alike and never in time; and it crumbles, or it would be the hiss of a waterfall."""
+    sec = len(x) / SR
+    shape = np.full(len(x), 0.28)
+    at = 0.0
+    loud = 1.0
+    while at < sec:
+        start, length = size(at) - 1, rnd(0.05, 0.17)
+        t = np.arange(len(x) - start) / SR
+        shape[start:] += loud * np.minimum(1.0, t / 0.006) * np.exp(-t / length)
+        at += gap * rnd(0.3, 1.9)
+        loud = rnd(0.35, 1.0)
+    grain = 0.35 + 0.65 * wander(sec, 85.0) ** 1.4 / 0.42
+    return x * (shape / shape.max()) ** (0.75 * deep) * grain ** (0.8 * deep)
+
+
+def settled(x, much=0.5, window=0.12):
+    """Evens out slowly how loud it is, as a hand on the fader would, so that the roar stays mighty after the crack; the waves themselves keep their shape."""
+    n = size(window)
+    power = np.convolve(np.pad(x ** 2, n // 2, mode="edge"), np.hanning(n) / np.hanning(n).sum(), "same")[n // 2:][:len(x)]
+    env = np.sqrt(power) + 1e-4 * np.abs(x).max()
+    return x * (env / env.max()) ** -much * np.minimum(1.0, (env / env.max()) / 0.02) ** 0.5
 
 
 def loudest(x, sec=0.1):

@@ -30,7 +30,7 @@ def make(job):
     if isinstance(s["kind"], str):
         x = kit.finish(s["make"](v), LOUD[s["kind"]], exact)
     else:
-        x = kit.finish(kit.carry(kit.unit(s["make"](v))), s["kind"], exact, 0.84, kit.loudest)
+        x = kit.finish(s["make"](v), s["kind"], exact, 0.89, kit.loudest, 0.012) if s["natural"] else kit.finish(kit.carry(kit.unit(s["make"](v))), s["kind"], exact, 0.84, kit.loudest)
     path = os.path.join(ASSETS, "sounds", file_of(name, v) + ".ogg")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(kit.SR), "-ac", "1", "-i", "-", "-map_metadata", "-1",
