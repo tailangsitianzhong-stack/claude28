@@ -233,6 +233,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		phase = newPhase;
 		if (newPhase > 1) {
 			callIn = 0; // calls as soon as its hands are free
+			if (!sounds("roar", 1.0f)) {
+				sounds("toll", 1.0f); // it has no voice to roar with
+			}
 		}
 	}
 
@@ -448,7 +451,11 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			Vec3 at = inDirection(yaw, (last ? flurry.lastReach() : flurry.reach()) * 0.8 + this.getBbWidth() / 2.0, 1.2);
 			level.sendParticles(style.slam().burst(), at.x, at.y, at.z, 2, 0.15, 0.3, 0.15, 0.1);
 		}
-		this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f, last ? 0.6f : 1.1f + n * 0.2f);
+		if (last) {
+			sounds("flurry.last", 1.0f);
+		} else if (n > 0) { // the first is the blow of the action, and sounds by itself
+			sounds("flurry.blow", 1.0f + n * 0.08f);
+		}
 	}
 
 	/** How far it can go straight ahead before something is in its way. */
@@ -469,14 +476,12 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 				lane(level, before(0.0, 0.0), before(wayAhead(level, flash.distance()) + this.getBbWidth() / 2.0, 0.0));
 			}
 			if (ticks == flash.blow() - flash.locked()) {
-				this.playSound(SoundEvents.TRIDENT_RETURN, 1.5f, 1.8f); // now it is decided
 			}
 			return;
 		}
 		if (ticks == flash.blow()) {
 			run = wayAhead(level, flash.distance());
 			rushedFrom = this.position();
-			this.playSound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.0f, 1.5f);
 			return;
 		}
 		if (ticks > flash.blow() + flash.rush()) {
@@ -539,7 +544,8 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 				strike(level, e, 0.7f, 0.2);
 			}
 		}
-		level.playSound(null, lane.to.x, lane.to.y, lane.to.z, SoundEvents.LIGHTNING_BOLT_IMPACT, this.getSoundSource(), 1.0f, 1.3f);
+		Vec3 middle = lane.from.lerp(lane.to, 0.5);
+		soundsAt("dash.follow", middle, 1.0f);
 		return true;
 	}
 
@@ -593,12 +599,6 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (ticks > breath.to()) {
 			return;
 		}
-		if (ticks == breath.from()) {
-			this.playSound(SoundEvents.ELDER_GUARDIAN_HURT, 2.0f, 0.5f);
-		}
-		if (ticks % 4 == 0) {
-			this.playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.5f, 0.7f);
-		}
 		double yaw = breath.yawAt(ticks);
 		// it turns about four degrees a tick: what lies between this tick and the last is hit as well
 		double turned = 2.0 * breath.yaw() / (breath.to() - breath.from());
@@ -651,7 +651,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		}
 		level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 0.3, centre.z, 12, slam.radius() / 2.0, 0.1, slam.radius() / 2.0, 0.0);
 		level.sendParticles(slam.burst(), centre.x, centre.y + 0.3, centre.z, 40, slam.radius() / 2.0, 0.5, slam.radius() / 2.0, 0.02);
-		this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.0f, 0.6f);
+		soundsLike(Action.SLAM, SoundEvents.GENERIC_EXPLODE.value(), 1.0f, 0.6f);
 	}
 
 	protected void callBlow(ServerLevel level) {
@@ -663,7 +663,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (phase >= 3 && acolytes.isEmpty()) {
 			raise(level, call.acolyte().get(), EnemyRole.SUPPORT, 0.0, -2.0);
 		}
-		this.playSound(SoundEvents.EVOKER_CAST_SPELL, 1.5f, 0.7f);
+		soundsLike(Action.SUMMON, SoundEvents.EVOKER_CAST_SPELL, 1.5f, 0.7f);
 	}
 
 	/** One helper; it counts as part of the fight if the boss does. */

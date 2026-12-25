@@ -10,7 +10,6 @@ import java.util.UUID;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -60,10 +59,12 @@ public class AbyssKing extends Boss {
 		private final Set<UUID> hit = new HashSet<>();
 		/** Below zero: it has yet to start. */
 		private int age;
+		private final boolean follows;
 
 		Ring(Vec3 centre, int in) {
 			this.centre = centre;
 			this.age = -in;
+			this.follows = in > 0;
 		}
 	}
 
@@ -96,7 +97,6 @@ public class AbyssKing extends Boss {
 
 	public void wave() {
 		waveIn = WAVE_EVERY[phase()];
-		this.playSound(SoundEvents.BEACON_ACTIVATE, 2.0f, 0.5f);
 		startAction(Action.WAVE, WAVE_LENGTH, WAVE_BLOW);
 	}
 
@@ -104,7 +104,6 @@ public class AbyssKing extends Boss {
 		castIn = CAST_EVERY[phase()];
 		pillars.clear();
 		floorDue = this.entityTags().contains(DungeonFight.TAG);
-		this.playSound(SoundEvents.EVOKER_PREPARE_ATTACK, 2.0f, 0.5f);
 		startAction(Action.CAST, CAST_LENGTH, CAST_BLOW);
 	}
 
@@ -185,7 +184,6 @@ public class AbyssKing extends Boss {
 			Vec3 heart = heart();
 			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, heart.x, heart.y, heart.z, 60, 0.4, 0.4, 0.4, 0.25);
 		} else if (what == Action.CAST) {
-			this.playSound(SoundEvents.EVOKER_CAST_SPELL, 2.0f, 0.5f);
 			pillars.forEach(at -> SoulFire.pillar(level, this, at, PILLAR_RADIUS, 0.8f));
 			pillars.clear();
 		}
@@ -202,8 +200,8 @@ public class AbyssKing extends Boss {
 		if (++ring.age <= 0) {
 			return false;
 		}
-		if (ring.age == 1) {
-			this.playSound(SoundEvents.FIRECHARGE_USE, 2.0f, 0.5f);
+		if (ring.age == 1 && ring.follows) { // the first one starts with the blow
+			sounds("ring", 1.0f);
 		}
 		double radius = WAVE_FROM + ring.age * WAVE_SPEED;
 		if (radius > WAVE_TO) {
@@ -252,8 +250,8 @@ public class AbyssKing extends Boss {
 				}
 			}
 		}
-		if (count > 0) {
-			this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.2f, 0.5f);
+		if (count > 0 && ticks == slam.blow()) {
+			sounds("cracks", 1.0f);
 		}
 	}
 

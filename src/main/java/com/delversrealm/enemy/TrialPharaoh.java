@@ -13,7 +13,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -63,7 +62,6 @@ public class TrialPharaoh extends WardedBoss {
 		stormIn = (phase() >= 3 ? 110 : 150) + this.random.nextInt(40);
 		swept.clear();
 		startAction(Action.SANDSTORM, STORM, STORM_FROM);
-		this.playSound(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 2.0f, 0.5f);
 	}
 
 	/** Calls the sun down on everybody, and on places all around. */
@@ -71,7 +69,6 @@ public class TrialPharaoh extends WardedBoss {
 	public void sunAttack() {
 		marks.clear();
 		startAction(Action.SUNFALL, SUNFALL, FALLS);
-		this.playSound(SoundEvents.BEACON_POWER_SELECT, 3.0f, 1.4f);
 	}
 
 	private void aim(ServerLevel level) {
@@ -105,7 +102,9 @@ public class TrialPharaoh extends WardedBoss {
 				foesAround(level, at, PILLAR).forEach(e -> strike(level, e, 0.9f, 0.3));
 			}
 			marks.clear();
-			this.playSound(SoundEvents.TRIDENT_THUNDER.value(), 1.5f, 1.5f);
+			if (ticks == FALLS_AGAIN) { // the first time it is the blow of the action, and sounds by itself
+				sounds("sunfall.blow", 1.0f);
+			}
 		} else if (ticks % 3 == 1) {
 			marks.forEach(at -> {
 				ring(level, SUN, at, PILLAR);

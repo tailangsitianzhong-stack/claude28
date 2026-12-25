@@ -1,5 +1,6 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -63,6 +64,7 @@ public class LampOrb extends MonsterMissile {
 		super.onHit(hit);
 		if (this.level() instanceof ServerLevel level) {
 			level.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 0.25, this.getZ(), 10, 0.15, 0.15, 0.15, 0.05);
+			level.playSound(null, this.blockPosition(), ModSounds.get("monster.lamp_orb.hit"), this.getSoundSource(), 1.2f, 1.0f);
 			this.discard();
 		}
 	}

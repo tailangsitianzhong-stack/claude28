@@ -6,7 +6,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -60,20 +59,17 @@ public class MistSovereign extends WardedBoss {
 	public void volley() {
 		volleyIn = (phase() >= 3 ? 100 : 140) + this.random.nextInt(40);
 		startAction(Action.VOLLEY, VOLLEY, SENDS);
-		this.playSound(SoundEvents.ILLUSIONER_PREPARE_MIRROR, 2.0f, 0.7f);
 	}
 
 	public void blink() {
 		blinkIn = (phase() >= 3 ? 130 : 180) + this.random.nextInt(60);
 		startAction(Action.BLINK, BLINK, MOVES);
-		this.playSound(SoundEvents.ILLUSIONER_MIRROR_MOVE, 2.0f, 0.7f);
 	}
 
 	/** Holds back the light in its lantern until it can no more. */
 	@Override
 	public void sunAttack() {
 		startAction(Action.SUNFLARE, FLARE, FLARES);
-		this.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0f, 1.3f);
 		if (this.level() instanceof ServerLevel level) {
 			for (ServerPlayer player : level.getPlayers(p -> p.distanceTo(this) < FLARE_REACH)) {
 				player.sendSystemMessage(Component.translatable("dungeon.delversrealm.sunflare").withStyle(ChatFormatting.YELLOW), true);
@@ -93,8 +89,6 @@ public class MistSovereign extends WardedBoss {
 			level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 0, way.x, way.y, way.z, 0.7);
 		}
 		level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFF0C0), this.getX(), this.getY() + 3.0, this.getZ(), 3, 0.5, 0.5, 0.5, 0.0);
-		this.playSound(SoundEvents.WARDEN_SONIC_BOOM, 2.5f, 1.4f);
-		this.playSound(SoundEvents.FIRECHARGE_USE, 2.5f, 0.5f);
 	}
 
 	@Override
@@ -148,7 +142,6 @@ public class MistSovereign extends WardedBoss {
 				Vec3 to = inDirection(yaw, 8.0, aimY - this.getY());
 				level.addFreshEntity(LampOrb.send(level, this, from, to.subtract(from)));
 			}
-			this.playSound(SoundEvents.FIRECHARGE_USE, 2.0f, 0.7f);
 		} else if (what == Action.BLINK) {
 			moveBehind(level);
 		} else if (what == Action.SUNFLARE) {

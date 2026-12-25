@@ -80,9 +80,7 @@ final class BossFight extends DungeonFight {
 		}
 		if (!(boss instanceof Boss)) {
 			announce(players);
-		}
-		for (ServerPlayer player : players) {
-			level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.5f, 0.8f);
+			players.forEach(player -> level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.5f, 0.8f));
 		}
 		if (boss instanceof DungeonBoss special) {
 			special.onDungeonPhase(1);
@@ -233,7 +231,9 @@ final class BossFight extends DungeonFight {
 				player.push(push.x, 0.4, push.z);
 				player.hurtMarked = true;
 			}
-			level.playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.0f, 0.6f);
+			if (!(boss instanceof Boss)) { // those roar with their own voice
+				level.playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.0f, 0.6f);
+			}
 		}
 	}
 

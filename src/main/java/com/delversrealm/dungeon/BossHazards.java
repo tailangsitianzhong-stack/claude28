@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
@@ -17,8 +18,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -100,7 +99,7 @@ final class BossHazards {
 			answered = true;
 			struck = false;
 			checkers(squares + 1);
-			sound(SoundEvents.BELL_RESONATE, 1.8f);
+			sound("warn", 1.2f);
 			timer = ANSWER;
 		} else {
 			stop();
@@ -148,7 +147,7 @@ final class BossHazards {
 
 	private void splinter(BlockPos pos) {
 		level.sendParticles(Blood.splinters(), pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.1);
-		level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1.5f, 0.6f);
+		level.playSound(null, pos, ModSounds.get("boss_floor.leech"), SoundSource.BLOCKS, 1.5f, 1.0f);
 	}
 
 	/** Every other square of three by three. */
@@ -208,7 +207,7 @@ final class BossHazards {
 				disc(random.nextInt(room.hx() * 2 + 1) - room.hx(), random.nextInt(room.hz() * 2 + 1) - room.hz());
 			}
 		}
-		sound(SoundEvents.BELL_RESONATE, 1.4f);
+		sound("warn", 1.0f);
 	}
 
 	private void disc(int cx, int cz) {
@@ -288,8 +287,15 @@ final class BossHazards {
 				default -> DungeonTrapBlock.strike(level, e, DungeonTrapBlock.trapDamage(level), 8.0f);
 			}
 		}
-		sound(fire ? SoundEvents.BLAZE_SHOOT : theme == DungeonTheme.OCEAN ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : theme == DungeonTheme.STORM ? SoundEvents.LIGHTNING_BOLT_IMPACT
-				: theme == DungeonTheme.BLOOD ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.TRIDENT_HIT_GROUND, 0.7f);
+		sound(switch (theme) {
+			case CRYSTAL -> "crystal";
+			case EMBER -> "fire";
+			case OCEAN -> "geyser";
+			case STORM -> "bolt";
+			case BLOOD -> "blood";
+			case ABYSS -> "souls";
+			default -> "spikes";
+		}, 1.0f);
 	}
 
 	/** Everybody but the boss who is less than {@code height} blocks above the floor. */
@@ -336,9 +342,9 @@ final class BossHazards {
 		boolean roll(Entity boss) {
 			struck = true;
 			if (row == 0) {
-				sound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 0.5f);
+				sound("wave", 1.0f);
 			} else if (row % 6 == 0) {
-				sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.6f);
+				sound("surge", 1.0f);
 			}
 			floor.entrySet().removeIf(e -> {
 				boolean over = row(e.getKey()) < row;
@@ -367,8 +373,8 @@ final class BossHazards {
 		}
 	}
 
-	private void sound(SoundEvent sound, float pitch) {
-		level.playSound(null, centre, sound, SoundSource.BLOCKS, 2.0f, pitch);
+	private void sound(String what, float pitch) {
+		level.playSound(null, centre, ModSounds.get("boss_floor." + what), SoundSource.BLOCKS, 2.0f, pitch);
 	}
 
 	/** Puts the real floor back. */

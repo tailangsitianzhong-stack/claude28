@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -179,7 +178,6 @@ public class Reaper extends Boss {
 					lift(e, 0.45);
 				}
 			});
-			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.8f, 0.4f);
 		}
 		for (int i = 0; i < RIFTS.length; i++) {
 			if (ticks == RIFT_TICKS[i]) {
@@ -209,7 +207,7 @@ public class Reaper extends Boss {
 			CrystalSpike.grow(level, at.add((this.random.nextDouble() - 0.5) * 1.4, 0.0, (this.random.nextDouble() - 0.5) * 1.4), 1.0f);
 		}
 		level.sendParticles(Blood.splinters(), at.x, at.y + 0.3, at.z, 14, radius / 2.0, 0.2, radius / 2.0, 0.15);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, this.getSoundSource(), 1.3f, 0.5f);
+		soundsAt("spike", at, 0.92f + this.random.nextFloat() * 0.16f);
 		for (LivingEntity e : foesAround(level, at, radius)) {
 			if (hit.add(e.getUUID()) && strike(level, e, 0.8f, 0.2)) {
 				lift(e, 0.5);
@@ -255,11 +253,10 @@ public class Reaper extends Boss {
 			}
 			level.sendParticles(ParticleTypes.EXPLOSION, lands.x, lands.y + 0.3, lands.z, 5, slam.radius() / 2.0, 0.1, slam.radius() / 2.0, 0.0);
 			level.sendParticles(Blood.splinters(), lands.x, lands.y + 0.3, lands.z, 50, slam.radius() / 2.0, 0.3, slam.radius() / 2.0, 0.2);
-			level.playSound(null, lands.x, lands.y, lands.z, SoundEvents.ANVIL_LAND, this.getSoundSource(), 1.0f, 0.5f);
 			return;
 		}
 		if (ticks == PULLED) {
-			level.playSound(null, lands.x, lands.y, lands.z, SoundEvents.CHAIN_BREAK, this.getSoundSource(), 1.5f, 0.5f);
+			sounds("pull", 1.0f);
 		}
 		LivingEntity target = this.getTarget();
 		if (ticks == GOES_ON && phase() >= 2) {
@@ -299,8 +296,7 @@ public class Reaper extends Boss {
 	private void shatter(ServerLevel level, int ticks) {
 		int blow = style().call().blow();
 		if (ticks == BARE_FROM) {
-			this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2.0f, 0.4f);
-			this.playSound(SoundEvents.RAVAGER_ROAR, 1.2f, 0.6f);
+			sounds("shatter", 1.0f);
 			Vec3 back = before(-0.6, 0.0);
 			level.sendParticles(Blood.splinters(), back.x, back.y + 4.2, back.z, 60, 0.8, 0.8, 0.8, 0.3);
 		}
@@ -323,7 +319,6 @@ public class Reaper extends Boss {
 			}
 		}
 		if (ticks == blow) {
-			this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2.0f, 0.6f);
 			if (calling) {
 				callBlow(level);
 				crystalsDue = true;

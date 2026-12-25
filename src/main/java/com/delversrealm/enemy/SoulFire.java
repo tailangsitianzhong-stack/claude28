@@ -1,10 +1,10 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,7 +37,7 @@ final class SoulFire {
 			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.2 + i * 0.5, at.z, 9, radius * 0.35, 0.2, radius * 0.35, 0.03);
 		}
 		level.sendParticles(ParticleTypes.SOUL, at.x, at.y + 0.5, at.z, 6, radius * 0.4, 0.3, radius * 0.4, 0.06);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, by.getSoundSource(), 1.0f, 0.6f);
+		level.playSound(null, at.x, at.y, at.z, ModSounds.get("monster.soul_fire.pillar"), by.getSoundSource(), 1.2f, 1.0f);
 	}
 
 	/** The ring of a wave as wide as it is now. */

@@ -214,6 +214,14 @@ public abstract class DungeonMonster extends Monster {
 		return sound != null;
 	}
 
+	/** The same, but from somewhere else than from itself. */
+	protected void soundsAt(String what, Vec3 at, float pitch) {
+		ModSounds.Entry sound = own(what);
+		if (sound != null) {
+			this.level().playSound(null, at.x, at.y, at.z, sound.event(), this.getSoundSource(), loudness(), pitch);
+		}
+	}
+
 	/** For the blow of an action, which sounds by itself if there is a sound for it: otherwise this one of the game does. */
 	protected void soundsLike(Action what, SoundEvent otherwise, float volume, float pitch) {
 		if (own(what.animation() + ".blow") == null) {

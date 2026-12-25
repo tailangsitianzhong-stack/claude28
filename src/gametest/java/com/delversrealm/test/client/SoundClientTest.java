@@ -1,6 +1,11 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.enemy.AbyssKing;
+import com.delversrealm.enemy.Boss;
+import com.delversrealm.enemy.MistSovereign;
+import com.delversrealm.enemy.TrialPharaoh;
+import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.ClockworkRegent;
@@ -79,6 +84,9 @@ public class SoundClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		scene(context, "sounds_regent", SoundClientTest::regent, "monster.clockwork_regent.", "monster.gear_disc.", "monster.warded.", "monster.boss.", "monster.sunlit.");
+		scene(context, "sounds_bosses_a", (c, server) -> bosses(c, server, "ruin_knight_lord", "mausoleum_crystal_golem", "ember_forge_master"), "monster.ruin_knight_lord.", "monster.mausoleum_crystal_golem.", "monster.ember_forge_master.");
+		scene(context, "sounds_bosses_b", (c, server) -> bosses(c, server, "ocean_leviathan", "storm_swordmaster", "blood_reaper"), "monster.ocean_leviathan.", "monster.storm_swordmaster.", "monster.blood_reaper.");
+		scene(context, "sounds_bosses_c", (c, server) -> bosses(c, server, "abyss_king", "trial_pharaoh", "mist_sovereign"), "monster.abyss_king.", "monster.trial_pharaoh.", "monster.mist_sovereign.", "monster.lamp_orb.", "monster.soul_fire.");
 		scene(context, "sounds_stone", SoundClientTest::stone, "monster.stone", "monster.bow.", "monster.moss_arbalist.", "monster.ruin_colossus.");
 		scene(context, "sounds_thunder", SoundClientTest::thunder, "weapon.thunder_sword.");
 		scene(context, "sounds_skills_a", SoundClientTest::skillsA, "weapon.sun_greatsword.", "weapon.umbral_scythe.", "weapon.poseidon_trident.");
@@ -210,6 +218,137 @@ public class SoundClientTest implements FabricClientGameTest {
 		check(EVER.contains("monster.boss.passing"), "his soul: " + EVER);
 		server.runCommand("kill @e[type=!player]");
 		context.waitTicks(20);
+	}
+
+	/** One thing a boss does, how long that takes, and what has to be heard of its own in that time. */
+	private record Move(String name, int ticks, Consumer<Boss> does, String... heard) {}
+
+	/** What each of them does; all of them sweep. */
+	private static List<Move> moves(String name) {
+		List<Move> moves = new ArrayList<>();
+		moves.add(new Move("slash", 60, Boss::sweep, "slash.tell", "slash.blow"));
+		if (!name.equals("mist_sovereign")) {
+			moves.add(new Move("slam", 75, Boss::slam, "slam.tell", "slam.blow"));
+			moves.add(new Move("summon", 75, Boss::call, "summon.tell", "summon.blow"));
+		}
+		switch (name) {
+			case "ocean_leviathan" -> moves.add(new Move("breath", 65, Boss::breathe, "breath.tell", "breath.blow"));
+			case "storm_swordmaster" -> {
+				moves.add(new Move("flurry", 60, Boss::flurry, "flurry.tell", "flurry.blow", "flurry.last"));
+				moves.add(new Move("dash", 75, b -> {
+					b.onDungeonPhase(2);
+					b.flash();
+				}, "dash.tell", "dash.blow", "dash.follow"));
+			}
+			case "blood_reaper" -> moves.add(new Move("rows", 60, b -> {
+				b.onDungeonPhase(3);
+				b.sweep();
+			}, "slash.blow", "spike"));
+			case "abyss_king" -> {
+				moves.add(new Move("flurry", 70, Boss::flurry, "flurry.tell", "flurry.blow", "flurry.last"));
+				moves.add(new Move("cast", 70, b -> ((AbyssKing) b).cast(), "cast.tell", "cast.blow"));
+				moves.add(new Move("wave", 100, b -> {
+					b.onDungeonPhase(3);
+					((AbyssKing) b).wave();
+				}, "wave.tell", "wave.blow", "ring"));
+				moves.add(new Move("cracks", 70, Boss::slam, "slam.blow", "cracks"));
+			}
+			case "trial_pharaoh" -> {
+				moves.add(new Move("sandstorm", 60, b -> ((TrialPharaoh) b).sandstorm(), "sandstorm.tell", "sandstorm.blow"));
+				moves.add(new Move("sunfall", 90, b -> ((TrialPharaoh) b).sunAttack(), "sunfall.tell", "sunfall.blow"));
+			}
+			case "mist_sovereign" -> {
+				moves.add(new Move("volley", 70, b -> ((MistSovereign) b).volley(), "volley.tell", "volley.blow"));
+				moves.add(new Move("blink", 45, b -> ((MistSovereign) b).blink(), "blink.tell", "blink.blow"));
+				moves.add(new Move("sunflare", 80, b -> ((MistSovereign) b).sunAttack(), "sunflare.tell", "sunflare.blow"));
+			}
+			default -> {}
+		}
+		if (WARDED.contains(name)) {
+			moves.add(new Move("barrier", 70, b -> ((WardedBoss) b).withdraw(new Vec3(0.0, -60.0, 9.0), new AABB(-10, -61, -1, 10, -50, 19)), "pose.tell"));
+			moves.add(new Move("stagger", 100, b -> ((WardedBoss) b).shatter(), "stagger.tell"));
+		}
+		moves.add(new Move("roar", 60, b -> b.onDungeonPhase(3), name.equals("mist_sovereign") ? "toll" : "roar"));
+		moves.add(new Move("hurt", 30, b -> b.hurtServer((net.minecraft.server.level.ServerLevel) b.level(), b.damageSources().magic(), 5.0f), "hurt"));
+		return moves;
+	}
+
+	private static final Set<String> WARDED = Set.of("trial_pharaoh", "mist_sovereign");
+
+	private static void bosses(ClientGameTestContext context, TestServerContext server, String... names) {
+		server.runCommand("fill -14 -60 21 14 -55 21 minecraft:deepslate_tiles"); // for the lights to burst on
+		server.runCommand("fill -14 -60 -9 14 -58 -9 minecraft:deepslate_tiles");
+		for (String name : names) {
+			server.runCommand("tp @p -3.4 -57.0 -1.0 -16 6");
+			context.waitTicks(30);
+			begin();
+			Boss[] boss = new Boss[1];
+			server.runOnServer(s -> {
+				boss[0] = summon(s, name, 0.0, 9.0);
+				boss[0].finalizeSpawn(s.overworld(), s.overworld().getCurrentDifficultyAt(boss[0].blockPosition()), EntitySpawnReason.COMMAND, null);
+			});
+			int[] lasts = {boss[0].style().scene().spawnTicks(), boss[0].style().scene().deathTicks()};
+			pass(context, lasts[0] + 20);
+			boss(name, "appears");
+			for (Move move : moves(name)) {
+				server.runOnServer(s -> {
+					boss[0].snapTo(0.0, -60.0, 9.0, 170.0f, 0.0f);
+					boss[0].setYBodyRot(170.0f);
+					boss[0].setYHeadRot(170.0f);
+				});
+				begin();
+				server.runOnServer(s -> {
+					if (move.name().equals("blink")) { // it needs somebody to appear behind
+						var husk = net.minecraft.world.entity.EntityType.HUSK.create(s.overworld(), EntitySpawnReason.COMMAND);
+						husk.snapTo(2.0, -60.0, 5.0);
+						husk.setNoAi(true);
+						husk.setSilent(true);
+						s.overworld().addFreshEntity(husk);
+						boss[0].setTarget(husk);
+					}
+					move.does().accept(boss[0]);
+				});
+				pass(context, move.ticks());
+				boss(name, move.name(), move.heard());
+				server.runOnServer(s -> { // whom it called
+					boss[0].setTarget(null);
+					s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(-20, -64, -20, 20, -40, 30), e -> e != boss[0]).forEach(net.minecraft.world.entity.Entity::discard);
+				});
+				context.waitTicks(5);
+			}
+			begin();
+			server.runOnServer(s -> boss[0].setNoAi(false));
+			pass(context, 5); // it finds the ground first
+			server.runOnServer(s -> boss[0].getNavigation().moveTo(6.0, -60.0, 14.0, 1.0));
+			pass(context, 70);
+			server.runOnServer(s -> boss[0].playAmbientSound());
+			pass(context, 45);
+			boss(name, "walks", "step", "idle");
+			server.runOnServer(s -> {
+				boss[0].setNoAi(true);
+				boss[0].snapTo(0.0, -60.0, 9.0, 170.0f, 0.0f);
+			});
+			context.waitTicks(20);
+			begin();
+			server.runOnServer(s -> boss[0].kill(s.overworld()));
+			pass(context, lasts[1] + 25);
+			boss(name, "dies", "death");
+			check(NAMES.contains("monster.boss.passing") || !Set.of("ruin_knight_lord", "blood_reaper", "abyss_king", "trial_pharaoh", "mist_sovereign").contains(name), name + "'s soul: " + NAMES);
+			server.runCommand("kill @e[type=!player]");
+			context.waitTicks(20);
+		}
+	}
+
+	/** Writes the scene down, and nothing of the game's may be heard of a boss in it. */
+	private static void boss(String name, String scene, String... heard) {
+		end(name + "_" + scene);
+		for (String what : heard) {
+			check(NAMES.contains("monster." + name + "." + what), name + " " + scene + " without " + what + ": " + HEARD);
+		}
+		List<String> old = HEARD.stream().filter(line -> line.contains("\tminecraft:") && !line.contains("minecraft:entity.generic.") && !line.contains("minecraft:music") && !line.contains("minecraft:ambient")).toList();
+		if (!old.isEmpty()) {
+			DelversRealm.LOGGER.info("[sounds] {} {}: also of the game: {}", name, scene, old);
+		}
 	}
 
 	private static void stone(ClientGameTestContext context, TestServerContext server) {
