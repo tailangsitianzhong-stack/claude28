@@ -114,10 +114,21 @@ public class AbyssKing extends Boss {
 		super.slam();
 	}
 
+	/** In the place of the next swing when one of his spells is due: beside him his hands are hardly ever free. */
+	@Override
+	protected void attack() {
+		if (this.getTarget() == null || !spell(this.getTarget())) {
+			super.attack();
+		}
+	}
+
 	@Override
 	protected boolean startsOther(ServerLevel level, LivingEntity target) {
-		waveIn--;
-		castIn--;
+		return spell(target);
+	}
+
+	/** Starts the spell that is due; true if one was. */
+	private boolean spell(LivingEntity target) {
 		if (waveIn <= 0 && this.distanceTo(target) < WAVE_TO) {
 			wave();
 			return true;
@@ -132,6 +143,11 @@ public class AbyssKing extends Boss {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		// the time to his spells runs while he swings as well, only not while he casts one or appears
+		if (this.getTarget() != null && this.isAlive() && !isDoing(Action.WAVE) && !isDoing(Action.CAST) && !isAppearing()) {
+			waveIn--;
+			castIn--;
+		}
 		if (this.level() instanceof ServerLevel level && !rings.isEmpty()) {
 			rings.removeIf(ring -> !this.isAlive() || spread(level, ring));
 		}

@@ -13,15 +13,19 @@ import com.delversrealm.enemy.AbyssPriest;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.DungeonMonster.Action;
 import com.delversrealm.enemy.Leaper;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.RoyalGuard;
 import com.delversrealm.enemy.SoulOrb;
 import com.delversrealm.enemy.WitheredWalker;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
@@ -261,6 +265,36 @@ public class AbyssFoesTests {
 				clear(home, stays);
 				then.run();
 			});
+		});
+	}
+
+	/** Whoever stands beside him and lets him swing sees as much of his spells as whoever keeps away. */
+	@GameTest(maxTicks = 700, environment = "delversrealm-test:alone")
+	public void theKingCastsWhileFoughtToeToToe(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer close = player(ctx, 3.5, 5.0);
+		close.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 1000, 4));
+		AbyssKing king = (AbyssKing) monster(ctx, ModEnemies.ABYSS_KING, 3.5, 2.0, true);
+		Map<Action, Integer> begun = new EnumMap<>(Action.class);
+		Action[] doing = {null};
+		ctx.onEachTick(() -> {
+			if (ctx.getTick() > 600) {
+				return;
+			}
+			place(ctx, close, 3.5, 5.0);
+			close.setHealth(close.getMaxHealth());
+			king.setTarget(close);
+			Action now = king.busy() ? king.shownAction() : null;
+			if (now != null && now != doing[0]) {
+				begun.merge(now, 1, Integer::sum);
+			}
+			doing[0] = now;
+		});
+		ctx.runAtTickTime(601, () -> {
+			clear(king, close);
+			ctx.assertTrue(begun.getOrDefault(Action.SLASH, 0) > 0, "he swings: " + begun);
+			ctx.assertTrue(begun.getOrDefault(Action.CAST, 0) >= 2 && begun.getOrDefault(Action.WAVE, 0) >= 1, "and casts while he does: " + begun);
+			ctx.succeed();
 		});
 	}
 
