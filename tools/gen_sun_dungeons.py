@@ -150,7 +150,7 @@ TEXT = {
     "block.delversrealm.dungeon_altar.opening_sunlit": ("陽光に照らされ、より険しい迷宮が目を覚ます…", "In the light of the sun, a harsher dungeon awakens..."),
     "block.delversrealm.dungeon_altar.already_conquered": ("この鍵では、もう制した迷宮だ。ほかの地域の祭壇へ行こう", "This key has conquered this one. Try the altars of other regions"),
     "dungeon.delversrealm.sunlit": ("陽光の%s", "Sunlit %s"),
-    "dungeon.delversrealm.subtitle.sunlit": ("陽光を取り戻した主を倒せ", "Defeat the master the sun has returned to"),
+    "dungeon.delversrealm.subtitle.sunlit": ("陽光を取り戻した主を倒せ", "Defeat its sunlit master"),
     "dungeon.delversrealm.sunflare": ("光がはじける！ 主のそばの輪の中か、柱の陰へ！", "The light will burst! Get into the ring beside it, or behind a pillar!"),
     "sun_altar.delversrealm.place": ("砂王か霧の武具か、忘却の鍵", "Gear or dungeon key"),
     "item.delversrealm.sun_shard.lore": ("忘却の迷宮の宝。陽光の祭台で、砂王と霧の武具や忘却の迷宮の鍵に注ぐ",

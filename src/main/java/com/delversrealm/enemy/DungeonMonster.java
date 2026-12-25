@@ -54,15 +54,6 @@ public abstract class DungeonMonster extends Monster {
 			return name().toLowerCase(java.util.Locale.ROOT);
 		}
 
-		/** What is shown instead by a model that has no animation of that name. */
-		public Action standIn() {
-			return switch (this) {
-				case DIAL, SUNFLARE -> UNLEASH;
-				case SUNFALL -> SUMMON;
-				default -> this;
-			};
-		}
-
 		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
 		public boolean goesOn() {
 			return this == GUARD || this == UNLEASH || this == STAGGER;

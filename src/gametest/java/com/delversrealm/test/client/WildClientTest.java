@@ -61,11 +61,13 @@ public class WildClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		for (String suite : new String[] {"sun_clock", "sun_trial"}) {
+		for (String suite : new String[] {"sun_clock", "sun_trial", "sun_haze"}) {
 			if (CavernsClientTest.enabled(suite)) {
 				sunlit = true;
 				if (suite.equals("sun_clock")) {
 					clock(context);
+				} else if (suite.equals("sun_haze")) {
+					mist(context);
 				} else {
 					trial(context);
 				}
@@ -212,6 +214,9 @@ public class WildClientTest implements FabricClientGameTest {
 					shape.setYBodyRot(180.0f);
 					shape.setYHeadRot(180.0f);
 					shape.show(i == 0);
+					if (sunlit) {
+						shape.setSunlit();
+					}
 					s.overworld().addFreshEntity(shape);
 				}
 			});
@@ -328,6 +333,9 @@ public class WildClientTest implements FabricClientGameTest {
 				context.waitTicks(3);
 				motion(context, server, name, "volley", m -> ((MistSovereign) m).volley(), 14, 23, 28);
 				motion(context, server, name, "blink", m -> ((MistSovereign) m).blink(), 6, 12, 19);
+				if (sunlit) {
+					motion(context, server, name, "sunflare", m -> ((MistSovereign) m).sunAttack(), 12, 24, 30, 36);
+				}
 			}
 			case "clockwork_regent" -> {
 				motion(context, server, name, "sweep", m -> ((ClockworkRegent) m).sweep(), 10, 14, 18);

@@ -55,6 +55,7 @@ WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_s
         "mist_dancer", "lamp_archer", "resin_weaver", "strayfire", "antler_keeper", "mist_sovereign", "spirit_lantern",
         "sunlit_gear_footman", "sunlit_clock_gunner", "sunlit_winding_mender", "sunlit_cog_moth", "sunlit_bell_warden", "sunlit_clockwork_regent",
         "sunlit_tomb_blade", "sunlit_spear_warden", "sunlit_wrap_priest", "sunlit_tomb_scarab", "sunlit_jackal_executioner", "sunlit_trial_pharaoh",
+        "sunlit_mist_dancer", "sunlit_lamp_archer", "sunlit_resin_weaver", "sunlit_strayfire", "sunlit_antler_keeper", "sunlit_mist_sovereign",
         "sunlight_altar"]  # no monster but the sun altar, imported the same way
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player

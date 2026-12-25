@@ -1022,7 +1022,7 @@
 	"block.delversrealm.dungeon_altar.opening_sunlit": "In the light of the sun, a harsher dungeon awakens...",
 	"block.delversrealm.dungeon_altar.already_conquered": "This key has conquered this one. Try the altars of other regions",
 	"dungeon.delversrealm.sunlit": "Sunlit %s",
-	"dungeon.delversrealm.subtitle.sunlit": "Defeat the master the sun has returned to",
+	"dungeon.delversrealm.subtitle.sunlit": "Defeat its sunlit master",
 	"dungeon.delversrealm.sunflare": "The light will burst! Get into the ring beside it, or behind a pillar!",
 	"guide.delversrealm.sun_dungeons.title": "Sunlit Dungeons",
 	"guide.delversrealm.sun_dungeons.body": "Pour 5 Sun Shards into a Forgotten Dungeon Key on a Sun Altar. At the same altars this Sunlit Key opens harder dungeons.\n\n- It stays until all three are conquered\n- Stronger foes, faster traps, 35 s for a barrier, 30 healing\n- Each holds a treasure; all three make the Abyss Key\n\nNew attacks:\n- Regent: jump the hands of light\n- Pharaoh: leave the rings, twice\n- Sovereign: get close, or behind a pillar"
