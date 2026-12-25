@@ -194,7 +194,7 @@ def family(name, ja, en, stuff, big=False, attack=True, pitch=1.0):
         f = base * (1.5 + 0.08 * v)
         return room(mix((0.0, 1.0, stuff.chip(v)), (0.0, 0.7 if big else 0.6, stuff.voice(sec, ((0, f), (sec * 0.25, f * 1.2), (sec, f * 0.72)), bump(sec, sec * 0.18, 0.8), v))), 0.2, 0.1)
 
-    @sound(n + "death", "roar" if big else "death", 1, ja=ja + "が崩れ落ちる" if big else ja + "が倒れる", en=en + " falls")
+    @sound(n + "death", "death", 1, ja=ja + "が崩れ落ちる" if big else ja + "が倒れる", en=en + " falls")
     def death(v):
         sec = 1.8 if big else 1.0
         cut = sec * 0.7
