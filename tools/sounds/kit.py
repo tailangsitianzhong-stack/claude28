@@ -410,7 +410,14 @@ def limit(x, ceiling):
     return np.clip(x * held, -ceiling, ceiling)
 
 
-def finish(x, target, exact=None, ceiling=0.80):
+def carry(x):
+    """What is heavy must not live in the lowest notes only, which most speakers cannot play: a little less of those, and overtones of them on top."""
+    low = band(x, 30.0, 150.0, 1)
+    over = band(grit(low, 5.0), 150.0, 900.0, 1)
+    return x - 0.65 * low + 1.0 * over * np.abs(low).max()
+
+
+def finish(x, target, exact=None, ceiling=0.80, measure=loudness):
     """Brings a sound to its loudness, takes away what nobody hears and what hurts, and lets it start and end in silence."""
     x = band(x, 32.0, 9000.0, 1)
     if exact:
@@ -425,5 +432,70 @@ def finish(x, target, exact=None, ceiling=0.80):
     x[-fade_out:] *= np.cos(np.linspace(0, np.pi / 2, fade_out)) ** 2
     x = unit(x)
     for _ in range(6):
-        x = limit(x * 10 ** ((target - loudness(x)) / 20), ceiling)
+        x = limit(x * 10 ** ((target - measure(x)) / 20), ceiling)
     return x
+
+
+# ------------------------------------------------------------------ weight: 0 is a dagger, 1 the great hammer
+
+def grit(x, much):
+    """Saturation that is not the same above and below: a deep tone gets overtones, so that even a small speaker lets one feel it."""
+    x = unit(x) * much
+    return unit(np.tanh(x + 0.35 * x * np.abs(x)))
+
+
+@level
+def boom(sec, high, low, decay, much=2.5):
+    """The ground answers: a deep tone that sinks, with overtones."""
+    return grit(thump(sec, high, low, decay), much) * fall(sec, 0.002, decay * 1.3)
+
+
+@level
+def heave(weight, lead, edge=1.0):
+    """A weapon swung with all it weighs. It is loudest after lead seconds, when it gets there: a light one hisses by, a heavy one drags the air along."""
+    sec = lead + 0.12 + 0.35 * weight
+    top = 1500 * (0.20 ** weight) * edge
+    path = curve(sec, (0, top * 0.35), (lead, top), (sec, top * 0.45), log=True)
+    t = clock(sec)
+    shape = np.where(t < lead, np.clip(t / lead, 0, 1) ** (1.6 + 1.2 * weight), np.exp(-np.maximum(t - lead, 0) / (0.035 + 0.09 * weight)))
+    beat = 1 - (0.25 + 0.35 * weight) * wander(sec, 34 - 18 * weight)  # a broad blade makes the air flap
+    x = air(sec, path, 0.6) + (0.5 - 0.35 * weight) * air(sec, path * 2.4, 0.5) + 1.1 * weight * air(sec, path * 0.42, 0.55)
+    return x * shape * beat
+
+
+@level
+def blow(weight, hard=1.0):
+    """What it does when it lands: a crack, a body, and with the weight a boom that comes a moment later and stays longer."""
+    sec = 0.22 + 0.9 * weight
+    snap = air(sec, curve(sec, (0, 3000 - 1500 * weight), (0.05 + 0.1 * weight, 600 - 330 * weight), (sec, 300 - 150 * weight), log=True), 1.0) * fall(sec, 0.0008, 0.012 + 0.035 * weight)
+    body = air(sec, 520 - 300 * weight, 0.7) * fall(sec, 0.002, 0.03 + 0.09 * weight)
+    x = mix((0.0, 0.9 * hard, snap), (0.0, 0.8, body), (0.004 + 0.014 * weight, 0.25 + 0.95 * weight, boom(sec, 250 - 100 * weight, 95 - 50 * weight, 0.04 + 0.2 * weight)))
+    return drive(x, 1.5 + 1.8 * weight)
+
+
+@level
+def thunder(sec, size, tear=0.0):
+    """Lightning right here: the air tears, bursts in one clap after another, and the roar rolls away and back."""
+    claps = [np.zeros(1)]
+    for i in range(3 + int(9 * size)):
+        at = 0.0 if i == 0 else rnd() ** 1.7 * sec * 0.42
+        far = at / sec
+        length = rnd(0.10, 0.2) + 0.3 * size * rnd(0.4, 1.0)
+        burst = air(length, curve(length, (0, (2800 - 3400 * far) * rnd(0.8, 1.1) + 200), (length * 0.3, 700), (length, 230), log=True), 1.15) * fall(length, 0.0006 + 0.02 * far, length / 3.5)
+        claps.append((at, (1.0 if i == 0 else rnd(0.45, 0.85) * (1 - 1.1 * far)), burst))
+        claps.append((at + 0.006, (1.0 if i == 0 else rnd(0.4, 0.8) * (1 - far)) * (0.32 + 0.33 * size), boom(length + 0.15 + 0.3 * size, rnd(130, 190), rnd(42, 58), 0.07 + 0.12 * size, 3.0)))
+    roll = (1.3 * air(sec, curve(sec, (0, 620), (sec * 0.4, 330), (sec, 140), log=True), 0.9) + 0.9 * air(sec, 75.0, 0.6)) * (0.15 + wander(sec, 8.0) ** 2) * fall(sec, 0.03, sec / 3.4)
+    x = drive(pad(mix(*claps), sec), 3.2) + 0.9 * unit(roll)
+    x = drive(x, 1.8)
+    if tear:  # first it rips
+        rip = arc(tear, 170, 0.15, 1200, 4200) * clock(tear) / tear
+        return mix((0.0, 0.5, rip), (tear, 1.0, x))
+    return x
+
+
+def loudest(x, sec=0.1):
+    """The loudness of its loudest moment: what makes one thing seem mightier than another."""
+    n = size(0.01)
+    env = frames(pad(x, len(x) / SR + sec)) ** 2
+    w = int(sec * 100)
+    return 10 * np.log10(np.convolve(env, np.ones(w) / w, "valid").max() + 1e-12)

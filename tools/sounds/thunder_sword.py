@@ -1,70 +1,59 @@
-"""雷晶の剣: a light, fast blade with a current in it."""
+"""雷晶の剣: a light blade, but where it strikes, lightning strikes: every blow is a clap of thunder, every technique a storm."""
 from book import sound
 from kit import *
 
+NAME = "weapon.thunder_sword."
 
-@sound("weapon.thunder_sword.swing", "swing", 3, ja="雷晶の剣を振る音", en="Thunder sword swings")
+
+@sound(NAME + "swing", -15.0, 3, ticks=2, ja="雷晶の剣がうなる", en="Thunder sword swings")
 def swing(v):
-    # quick and thin; the current is only just heard behind the blade
-    x = whoosh(0.26, 0.07, 300 + 35 * v, 820 + 90 * v, 0.6, 0.25)
-    edge = metal(0.26, 1650 + 90 * v, 0.07, 0.6) * bump(0.26, 0.08) * 0.10
-    return mix(x, edge, (0.03, 0.30, arc(0.16, 120, 0.4) * fall(0.16, 0.02, 0.05)))
+    x = heave(0.34, 0.10, 0.95 + 0.08 * v)
+    n = len(x) / SR
+    return mix((0.0, 1.0, x), (0.0, 0.42, pad(arc(0.3, 105, 0.35, 600, 2300), n) * bump(n, 0.11, 0.7)), (0.02, 0.3, air(n - 0.02, 190.0, 0.6) * bump(n - 0.02, 0.1, 0.7)))
 
 
-@sound("weapon.thunder_sword.hit", "hit", 3, ja="雷晶の剣が斬る音", en="Thunder sword cuts")
+@sound(NAME + "hit", -8.5, 3, ja="雷晶の剣が轟く", en="Thunder sword strikes")
 def hit(v):
-    return room(mix((0.0, 0.9, click(0.004, 700, 5200)),
-                    (0.0, 0.9, whoosh(0.12, 0.012, 2600, 900, 0.7)),
-                    (0.0, 0.9, air(0.16, 430.0 + 50 * v, 0.6) * fall(0.16, 0.002, 0.035)),
-                    (0.0, 0.45, thump(0.2, 230 + 15 * v, 95, 0.045)),
-                    (0.0, 0.30, metal(0.3, 1180 + 130 * v, 0.08, 0.65)),
-                    (0.012, 0.45, arc(0.18, 130, 0.35) * fall(0.18, 0.002, 0.045))), 0.18, 0.10)
+    return room(mix((0.0, 0.9, blow(0.42, 1.2)), (0.0, 1.0, thunder(0.75, 0.25)), (0.0, 0.22, metal(0.3, 980 + 110 * v, 0.07, 0.65)),
+                    (0.03, 0.3, arc(0.35, 95, 0.4, 600, 2300) * fall(0.35, 0.01, 0.1))), 0.35, 0.14)
 
 
-@sound("weapon.thunder_sword.chain", "skill", 2, ja="電撃が飛び移る音", en="Lightning leaps over")
+@sound(NAME + "chain", -7.0, 2, ja="雷が周りへ落ちる", en="Lightning leaps over")
 def chain(v):
-    return room(mix((0.0, 1.0, crack(0.25, 3, 0.05, 0.75)), (0.02, 0.9, arc(0.5, 105, 0.35, 600, 2400) * fall(0.5, 0.004, 0.14)),
-                    (0.0, 0.5, thump(0.25, 160, 60, 0.07)), (0.05, 0.3, scatter(0.5, 18, lambda p: spark()))), 0.3, 0.12)
+    return room(mix((0.0, 1.0, thunder(1.5, 0.55, 0.03)), (0.05, 0.35, arc(0.9, 90, 0.4, 500, 2200) * fall(0.9, 0.01, 0.25))), 0.5, 0.18)
 
 
-@sound("weapon.thunder_sword.dash", "tell", 1, ticks=3, ja="電光が集まる音", en="Lightning gathers")
+@sound(NAME + "dash", -13.0, 1, ticks=3, ja="電光が集まる", en="Lightning gathers")
 def dash(v):
-    # three ticks until it is gone: drawn in, higher and higher
-    sec = 0.17
-    return mix(air(sec, curve(sec, (0, 500), (sec, 3000), log=True), 0.5) * rise(sec, 1.6),
-               arc(sec, 160, 0.25) * 0.7 * rise(sec, 1.2), tone(sec, curve(sec, (0, 260), (sec, 900), log=True)) * 0.25 * rise(sec, 1.5))
+    sec = 0.15
+    return mix((0.0, 1.0, air(sec, curve(sec, (0, 220), (sec, 1500), log=True), 0.6) * rise(sec, 1.4)), (0.0, 0.7, arc(sec, 130, 0.2, 500, 2400) * rise(sec, 1.2)),
+               (0.0, 0.5, grit(tone(sec, curve(sec, (0, 70), (sec, 240), log=True)), 2.0) * rise(sec, 1.4)))
 
 
-@sound("weapon.thunder_sword.blink", "skill", 2, ja="電光になって跳ぶ音", en="Flashes away")
+@sound(NAME + "blink", -8.0, 2, ja="雷鳴とともに跳ぶ", en="Gone with a clap of thunder")
 def blink(v):
-    # the clap of air where somebody was, and the crackle he leaves behind
-    return room(mix((0.0, 1.0, crack(0.2, 2, 0.02, 0.8)), (0.0, 0.6, whoosh(0.22, 0.02, 2200, 500, 0.7)), (0.0, 0.5, thump(0.2, 260, 110, 0.05)),
-                    (0.03, 0.5, arc(0.3, 140, 0.45) * fall(0.3, 0.005, 0.09))), 0.25, 0.12)
+    return room(mix((0.0, 1.0, thunder(0.9, 0.35)), (0.0, 0.5, heave(0.3, 0.03))), 0.4, 0.15)
 
 
-@sound("weapon.thunder_sword.storm_cut", "swing", 3, ja="見えない斬撃の音", en="An unseen cut")
+@sound(NAME + "storm_cut", -10.5, 3, ja="稲妻の斬撃", en="A cut of lightning")
 def storm_cut(v):
-    # many of these in a row: short, and each a little different
-    return mix(whoosh(0.2, 0.035, 480 + 70 * v, 1300 + 150 * v, 0.5), (0.02, 0.20, metal(0.18, 1500 + 180 * v, 0.05, 0.6)),
-               (0.02, 0.45, arc(0.13, 150, 0.35) * fall(0.13, 0.003, 0.04)))
+    # five of them within half a second: short, so that each is heard, and the last one falls into silence
+    return mix((0.0, 0.8, heave(0.25, 0.03, 1.0 + 0.12 * v)), (0.02, 1.0, thunder(0.32, 0.1)), (0.02, 0.18, metal(0.2, 1300 + 160 * v, 0.05, 0.6)))
 
 
-@sound("weapon.thunder_sword.storm_finish", "big", 1, ja="紫電が落ちる音", en="Violet lightning strikes")
+@sound(NAME + "storm_finish", -5.0, 1, ja="大雷が落ちる", en="A mighty thunderbolt strikes")
 def storm_finish(v):
-    return room(mix((0.0, 1.4, crack(0.5, 7, 0.13, 0.7)), (0.0, 0.7, thump(0.6, 160, 48, 0.17)), (0.04, 0.45, rumble(1.7, 85, 9)),
-                    (0.05, 0.5, arc(0.9, 90, 0.5) * fall(0.9, 0.01, 0.25)),
-                    (0.55, 0.16, metal(0.7, 1560, 0.35, 0.72))), 0.5, 0.16)  # and the blade goes quiet
+    return room(mix((0.0, 1.0, thunder(4.0, 1.0, 0.0)), (0.0, 0.6, blow(1.0, 1.3)), (0.05, 0.22, arc(1.6, 80, 0.45, 450, 2000) * fall(1.6, 0.02, 0.45))), 0.9, 0.2)
 
 
-@sound("weapon.thunder_sword.surge_raise", "tell", 1, ticks=6, ja="雷を呼ぶ音", en="Calls the lightning")
+@sound(NAME + "surge_raise", -12.0, 1, ticks=6, ja="雷雲を呼ぶ", en="Calls the storm")
 def surge_raise(v):
-    sec = 0.32
-    return mix(whoosh(sec, 0.22, 300, 1300, 0.6), arc(sec, 100, 0.3) * 0.8 * rise(sec, 1.5),
-               tone(sec, curve(sec, (0, 110), (sec, 330), log=True), "saw") * 0.12 * rise(sec, 1.5))
+    sec = 0.3
+    return mix((0.0, 1.0, air(sec, curve(sec, (0, 110), (sec, 900), log=True), 0.8) * rise(sec, 1.5)), (0.0, 0.6, arc(sec, 90, 0.25, 500, 2400) * rise(sec, 1.3)),
+               (0.0, 0.7, grit(tone(sec, curve(sec, (0, 48), (sec, 130), log=True)), 2.5) * rise(sec, 1.4)))
 
 
-@sound("weapon.thunder_sword.surge", "big", 1, ja="雷光を身にまとう音", en="Wrapped in lightning")
+@sound(NAME + "surge", -5.5, 1, ja="落雷を身にまとう", en="Struck by lightning, and wearing it")
 def surge(v):
-    hum = choir(1.2, (110, 220, 331, 440), curve(1.2, (0, 0), (0.05, 1), (0.4, 0.7), (1.2, 0)), 14.0)
-    return room(mix((0.0, 1.1, crack(0.45, 6, 0.10, 0.75)), (0.0, 0.7, thump(0.45, 180, 60, 0.12)), (0.03, 0.55, hum),
-                    (0.05, 0.6, arc(1.1, 100, 0.4) * fall(1.1, 0.02, 0.35)), (0.05, 0.4, rumble(1.0, 85, 11))), 0.4, 0.14)
+    hum = grit(choir(2.0, (55, 82, 110, 165), curve(2.0, (0, 0), (0.1, 1), (0.9, 0.6), (2.0, 0)), 14.0), 2.0)
+    return room(mix((0.0, 1.0, thunder(2.8, 0.8)), (0.05, 0.3, hum), (0.1, 0.35, arc(1.8, 95, 0.4, 500, 2300) * fall(1.8, 0.05, 0.55))), 0.7, 0.18)

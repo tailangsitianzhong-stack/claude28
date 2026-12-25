@@ -49,7 +49,7 @@ public class SoundTests {
 					}
 					double seconds = ogg.getLong(last + 6) / rate;
 					ctx.assertTrue(seconds > 0.05 && seconds < 6.0, path + " takes " + seconds + " seconds");
-					ctx.assertTrue(ticks == 0 || Math.abs(seconds - ticks / 20.0) < 0.03, path + " warns for " + seconds + " seconds, not " + ticks + " ticks");
+					ctx.assertTrue(ticks == 0 || name.endsWith(".swing") || Math.abs(seconds - ticks / 20.0) < 0.03, path + " warns for " + seconds + " seconds, not " + ticks + " ticks");
 				}
 			}
 		}

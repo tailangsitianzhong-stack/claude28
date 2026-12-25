@@ -19,10 +19,10 @@ def slash_tell(v):
     return mix((0.0, 0.8, ratchet(sec, 9, 26, 0.85, 1.5)), (0.0, 0.55, scrape(sec, 700, 1900) * rise(sec, 2.6)), (0.0, 0.3, machine(sec) * rise(sec, 1.4)))
 
 
-@sound(NAME + "slash.blow", "blow", 2, ja="双剣がうなる", en="Twin swords sweep")
+@sound(NAME + "slash.blow", -8.0, 2, ja="双剣がうなる", en="Twin swords sweep")
 def slash_blow(v):
     # two long blades, one just after the other
-    return room(mix((0.0, 1.0, whoosh(0.46, 0.07, 170, 620, 0.65, 0.8)), (0.06, 0.8, whoosh(0.46, 0.07, 210, 800, 0.65, 0.5)), (0.03, 0.45, thump(0.3, 150, 70, 0.08)),
+    return room(mix((0.0, 0.9, blow(0.75, 0.7)), (0.0, 1.0, whoosh(0.46, 0.07, 170, 620, 0.65, 0.8)), (0.06, 0.8, whoosh(0.46, 0.07, 210, 800, 0.65, 0.5)), (0.03, 0.45, thump(0.3, 150, 70, 0.08)),
                     (0.02, 0.20, metal(0.8, 610 + 40 * v, 0.28, 0.72)), (0.08, 0.16, metal(0.8, 790 + 30 * v, 0.24, 0.72))), 0.3, 0.12)
 
 
@@ -34,9 +34,9 @@ def thrust_tell(v):
                (locks, 0.65, scrape(sec - locks, 1300, 2700, 90) * rise(sec - locks, 1.6)), (0.0, 0.3, machine(sec, 1.2) * rise(sec, 1.5)))
 
 
-@sound(NAME + "thrust.blow", "blow", 2, ja="双剣が突き出される", en="Twin swords thrust")
+@sound(NAME + "thrust.blow", -8.0, 2, ja="双剣が突き出される", en="Twin swords thrust")
 def thrust_blow(v):
-    return room(mix((0.0, 1.0, clank(0.3, 340, 0.07, 0.7, 1.0)), (0.0, 0.7, thump(0.25, 200, 75, 0.06)), (0.0, 0.8, air(0.2, 380.0, 0.6) * fall(0.2, 0.002, 0.04)), (0.01, 1.0, whoosh(0.3, 0.035, 450, 1600, 0.55, 0.4)),
+    return room(mix((0.0, 1.0, blow(0.65, 1.1)), (0.0, 0.7, clank(0.3, 340, 0.07, 0.7, 1.0)), (0.0, 0.8, air(0.2, 380.0, 0.6) * fall(0.2, 0.002, 0.04)), (0.01, 1.0, whoosh(0.3, 0.035, 450, 1600, 0.55, 0.4)),
                     (0.05, 0.5, steam(0.45, 0.05)), (0.03, 0.16, metal(0.9, 930 + 60 * v, 0.35, 0.75))), 0.3, 0.12)
 
 
@@ -47,9 +47,9 @@ def gears_tell(v):
     return mix((0.0, 0.9, ratchet(sec, 7, 42, 0.62, 1.8, 0.5)), (0.0, 0.5, machine(sec, 1.1) * rise(sec, 1.6)), (0.0, 0.4, moving(whirl, curve(sec, (0, 300), (sec, 1100), log=True), 0.8) * rise(sec, 2.0)))
 
 
-@sound(NAME + "gears.blow", "blow", 1, ja="歯車が放たれる", en="Great wheels let go")
+@sound(NAME + "gears.blow", -7.5, 1, ja="歯車が放たれる", en="Great wheels let go")
 def gears_blow(v):
-    return room(mix((0.0, 1.0, clank(0.5, 260, 0.14, 0.75, 1.0)), (0.0, 1.0, thump(0.35, 170, 55, 0.10)), (0.035, 0.7, clank(0.4, 410, 0.10, 0.7)),
+    return room(mix((0.0, 1.0, clank(0.5, 260, 0.14, 0.75, 1.0)), (0.0, 1.0, blow(0.8, 0.9)), (0.035, 0.7, clank(0.4, 410, 0.10, 0.7)),
                     (0.09, 0.4, scatter(0.5, 9, lambda p: tick(rnd(0.6, 1.1)))), (0.02, 0.7, whoosh(0.45, 0.09, 250, 800, 0.6, 0.6))), 0.35, 0.14)
 
 
@@ -79,9 +79,9 @@ def dial_tell(v):
     return mix((0.0, 0.28, bell(sec, 147, 0.6)), (0.0, 1.0, chord), (0.0, 0.5, glimmer(sec, 784, 16, 0.7) * rise(sec, 1.2)), (0.0, 0.35, scrape(sec, 500, 1500) * rise(sec, 3.0)))
 
 
-@sound(NAME + "dial.blow", "big", 1, ja="光の針が回り出す", en="Hands of light start to turn")
+@sound(NAME + "dial.blow", -7.0, 1, ja="光の針が回り出す", en="Hands of light start to turn")
 def dial_blow(v):
-    return room(mix((0.0, 1.0, clank(0.5, 230, 0.12, 0.75, 1.0)), (0.0, 0.7, thump(0.5, 160, 55, 0.13)), (0.0, 0.9, stone(0.3, 0.8)), (0.0, 0.9, rubble(0.6, 14)),
+    return room(mix((0.0, 1.0, clank(0.5, 230, 0.12, 0.75, 1.0)), (0.0, 1.2, blow(0.9)), (0.0, 0.6, stone(0.3, 0.8)), (0.0, 0.9, rubble(0.6, 14)),
                     (0.02, 0.55, bell(1.8, 196, 0.8)), (0.05, 0.35, glimmer(1.2, 1176, 14))), 0.45, 0.16)
 
 
@@ -133,10 +133,10 @@ def unleash_tell(v):
                choir(sec, (220, 233, 330, 349), rise(sec, 3.0), 12.0) * 0.8)
 
 
-@sound("monster.warded.unleash.blow", "huge", 1, ja="溜めた力がはじける", en="Power bursts free")
+@sound("monster.warded.unleash.blow", -4.5, 1, ja="溜めた力がはじける", en="Power bursts free")
 def unleash_blow(v):
     blast = air(1.4, curve(1.4, (0, 1800), (0.25, 420), (1.4, 120), log=True), 1.0) * fall(1.4, 0.004, 0.3)
-    return room(mix((0.0, 1.0, drive(blast, 2.2)), (0.0, 0.8, thump(1.4, 140, 38, 0.35)), (0.05, 0.4, rumble(2.4, 85, 6)), (0.0, 0.7, crack(0.4, 4, 0.05, 0.8)), (0.1, 0.5, rubble(1.4, 26, 0.8))), 0.7, 0.2)
+    return room(mix((0.0, 1.0, drive(blast, 2.2)), (0.0, 1.2, boom(2.0, 140, 34, 0.5, 3.0)), (0.0, 0.8, blow(1.0)), (0.05, 0.4, rumble(2.4, 85, 6)), (0.0, 0.7, crack(0.4, 4, 0.05, 0.8)), (0.1, 0.5, rubble(1.4, 26, 0.8))), 0.7, 0.2)
 
 
 # ------------------------------------------------------------------ himself
@@ -177,9 +177,9 @@ def death(v):
     return room(mix(cry, (0.0, 0.7, clank(0.6, 230, 0.14)), (0.1, 0.35, scrape(1.2, 1400, 420) * fall(1.2, 0.05, 0.5))), 0.5, 0.16)
 
 
-@sound(NAME + "step", "step", 3, ja="番人王の足音", en="Regent walks")
+@sound(NAME + "step", -14.0, 3, ja="番人王の足音", en="Regent walks")
 def step(v):
-    return room(mix((0.0, 0.6, thump(0.3, 140 - 6 * v, 58, 0.07)), (0.0, 0.9, stone(0.25, 0.85)), (0.004, 0.6, clank(0.25, 310 + 30 * v, 0.05, 0.7)), (0.06, 0.2, tick(0.8))), 0.22, 0.1)
+    return room(mix((0.0, 1.0, blow(0.7, 0.5)), (0.0, 0.5, stone(0.25, 0.85)), (0.004, 0.6, clank(0.25, 310 + 30 * v, 0.05, 0.7)), (0.06, 0.2, tick(0.8))), 0.22, 0.1)
 
 
 # ------------------------------------------------------------------ how he comes and goes
@@ -195,9 +195,9 @@ def descend(v):
     return mix(choir(sec, (98, 117, 147, 196), rise(sec, 2.0), 5.0), whoosh(sec, sec * 0.93, 90, 480, 0.7, 0.5) * 0.7, machine(sec, 0.9) * rise(sec, 2.4) * 0.6)
 
 
-@sound(NAME + "land", "huge", 1, ja="番人王が降り立つ", en="Regent lands")
+@sound(NAME + "land", -5.0, 1, ja="番人王が降り立つ", en="Regent lands")
 def land(v):
-    return room(mix((0.0, 1.0, thump(1.0, 145, 38, 0.28)), (0.0, 1.0, clank(0.8, 210, 0.2, 0.78, 1.0)), (0.0, 0.9, stone(0.4, 0.55)), (0.03, 0.8, rubble(1.3, 30, 0.8)), (0.06, 0.5, clank(0.6, 330, 0.12)), (0.02, 0.6, rumble(1.3, 62, 8))), 0.6, 0.2)
+    return room(mix((0.0, 1.2, blow(1.0)), (0.012, 1.0, boom(1.6, 130, 34, 0.4, 3.0)), (0.0, 0.7, clank(0.8, 210, 0.2, 0.78, 1.0)), (0.0, 0.9, stone(0.4, 0.55)), (0.03, 0.8, rubble(1.3, 30, 0.8)), (0.06, 0.5, clank(0.6, 330, 0.12)), (0.02, 0.6, rumble(1.3, 62, 8))), 0.6, 0.2)
 
 
 @sound(NAME + "unfold", "skill", 1, ja="番人王が立ち上がる", en="Regent rises")
@@ -235,10 +235,10 @@ def part(v):
     return room(mix(*[(at, g, clank(0.3, (430 + 70 * v) * p, 0.07)) for at, g, p in ((0.0, 1.0, 1.0), (0.13, 0.5, 1.06), (0.21, 0.3, 1.1), (0.26, 0.18, 1.13))]), 0.25, 0.12)
 
 
-@sound(NAME + "collapse", "huge", 1, ja="番人王が崩れ落ちる", en="Regent falls to pieces")
+@sound(NAME + "collapse", -6.0, 1, ja="番人王が崩れ落ちる", en="Regent falls to pieces")
 def collapse(v):
     parts = scatter(1.7, 22, lambda p: clank(0.3, rnd(260, 700), rnd(0.04, 0.10)) if rnd() < 0.5 else tick(rnd(0.6, 1.3)), 1.4)
-    return room(mix((0.0, 1.2, thump(0.8, 130, 36, 0.25)), (0.0, 1.0, clank(0.7, 190, 0.18, 0.78, 1.0)), (0.02, 0.9, parts), (0.02, 0.6, rubble(1.1, 16, 0.8)), (0.1, 0.4, steam(1.2, 0.1))), 0.55, 0.2)
+    return room(mix((0.0, 1.2, blow(1.0)), (0.0, 0.7, clank(0.7, 190, 0.18, 0.78, 1.0)), (0.02, 0.9, parts), (0.02, 0.6, rubble(1.1, 16, 0.8)), (0.1, 0.4, steam(1.2, 0.1))), 0.55, 0.2)
 
 
 @sound("monster.boss.passing", "skill", 1, ja="魂が解き放たれる", en="A soul is set free")

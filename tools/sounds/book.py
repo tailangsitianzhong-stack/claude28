@@ -7,8 +7,10 @@ LOUD = {"huge": -9.5, "big": -10.5, "skill": -12.0, "hit": -11.0, "blow": -11.0,
 
 
 def sound(name, kind, variants=1, ticks=0, ja=None, en=None):
-    """ticks: a warning takes exactly so long. The game plays it slower or faster for a monster that takes more or less time."""
-    assert kind in LOUD, kind
+    """kind: one of those above, or how loud its loudest moment is, in dB: for what has weight, so that the heavy is louder than the light.
+    ticks: a warning takes exactly so long. The game plays it slower or faster for a monster that takes more or less time.
+    For the swing of a weapon: so long before the blow it begins."""
+    assert not isinstance(kind, str) or kind in LOUD, kind
 
     def add(make):
         assert name not in SOUNDS, name

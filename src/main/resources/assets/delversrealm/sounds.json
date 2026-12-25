@@ -368,6 +368,92 @@
 			"delversrealm:monster/warded/ward/vanish"
 		]
 	},
+	"weapon.mist_longbow.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.mist_longbow.hit",
+		"sounds": [
+			"delversrealm:weapon/mist_longbow/hit_1",
+			"delversrealm:weapon/mist_longbow/hit_2",
+			"delversrealm:weapon/mist_longbow/hit_3"
+		]
+	},
+	"weapon.mist_longbow.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.mist_longbow.swing",
+		"sounds": [
+			"delversrealm:weapon/mist_longbow/swing_1",
+			"delversrealm:weapon/mist_longbow/swing_2",
+			"delversrealm:weapon/mist_longbow/swing_3"
+		]
+	},
+	"weapon.poseidon_trident.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.poseidon_trident.hit",
+		"sounds": [
+			"delversrealm:weapon/poseidon_trident/hit_1",
+			"delversrealm:weapon/poseidon_trident/hit_2",
+			"delversrealm:weapon/poseidon_trident/hit_3"
+		]
+	},
+	"weapon.poseidon_trident.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.poseidon_trident.swing",
+		"sounds": [
+			"delversrealm:weapon/poseidon_trident/swing_1",
+			"delversrealm:weapon/poseidon_trident/swing_2",
+			"delversrealm:weapon/poseidon_trident/swing_3"
+		]
+	},
+	"weapon.prism_hammer.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.prism_hammer.hit",
+		"sounds": [
+			"delversrealm:weapon/prism_hammer/hit_1",
+			"delversrealm:weapon/prism_hammer/hit_2",
+			"delversrealm:weapon/prism_hammer/hit_3"
+		]
+	},
+	"weapon.prism_hammer.smash": {
+		"subtitle": "subtitles.delversrealm.weapon.prism_hammer.smash",
+		"sounds": [
+			"delversrealm:weapon/prism_hammer/smash"
+		]
+	},
+	"weapon.prism_hammer.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.prism_hammer.swing",
+		"sounds": [
+			"delversrealm:weapon/prism_hammer/swing_1",
+			"delversrealm:weapon/prism_hammer/swing_2",
+			"delversrealm:weapon/prism_hammer/swing_3"
+		]
+	},
+	"weapon.sand_king_twinblades.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.sand_king_twinblades.hit",
+		"sounds": [
+			"delversrealm:weapon/sand_king_twinblades/hit_1",
+			"delversrealm:weapon/sand_king_twinblades/hit_2",
+			"delversrealm:weapon/sand_king_twinblades/hit_3"
+		]
+	},
+	"weapon.sand_king_twinblades.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.sand_king_twinblades.swing",
+		"sounds": [
+			"delversrealm:weapon/sand_king_twinblades/swing_1",
+			"delversrealm:weapon/sand_king_twinblades/swing_2",
+			"delversrealm:weapon/sand_king_twinblades/swing_3"
+		]
+	},
+	"weapon.sun_greatsword.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.sun_greatsword.hit",
+		"sounds": [
+			"delversrealm:weapon/sun_greatsword/hit_1",
+			"delversrealm:weapon/sun_greatsword/hit_2",
+			"delversrealm:weapon/sun_greatsword/hit_3"
+		]
+	},
+	"weapon.sun_greatsword.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.sun_greatsword.swing",
+		"sounds": [
+			"delversrealm:weapon/sun_greatsword/swing_1",
+			"delversrealm:weapon/sun_greatsword/swing_2",
+			"delversrealm:weapon/sun_greatsword/swing_3"
+		]
+	},
 	"weapon.thunder_sword.blink": {
 		"subtitle": "subtitles.delversrealm.weapon.thunder_sword.blink",
 		"sounds": [
@@ -428,6 +514,61 @@
 			"delversrealm:weapon/thunder_sword/swing_1",
 			"delversrealm:weapon/thunder_sword/swing_2",
 			"delversrealm:weapon/thunder_sword/swing_3"
+		]
+	},
+	"weapon.umbral_scythe.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.umbral_scythe.hit",
+		"sounds": [
+			"delversrealm:weapon/umbral_scythe/hit_1",
+			"delversrealm:weapon/umbral_scythe/hit_2",
+			"delversrealm:weapon/umbral_scythe/hit_3"
+		]
+	},
+	"weapon.umbral_scythe.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.umbral_scythe.swing",
+		"sounds": [
+			"delversrealm:weapon/umbral_scythe/swing_1",
+			"delversrealm:weapon/umbral_scythe/swing_2",
+			"delversrealm:weapon/umbral_scythe/swing_3"
+		]
+	},
+	"weapon.verdant_whip.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.verdant_whip.hit",
+		"sounds": [
+			"delversrealm:weapon/verdant_whip/hit_1",
+			"delversrealm:weapon/verdant_whip/hit_2",
+			"delversrealm:weapon/verdant_whip/hit_3"
+		]
+	},
+	"weapon.verdant_whip.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.verdant_whip.swing",
+		"sounds": [
+			"delversrealm:weapon/verdant_whip/swing_1",
+			"delversrealm:weapon/verdant_whip/swing_2",
+			"delversrealm:weapon/verdant_whip/swing_3"
+		]
+	},
+	"weapon.verdant_whip.tip": {
+		"subtitle": "subtitles.delversrealm.weapon.verdant_whip.tip",
+		"sounds": [
+			"delversrealm:weapon/verdant_whip/tip_1",
+			"delversrealm:weapon/verdant_whip/tip_2"
+		]
+	},
+	"weapon.withered_king_axe.hit": {
+		"subtitle": "subtitles.delversrealm.weapon.withered_king_axe.hit",
+		"sounds": [
+			"delversrealm:weapon/withered_king_axe/hit_1",
+			"delversrealm:weapon/withered_king_axe/hit_2",
+			"delversrealm:weapon/withered_king_axe/hit_3"
+		]
+	},
+	"weapon.withered_king_axe.swing": {
+		"subtitle": "subtitles.delversrealm.weapon.withered_king_axe.swing",
+		"sounds": [
+			"delversrealm:weapon/withered_king_axe/swing_1",
+			"delversrealm:weapon/withered_king_axe/swing_2",
+			"delversrealm:weapon/withered_king_axe/swing_3"
 		]
 	}
 }

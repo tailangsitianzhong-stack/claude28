@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(HERE, "sounds"))
 import numpy as np
 import kit
 from book import SOUNDS, LOUD
-import thunder_sword, clockwork_regent, stone_guards  # noqa: F401  they fill the book
+import thunder_sword, weapons, clockwork_regent, stone_guards  # noqa: F401  they fill the book
 
 ASSETS = os.path.join(HERE, "../src/main/resources/assets/delversrealm")
 
@@ -26,7 +26,11 @@ def make(job):
     name, v = job
     s = SOUNDS[name]
     kit.seed(zlib.crc32(f"{name}#{v}".encode()))
-    x = kit.finish(s["make"](v), LOUD[s["kind"]], s["ticks"] * 0.05 if s["ticks"] else None)
+    exact = s["ticks"] * 0.05 if s["ticks"] and not name.endswith(".swing") else None
+    if isinstance(s["kind"], str):
+        x = kit.finish(s["make"](v), LOUD[s["kind"]], exact)
+    else:
+        x = kit.finish(kit.carry(kit.unit(s["make"](v))), s["kind"], exact, 0.84, kit.loudest)
     path = os.path.join(ASSETS, "sounds", file_of(name, v) + ".ogg")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(kit.SR), "-ac", "1", "-i", "-", "-map_metadata", "-1",

@@ -81,6 +81,7 @@ public class SoundClientTest implements FabricClientGameTest {
 		scene(context, "sounds_regent", SoundClientTest::regent, "monster.clockwork_regent.", "monster.gear_disc.", "monster.warded.", "monster.boss.", "monster.sunlit.");
 		scene(context, "sounds_stone", SoundClientTest::stone, "monster.stone", "monster.bow.", "monster.moss_arbalist.", "monster.ruin_colossus.");
 		scene(context, "sounds_thunder", SoundClientTest::thunder, "weapon.thunder_sword.");
+		scene(context, "sounds_weight", SoundClientTest::weight, OTHERS.stream().map(name -> "weapon." + name + ".").toArray(String[]::new));
 	}
 
 	/** Everything whose name begins like that has to be heard in it. */
@@ -257,13 +258,14 @@ public class SoundClientTest implements FabricClientGameTest {
 		check(EVER.containsAll(Set.of("monster.ruin_colossus.slam.tell", "monster.ruin_colossus.slam.blow")), "the slam: " + EVER);
 	}
 
-	private static void thunder(ClientGameTestContext context, TestServerContext server) {
+	/** Three who stand there to be struck, and the player with a weapon in front of them, seen from behind. */
+	private static void husks(ClientGameTestContext context, TestServerContext server, String weapon) {
 		server.runCommand("kill @e[type=!player]");
 		server.runCommand("gamemode survival @p");
 		server.runCommand("effect give @p minecraft:regeneration infinite 4 true");
 		server.runCommand("clear @p");
 		context.waitTicks(3);
-		server.runCommand("item replace entity @p hotbar.0 with delversrealm:thunder_sword");
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:" + weapon);
 		server.runCommand("tp @p 0.5 -60 -5.5 0 6");
 		for (double[] at : new double[][] {{0.5, -2.9}, {2.4, -1.4}, {-1.4, -1.2}}) {
 			server.runCommand("summon minecraft:husk " + at[0] + " -60 " + at[1]
@@ -275,7 +277,44 @@ public class SoundClientTest implements FabricClientGameTest {
 			client.options.fov().set(75);
 		});
 		context.waitTicks(30);
+	}
 
+	/** From the lightest to the heaviest. */
+	private static final List<String> OTHERS = List.of("sand_king_twinblades", "mist_longbow", "verdant_whip", "poseidon_trident", "umbral_scythe", "sun_greatsword", "withered_king_axe", "prism_hammer");
+
+	private static void weight(ClientGameTestContext context, TestServerContext server) {
+		husks(context, server, "sand_king_twinblades");
+		for (String name : OTHERS) {
+			server.runCommand("item replace entity @p hotbar.0 with delversrealm:" + name);
+			// the whip is hardest at its tip
+			server.runCommand("tp @p 0.5 -60 " + (name.equals("verdant_whip") ? -8.3 : -5.5) + " 0 6");
+			context.waitTicks(20);
+			begin();
+			context.getInput().holdKey(options -> options.keyAttack);
+			pass(context, 50);
+			context.getInput().releaseKey(options -> options.keyAttack);
+			pass(context, 25);
+			if (name.equals("prism_hammer")) {
+				context.getInput().pressKey(SECOND);
+				pass(context, 50);
+			}
+			end("weight_" + name);
+			check(NAMES.containsAll(Set.of("weapon." + name + ".swing", "weapon." + name + ".hit")), name + ": " + NAMES);
+			check(HEARD.stream().noneMatch(line -> line.contains("player.attack.sweep") || line.contains("player.attack.strong") || line.contains("player.attack.weak")), "and nothing else: " + HEARD);
+			// it is loudest when the blow lands: so long before that it has to begin
+			int lead = ModSounds.find("weapon." + name + ".swing").ticks();
+			int swing = first(name + ".swing"), hit = first(name + ".hit");
+			check(Math.abs(hit - swing - lead) <= 1, name + " swings at " + swing + " and strikes at " + hit + ", not after " + lead);
+		}
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	private static int first(String name) {
+		return HEARD.stream().map(line -> line.split("\t")).filter(line -> line[1].endsWith(name)).mapToInt(line -> Integer.parseInt(line[0])).findFirst().orElseThrow();
+	}
+
+	private static void thunder(ClientGameTestContext context, TestServerContext server) {
+		husks(context, server, "thunder_sword");
 		begin();
 		context.getInput().holdKey(options -> options.keyAttack);
 		pass(context, 58);

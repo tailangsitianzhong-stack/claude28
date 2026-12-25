@@ -26,7 +26,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -144,8 +143,9 @@ public final class WeaponSwings {
 		final Stroke stroke;
 		final long start;
 		final int aimed;
-		/** The next of its blows. */
+		/** The next of its blows, and the next one that is to be heard coming. */
 		int next;
+		int heard;
 
 		Swing(Style style, Stroke stroke, long start, int aimed) {
 			this.style = style;
@@ -245,6 +245,9 @@ public final class WeaponSwings {
 
 	private static boolean tick(ServerPlayer player, State state) {
 		long now = player.level().getGameTime();
+		if (state.swing != null) {
+			approach(player, state.swing, now);
+		}
 		if (state.swing != null && now - state.swing.start >= state.swing.stroke.blows[state.swing.next].at) {
 			Swing swing = state.swing;
 			Blow blow = swing.stroke.blows[swing.next++];
@@ -264,6 +267,19 @@ public final class WeaponSwings {
 		return state.swing != null || state.next != null || now < state.free;
 	}
 
+	/** The sound of a swing begins before the blow, the earlier the heavier the weapon, and is at its loudest with it. */
+	private static void approach(ServerPlayer player, Swing swing, long now) {
+		ModSounds.Entry own = Style.of(player.getMainHandItem()) == swing.style ? own(player.getMainHandItem(), "swing") : null;
+		if (own == null || swing.heard >= swing.stroke.blows.length) {
+			return;
+		}
+		int at = swing.stroke.blows[swing.heard].at;
+		if (now - swing.start >= at - own.ticks()) {
+			swing.heard++;
+			sound(player, own.event(), 1.0f, Math.max(1.0f, own.ticks() / (float) at) * (0.97f + player.getRandom().nextFloat() * 0.06f));
+		}
+	}
+
 	private static void strike(ServerPlayer player, Swing swing, Blow blow) {
 		Style style = swing.style;
 		ItemStack weapon = player.getMainHandItem();
@@ -273,19 +289,15 @@ public final class WeaponSwings {
 			return;
 		}
 		if (style == Style.TWIN) {
-			sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.5f);
 			cuts(player, reached(player, blow.range, blow.halfAngle, swing.aimed), blow.force);
 			return;
 		}
-		ModSounds.Entry own = own(weapon, "swing");
-		sound(player, own != null ? own.event() : SoundEvents.PLAYER_ATTACK_SWEEP, own != null ? 1.0f : style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
-				own != null ? 0.95f + player.getRandom().nextFloat() * 0.1f : style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : style == Style.BOW ? 1.1f : style == Style.AXE ? 0.45f : 1.3f);
 		boolean smash = swing.stroke.motion == WeaponMotionPayload.SMASH;
 		List<LivingEntity> struck = hit(player, smash ? SunCombo.slammed(player, SMASH_AHEAD, SMASH_RADIUS)
 				: reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : blow.range, blow.halfAngle, swing.aimed), e -> blow.force * force(player, style, e),
 				flaming ? 1.0f : style.share, 0.4);
 		if (style == Style.WHIP && struck.stream().anyMatch(e -> force(player, style, e) > 1.0f)) {
-			sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 0.5f, 1.8f);
+			sound(player, "verdant_whip.tip", 1.0f);
 		}
 		if (style == Style.WHIP) {
 			snap(player, struck, swing.stroke.blows.length > 1 && blow.force < 1.0f || swing.stroke.motion == WeaponMotionPayload.SWEEP ? 0.0 : blow.range - 0.5);
@@ -329,10 +341,7 @@ public final class WeaponSwings {
 		if (smash) {
 			Vec3 at = player.position().add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(SMASH_AHEAD));
 			HammerWave.splinters(player.level(), at, 30, 1.0);
-			sound(player, SoundEvents.MACE_SMASH_GROUND, 0.9f, 0.7f);
-			sound(player, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.2f, 0.6f);
-		} else if (!struck.isEmpty()) {
-			sound(player, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2f, 0.5f);
+			sound(player, "prism_hammer.smash", 1.0f);
 		}
 	}
 
