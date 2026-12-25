@@ -1,9 +1,14 @@
 package com.delversrealm.enemy;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +35,17 @@ public class TrialPharaoh extends WardedBoss {
 	private static final double HALF_ANGLE = 32.0;
 	private static final ParticleOptions SAND = new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState());
 
+	/** The sunfall: pillars of light come down twice, each time where the marks have been for a while. */
+	private static final int SUNFALL = 56;
+	private static final int FALLS = 32;
+	private static final int FALLS_AGAIN = 48;
+	private static final double PILLAR = 1.8;
+	/** By phase: how many pillars besides the one at each of its foes. */
+	private static final int[] PILLARS = {0, 4, 6, 9};
+	private static final double SCATTERS = 9.0;
+
 	private int stormIn = 120;
+	private final List<Vec3> marks = new ArrayList<>();
 	private final Set<UUID> swept = new HashSet<>();
 
 	public TrialPharaoh(EntityType<? extends Boss> type, Level level, Look look, Style style) {
@@ -47,6 +62,50 @@ public class TrialPharaoh extends WardedBoss {
 		swept.clear();
 		startAction(Action.SANDSTORM, STORM, STORM_FROM);
 		this.playSound(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 2.0f, 0.5f);
+	}
+
+	/** Calls the sun down on everybody, and on places all around. */
+	@Override
+	public void sunAttack() {
+		marks.clear();
+		startAction(Action.SUNFALL, SUNFALL, FALLS);
+		this.playSound(SoundEvents.BEACON_POWER_SELECT, 3.0f, 1.4f);
+	}
+
+	private void aim(ServerLevel level) {
+		marks.clear();
+		for (LivingEntity e : foesAround(level, this.position(), 20.0)) {
+			marks.add(new Vec3(e.getX(), this.getY(), e.getZ()));
+		}
+		for (int tries = 0, more = PILLARS[phase()]; tries < 40 && more > 0; tries++) {
+			Vec3 at = this.position().add((this.random.nextDouble() * 2.0 - 1.0) * SCATTERS, 0.0, (this.random.nextDouble() * 2.0 - 1.0) * SCATTERS);
+			BlockPos feet = BlockPos.containing(at);
+			if (level.getBlockState(feet).isAir() && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
+					&& marks.stream().allMatch(other -> other.distanceTo(at) > PILLAR * 1.6)) {
+				marks.add(at);
+				more--;
+			}
+		}
+	}
+
+	private void sunfall(ServerLevel level, int ticks) {
+		if (ticks == 6 || ticks == FALLS + 1) { // whoever keeps moving after that is out of it
+			aim(level);
+		}
+		if (ticks == FALLS || ticks == FALLS_AGAIN) {
+			for (Vec3 at : marks) {
+				for (double up = 0.2; up < 9.0; up += 0.6) {
+					level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + up, at.z, 3, 0.35, 0.2, 0.35, 0.01);
+				}
+				level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFF0C0), at.x, at.y + 1.0, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+				level.sendParticles(ParticleTypes.WAX_ON, at.x, at.y + 0.4, at.z, 20, PILLAR * 0.5, 0.3, PILLAR * 0.5, 2.0);
+				foesAround(level, at, PILLAR).forEach(e -> strike(level, e, 0.9f, 0.3));
+			}
+			marks.clear();
+			this.playSound(SoundEvents.TRIDENT_THUNDER.value(), 1.5f, 1.5f);
+		} else if (ticks % 3 == 1) {
+			marks.forEach(at -> ring(level, ParticleTypes.WAX_ON, at, PILLAR));
+		}
 	}
 
 	@Override
@@ -67,12 +126,16 @@ public class TrialPharaoh extends WardedBoss {
 	@Override
 	public void withdraw(Vec3 middle, AABB inside) {
 		swept.clear();
+		marks.clear();
 		super.withdraw(middle, inside);
 	}
 
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
 		super.windUp(level, what, ticks);
+		if (what == Action.SUNFALL) {
+			sunfall(level, ticks);
+		}
 		if (what != Action.SANDSTORM) {
 			return;
 		}

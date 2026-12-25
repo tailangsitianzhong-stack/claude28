@@ -49,7 +49,8 @@
 			"com.delversrealm.test.ClockTowerTests",
 			"com.delversrealm.test.TrialCorridorTests",
 			"com.delversrealm.test.MistCorridorTests",
-			"com.delversrealm.test.SunUpgradeTests"
+			"com.delversrealm.test.SunUpgradeTests",
+			"com.delversrealm.test.SunDungeonTests"
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",

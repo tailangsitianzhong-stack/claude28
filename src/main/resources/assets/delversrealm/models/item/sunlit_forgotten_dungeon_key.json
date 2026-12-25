@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/handheld",
+	"textures": {
+		"layer0": "delversrealm:item/sunlit_forgotten_dungeon_key"
+	}
+}

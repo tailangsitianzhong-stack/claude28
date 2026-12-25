@@ -160,10 +160,10 @@ section("guards", ("遺跡界の守り手", "Guards of the Ruins"), (
     "- Arbalist: takes aim, then a fast bolt. Sidestep late\n- Stalker: crouches, then leaps 4 blocks\n- Caller: slow balls that burst and slow you\n\n"
     "Ruin Colossus: leave the amber ring, then jump the one that spreads. It always leaves shards."))
 section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
-    "深淵の鍵(王の印章4+古代片4+忘却の石板)を作る。忘却の遺跡界に模様入りの深層岩の枠(内側2×3)を作って使う。\n\n"
+    "深淵の鍵(陽光の迷宮の宝3種+王の印章2+忘却の石板)を作る。忘却の遺跡界に模様入りの深層岩の枠(内側2×3)を作って使う。\n\n"
     "明けない夜の世界。封印の塔の守り手を全滅させると「深淵の証」。3つまとめて王城の祭壇に捧げると、城の迷宮が開く。\n\n"
     "最後に深淵の王が待つ。鍵を空中で使うと城と塔の方向がわかる。冥晶はここで採れる。",
-    "Abyss Key: 4 Royal Seals, 4 ancient shards, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
+    "Abyss Key: the 3 treasures of the sunlit dungeons, 2 Royal Seals, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
 section("forgotten", ("忘却の迷宮", "Forgotten Dungeons"), (
     "大遺跡の近くに封印の祭壇が建つ。鍵(迷宮の鍵+忘却の石板+古代片3)を使う。行き先は地域で決まる:\n・苔むした都: 歯車の時計塔\n・砂塵の王墓: 王の試練回廊\n・静寂の霧森: 霧幻の回廊\n\n"
     "裂け目を跳んで渡る。落ちると中継の碑に戻り、ハート2個。仲間は入れない。回復は合計50まで。\n\n"
@@ -171,6 +171,14 @@ section("forgotten", ("忘却の迷宮", "Forgotten Dungeons"), (
     "Sealed altars stand by the great ruins. Key: a Dungeon Key, a tablet and 3 ancient shards. The region picks the dungeon:\n- City: Clocktower\n- Tomb: Trial Corridor\n- Mistwood: Mist Corridor\n\n"
     "Leap the chasms; a fall costs 2 hearts and sends you to the last stele. No companions. Healing: 50.\n\n"
     "Twice a boss raises a barrier; break it in 45 s or it heals. Chests hold Sun Shards."))
+section("sun_dungeons", ("陽光の迷宮", "Sunlit Dungeons"), (
+    "陽光の祭台で、忘却の迷宮の鍵に太陽の欠片を5個注ぐと「陽光の鍵」になる。同じ祭壇で使うと、より険しい迷宮が開く。\n\n"
+    "・鍵は制した迷宮を覚える。失敗しても無くならず、3つ制すと消える\n・敵は強く、仕掛けは速い。バリアは35秒、回復は30まで\n"
+    "・宝箱に「時の陽核」「王の陽冠」「霧の日輪」。3つで深淵の鍵を作る\n\n"
+    "ボスの新しい攻撃:\n・番人王: 床を回る光の針は跳ぶ\n・試練の王: 光の輪から出る。2回来る\n・霧幻の主: そばの輪の中か、柱の陰へ",
+    "Pour 5 Sun Shards into a Forgotten Dungeon Key on a Sun Altar. At the same altars this Sunlit Key opens harder dungeons.\n\n"
+    "- It stays until all three are conquered\n- Stronger foes, faster traps, 35 s for a barrier, 30 healing\n- Each holds a treasure; all three make the Abyss Key\n\n"
+    "New attacks:\n- Regent: jump the hands of light\n- Pharaoh: leave the rings, twice\n- Sovereign: get close, or behind a pillar"))
 section("sunlit", ("陽光の強化", "Sunlit Gear"), (
     "陽光の祭台で、砂王の双剣・霧の長弓とその装束に太陽の欠片を注ぐ。台は古代片3+金ブロック+太陽の欠片で作る。\n\n"
     "品物を置いて「陽光を注ぐ」。押し続けると続けて注ぐ。途中で取り出しても、注いだ分は残る。\n\n"

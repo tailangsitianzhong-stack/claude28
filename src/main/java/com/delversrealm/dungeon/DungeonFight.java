@@ -5,6 +5,7 @@ import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
+import com.delversrealm.enemy.DungeonMonster;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -232,7 +233,7 @@ public class DungeonFight {
 			set(mob, Attributes.SCALE, 1.4);
 		}
 		mob.setCustomNameVisible(true);
-		set(mob, Attributes.MAX_HEALTH, (80.0 + 30.0 * (players.size() - 1)) * dungeon.layout().theme.toughness());
+		set(mob, Attributes.MAX_HEALTH, (80.0 + 30.0 * (players.size() - 1)) * dungeon.layout().toughness());
 		set(mob, Attributes.KNOCKBACK_RESISTANCE, 0.7);
 		scale(mob, Attributes.ATTACK_DAMAGE, 1.4);
 		mob.setHealth(mob.getMaxHealth());
@@ -250,9 +251,9 @@ public class DungeonFight {
 		if (mob == null) {
 			return null;
 		}
-		DungeonTheme theme = dungeon.layout().theme;
-		scale(mob, Attributes.MAX_HEALTH, (1.0 + 0.08 * room.depth()) * theme.toughness());
-		scale(mob, Attributes.ATTACK_DAMAGE, (1.0 + 0.06 * room.depth()) * theme.force());
+		DungeonLayout layout = dungeon.layout();
+		scale(mob, Attributes.MAX_HEALTH, (1.0 + 0.08 * room.depth()) * layout.toughness());
+		scale(mob, Attributes.ATTACK_DAMAGE, (1.0 + 0.06 * room.depth()) * layout.force());
 		role.apply(mob);
 		add(mob, players);
 		return mob;
@@ -267,6 +268,9 @@ public class DungeonFight {
 		mob.snapTo(spot.x, spot.y, spot.z, level.getRandom().nextFloat() * 360.0f, 0.0f);
 		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.TRIGGERED, null);
 		mob.addTag(role.entityTag());
+		if (mob instanceof DungeonMonster own && dungeon.layout().sunlit) {
+			own.setSunlit();
+		}
 		set(mob, Attributes.FOLLOW_RANGE, 40.0);
 		return mob;
 	}

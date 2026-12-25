@@ -33,6 +33,9 @@ public final class SunUpgrade {
 		if (stack.is(ModItems.SAND_KING_TWINBLADES) || stack.is(ModItems.MIST_LONGBOW)) {
 			return 8;
 		}
+		if (stack.is(ModItems.FORGOTTEN_DUNGEON_KEY)) {
+			return SunKey.COST;
+		}
 		ArmorSet set = ArmorSet.of(stack);
 		if (set != ArmorSet.SAND_KING && set != ArmorSet.MIST) {
 			return 0;
@@ -57,7 +60,14 @@ public final class SunUpgrade {
 		}
 		int cost = cost(stack);
 		int power = power(stack) + 1;
-		if (power < cost) {
+		if (stack.is(ModItems.FORGOTTEN_DUNGEON_KEY)) {
+			if (power < cost) {
+				stack.set(ModComponents.SUN_POWER, power);
+				says(stack, Component.translatable("item.delversrealm.sun_power", power, cost));
+			} else {
+				SunKey.kindle(stack);
+			}
+		} else if (power < cost) {
 			stack.set(ModComponents.SUN_POWER, power);
 			strengthen(stack, BY_THE_WAY * power / cost, Component.translatable("item.delversrealm.sun_power", power, cost));
 		} else {
@@ -76,6 +86,11 @@ public final class SunUpgrade {
 		ItemAttributeModifiers plain = stack.getPrototype().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
 		List<ItemAttributeModifiers.Entry> stronger = plain.modifiers().stream().map(entry -> stronger(entry, share)).toList();
 		stack.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(stronger));
+		says(stack, says);
+	}
+
+	/** One golden line after those that a new one has under its name. */
+	private static void says(ItemStack stack, Component says) {
 		List<Component> lines = new ArrayList<>(stack.getPrototype().getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
 		lines.add(says.copy().withStyle(ChatFormatting.GOLD));
 		stack.set(DataComponents.LORE, new ItemLore(lines));

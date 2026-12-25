@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -28,19 +29,19 @@ public class ForgottenDungeonKeyItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-			serverPlayer.sendSystemMessage(point(serverLevel, serverPlayer), true);
+			serverPlayer.sendSystemMessage(point(serverLevel, serverPlayer, player.getItemInHand(hand)), true);
 			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 0.9f);
 			player.getCooldowns().addCooldown(player.getItemInHand(hand), 10);
 		}
 		return InteractionResult.SUCCESS;
 	}
 
-	private static Component point(ServerLevel level, ServerPlayer player) {
+	private static Component point(ServerLevel level, ServerPlayer player, ItemStack key) {
 		if (level.dimension() != ModDimensions.FORGOTTEN_RUINS) {
 			return Component.translatable("item.delversrealm.forgotten_dungeon_key.elsewhere");
 		}
 		BlockPos from = player.blockPosition();
-		List<RuinAltars.Found> altars = RuinAltars.nearest(level, from);
+		List<RuinAltars.Found> altars = RuinAltars.nearest(level, from).stream().filter(found -> !SunKey.conquered(key).contains(found.theme().id)).toList(); // a sunlit key has no more to do there
 		return altars.isEmpty() ? Component.translatable("item.delversrealm.forgotten_dungeon_key.none")
 				: ComponentUtils.formatList(player.isShiftKeyDown() ? altars : altars.subList(0, 1), Component.literal("  "), found ->
 						Component.translatable("item.delversrealm.forgotten_dungeon_key.points", DungeonKeyItem.arrow(from, found.pos(), player.getYRot()), found.theme().title(),

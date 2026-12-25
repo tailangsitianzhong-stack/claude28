@@ -45,10 +45,13 @@ import com.delversrealm.enemy.TombScarab;
 import com.delversrealm.enemy.TrialPharaoh;
 import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SunKey;
+import com.delversrealm.item.SunUpgrade;
 import com.delversrealm.item.Techniques;
 import com.delversrealm.item.TridentRush;
 import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.ruins.GreatRuins;
+import com.delversrealm.storage.ModComponents;
 import com.delversrealm.world.ModDimensions;
 import net.minecraft.world.entity.Mob;
 import java.util.Comparator;
@@ -75,6 +78,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -85,7 +89,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home, "regent", "pharaoh" and "sovereign" only the masters of the three (with "_more": only the harder chasms of several others), "chasm_view" looks at all three and at their altars. */
+/** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home, "regent", "pharaoh" and "sovereign" only the masters of the three (with "_more": only the harder chasms of several others), "sun_clocktower", "sun_tomb" and "sun_mist" cross the last chasms of the three opened with a sunlit key and beat their masters, "chasm_view" looks at all three and at their altars. */
 public class ChasmClientTest implements FabricClientGameTest {
 	private static ServerLevel ruins(MinecraftServer server) {
 		return server.getLevel(ModDimensions.FORGOTTEN_RUINS);
@@ -101,6 +105,9 @@ public class ChasmClientTest implements FabricClientGameTest {
 		suites.put("regent", DungeonTheme.CLOCKTOWER);
 		suites.put("pharaoh", DungeonTheme.TOMB);
 		suites.put("sovereign", DungeonTheme.MIST);
+		suites.put("sun_clocktower", DungeonTheme.CLOCKTOWER);
+		suites.put("sun_tomb", DungeonTheme.TOMB);
+		suites.put("sun_mist", DungeonTheme.MIST);
 		for (Map.Entry<String, DungeonTheme> suite : suites.entrySet()) {
 			boolean more = (suite.getKey() + "_more").equals(System.getenv("DR_CLIENT_TEST"));
 			if (!more && !CavernsClientTest.enabled(suite.getKey())) {
@@ -113,6 +120,8 @@ public class ChasmClientTest implements FabricClientGameTest {
 				}
 				if (List.of("regent", "pharaoh", "sovereign").contains(suite.getKey())) {
 					only(context, server, suite.getValue());
+				} else if (suite.getKey().startsWith("sun_")) {
+					sunlit(context, server, suite.getValue());
 				} else if (more) {
 					more(context, server, suite.getValue());
 				} else if (suite.getValue() != null) {
@@ -796,6 +805,137 @@ public class ChasmClientTest implements FabricClientGameTest {
 		master(context, server, server.computeOnServer(s -> dungeon(s).layout().rooms.getLast()), base);
 	}
 
+	/** The nearest sunlit key of the player. */
+	private static ItemStack key(MinecraftServer s) {
+		for (int slot = 0; slot < player(s).getInventory().getContainerSize(); slot++) {
+			if (SunKey.is(player(s).getInventory().getItem(slot))) {
+				return player(s).getInventory().getItem(slot);
+			}
+		}
+		return ItemStack.EMPTY;
+	}
+
+	/** Opens it with a sunlit key as a player does, crosses its last chasms, and beats the master after having seen what only a sunlit one does. */
+	private static void sunlit(ClientGameTestContext context, TestServerContext server, DungeonTheme theme) {
+		Altar altar = go(context, server, theme);
+		BlockPos base = altar.base().orElseThrow();
+		Direction facing = altar.facing();
+		BlockPos block = DungeonAltars.altarBlock(base, facing);
+		boolean third = theme == DungeonTheme.MIST; // here the key has been in the two others already
+		server.runCommand("gamemode survival @p");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			BlockPos spot = base.relative(facing, 2);
+			p.teleportTo(ruins(s), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), facing.getOpposite().toYRot(), 0.0f, true);
+			ItemStack key = new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY);
+			for (int i = 0; i < SunKey.COST; i++) {
+				check(!SunKey.is(key) && SunUpgrade.pour(key), "takes a shard");
+			}
+			check(SunKey.is(key) && !SunUpgrade.takesShards(key), "sunlit");
+			hold(p, key);
+			for (DungeonTheme other : DungeonTheme.FORGOTTEN) {
+				if (third && other != theme) {
+					SunKey.conquer(p, other);
+				}
+			}
+			ItemStack spent = key.copy();
+			spent.set(ModComponents.SUN_CONQUERED, List.of(theme.id));
+			hold(p, spent);
+			use(s, block);
+			check(dungeon(s) == null, "not where that key has been already");
+			hold(p, key);
+			use(s, block);
+			check(dungeon(s) != null && dungeon(s).layout().sunlit && dungeon(s).layout().theme == theme, "the sunlit dungeon of this part of the realm");
+			check(SunKey.is(p.getMainHandItem()), "the key stays");
+			System.out.println("[sunlit] " + theme + " seed " + dungeon(s).layout().seed);
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("sunlit_1_opens");
+		waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+		context.waitTicks(20);
+		enter(context, server, base, facing);
+		context.waitTicks(30);
+		context.takeScreenshot("sunlit_2_inside");
+		server.runOnServer(s -> check(left(player(s)) == DungeonRun.SUNLIT_HEALING, "less healing: " + left(player(s))));
+		List<Room> rooms = server.computeOnServer(s -> dungeon(s).layout().rooms);
+		int falls = 0;
+		for (int i : new int[] {1, 9, 10}) {
+			falls += cross(context, server, rooms.get(i));
+		}
+		System.out.println("[sunlit] fell " + falls + " times in three rooms");
+		Room last = rooms.getLast();
+		server.runOnServer(s -> {
+			player(s).setInvulnerable(true);
+			enterRoom(s, last);
+		});
+		waitUntil(context, server, 300, "the master", s -> !monsters(s).isEmpty());
+		waitUntil(context, server, 300, "he is there", s -> !boss(s).isAppearing());
+		Vec3 middle = server.computeOnServer(s -> Vec3.atBottomCenterOf(dungeon(s).origin().offset(last.floor())));
+		watch(context, server, middle.add(0.0, 0.0, -5.0), middle.add(0.0, 2.0, 0.0));
+		server.runOnServer(s -> {
+			check(boss(s).isSunlit(), "sunlit");
+			System.out.println("[sunlit] master: " + boss(s).getMaxHealth());
+			player(s).setInvulnerable(false); // he does not see who cannot be hurt
+			player(s).addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 4));
+			boss(s).setTarget(player(s));
+		});
+		DungeonMonster.Action own = switch (theme) {
+			case TOMB -> DungeonMonster.Action.SUNFALL;
+			case MIST -> DungeonMonster.Action.SUNFLARE;
+			default -> DungeonMonster.Action.DIAL;
+		};
+		// beside him all the time, where his hands are hardly ever free
+		int[] ticks = {0};
+		context.waitFor(client -> {
+			ticks[0]++;
+			return client.level.getEntitiesOfClass(WardedBoss.class, client.player.getBoundingBox().inflate(40.0)).stream().anyMatch(b -> b.shownAction() == own && b.shownActionTicks(0.0f) < 20.0f);
+		}, 600);
+		System.out.println("[sunlit] " + own + " after " + ticks[0] + " ticks beside him");
+		watch(context, server, middle.add(0.0, 0.0, -10.0), middle.add(0.0, 1.0, 0.0));
+		context.waitTicks(4);
+		context.takeScreenshot("sunlit_3_attack_a");
+		for (String name : new String[] {"b", "c", "d"}) {
+			context.waitTicks(10);
+			context.takeScreenshot("sunlit_3_attack_" + name);
+		}
+		for (int barrier = 1; barrier <= 2; barrier++) {
+			strike(server);
+			waitUntil(context, server, 200, "he guards", s -> boss(s).isGuarding());
+			context.waitTicks(20);
+			if (barrier == 1) {
+				context.takeScreenshot("sunlit_4_barrier");
+				waitUntil(context, server, 800, "35 seconds are over", s -> !boss(s).isGuarding()); // the test does not try
+				waitUntil(context, server, 200, "he guards again", s -> boss(s).isGuarding());
+			}
+			server.runOnServer(s -> {
+				boss(s).shatter();
+				if (boss(s) instanceof MistSovereign sovereign && sovereign.isHidden()) {
+					sovereign.reveal(middle, 0.0f);
+				}
+			});
+			waitUntil(context, server, 200, "he is up again", s -> !boss(s).isKneeling());
+		}
+		strike(server);
+		waitUntil(context, server, 400, "victory", s -> dungeon(s).completed());
+		context.waitTicks(20);
+		context.takeScreenshot("sunlit_5_victory");
+		server.runOnServer(s -> {
+			Item treasure = theme == DungeonTheme.TOMB ? ModItems.SUN_CROWN : theme == DungeonTheme.MIST ? ModItems.SUN_DISC : ModItems.SUN_CORE;
+			int found = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(last.inside(dungeon(s).origin()))) {
+				if (player(s).level().getBlockState(pos).is(Blocks.CHEST) && player(s).level().getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
+					found += chest.countItem(treasure);
+				}
+			}
+			check(found == 1, "its treasure: " + found);
+			if (third) {
+				check(key(s).isEmpty(), "with the third the key is gone");
+			} else {
+				check(SunKey.conquered(key(s)).equals(List.of(theme.id)), "the key remembers it: " + SunKey.conquered(key(s)));
+			}
+		});
+	}
+
 	private static WardedBoss boss(MinecraftServer s) {
 		return monsters(s).stream().filter(WardedBoss.class::isInstance).map(WardedBoss.class::cast).findFirst().orElseThrow();
 	}
@@ -1003,7 +1143,13 @@ public class ChasmClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(29);
 		context.takeScreenshot("regent_2_wheel");
-		waitUntil(context, server, 200, "he follows", s -> boss(s).distanceTo(player(s)) < 6.0f);
+		try {
+			waitUntil(context, server, 200, "he follows", s -> boss(s).distanceTo(player(s)) < 6.0f);
+		} catch (AssertionError e) {
+			context.takeScreenshot("regent_2_stays");
+			throw new AssertionError(e.getMessage() + ", " + server.computeOnServer(s -> "he at " + boss(s).position() + " doing " + boss(s).shownAction() + " after " + boss(s).getTarget()
+					+ ", path " + boss(s).getNavigation().getPath() + ", player at " + player(s).position() + ", middle " + middle), e);
+		}
 		strike(server);
 		server.runOnServer(s -> check(Math.abs(share(s) - 0.75f) < 0.001f, "held at three quarters: " + share(s)));
 		waitUntil(context, server, 20, "he withdraws", s -> boss(s).isWarded());

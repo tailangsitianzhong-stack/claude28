@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The sun shard of the Forgotten dungeons and the altar on which it upgrades: pictures, the altar's data and the names.
-Run after gen_forgotten_ruins.py and gen_armor.py. The shards themselves drop by gen_dungeon.py and gen_forgotten_ruins.py."""
+Run after gen_forgotten_ruins.py and gen_armor.py, and gen_sun_dungeons.py after it. The shards themselves drop by gen_dungeon.py and gen_forgotten_ruins.py."""
 import json
 import os
 from PIL import Image
@@ -78,14 +78,12 @@ for name in UPGRADED:
     langs["en_us"][f"item.delversrealm.sunlit_{name}"] = "Sunlit " + langs["en_us"][f"item.delversrealm.{name}"]
 TEXT = {
     "item.delversrealm.sun_shard": ("太陽の欠片", "Sun Shard"),
-    "item.delversrealm.sun_shard.lore": ("忘却の迷宮の宝。陽光の祭台で砂王と霧の武具に注ぐ", "From the Forgotten dungeons. Pour it into Sand King and Mist gear on a Sun Altar"),
     "item.delversrealm.sun_power": ("陽光力 %s/%s", "Sun power %s/%s"),
     "item.delversrealm.sunlit.weapon": ("陽光: 攻撃力+20%", "Sunlit: +20% attack damage"),
     "item.delversrealm.sunlit.armor": ("陽光: 防御力+1・防具強度+1", "Sunlit: +1 armor, +1 toughness"),
     "block.delversrealm.sun_altar": ("陽光の祭台", "Sun Altar"),
     "sun_altar.delversrealm.pour": ("陽光を注ぐ", "Pour sunlight"),
     "sun_altar.delversrealm.power": ("陽光力", "Power"),
-    "sun_altar.delversrealm.place": ("砂王か霧の武具を置く", "Sand King or Mist gear"),
     "sun_altar.delversrealm.full": ("満タン！", "Sunlit!"),
 }
 for i, lang in enumerate(("ja_jp", "en_us")):

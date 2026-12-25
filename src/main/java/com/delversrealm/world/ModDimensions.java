@@ -63,9 +63,9 @@ public final class ModDimensions {
 				showTitle(player, Component.translatable("dimension.delversrealm.abyssal_kingdom").withStyle(ChatFormatting.AQUA),
 						Component.translatable("dimension.delversrealm.abyssal_kingdom.subtitle").withStyle(ChatFormatting.GRAY));
 			} else if (destination.dimension() == Dungeons.DUNGEON) {
-				DungeonData.get(destination.getServer()).at(player.blockPosition()).ifPresent(dungeon -> showTitle(player, dungeon.layout().theme.title(),
+				DungeonData.get(destination.getServer()).at(player.blockPosition()).ifPresent(dungeon -> showTitle(player, dungeon.layout().title(),
 						Component.translatable(dungeon.layout().theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.subtitle.abyss"
-								: dungeon.layout().theme.isForgotten() ? "dungeon.delversrealm.subtitle.forgotten" : "dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
+								: dungeon.layout().sunlit ? "dungeon.delversrealm.subtitle.sunlit" : dungeon.layout().theme.isForgotten() ? "dungeon.delversrealm.subtitle.forgotten" : "dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
 			}
 		});
 	}

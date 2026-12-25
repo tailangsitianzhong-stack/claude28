@@ -8,6 +8,7 @@ import com.delversrealm.dungeon.CourseWork.Kind;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.TombScarab;
@@ -145,7 +146,10 @@ final class CourseWorks {
 	}
 
 	private static void release(ServerLevel level, Dungeon dungeon, Mob mob) {
-		DungeonFight.scale(mob, Attributes.ATTACK_DAMAGE, dungeon.layout().theme.force());
+		DungeonFight.scale(mob, Attributes.ATTACK_DAMAGE, dungeon.layout().force());
+		if (mob instanceof DungeonMonster own && dungeon.layout().sunlit) {
+			own.setSunlit();
+		}
 		mob.setPersistenceRequired();
 		mob.addTag(DungeonFight.TAG);
 		level.addFreshEntity(mob);

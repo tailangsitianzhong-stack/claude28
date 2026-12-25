@@ -92,7 +92,7 @@ public final class ModItems {
 	public static final Item ANCIENT_SHARD = register("ancient_shard", Item::new);
 	/** Dropped by the guards of a great ruin; opens its vault. */
 	public static final Item RUIN_SIGIL = register("ruin_sigil", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.ruin_sigil.lore")));
-	/** From the vaults of the great ruins. Four make the key to the Abyssal Kingdom. */
+	/** From the vaults of the great ruins. Two go into the key to the Abyssal Kingdom. */
 	public static final Item ROYAL_SEAL = register("royal_seal", props -> new Item(lore(props.rarity(Rarity.EPIC), "item.delversrealm.royal_seal.lore")));
 	/** Takes its user and their companions back to the user's spawn point. Used up. */
 	public static final Item RECALL_STONE = register("recall_stone", props -> new RecallStoneItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.recall_stone.lore")));
@@ -186,6 +186,10 @@ public final class ModItems {
 			.durability(2400).repairable(TOMB_STEEL).rarity(Rarity.EPIC).fireResistant(), "sand_king_twinblades", 6)));
 	/** Of the three Forgotten dungeons; what makes the arms and armour of the Sand King and the Mist Hunter sunlit. */
 	public static final Item SUN_SHARD = material("sun_shard", 64, Rarity.RARE);
+	/** In the chests of the sunlit Clocktower, Trial Corridor and Mist Corridor: all three go into the key to the Abyssal Kingdom. */
+	public static final Item SUN_CORE = material("sun_core", 16, Rarity.EPIC);
+	public static final Item SUN_CROWN = material("sun_crown", 16, Rarity.EPIC);
+	public static final Item SUN_DISC = material("sun_disc", 16, Rarity.EPIC);
 	public static final Item MIST_THREAD = material("mist_thread", 64, Rarity.COMMON);
 	public static final Item MIST_STRING = material("mist_string", 16, Rarity.RARE);
 	public static final Item MIST_PEARL = material("mist_pearl", 16, Rarity.RARE);
@@ -312,6 +316,9 @@ public final class ModItems {
 			output.accept(VERDANT_WHIP);
 			output.accept(PRISM_HAMMER);
 			output.accept(SUN_SHARD);
+			output.accept(SUN_CORE);
+			output.accept(SUN_CROWN);
+			output.accept(SUN_DISC);
 			output.accept(SAND_KING_TWINBLADES);
 			output.accept(MIST_LONGBOW);
 			output.accept(WITHERED_KING_AXE);

@@ -81,6 +81,7 @@ public final class GuideContents {
 						new Section("ruins", ModItems.FORGOTTEN_KEY),
 						new Section("guards", ModItems.RUIN_SIGIL),
 						new Section("forgotten", ModItems.FORGOTTEN_DUNGEON_KEY),
+						new Section("sun_dungeons", ModItems.SUN_CORE),
 						new Section("abyss", ModItems.ABYSS_KEY),
 						new Section("abyss_foes", ModItems.ABYSS_SIGIL))),
 				new Chapter("arms", List.of(

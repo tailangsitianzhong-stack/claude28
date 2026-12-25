@@ -1,6 +1,15 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "delversrealm:item/forgotten_dungeon_key"
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "delversrealm:sunlit",
+		"on_true": {
+			"type": "minecraft:model",
+			"model": "delversrealm:item/sunlit_forgotten_dungeon_key"
+		},
+		"on_false": {
+			"type": "minecraft:model",
+			"model": "delversrealm:item/forgotten_dungeon_key"
+		}
 	}
 }

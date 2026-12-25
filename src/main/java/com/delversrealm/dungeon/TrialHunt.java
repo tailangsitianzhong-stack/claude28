@@ -13,18 +13,12 @@ import net.minecraft.world.phys.Vec3;
 
 /** In the trial corridor: the king calls his guard around the room, and all of it has to be struck down before the time is over. */
 final class TrialHunt extends Ordeal {
-	private static final int LIMIT = 45 * 20;
 	/** Outside of the barrier and inside of the pillars. */
 	private static final double OUT = 6.5;
 	private static final double IN = WardedBoss.WARD + 1.0;
 
 	TrialHunt(DungeonFight fight) {
 		super(fight);
-	}
-
-	@Override
-	int limit() {
-		return LIMIT;
 	}
 
 	@Override
@@ -51,7 +45,8 @@ final class TrialHunt extends Ordeal {
 			return;
 		}
 		// The boss room lies deepest of all: without this each of them would take far longer than there is time for.
-		DungeonFight.scale(mob, Attributes.MAX_HEALTH, 1.0 / (1.0 + 0.08 * room.depth()));
+		// Nor does the sun make them tougher, as it already takes ten seconds away.
+		DungeonFight.scale(mob, Attributes.MAX_HEALTH, fight.dungeon.layout().theme.toughness() / fight.dungeon.layout().toughness() / (1.0 + 0.08 * room.depth()));
 		mob.setHealth(mob.getMaxHealth());
 		Vec3 middle = Vec3.atBottomCenterOf(centre);
 		Vec3 way = mob.position().subtract(middle).multiply(1.0, 0.0, 1.0);

@@ -2,6 +2,7 @@ package com.delversrealm.storage;
 
 import com.delversrealm.DelversRealm;
 import com.mojang.serialization.Codec;
+import java.util.List;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,6 +39,12 @@ public final class ModComponents {
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			DelversRealm.id("sun_power"),
 			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
+	/** On a sunlit key: the ids of the dungeons it was carried through ({@code item/SunKey}). */
+	public static final DataComponentType<List<String>> SUN_CONQUERED = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			DelversRealm.id("sun_conquered"),
+			DataComponentType.<List<String>>builder().persistent(Codec.STRING.listOf()).networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())).build());
 
 	private ModComponents() {}
 

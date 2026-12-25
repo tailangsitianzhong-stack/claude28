@@ -111,7 +111,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	@Override
 	public void setupAnim(MonsterRenderState state) {
 		super.setupAnim(state); // back to the resting pose
-		Motion action = state.action == null ? null : motions.get(state.action.animation());
+		Motion action = state.action == null ? null : motions.getOrDefault(state.action.animation(), motions.get(state.action.standIn().animation()));
 		float acting = 0;
 		// a pose is held until something else follows it
 		boolean stays = action != null && (action.loops() || state.action == DungeonMonster.Action.POSE);

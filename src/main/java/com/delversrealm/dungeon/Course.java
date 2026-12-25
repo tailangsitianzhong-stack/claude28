@@ -90,7 +90,7 @@ public final class Course {
 
 	// ---------------------------------------------------------------- planning
 
-	private record Key(long seed, DungeonTheme theme, int room) {}
+	private record Key(long seed, DungeonTheme theme, int room, boolean sunlit) {}
 
 	private static final int KEPT = 128;
 	private static final Map<Key, Course> PLANNED = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
@@ -101,7 +101,7 @@ public final class Course {
 	});
 
 	public static Course of(DungeonLayout layout, Room room) {
-		Key key = new Key(layout.seed, layout.theme, room.index());
+		Key key = new Key(layout.seed, layout.theme, room.index(), layout.sunlit);
 		Course known = PLANNED.get(key);
 		if (known == null) {
 			known = plan(layout, room);
@@ -129,6 +129,18 @@ public final class Course {
 		};
 	}
 
+	/** Ticks until such a work starts again: fewer where the sun shines. */
+	private static int cycle(Kind kind, boolean sunlit) {
+		return switch (kind) {
+			case BLINK -> sunlit ? 60 : 80;
+			case RAM -> sunlit ? 60 : 80;
+			case SPEARS, PENDULUM -> sunlit ? 48 : 60;
+			case BOULDER -> 60; // it takes that long to roll down
+			case BRIDGE -> 120; // with less its first tiles are gone before one is over
+			default -> CourseWork.ALL_CYCLES;
+		};
+	}
+
 	private static Course plan(DungeonLayout layout, Room room) {
 		Direction in = room.fromParent();
 		Direction out = layout.childrenOf(room).getFirst().fromParent();
@@ -140,7 +152,7 @@ public final class Course {
 		Stone exit = ledge(out);
 		while (true) {
 			List<CourseWork> built = new ArrayList<>();
-			List<Stone> stones = plan(random, entry, exit, in, out, tier, kinds, built);
+			List<Stone> stones = plan(random, entry, exit, in, out, tier, layout.sunlit, kinds, built);
 			if (stones == null) {
 				continue;
 			}
@@ -150,7 +162,7 @@ public final class Course {
 			}
 			for (int tries = 0; tries < 12; tries++) {
 				List<CourseWork> works = new ArrayList<>(built);
-				if (!fit(random, entry, exit, stones, tier, kinds, works)) {
+				if (!fit(random, entry, exit, stones, tier, layout.sunlit, kinds, works)) {
 					continue;
 				}
 				Course course = new Course(entry, exit, stones, works);
@@ -176,7 +188,7 @@ public final class Course {
 	}
 
 	/** One attempt; null when it led nowhere. */
-	private static List<Stone> plan(Random random, Stone entry, Stone exit, Direction in, Direction out, int tier, List<Kind> kinds, List<CourseWork> works) {
+	private static List<Stone> plan(Random random, Stone entry, Stone exit, Direction in, Direction out, int tier, boolean sunlit, List<Kind> kinds, List<CourseWork> works) {
 		// Not straight to the other door but by way of corners of the room.
 		double[][] by;
 		if (in == out) {
@@ -201,7 +213,7 @@ public final class Course {
 			boolean built = false;
 			if (!build.isEmpty() && random.nextBoolean()) {
 				for (int tries = 0; tries < 60 && !built; tries++) {
-					built = build(random, build.getFirst(), way, exit, tx, tz, tier, works);
+					built = build(random, build.getFirst(), way, exit, tx, tz, tier, sunlit, works);
 				}
 			}
 			Stone stone = null;
@@ -326,7 +338,7 @@ public final class Course {
 	}
 
 	/** One attempt to go on with such a work; nothing has changed if it fails. */
-	private static boolean build(Random random, Kind kind, List<Stone> way, Stone exit, double tx, double tz, int tier, List<CourseWork> works) {
+	private static boolean build(Random random, Kind kind, List<Stone> way, Stone exit, double tx, double tz, int tier, boolean sunlit, List<CourseWork> works) {
 		Stone last = way.getLast();
 		int at = way.size();
 		return switch (kind) {
@@ -352,7 +364,7 @@ public final class Course {
 					yield false;
 				}
 				way.add(stone);
-				int cycle = boulder ? 60 : 120;
+				int cycle = cycle(kind, sunlit);
 				works.add(new CourseWork(kind, at, new Vec3(stone.middleX(), stone.y, stone.middleZ()), boulder ? on.getOpposite() : on, 0.0, length, wide, cycle, random.nextInt(cycle)));
 				yield true;
 			}
@@ -413,7 +425,7 @@ public final class Course {
 	// ---------------------------------------------------------------- works on and between any stones
 
 	/** One attempt to give the stones the works that need none of their own; false if there was no place for one. */
-	private static boolean fit(Random random, Stone entry, Stone exit, List<Stone> stones, int tier, List<Kind> kinds, List<CourseWork> works) {
+	private static boolean fit(Random random, Stone entry, Stone exit, List<Stone> stones, int tier, boolean sunlit, List<Kind> kinds, List<CourseWork> works) {
 		List<Stone> way = new ArrayList<>(stones);
 		way.addFirst(entry);
 		way.addLast(exit);
@@ -434,12 +446,13 @@ public final class Course {
 					// some in a row, in turns
 					int row = tier == 3 ? 3 : 2;
 					int from = 1 + random.nextInt(Math.max(1, stones.size() - row + 1));
-					int ahead = random.nextInt(80);
+					int cycle = cycle(kind, sunlit);
+					int ahead = random.nextInt(cycle);
 					for (int i = from; i < from + row; i++) {
 						if (!free.remove((Integer) i)) {
 							return false;
 						}
-						works.add(new CourseWork(kind, i, on(way.get(i)), Direction.UP, 0.0, 0.0, 0.0, 80, (ahead + (i - from) % 2 * 40) % 80));
+						works.add(new CourseWork(kind, i, on(way.get(i)), Direction.UP, 0.0, 0.0, 0.0, cycle, (ahead + (i - from) % 2 * cycle / 2) % cycle));
 					}
 				}
 				case CRUMBLE -> {
@@ -450,7 +463,7 @@ public final class Course {
 					}
 				}
 				case RAM, SPEARS -> {
-					int cycle = kind == Kind.RAM ? 80 : 60;
+					int cycle = cycle(kind, sunlit);
 					for (int count = tier == 1 || kinds.size() == 3 ? 1 : 2; count > 0; count--) {
 						CourseWork ram = null;
 						for (int i = 0; i < free.size() && ram == null; i++) {
@@ -472,7 +485,7 @@ public final class Course {
 						Vec3 middle = from.add(to).scale(0.5);
 						double height = CEILING - Math.max(from.y, to.y) - BLADE_HEIGHT;
 						CourseWork blade = new CourseWork(kind, at, new Vec3(middle.x, CEILING, middle.z), Direction.UP,
-								Math.toDegrees(Math.atan2(from.x - to.x, to.z - from.z)), height, SWINGS, 60, random.nextInt(60));
+								Math.toDegrees(Math.atan2(from.x - to.x, to.z - from.z)), height, SWINGS, cycle(kind, sunlit), random.nextInt(cycle(kind, sunlit)));
 						Vec3 side = blade.across().scale(SWINGS + CourseWork.BLADE);
 						if (works.stream().anyMatch(w -> w.kind() == kind && w.at() == at) || way.get(at).gap(way.get(at + 1)) < 1.9 || !inside(middle.add(side)) || !inside(middle.subtract(side))) {
 							return false;

@@ -44,10 +44,21 @@ public abstract class DungeonMonster extends Monster {
 	/** Everything a monster can be seen doing; the names are those of the animations. */
 	public enum Action {
 		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, REAP, BLOOM, LEAP, CHARGE, CAST, ROOTS, WAVE,
-		DIVE, SWING, TOLL, GEARS, POSE, GUARD, UNLEASH, STAGGER, BIND, BURST, SANDSTORM, FADE, WEAVE, VOLLEY, BLINK, POSE_FAKE;
+		DIVE, SWING, TOLL, GEARS, POSE, GUARD, UNLEASH, STAGGER, BIND, BURST, SANDSTORM, FADE, WEAVE, VOLLEY, BLINK, POSE_FAKE,
+		/** What only the sunlit masters of the Forgotten dungeons do. */
+		DIAL, SUNFALL, SUNFLARE;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
+		}
+
+		/** What is shown instead by a model that has no animation of that name. */
+		public Action standIn() {
+			return switch (this) {
+				case DIAL, SUNFLARE -> UNLEASH;
+				case SUNFALL -> SUMMON;
+				default -> this;
+			};
 		}
 
 		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
@@ -60,6 +71,8 @@ public abstract class DungeonMonster extends Monster {
 	private static final int MOST = 64;
 	/** Which action started last: a running number times {@link #MOST}, plus the action. */
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
+	/** Whether it belongs to a dungeon that was opened with a sunlit key. */
+	private static final EntityDataAccessor<Boolean> SUNLIT = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.BOOLEAN);
 	/** Ticks before the blow during which the monster no longer turns after its target. */
 	private static final int COMMITTED = 4;
 
@@ -146,6 +159,15 @@ public abstract class DungeonMonster extends Monster {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(ACTION, 0);
+		builder.define(SUNLIT, false);
+	}
+
+	public void setSunlit() {
+		this.entityData.set(SUNLIT, true);
+	}
+
+	public boolean isSunlit() {
+		return this.entityData.get(SUNLIT);
 	}
 
 	@Override
@@ -218,6 +240,9 @@ public abstract class DungeonMonster extends Monster {
 			// chimneys and flames: the models leave the smoke to the game
 			this.level().addParticle(ParticleTypes.SMOKE, this.getX() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5,
 					this.getY() + look.smoke(), this.getZ() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5, 0.0, 0.03, 0.0);
+		}
+		if (isSunlit() && this.level().isClientSide() && this.isAlive() && !this.isInvisible() && this.random.nextInt(this.getBbWidth() > 1.2f ? 3 : 7) == 0) {
+			this.level().addParticle(ParticleTypes.WAX_ON, this.getRandomX(0.7), this.getRandomY(), this.getRandomZ(0.7), 0.0, 0.6, 0.0);
 		}
 		if (this.isAlive() && this.tickCount % 20 == 0) {
 			Bestiary.show(this);

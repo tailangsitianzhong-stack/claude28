@@ -13,7 +13,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** In the clock tower: cores of time fly around the regent, and all of them have to be shot down with the four cannons that come out of the floor. */
 final class CoreHunt extends Ordeal {
-	private static final int LIMIT = 45 * 20;
 	/** How far from the middle the cannons stand; between them and the pillars there is room to walk. */
 	private static final int CANNONS = 9;
 
@@ -22,11 +21,6 @@ final class CoreHunt extends Ordeal {
 
 	CoreHunt(DungeonFight fight) {
 		super(fight);
-	}
-
-	@Override
-	int limit() {
-		return LIMIT;
 	}
 
 	@Override

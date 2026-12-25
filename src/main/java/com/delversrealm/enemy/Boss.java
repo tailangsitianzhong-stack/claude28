@@ -682,6 +682,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			helper.addTag(role.entityTag());
 			helper.setPersistenceRequired();
 		}
+		if (this.isSunlit()) {
+			helper.setSunlit();
+		}
 		helper.setTarget(this.getTarget());
 		level.addFreshEntity(helper);
 		level.sendParticles(style.call().sparks(), helper.getX(), helper.getY() + 0.6, helper.getZ(), 16, 0.3, 0.5, 0.3, 0.02);

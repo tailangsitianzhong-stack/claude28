@@ -251,7 +251,7 @@ def shaped(name, pattern, key, count=1, category="building", result=None):
                                           "result": {"id": result or mod(name), **({"count": count} if count > 1 else {})}})
 
 
-shaped("abyss_key", ["ASA", "STS", "ASA"], {"S": mod("royal_seal"), "A": mod("ancient_shard"), "T": mod("forgotten_tablet")}, category="equipment")
+shaped("abyss_key", ["SRS", "CTD"], {"S": mod("royal_seal"), "R": mod("sun_crown"), "C": mod("sun_core"), "D": mod("sun_disc"), "T": mod("forgotten_tablet")}, category="equipment")  # the treasures of the sunlit dungeons
 write(f"{DATA}/recipe/netherite_from_abyss_shards.json", {"type": mc("crafting_shapeless"), "category": "misc",
       "ingredients": [mod("abyss_shard")] * 4 + [mc("gold_ingot")] * 4, "result": {"id": mc("netherite_ingot")}})
 BRICK = {"#": mod("abyss_bricks")}

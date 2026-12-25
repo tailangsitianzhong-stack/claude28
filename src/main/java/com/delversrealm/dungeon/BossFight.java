@@ -71,9 +71,9 @@ final class BossFight extends DungeonFight {
 			scale(boss, Attributes.ATTACK_DAMAGE, boss.getBbWidth() > 1.5f ? 1.0 : 1.8);
 			boss.setCustomName(Component.translatable("dungeon.delversrealm.boss." + dungeon.layout().theme.id).withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
-		DungeonTheme theme = dungeon.layout().theme;
-		scale(boss, Attributes.MAX_HEALTH, (1.0 + 0.5 * (players.size() - 1) + 0.1 * companions()) * theme.toughness());
-		scale(boss, Attributes.ATTACK_DAMAGE, theme.force());
+		DungeonLayout layout = dungeon.layout();
+		scale(boss, Attributes.MAX_HEALTH, (1.0 + 0.5 * (players.size() - 1) + 0.1 * companions()) * layout.toughness());
+		scale(boss, Attributes.ATTACK_DAMAGE, layout.force());
 		add(boss, players);
 		if (!(boss instanceof Boss)) { // those have an entrance of their own
 			level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 1.0, centre.z, 6, 1.0, 1.0, 1.0, 0.0);

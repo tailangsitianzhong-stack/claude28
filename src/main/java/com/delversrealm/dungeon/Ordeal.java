@@ -32,8 +32,10 @@ abstract class Ordeal {
 		};
 	}
 
-	/** In ticks. */
-	abstract int limit();
+	/** In ticks; the sun leaves less time. */
+	final int limit() {
+		return (fight.dungeon.layout().sunlit ? 35 : 45) * 20;
+	}
 
 	/** @param time 1 for the first barrier, 2 for the second, which asks for more */
 	abstract void begin(List<ServerPlayer> players, int time);

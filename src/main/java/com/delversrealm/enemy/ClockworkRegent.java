@@ -1,10 +1,14 @@
 package com.delversrealm.enemy;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -34,7 +38,21 @@ public class ClockworkRegent extends WardedBoss {
 	private static final double SPREAD = 17.0;
 	private static final ParticleOptions BRASS = new DustParticleOptions(0xFFC04A, 1.3f);
 
+	/** The dial: his hands of light turn over the floor from the blow to that tick; whoever jumps is above them. */
+	private static final int DIAL_LENGTH = 80;
+	private static final int DIAL_FROM = 24;
+	private static final int DIAL_TO = 72;
+	private static final double LONG_HAND = 10.5;
+	private static final double SHORT_HAND = 6.0;
+	/** By phase: how far the long hand turns in that time, in degrees. The short one turns the other way, more slowly. */
+	private static final int[] TURNS = {0, 360, 420, 540};
+	private static final double SHORT_TURNS = -0.4;
+
 	private int gearsIn = 80;
+	/** Where the long hand starts, in degrees to his right. */
+	private double dialStarts;
+	/** When a hand of light last struck somebody. */
+	private final Map<UUID, Integer> touched = new HashMap<>();
 	private int swings;
 	/** How many thrusts follow what he is doing. */
 	private int thrusts;
@@ -66,6 +84,68 @@ public class ClockworkRegent extends WardedBoss {
 	public void gears() {
 		gearsIn = GEARS_EVERY[phase()];
 		startAction(Action.GEARS, GEARS_LENGTH, GEARS_BLOW);
+	}
+
+	/** Runs both swords into the floor, and the hands of a sundial turn around him. */
+	@Override
+	public void sunAttack() {
+		thrusts = 0;
+		touched.clear();
+		dialStarts = this.random.nextBoolean() ? 90.0 : 180.0;
+		startAction(Action.DIAL, DIAL_LENGTH, DIAL_FROM);
+		this.playSound(SoundEvents.BELL_RESONATE, 3.0f, 0.6f);
+	}
+
+	private double turned(int ticks) {
+		return Math.clamp((double) (ticks - DIAL_FROM) / (DIAL_TO - DIAL_FROM), 0.0, 1.0) * TURNS[phase()];
+	}
+
+	private void dial(ServerLevel level, int ticks) {
+		if (ticks > DIAL_TO) {
+			return;
+		}
+		boolean turning = ticks > DIAL_FROM;
+		if (turning && ticks % 6 == 0) {
+			this.playSound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 0.7f);
+		}
+		for (boolean longOne : new boolean[] {true, false}) {
+			double part = longOne ? 1.0 : SHORT_TURNS;
+			double reach = longOne ? LONG_HAND : SHORT_HAND;
+			double yaw = dialStarts + (longOne ? 0.0 : 180.0) + turned(ticks) * part;
+			if (turning || ticks % 3 == 1) {
+				for (double away = 1.6; away <= reach; away += turning ? 0.35 : 0.7) {
+					Vec3 at = inDirection(yaw, away, 0.0);
+					level.sendParticles(turning ? ParticleTypes.ELECTRIC_SPARK : BRASS, at.x, at.y + 0.25, at.z, turning ? 2 : 1, 0.05, 0.05, 0.05, 0.0);
+				}
+				Vec3 tip = inDirection(yaw, reach, 0.0);
+				level.sendParticles(BRASS, tip.x, tip.y + 0.3, tip.z, 2, 0.1, 0.1, 0.1, 0.0);
+			}
+			if (!turning) {
+				continue;
+			}
+			double before = dialStarts + (longOne ? 0.0 : 180.0) + turned(ticks - 1) * part;
+			for (LivingEntity e : foesAround(level, this.position(), reach)) {
+				Vec3 way = e.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+				double wide = Math.toDegrees(Math.atan2(e.getBbWidth() / 2.0 + 0.1, Math.max(1.0, way.length())));
+				if (e.onGround() && way.length() > 1.0 && passes(before, yaw, rightOf(way), wide) && this.tickCount - touched.getOrDefault(e.getUUID(), -100) > 15
+						&& this.hasLineOfSight(e) && strike(level, e, 0.8f, 0.4)) {
+					touched.put(e.getUUID(), this.tickCount);
+				}
+			}
+		}
+	}
+
+	/** In which direction that is, in degrees to his right: the opposite of {@link #inDirection}. */
+	private double rightOf(Vec3 way) {
+		Vec3 ahead = inDirection(0.0, 1.0, 0.0).subtract(this.position());
+		Vec3 right = inDirection(90.0, 1.0, 0.0).subtract(this.position());
+		return Math.toDegrees(Math.atan2(way.dot(right), way.dot(ahead)));
+	}
+
+	/** Whether something that turned from one direction to the other came as near as {@code wide} to a third. */
+	private static boolean passes(double from, double to, double at, double wide) {
+		double middle = (from + to) / 2.0;
+		return Math.abs(Mth.wrapDegrees(at - middle)) <= Math.abs(to - from) / 2.0 + wide;
 	}
 
 	@Override
@@ -101,6 +181,9 @@ public class ClockworkRegent extends WardedBoss {
 	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
 		super.windUp(level, what, ticks);
+		if (what == Action.DIAL) {
+			dial(level, ticks);
+		}
 		if (what == Action.THRUST && ticks < THRUST_BLOW && ticks % 3 == 1) {
 			double far = THRUST_REACH + this.getBbWidth() / 2.0;
 			for (double away = 1.0; away <= far; away += 0.4) {
@@ -140,6 +223,10 @@ public class ClockworkRegent extends WardedBoss {
 			Vec3 tip = before(THRUST_REACH, 0.0);
 			level.sendParticles(ParticleTypes.CRIT, tip.x, tip.y + 1.4, tip.z, 20, 0.4, 0.3, 0.4, 0.3);
 			this.playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.5f, 0.7f);
+		} else if (what == Action.DIAL) {
+			level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.5, this.getZ(), 3, 1.0, 0.2, 1.0, 0.0);
+			this.playSound(SoundEvents.ANVIL_LAND, 1.5f, 0.6f);
+			this.playSound(SoundEvents.BEACON_ACTIVATE, 2.0f, 1.4f);
 		} else if (what == Action.GEARS) {
 			for (int i = 0; i < WHEELS[phase()]; i++) {
 				level.addFreshEntity(GearDisc.roll(level, this, before(HAND_AHEAD, 0.0).add(0.0, HAND_UP, 0.0), Vec3.directionFromRotation(0.0f, this.yBodyRot + (float) yaw(i)), HAND_UP));

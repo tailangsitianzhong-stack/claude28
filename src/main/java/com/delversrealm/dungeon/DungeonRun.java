@@ -6,6 +6,7 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SunKey;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -52,6 +53,8 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 	public static final float HEALING = 60.0f;
 	/** In the dungeons of the Forgotten Ruins. */
 	public static final float FORGOTTEN_HEALING = 50.0f;
+	/** In those opened with a sunlit key. */
+	public static final float SUNLIT_HEALING = 30.0f;
 	/** No checkpoint reached yet; otherwise the index of its room. */
 	public static final int NOWHERE = -1;
 
@@ -110,7 +113,7 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 
 	/** How much healing a dungeon allows at first, and again after every rest. */
 	private static float healingIn(Dungeon dungeon) {
-		return dungeon.layout().theme.isForgotten() ? FORGOTTEN_HEALING : HEALING;
+		return dungeon.layout().sunlit ? SUNLIT_HEALING : dungeon.layout().theme.isForgotten() ? FORGOTTEN_HEALING : HEALING;
 	}
 
 	/** Notes the last place the player comes back to after a fall. */
@@ -226,8 +229,8 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		int lost = 0;
 		for (int slot = 0; slot < keep.length; slot++) {
 			ItemStack stack = inventory.getItem(slot);
-			// A sealed contract is a companion, never loot; charters and the crown are earned only once.
-			if (stack.isEmpty() || stack.is(ModItems.ABYSS_CROWN) || stack.is(ModItems.SEALED_CONTRACT) || stack.is(ModItems.PARTY_CHARTER) || keep[slot] == stack.getCount()) {
+			// A sealed contract is a companion, never loot; charters and the crown are earned only once; a sunlit key is no longer the one brought in when it has learned a dungeon.
+			if (stack.isEmpty() || stack.is(ModItems.ABYSS_CROWN) || stack.is(ModItems.SEALED_CONTRACT) || stack.is(ModItems.PARTY_CHARTER) || SunKey.is(stack) || keep[slot] == stack.getCount()) {
 				continue;
 			}
 			lost += stack.getCount() - keep[slot];

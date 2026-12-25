@@ -5,8 +5,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -77,10 +79,17 @@ public final class DungeonLayout {
 	public final long seed;
 	public final DungeonTheme theme;
 	public final List<Room> rooms;
+	/** Opened with a sunlit key: the same dungeon of the Forgotten Ruins, but harder in every way. */
+	public final boolean sunlit;
 
 	private DungeonLayout(long seed, DungeonTheme theme, List<Room> rooms) {
+		this(seed, theme, rooms, false);
+	}
+
+	private DungeonLayout(long seed, DungeonTheme theme, List<Room> rooms, boolean sunlit) {
 		this.seed = seed;
 		this.theme = theme;
+		this.sunlit = sunlit;
 		this.rooms = List.copyOf(rooms);
 	}
 
@@ -146,12 +155,16 @@ public final class DungeonLayout {
 
 	/** A dungeon of the Forgotten Ruins: one way without branches, over chasms, through two fights and past a fire to the master. */
 	public static DungeonLayout forgotten(long seed, DungeonTheme theme) {
+		return forgotten(seed, theme, false);
+	}
+
+	public static DungeonLayout forgotten(long seed, DungeonTheme theme, boolean sunlit) {
 		Random random = new Random(seed);
 		random.nextInt(); // the first value of similar seeds is similar
 		while (true) {
 			List<Room> rooms = planForgotten(random);
 			if (rooms != null) {
-				return new DungeonLayout(seed, theme, rooms);
+				return new DungeonLayout(seed, theme, rooms, sunlit);
 			}
 		}
 	}
@@ -173,9 +186,25 @@ public final class DungeonLayout {
 		return rooms;
 	}
 
-	/** How hard the way over a chasm is, from 1 to 3: each fight before it makes it harder. */
+	/** How hard the way over a chasm is, from 1 to 3: each fight before it makes it harder, and so does the sun. */
 	public int tier(Room course) {
-		return 1 + (int) rooms.stream().filter(r -> r.type() == Type.COMBAT && r.index() < course.index()).count();
+		int fights = (int) rooms.stream().filter(r -> r.type() == Type.COMBAT && r.index() < course.index()).count();
+		return Math.min(3, 1 + fights + (sunlit ? 1 : 0));
+	}
+
+	/** How many times as much its monsters can take as those of the first dungeons. */
+	public double toughness() {
+		return theme.toughness() * (sunlit ? 1.4 : 1.0);
+	}
+
+	/** How many times as hard its monsters hit. */
+	public double force() {
+		return theme.force() * (sunlit ? 1.25 : 1.0);
+	}
+
+	/** Its name, as on the screen of whoever comes in. */
+	public Component title() {
+		return sunlit ? Component.translatable("dungeon.delversrealm.sunlit", theme.title()).withStyle(ChatFormatting.YELLOW) : theme.title();
 	}
 
 	/** Whether falling anywhere behind it leads back to the start of this room. The one in the middle of three has no such place. */

@@ -22,7 +22,6 @@ import net.minecraft.world.phys.Vec3;
  * true shape keeps it lit, and the shapes move on; lighting one before an empty shape puts all of them out again.
  */
 final class MistHunt extends Ordeal {
-	private static final int LIMIT = 45 * 20;
 	private static final int LANTERNS = 6;
 	private static final int SHAPES = 4;
 	/** From the middle of the room, inside of the pillars, and behind them. */
@@ -38,11 +37,6 @@ final class MistHunt extends Ordeal {
 
 	MistHunt(DungeonFight fight) {
 		super(fight);
-	}
-
-	@Override
-	int limit() {
-		return LIMIT;
 	}
 
 	@Override
@@ -110,6 +104,9 @@ final class MistHunt extends Ordeal {
 			shape.yBodyRot = yaw(i);
 			shape.yHeadRot = yaw(i);
 			shape.show(i == real);
+			if (fight.dungeon.layout().sunlit) {
+				shape.setSunlit();
+			}
 			level.addFreshEntity(shape);
 			shapes[i] = shape;
 			puff(at);

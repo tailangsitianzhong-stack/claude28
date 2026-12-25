@@ -62,20 +62,44 @@ public class CourseTests {
 
 	/** Planning takes the longest, so all processors do it. */
 	private static List<Planned> plans(int seeds) {
+		return plans(seeds, false);
+	}
+
+	private static List<Planned> plans(int seeds, boolean sunlit) {
 		return IntStream.range(0, seeds * 3).parallel().boxed().flatMap(i -> {
-			DungeonLayout plan = DungeonLayout.forgotten(i * 104729L, DungeonTheme.FORGOTTEN.get(i % 3));
+			DungeonLayout plan = DungeonLayout.forgotten(i * 104729L, DungeonTheme.FORGOTTEN.get(i % 3), sunlit);
 			return plan.rooms.stream().filter(r -> r.type() == Type.COURSE).map(room -> new Planned(plan, room, Course.of(plan, room)));
 		}).toList();
 	}
 
 	@GameTest
 	public void everyChasmCanBeCrossedBothWaysAndNothingLeftOut(GameTestHelper ctx) {
+		crossable(ctx, plans(15));
+	}
+
+	/** The same rooms in the same places, but harder from the start and with less time between two blows. */
+	@GameTest
+	public void theSunMakesEveryWayHarderAndLeavesItPassable(GameTestHelper ctx) {
+		DungeonLayout plain = DungeonLayout.forgotten(42, DungeonTheme.MIST);
+		DungeonLayout sunlit = DungeonLayout.forgotten(42, DungeonTheme.MIST, true);
+		ctx.assertTrue(sunlit.rooms.equals(plain.rooms) && !plain.sunlit && sunlit.sunlit, "the same rooms");
+		ctx.assertTrue(sunlit.tier(sunlit.rooms.get(1)) == 2 && sunlit.tier(sunlit.rooms.get(4)) == 3 && sunlit.tier(sunlit.rooms.get(10)) == 3, "harder from the start");
+		ctx.assertTrue(sunlit.toughness() > plain.toughness() * 1.3 && sunlit.force() > plain.force() * 1.2, "and so are the monsters");
+		ctx.assertTrue(Course.of(sunlit, sunlit.rooms.get(1)) != Course.of(plain, plain.rooms.get(1)), "a way of its own");
+		Map<Kind, Integer> most = Map.of(Kind.BLINK, 60, Kind.RAM, 60, Kind.SPEARS, 48, Kind.PENDULUM, 48);
+		List<Planned> all = plans(12, true);
+		for (Planned planned : all) {
+			for (CourseWork work : planned.course().works) {
+				ctx.assertTrue(work.cycle() <= most.getOrDefault(work.kind(), CourseWork.ALL_CYCLES) && CourseWork.ALL_CYCLES % work.cycle() == 0, "quicker: " + work);
+			}
+		}
+		crossable(ctx, all);
+	}
+
+	private static void crossable(GameTestHelper ctx, List<Planned> all) {
 		int fewest = 99;
 		int most = 0;
 		double sum = 0;
-		long start = System.nanoTime();
-		List<Planned> all = plans(15);
-		System.out.println("[course] planned " + all.size() + " rooms in " + (System.nanoTime() - start) / 1_000_000 + " ms");
 		for (Planned planned : all) {
 			DungeonLayout plan = planned.plan();
 			Room room = planned.room();

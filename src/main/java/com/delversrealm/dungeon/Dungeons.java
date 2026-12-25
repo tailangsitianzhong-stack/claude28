@@ -9,6 +9,7 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonData.Phase;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.item.SunKey;
 import com.delversrealm.world.ModDimensions;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -93,6 +95,15 @@ public final class Dungeons {
 	}
 
 	public static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed) {
+		return open(level, altarBlock, seed, null);
+	}
+
+	/** With that sunlit key at an altar of the Forgotten Ruins: the key says where it has been already. */
+	public static Optional<String> openSunlit(ServerLevel level, BlockPos altarBlock, ItemStack key) {
+		return open(level, altarBlock, level.getRandom().nextLong(), key);
+	}
+
+	private static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed, @Nullable ItemStack sunlit) {
 		DungeonData data = DungeonData.get(level.getServer());
 		Optional<Altar> altar = data.altarNear(level, altarBlock);
 		if (altar.isEmpty() || level.getServer().getLevel(DUNGEON) == null) {
@@ -102,8 +113,12 @@ public final class Dungeons {
 		if (data.fromAltar(level.dimension(), base).isPresent()) {
 			return Optional.of("already_open");
 		}
+		DungeonTheme forgotten = level.dimension() == ModDimensions.FORGOTTEN_RUINS ? RuinAltars.theme(level, altar.get()) : null;
+		if (sunlit != null && forgotten != null && SunKey.conquered(sunlit).contains(forgotten.id)) {
+			return Optional.of("already_conquered");
+		}
 		data.create(seed, base, altar.get().facing(), now(level.getServer()), level.dimension() == ModDimensions.ABYSSAL_KINGDOM,
-				level.dimension() == ModDimensions.FORGOTTEN_RUINS ? RuinAltars.theme(level, altar.get()) : null);
+				forgotten, sunlit != null);
 		level.playSound(null, altarBlock, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.7f);
 		return Optional.empty();
 	}
@@ -369,6 +384,9 @@ public final class Dungeons {
 			if (last) {
 				if (player.isAlive() && !player.isSpectator()) {
 					DungeonRecord.win(player, layout.theme);
+					if (layout.sunlit) {
+						SunKey.conquer(player, layout.theme);
+					}
 				}
 				String title = dungeon.castle ? "dungeon.delversrealm.castle_completed" : "dungeon.delversrealm.completed";
 				ModDimensions.showTitle(player, Component.translatable(title).withStyle(ChatFormatting.GOLD),

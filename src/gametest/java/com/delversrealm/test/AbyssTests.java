@@ -70,7 +70,7 @@ public class AbyssTests {
 		Item s = ModItems.ROYAL_SEAL;
 		Item v = ModItems.ABYSS_SHARD;
 		Item g = Items.GOLD_INGOT;
-		ctx.assertTrue(craft(ctx, 3, 3, a, s, a, s, ModItems.FORGOTTEN_TABLET, s, a, s, a).is(ModItems.ABYSS_KEY), "abyss key from four seals");
+		ctx.assertTrue(craft(ctx, 3, 3, a, s, a, s, ModItems.FORGOTTEN_TABLET, s, a, s, a).isEmpty(), "no abyss key without the treasures of the sunlit dungeons (see SunDungeonTests)");
 		ctx.assertTrue(craft(ctx, 3, 3, v, g, v, g, v, g, v, g, Items.AIR).is(Items.NETHERITE_INGOT), "netherite");
 		Item d = Items.DEEPSLATE_BRICKS;
 		ctx.assertTrue(craft(ctx, 3, 3, d, d, d, d, v, d, d, d, d).getCount() == 8, "eight bricks");
