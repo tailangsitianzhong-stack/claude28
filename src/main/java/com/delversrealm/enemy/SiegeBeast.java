@@ -2,7 +2,6 @@ package com.delversrealm.enemy;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -100,7 +99,6 @@ public class SiegeBeast extends DungeonMonster {
 		switch (what) {
 			case GORE -> {
 				foesInFront(level, 2.7, 50).forEach(e -> strike(level, e, 1.0f, 1.2));
-				this.playSound(SoundEvents.RAVAGER_ATTACK, 1.0f, 0.8f);
 			}
 			case STOMP -> {
 				Vec3 lava = before(STOMP_AHEAD, 0.0);
@@ -112,13 +110,11 @@ public class SiegeBeast extends DungeonMonster {
 					}
 				});
 				level.sendParticles(ParticleTypes.LAVA, lava.x, lava.y + 0.2, lava.z, 30, 1.0, 0.1, 1.0, 0.0);
-				this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.7f, 0.8f);
 			}
 			case CANNON -> {
 				Vec3 muzzle = before(MUZZLE_AHEAD, 0.0).add(0.0, MUZZLE_HEIGHT, 0.0);
 				level.addFreshEntity(EmberShell.lob(level, this, muzzle, aim));
 				level.sendParticles(ParticleTypes.LARGE_SMOKE, muzzle.x, muzzle.y, muzzle.z, 12, 0.2, 0.2, 0.2, 0.05);
-				this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.0f, 1.3f);
 			}
 			default -> {}
 		}

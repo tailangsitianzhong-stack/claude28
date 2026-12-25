@@ -53,6 +53,11 @@ public class Seraph extends DungeonMonster {
 		}
 	}
 
+	@Override
+	protected String kin() {
+		return "seraph";
+	}
+
 	public static AttributeSupplier.Builder attributes() {
 		return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 80.0).add(Attributes.ATTACK_DAMAGE, 6.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.ARMOR, 6.0).add(Attributes.KNOCKBACK_RESISTANCE, 0.7);
@@ -113,7 +118,6 @@ public class Seraph extends DungeonMonster {
 	protected void blow(ServerLevel level, Action what) {
 		if (what == blade.cut()) {
 			foesInFront(level, blade.reach(), blade.arc()).forEach(e -> strike(level, e, 1.0f, 0.5));
-			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f);
 			return;
 		}
 		for (Vec3 at : judged) {
@@ -125,6 +129,11 @@ public class Seraph extends DungeonMonster {
 				Sparks.bolt(level, at.add(0.0, 6.0, 0.0), at);
 			}
 		}
-		level.playSound(null, BlockPos.containing(judged.get(0)), blade.crash(), this.getSoundSource(), 0.8f, 0.8f);
+		String crash = what.animation() + ".crash";
+		if (own(crash) != null) {
+			soundsAt(crash, judged.get(0), 1.0f);
+		} else if (own(what.animation() + ".blow") == null) {
+			level.playSound(null, BlockPos.containing(judged.get(0)), blade.crash(), this.getSoundSource(), 0.8f, 0.8f);
+		}
 	}
 }

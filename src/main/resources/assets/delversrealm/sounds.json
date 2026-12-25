@@ -67,6 +67,43 @@
 			"delversrealm:boss_floor/wave"
 		]
 	},
+	"monster.abyss.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.abyss.attack.blow",
+		"sounds": [
+			"delversrealm:monster/abyss/attack/blow_1",
+			"delversrealm:monster/abyss/attack/blow_2",
+			"delversrealm:monster/abyss/attack/blow_3"
+		]
+	},
+	"monster.abyss.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.abyss.attack.tell",
+		"sounds": [
+			"delversrealm:monster/abyss/attack/tell_1",
+			"delversrealm:monster/abyss/attack/tell_2"
+		]
+	},
+	"monster.abyss.death": {
+		"subtitle": "subtitles.delversrealm.monster.abyss.death",
+		"sounds": [
+			"delversrealm:monster/abyss/death"
+		]
+	},
+	"monster.abyss.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.abyss.hurt",
+		"sounds": [
+			"delversrealm:monster/abyss/hurt_1",
+			"delversrealm:monster/abyss/hurt_2",
+			"delversrealm:monster/abyss/hurt_3"
+		]
+	},
+	"monster.abyss.idle": {
+		"subtitle": "subtitles.delversrealm.monster.abyss.idle",
+		"sounds": [
+			"delversrealm:monster/abyss/idle_1",
+			"delversrealm:monster/abyss/idle_2",
+			"delversrealm:monster/abyss/idle_3"
+		]
+	},
 	"monster.abyss_king.beat": {
 		"subtitle": "subtitles.delversrealm.monster.abyss_king.beat",
 		"sounds": [
@@ -233,6 +270,310 @@
 			"delversrealm:monster/abyss_king/wave/tell"
 		]
 	},
+	"monster.abyss_knight.charge.blow": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_knight.charge.blow",
+		"sounds": [
+			"delversrealm:monster/abyss_knight/charge/blow"
+		]
+	},
+	"monster.abyss_knight.charge.tell": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_knight.charge.tell",
+		"sounds": [
+			"delversrealm:monster/abyss_knight/charge/tell"
+		]
+	},
+	"monster.abyss_priest.cast.blow": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_priest.cast.blow",
+		"sounds": [
+			"delversrealm:monster/abyss_priest/cast/blow_1",
+			"delversrealm:monster/abyss_priest/cast/blow_2"
+		]
+	},
+	"monster.abyss_priest.cast.tell": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_priest.cast.tell",
+		"sounds": [
+			"delversrealm:monster/abyss_priest/cast/tell"
+		]
+	},
+	"monster.abyss_royal_guard.slash.blow": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_royal_guard.slash.blow",
+		"sounds": [
+			"delversrealm:monster/abyss_royal_guard/slash/blow_1",
+			"delversrealm:monster/abyss_royal_guard/slash/blow_2"
+		]
+	},
+	"monster.abyss_royal_guard.slash.tell": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_royal_guard.slash.tell",
+		"sounds": [
+			"delversrealm:monster/abyss_royal_guard/slash/tell"
+		]
+	},
+	"monster.abyss_royal_guard.thrust.blow": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_royal_guard.thrust.blow",
+		"sounds": [
+			"delversrealm:monster/abyss_royal_guard/thrust/blow"
+		]
+	},
+	"monster.abyss_royal_guard.thrust.tell": {
+		"subtitle": "subtitles.delversrealm.monster.abyss_royal_guard.thrust.tell",
+		"sounds": [
+			"delversrealm:monster/abyss_royal_guard/thrust/tell"
+		]
+	},
+	"monster.acolyte.heal.blow": {
+		"subtitle": "subtitles.delversrealm.monster.acolyte.heal.blow",
+		"sounds": [
+			"delversrealm:monster/acolyte/heal/blow_1",
+			"delversrealm:monster/acolyte/heal/blow_2"
+		]
+	},
+	"monster.acolyte.heal.tell": {
+		"subtitle": "subtitles.delversrealm.monster.acolyte.heal.tell",
+		"sounds": [
+			"delversrealm:monster/acolyte/heal/tell"
+		]
+	},
+	"monster.antler_keeper.charge.blow": {
+		"subtitle": "subtitles.delversrealm.monster.antler_keeper.charge.blow",
+		"sounds": [
+			"delversrealm:monster/antler_keeper/charge/blow"
+		]
+	},
+	"monster.antler_keeper.charge.tell": {
+		"subtitle": "subtitles.delversrealm.monster.antler_keeper.charge.tell",
+		"sounds": [
+			"delversrealm:monster/antler_keeper/charge/tell"
+		]
+	},
+	"monster.armour.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.armour.attack.blow",
+		"sounds": [
+			"delversrealm:monster/armour/attack/blow_1",
+			"delversrealm:monster/armour/attack/blow_2",
+			"delversrealm:monster/armour/attack/blow_3"
+		]
+	},
+	"monster.armour.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.armour.attack.tell",
+		"sounds": [
+			"delversrealm:monster/armour/attack/tell_1",
+			"delversrealm:monster/armour/attack/tell_2"
+		]
+	},
+	"monster.armour.death": {
+		"subtitle": "subtitles.delversrealm.monster.armour.death",
+		"sounds": [
+			"delversrealm:monster/armour/death"
+		]
+	},
+	"monster.armour.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.armour.hurt",
+		"sounds": [
+			"delversrealm:monster/armour/hurt_1",
+			"delversrealm:monster/armour/hurt_2",
+			"delversrealm:monster/armour/hurt_3"
+		]
+	},
+	"monster.armour.idle": {
+		"subtitle": "subtitles.delversrealm.monster.armour.idle",
+		"sounds": [
+			"delversrealm:monster/armour/idle_1",
+			"delversrealm:monster/armour/idle_2",
+			"delversrealm:monster/armour/idle_3"
+		]
+	},
+	"monster.armour_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.armour_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/armour_big/attack/blow_1",
+			"delversrealm:monster/armour_big/attack/blow_2",
+			"delversrealm:monster/armour_big/attack/blow_3"
+		]
+	},
+	"monster.armour_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.armour_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/armour_big/attack/tell"
+		]
+	},
+	"monster.armour_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.armour_big.death",
+		"sounds": [
+			"delversrealm:monster/armour_big/death"
+		]
+	},
+	"monster.armour_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.armour_big.hurt",
+		"sounds": [
+			"delversrealm:monster/armour_big/hurt_1",
+			"delversrealm:monster/armour_big/hurt_2",
+			"delversrealm:monster/armour_big/hurt_3"
+		]
+	},
+	"monster.armour_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.armour_big.idle",
+		"sounds": [
+			"delversrealm:monster/armour_big/idle_1",
+			"delversrealm:monster/armour_big/idle_2",
+			"delversrealm:monster/armour_big/idle_3"
+		]
+	},
+	"monster.armour_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.armour_big.step",
+		"sounds": [
+			"delversrealm:monster/armour_big/step_1",
+			"delversrealm:monster/armour_big/step_2",
+			"delversrealm:monster/armour_big/step_3"
+		]
+	},
+	"monster.bell_warden.swing.blow": {
+		"subtitle": "subtitles.delversrealm.monster.bell_warden.swing.blow",
+		"sounds": [
+			"delversrealm:monster/bell_warden/swing/blow_1",
+			"delversrealm:monster/bell_warden/swing/blow_2"
+		]
+	},
+	"monster.bell_warden.swing.tell": {
+		"subtitle": "subtitles.delversrealm.monster.bell_warden.swing.tell",
+		"sounds": [
+			"delversrealm:monster/bell_warden/swing/tell"
+		]
+	},
+	"monster.bell_warden.toll.blow": {
+		"subtitle": "subtitles.delversrealm.monster.bell_warden.toll.blow",
+		"sounds": [
+			"delversrealm:monster/bell_warden/toll/blow"
+		]
+	},
+	"monster.bell_warden.toll.set": {
+		"subtitle": "subtitles.delversrealm.monster.bell_warden.toll.set",
+		"sounds": [
+			"delversrealm:monster/bell_warden/toll/set"
+		]
+	},
+	"monster.bell_warden.toll.tell": {
+		"subtitle": "subtitles.delversrealm.monster.bell_warden.toll.tell",
+		"sounds": [
+			"delversrealm:monster/bell_warden/toll/tell"
+		]
+	},
+	"monster.blood.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.blood.attack.blow",
+		"sounds": [
+			"delversrealm:monster/blood/attack/blow_1",
+			"delversrealm:monster/blood/attack/blow_2",
+			"delversrealm:monster/blood/attack/blow_3"
+		]
+	},
+	"monster.blood.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.blood.attack.tell",
+		"sounds": [
+			"delversrealm:monster/blood/attack/tell_1",
+			"delversrealm:monster/blood/attack/tell_2"
+		]
+	},
+	"monster.blood.death": {
+		"subtitle": "subtitles.delversrealm.monster.blood.death",
+		"sounds": [
+			"delversrealm:monster/blood/death"
+		]
+	},
+	"monster.blood.erupt": {
+		"subtitle": "subtitles.delversrealm.monster.blood.erupt",
+		"sounds": [
+			"delversrealm:monster/blood/erupt_1",
+			"delversrealm:monster/blood/erupt_2",
+			"delversrealm:monster/blood/erupt_3"
+		]
+	},
+	"monster.blood.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.blood.hurt",
+		"sounds": [
+			"delversrealm:monster/blood/hurt_1",
+			"delversrealm:monster/blood/hurt_2",
+			"delversrealm:monster/blood/hurt_3"
+		]
+	},
+	"monster.blood.idle": {
+		"subtitle": "subtitles.delversrealm.monster.blood.idle",
+		"sounds": [
+			"delversrealm:monster/blood/idle_1",
+			"delversrealm:monster/blood/idle_2",
+			"delversrealm:monster/blood/idle_3"
+		]
+	},
+	"monster.blood_archer.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.blood_archer.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/blood_archer/shoot/blow_1",
+			"delversrealm:monster/blood_archer/shoot/blow_2",
+			"delversrealm:monster/blood_archer/shoot/blow_3"
+		]
+	},
+	"monster.blood_archer.shoot.splinter": {
+		"subtitle": "subtitles.delversrealm.monster.blood_archer.shoot.splinter",
+		"sounds": [
+			"delversrealm:monster/blood_archer/shoot/splinter_1",
+			"delversrealm:monster/blood_archer/shoot/splinter_2",
+			"delversrealm:monster/blood_archer/shoot/splinter_3"
+		]
+	},
+	"monster.blood_arrow.hit": {
+		"subtitle": "subtitles.delversrealm.monster.blood_arrow.hit",
+		"sounds": [
+			"delversrealm:monster/blood_arrow/hit_1",
+			"delversrealm:monster/blood_arrow/hit_2"
+		]
+	},
+	"monster.blood_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.blood_big.death",
+		"sounds": [
+			"delversrealm:monster/blood_big/death"
+		]
+	},
+	"monster.blood_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.blood_big.hurt",
+		"sounds": [
+			"delversrealm:monster/blood_big/hurt_1",
+			"delversrealm:monster/blood_big/hurt_2",
+			"delversrealm:monster/blood_big/hurt_3"
+		]
+	},
+	"monster.blood_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.blood_big.idle",
+		"sounds": [
+			"delversrealm:monster/blood_big/idle_1",
+			"delversrealm:monster/blood_big/idle_2",
+			"delversrealm:monster/blood_big/idle_3"
+		]
+	},
+	"monster.blood_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.blood_big.step",
+		"sounds": [
+			"delversrealm:monster/blood_big/step_1",
+			"delversrealm:monster/blood_big/step_2",
+			"delversrealm:monster/blood_big/step_3"
+		]
+	},
+	"monster.blood_golem.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.blood_golem.attack.blow",
+		"sounds": [
+			"delversrealm:monster/blood_golem/attack/blow_1",
+			"delversrealm:monster/blood_golem/attack/blow_2"
+		]
+	},
+	"monster.blood_golem.attack.grab": {
+		"subtitle": "subtitles.delversrealm.monster.blood_golem.attack.grab",
+		"sounds": [
+			"delversrealm:monster/blood_golem/attack/grab"
+		]
+	},
+	"monster.blood_golem.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.blood_golem.attack.tell",
+		"sounds": [
+			"delversrealm:monster/blood_golem/attack/tell"
+		]
+	},
 	"monster.blood_reaper.beat": {
 		"subtitle": "subtitles.delversrealm.monster.blood_reaper.beat",
 		"sounds": [
@@ -359,6 +700,51 @@
 			"delversrealm:monster/blood_reaper/summon/tell"
 		]
 	},
+	"monster.blood_seraph.bloom.blow": {
+		"subtitle": "subtitles.delversrealm.monster.blood_seraph.bloom.blow",
+		"sounds": [
+			"delversrealm:monster/blood_seraph/bloom/blow"
+		]
+	},
+	"monster.blood_seraph.bloom.tell": {
+		"subtitle": "subtitles.delversrealm.monster.blood_seraph.bloom.tell",
+		"sounds": [
+			"delversrealm:monster/blood_seraph/bloom/tell"
+		]
+	},
+	"monster.blood_seraph.bloom.wrap": {
+		"subtitle": "subtitles.delversrealm.monster.blood_seraph.bloom.wrap",
+		"sounds": [
+			"delversrealm:monster/blood_seraph/bloom/wrap"
+		]
+	},
+	"monster.blood_seraph.reap.blow": {
+		"subtitle": "subtitles.delversrealm.monster.blood_seraph.reap.blow",
+		"sounds": [
+			"delversrealm:monster/blood_seraph/reap/blow_1",
+			"delversrealm:monster/blood_seraph/reap/blow_2"
+		]
+	},
+	"monster.blood_seraph.reap.sweep": {
+		"subtitle": "subtitles.delversrealm.monster.blood_seraph.reap.sweep",
+		"sounds": [
+			"delversrealm:monster/blood_seraph/reap/sweep_1",
+			"delversrealm:monster/blood_seraph/reap/sweep_2",
+			"delversrealm:monster/blood_seraph/reap/sweep_3"
+		]
+	},
+	"monster.blood_seraph.reap.tell": {
+		"subtitle": "subtitles.delversrealm.monster.blood_seraph.reap.tell",
+		"sounds": [
+			"delversrealm:monster/blood_seraph/reap/tell"
+		]
+	},
+	"monster.blood_soldier.burst.gather": {
+		"subtitle": "subtitles.delversrealm.monster.blood_soldier.burst.gather",
+		"sounds": [
+			"delversrealm:monster/blood_soldier/burst/gather"
+		]
+	},
 	"monster.boss.passing": {
 		"subtitle": "subtitles.delversrealm.monster.boss.passing",
 		"sounds": [
@@ -378,6 +764,57 @@
 		"sounds": [
 			"delversrealm:monster/bow/shoot/tell_1",
 			"delversrealm:monster/bow/shoot/tell_2"
+		]
+	},
+	"monster.cannon_ball.hit": {
+		"subtitle": "subtitles.delversrealm.monster.cannon_ball.hit",
+		"sounds": [
+			"delversrealm:monster/cannon_ball/hit_1",
+			"delversrealm:monster/cannon_ball/hit_2"
+		]
+	},
+	"monster.cannon_ball.miss": {
+		"subtitle": "subtitles.delversrealm.monster.cannon_ball.miss",
+		"sounds": [
+			"delversrealm:monster/cannon_ball/miss_1",
+			"delversrealm:monster/cannon_ball/miss_2"
+		]
+	},
+	"monster.clock_cannon.fire": {
+		"subtitle": "subtitles.delversrealm.monster.clock_cannon.fire",
+		"sounds": [
+			"delversrealm:monster/clock_cannon/fire"
+		]
+	},
+	"monster.clock_cannon.reload": {
+		"subtitle": "subtitles.delversrealm.monster.clock_cannon.reload",
+		"sounds": [
+			"delversrealm:monster/clock_cannon/reload"
+		]
+	},
+	"monster.clock_cannon.wind": {
+		"subtitle": "subtitles.delversrealm.monster.clock_cannon.wind",
+		"sounds": [
+			"delversrealm:monster/clock_cannon/wind"
+		]
+	},
+	"monster.clock_gunner.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.clock_gunner.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/clock_gunner/shoot/blow_1",
+			"delversrealm:monster/clock_gunner/shoot/blow_2"
+		]
+	},
+	"monster.clock_gunner.shoot.hold": {
+		"subtitle": "subtitles.delversrealm.monster.clock_gunner.shoot.hold",
+		"sounds": [
+			"delversrealm:monster/clock_gunner/shoot/hold"
+		]
+	},
+	"monster.clock_gunner.shoot.tell": {
+		"subtitle": "subtitles.delversrealm.monster.clock_gunner.shoot.tell",
+		"sounds": [
+			"delversrealm:monster/clock_gunner/shoot/tell"
 		]
 	},
 	"monster.clockwork_regent.collapse": {
@@ -543,6 +980,114 @@
 			"delversrealm:monster/clockwork_regent/unfold"
 		]
 	},
+	"monster.cog_moth.dive.blow": {
+		"subtitle": "subtitles.delversrealm.monster.cog_moth.dive.blow",
+		"sounds": [
+			"delversrealm:monster/cog_moth/dive/blow_1",
+			"delversrealm:monster/cog_moth/dive/blow_2"
+		]
+	},
+	"monster.cog_moth.dive.tell": {
+		"subtitle": "subtitles.delversrealm.monster.cog_moth.dive.tell",
+		"sounds": [
+			"delversrealm:monster/cog_moth/dive/tell"
+		]
+	},
+	"monster.crystal.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.crystal.attack.blow",
+		"sounds": [
+			"delversrealm:monster/crystal/attack/blow_1",
+			"delversrealm:monster/crystal/attack/blow_2",
+			"delversrealm:monster/crystal/attack/blow_3"
+		]
+	},
+	"monster.crystal.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.crystal.attack.tell",
+		"sounds": [
+			"delversrealm:monster/crystal/attack/tell_1",
+			"delversrealm:monster/crystal/attack/tell_2"
+		]
+	},
+	"monster.crystal.death": {
+		"subtitle": "subtitles.delversrealm.monster.crystal.death",
+		"sounds": [
+			"delversrealm:monster/crystal/death"
+		]
+	},
+	"monster.crystal.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.crystal.hurt",
+		"sounds": [
+			"delversrealm:monster/crystal/hurt_1",
+			"delversrealm:monster/crystal/hurt_2",
+			"delversrealm:monster/crystal/hurt_3"
+		]
+	},
+	"monster.crystal.idle": {
+		"subtitle": "subtitles.delversrealm.monster.crystal.idle",
+		"sounds": [
+			"delversrealm:monster/crystal/idle_1",
+			"delversrealm:monster/crystal/idle_2",
+			"delversrealm:monster/crystal/idle_3"
+		]
+	},
+	"monster.crystal_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.crystal_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/crystal_big/attack/blow_1",
+			"delversrealm:monster/crystal_big/attack/blow_2",
+			"delversrealm:monster/crystal_big/attack/blow_3"
+		]
+	},
+	"monster.crystal_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.crystal_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/crystal_big/attack/tell"
+		]
+	},
+	"monster.crystal_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.crystal_big.death",
+		"sounds": [
+			"delversrealm:monster/crystal_big/death"
+		]
+	},
+	"monster.crystal_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.crystal_big.hurt",
+		"sounds": [
+			"delversrealm:monster/crystal_big/hurt_1",
+			"delversrealm:monster/crystal_big/hurt_2",
+			"delversrealm:monster/crystal_big/hurt_3"
+		]
+	},
+	"monster.crystal_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.crystal_big.idle",
+		"sounds": [
+			"delversrealm:monster/crystal_big/idle_1",
+			"delversrealm:monster/crystal_big/idle_2",
+			"delversrealm:monster/crystal_big/idle_3"
+		]
+	},
+	"monster.crystal_big.judgment.crash": {
+		"subtitle": "subtitles.delversrealm.monster.crystal_big.judgment.crash",
+		"sounds": [
+			"delversrealm:monster/crystal_big/judgment/crash_1",
+			"delversrealm:monster/crystal_big/judgment/crash_2"
+		]
+	},
+	"monster.crystal_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.crystal_big.step",
+		"sounds": [
+			"delversrealm:monster/crystal_big/step_1",
+			"delversrealm:monster/crystal_big/step_2",
+			"delversrealm:monster/crystal_big/step_3"
+		]
+	},
+	"monster.ember_archer.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.ember_archer.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/ember_archer/shoot/blow_1",
+			"delversrealm:monster/ember_archer/shoot/blow_2"
+		]
+	},
 	"monster.ember_forge_master.burn": {
 		"subtitle": "subtitles.delversrealm.monster.ember_forge_master.burn",
 		"sounds": [
@@ -666,6 +1211,133 @@
 			"delversrealm:monster/ember_forge_master/summon/tell"
 		]
 	},
+	"monster.ember_shell.hit": {
+		"subtitle": "subtitles.delversrealm.monster.ember_shell.hit",
+		"sounds": [
+			"delversrealm:monster/ember_shell/hit_1",
+			"delversrealm:monster/ember_shell/hit_2"
+		]
+	},
+	"monster.ember_siege_beast.cannon.blow": {
+		"subtitle": "subtitles.delversrealm.monster.ember_siege_beast.cannon.blow",
+		"sounds": [
+			"delversrealm:monster/ember_siege_beast/cannon/blow_1",
+			"delversrealm:monster/ember_siege_beast/cannon/blow_2"
+		]
+	},
+	"monster.ember_siege_beast.cannon.tell": {
+		"subtitle": "subtitles.delversrealm.monster.ember_siege_beast.cannon.tell",
+		"sounds": [
+			"delversrealm:monster/ember_siege_beast/cannon/tell"
+		]
+	},
+	"monster.ember_siege_beast.gore.blow": {
+		"subtitle": "subtitles.delversrealm.monster.ember_siege_beast.gore.blow",
+		"sounds": [
+			"delversrealm:monster/ember_siege_beast/gore/blow_1",
+			"delversrealm:monster/ember_siege_beast/gore/blow_2"
+		]
+	},
+	"monster.ember_siege_beast.gore.tell": {
+		"subtitle": "subtitles.delversrealm.monster.ember_siege_beast.gore.tell",
+		"sounds": [
+			"delversrealm:monster/ember_siege_beast/gore/tell"
+		]
+	},
+	"monster.ember_siege_beast.stomp.blow": {
+		"subtitle": "subtitles.delversrealm.monster.ember_siege_beast.stomp.blow",
+		"sounds": [
+			"delversrealm:monster/ember_siege_beast/stomp/blow_1",
+			"delversrealm:monster/ember_siege_beast/stomp/blow_2"
+		]
+	},
+	"monster.ember_siege_beast.stomp.tell": {
+		"subtitle": "subtitles.delversrealm.monster.ember_siege_beast.stomp.tell",
+		"sounds": [
+			"delversrealm:monster/ember_siege_beast/stomp/tell"
+		]
+	},
+	"monster.flame.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.flame.attack.blow",
+		"sounds": [
+			"delversrealm:monster/flame/attack/blow_1",
+			"delversrealm:monster/flame/attack/blow_2",
+			"delversrealm:monster/flame/attack/blow_3"
+		]
+	},
+	"monster.flame.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.flame.attack.tell",
+		"sounds": [
+			"delversrealm:monster/flame/attack/tell_1",
+			"delversrealm:monster/flame/attack/tell_2"
+		]
+	},
+	"monster.flame.death": {
+		"subtitle": "subtitles.delversrealm.monster.flame.death",
+		"sounds": [
+			"delversrealm:monster/flame/death"
+		]
+	},
+	"monster.flame.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.flame.hurt",
+		"sounds": [
+			"delversrealm:monster/flame/hurt_1",
+			"delversrealm:monster/flame/hurt_2",
+			"delversrealm:monster/flame/hurt_3"
+		]
+	},
+	"monster.flame.idle": {
+		"subtitle": "subtitles.delversrealm.monster.flame.idle",
+		"sounds": [
+			"delversrealm:monster/flame/idle_1",
+			"delversrealm:monster/flame/idle_2",
+			"delversrealm:monster/flame/idle_3"
+		]
+	},
+	"monster.flame_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.flame_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/flame_big/attack/blow_1",
+			"delversrealm:monster/flame_big/attack/blow_2",
+			"delversrealm:monster/flame_big/attack/blow_3"
+		]
+	},
+	"monster.flame_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.flame_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/flame_big/attack/tell"
+		]
+	},
+	"monster.flame_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.flame_big.death",
+		"sounds": [
+			"delversrealm:monster/flame_big/death"
+		]
+	},
+	"monster.flame_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.flame_big.hurt",
+		"sounds": [
+			"delversrealm:monster/flame_big/hurt_1",
+			"delversrealm:monster/flame_big/hurt_2",
+			"delversrealm:monster/flame_big/hurt_3"
+		]
+	},
+	"monster.flame_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.flame_big.idle",
+		"sounds": [
+			"delversrealm:monster/flame_big/idle_1",
+			"delversrealm:monster/flame_big/idle_2",
+			"delversrealm:monster/flame_big/idle_3"
+		]
+	},
+	"monster.flame_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.flame_big.step",
+		"sounds": [
+			"delversrealm:monster/flame_big/step_1",
+			"delversrealm:monster/flame_big/step_2",
+			"delversrealm:monster/flame_big/step_3"
+		]
+	},
 	"monster.gear_disc.break": {
 		"subtitle": "subtitles.delversrealm.monster.gear_disc.break",
 		"sounds": [
@@ -687,11 +1359,148 @@
 			"delversrealm:monster/gear_disc/roll_2"
 		]
 	},
+	"monster.gun_ball.hit": {
+		"subtitle": "subtitles.delversrealm.monster.gun_ball.hit",
+		"sounds": [
+			"delversrealm:monster/gun_ball/hit_1",
+			"delversrealm:monster/gun_ball/hit_2"
+		]
+	},
+	"monster.hurled_axe.hit": {
+		"subtitle": "subtitles.delversrealm.monster.hurled_axe.hit",
+		"sounds": [
+			"delversrealm:monster/hurled_axe/hit_1",
+			"delversrealm:monster/hurled_axe/hit_2"
+		]
+	},
+	"monster.insect.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.insect.attack.blow",
+		"sounds": [
+			"delversrealm:monster/insect/attack/blow_1",
+			"delversrealm:monster/insect/attack/blow_2",
+			"delversrealm:monster/insect/attack/blow_3"
+		]
+	},
+	"monster.insect.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.insect.attack.tell",
+		"sounds": [
+			"delversrealm:monster/insect/attack/tell_1",
+			"delversrealm:monster/insect/attack/tell_2"
+		]
+	},
+	"monster.insect.death": {
+		"subtitle": "subtitles.delversrealm.monster.insect.death",
+		"sounds": [
+			"delversrealm:monster/insect/death"
+		]
+	},
+	"monster.insect.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.insect.hurt",
+		"sounds": [
+			"delversrealm:monster/insect/hurt_1",
+			"delversrealm:monster/insect/hurt_2",
+			"delversrealm:monster/insect/hurt_3"
+		]
+	},
+	"monster.insect.idle": {
+		"subtitle": "subtitles.delversrealm.monster.insect.idle",
+		"sounds": [
+			"delversrealm:monster/insect/idle_1",
+			"delversrealm:monster/insect/idle_2",
+			"delversrealm:monster/insect/idle_3"
+		]
+	},
+	"monster.jackal_executioner.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.jackal_executioner.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/jackal_executioner/shoot/blow"
+		]
+	},
+	"monster.jackal_executioner.shoot.tell": {
+		"subtitle": "subtitles.delversrealm.monster.jackal_executioner.shoot.tell",
+		"sounds": [
+			"delversrealm:monster/jackal_executioner/shoot/tell"
+		]
+	},
+	"monster.lamp_archer.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.lamp_archer.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/lamp_archer/shoot/blow_1",
+			"delversrealm:monster/lamp_archer/shoot/blow_2"
+		]
+	},
 	"monster.lamp_orb.hit": {
 		"subtitle": "subtitles.delversrealm.monster.lamp_orb.hit",
 		"sounds": [
 			"delversrealm:monster/lamp_orb/hit_1",
 			"delversrealm:monster/lamp_orb/hit_2"
+		]
+	},
+	"monster.machine.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.machine.attack.blow",
+		"sounds": [
+			"delversrealm:monster/machine/attack/blow_1",
+			"delversrealm:monster/machine/attack/blow_2",
+			"delversrealm:monster/machine/attack/blow_3"
+		]
+	},
+	"monster.machine.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.machine.attack.tell",
+		"sounds": [
+			"delversrealm:monster/machine/attack/tell_1",
+			"delversrealm:monster/machine/attack/tell_2"
+		]
+	},
+	"monster.machine.death": {
+		"subtitle": "subtitles.delversrealm.monster.machine.death",
+		"sounds": [
+			"delversrealm:monster/machine/death"
+		]
+	},
+	"monster.machine.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.machine.hurt",
+		"sounds": [
+			"delversrealm:monster/machine/hurt_1",
+			"delversrealm:monster/machine/hurt_2",
+			"delversrealm:monster/machine/hurt_3"
+		]
+	},
+	"monster.machine.idle": {
+		"subtitle": "subtitles.delversrealm.monster.machine.idle",
+		"sounds": [
+			"delversrealm:monster/machine/idle_1",
+			"delversrealm:monster/machine/idle_2",
+			"delversrealm:monster/machine/idle_3"
+		]
+	},
+	"monster.machine_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.machine_big.death",
+		"sounds": [
+			"delversrealm:monster/machine_big/death"
+		]
+	},
+	"monster.machine_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.machine_big.hurt",
+		"sounds": [
+			"delversrealm:monster/machine_big/hurt_1",
+			"delversrealm:monster/machine_big/hurt_2",
+			"delversrealm:monster/machine_big/hurt_3"
+		]
+	},
+	"monster.machine_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.machine_big.idle",
+		"sounds": [
+			"delversrealm:monster/machine_big/idle_1",
+			"delversrealm:monster/machine_big/idle_2",
+			"delversrealm:monster/machine_big/idle_3"
+		]
+	},
+	"monster.machine_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.machine_big.step",
+		"sounds": [
+			"delversrealm:monster/machine_big/step_1",
+			"delversrealm:monster/machine_big/step_2",
+			"delversrealm:monster/machine_big/step_3"
 		]
 	},
 	"monster.mausoleum_crystal_golem.beat": {
@@ -805,6 +1614,88 @@
 		"subtitle": "subtitles.delversrealm.monster.mausoleum_crystal_golem.whirl",
 		"sounds": [
 			"delversrealm:monster/mausoleum_crystal_golem/whirl"
+		]
+	},
+	"monster.mire_crawler.leap.blow": {
+		"subtitle": "subtitles.delversrealm.monster.mire_crawler.leap.blow",
+		"sounds": [
+			"delversrealm:monster/mire_crawler/leap/blow_1",
+			"delversrealm:monster/mire_crawler/leap/blow_2"
+		]
+	},
+	"monster.mire_crawler.leap.go": {
+		"subtitle": "subtitles.delversrealm.monster.mire_crawler.leap.go",
+		"sounds": [
+			"delversrealm:monster/mire_crawler/leap/go"
+		]
+	},
+	"monster.mire_crawler.leap.tell": {
+		"subtitle": "subtitles.delversrealm.monster.mire_crawler.leap.tell",
+		"sounds": [
+			"delversrealm:monster/mire_crawler/leap/tell"
+		]
+	},
+	"monster.mist.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.mist.attack.blow",
+		"sounds": [
+			"delversrealm:monster/mist/attack/blow_1",
+			"delversrealm:monster/mist/attack/blow_2",
+			"delversrealm:monster/mist/attack/blow_3"
+		]
+	},
+	"monster.mist.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.mist.attack.tell",
+		"sounds": [
+			"delversrealm:monster/mist/attack/tell_1",
+			"delversrealm:monster/mist/attack/tell_2"
+		]
+	},
+	"monster.mist.death": {
+		"subtitle": "subtitles.delversrealm.monster.mist.death",
+		"sounds": [
+			"delversrealm:monster/mist/death"
+		]
+	},
+	"monster.mist.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.mist.hurt",
+		"sounds": [
+			"delversrealm:monster/mist/hurt_1",
+			"delversrealm:monster/mist/hurt_2",
+			"delversrealm:monster/mist/hurt_3"
+		]
+	},
+	"monster.mist.idle": {
+		"subtitle": "subtitles.delversrealm.monster.mist.idle",
+		"sounds": [
+			"delversrealm:monster/mist/idle_1",
+			"delversrealm:monster/mist/idle_2",
+			"delversrealm:monster/mist/idle_3"
+		]
+	},
+	"monster.mist_caller.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.mist_caller.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/mist_caller/shoot/blow_1",
+			"delversrealm:monster/mist_caller/shoot/blow_2"
+		]
+	},
+	"monster.mist_dancer.fade.blow": {
+		"subtitle": "subtitles.delversrealm.monster.mist_dancer.fade.blow",
+		"sounds": [
+			"delversrealm:monster/mist_dancer/fade/blow"
+		]
+	},
+	"monster.mist_dancer.fade.tell": {
+		"subtitle": "subtitles.delversrealm.monster.mist_dancer.fade.tell",
+		"sounds": [
+			"delversrealm:monster/mist_dancer/fade/tell"
+		]
+	},
+	"monster.mist_orb.hit": {
+		"subtitle": "subtitles.delversrealm.monster.mist_orb.hit",
+		"sounds": [
+			"delversrealm:monster/mist_orb/hit_1",
+			"delversrealm:monster/mist_orb/hit_2"
 		]
 	},
 	"monster.mist_sovereign.blink.blow": {
@@ -943,6 +1834,25 @@
 			"delversrealm:monster/mist_sovereign/volley/tell"
 		]
 	},
+	"monster.mist_stalker.leap.blow": {
+		"subtitle": "subtitles.delversrealm.monster.mist_stalker.leap.blow",
+		"sounds": [
+			"delversrealm:monster/mist_stalker/leap/blow_1",
+			"delversrealm:monster/mist_stalker/leap/blow_2"
+		]
+	},
+	"monster.mist_stalker.leap.go": {
+		"subtitle": "subtitles.delversrealm.monster.mist_stalker.leap.go",
+		"sounds": [
+			"delversrealm:monster/mist_stalker/leap/go"
+		]
+	},
+	"monster.mist_stalker.leap.tell": {
+		"subtitle": "subtitles.delversrealm.monster.mist_stalker.leap.tell",
+		"sounds": [
+			"delversrealm:monster/mist_stalker/leap/tell"
+		]
+	},
 	"monster.moss_arbalist.shoot.blow": {
 		"subtitle": "subtitles.delversrealm.monster.moss_arbalist.shoot.blow",
 		"sounds": [
@@ -954,6 +1864,13 @@
 		"subtitle": "subtitles.delversrealm.monster.moss_arbalist.shoot.tell",
 		"sounds": [
 			"delversrealm:monster/moss_arbalist/shoot/tell"
+		]
+	},
+	"monster.ocean_archer.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.ocean_archer.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/ocean_archer/shoot/blow_1",
+			"delversrealm:monster/ocean_archer/shoot/blow_2"
 		]
 	},
 	"monster.ocean_leviathan.breath.blow": {
@@ -1070,6 +1987,88 @@
 		"subtitle": "subtitles.delversrealm.monster.ocean_leviathan.summon.tell",
 		"sounds": [
 			"delversrealm:monster/ocean_leviathan/summon/tell"
+		]
+	},
+	"monster.ocean_seraph.thrust.blow": {
+		"subtitle": "subtitles.delversrealm.monster.ocean_seraph.thrust.blow",
+		"sounds": [
+			"delversrealm:monster/ocean_seraph/thrust/blow_1",
+			"delversrealm:monster/ocean_seraph/thrust/blow_2"
+		]
+	},
+	"monster.ocean_seraph.thrust.tell": {
+		"subtitle": "subtitles.delversrealm.monster.ocean_seraph.thrust.tell",
+		"sounds": [
+			"delversrealm:monster/ocean_seraph/thrust/tell"
+		]
+	},
+	"monster.ocean_seraph.tide.blow": {
+		"subtitle": "subtitles.delversrealm.monster.ocean_seraph.tide.blow",
+		"sounds": [
+			"delversrealm:monster/ocean_seraph/tide/blow"
+		]
+	},
+	"monster.ocean_seraph.tide.tell": {
+		"subtitle": "subtitles.delversrealm.monster.ocean_seraph.tide.tell",
+		"sounds": [
+			"delversrealm:monster/ocean_seraph/tide/tell"
+		]
+	},
+	"monster.plant_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.plant_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/plant_big/attack/blow_1",
+			"delversrealm:monster/plant_big/attack/blow_2",
+			"delversrealm:monster/plant_big/attack/blow_3"
+		]
+	},
+	"monster.plant_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.plant_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/plant_big/attack/tell"
+		]
+	},
+	"monster.plant_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.plant_big.death",
+		"sounds": [
+			"delversrealm:monster/plant_big/death"
+		]
+	},
+	"monster.plant_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.plant_big.hurt",
+		"sounds": [
+			"delversrealm:monster/plant_big/hurt_1",
+			"delversrealm:monster/plant_big/hurt_2",
+			"delversrealm:monster/plant_big/hurt_3"
+		]
+	},
+	"monster.plant_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.plant_big.idle",
+		"sounds": [
+			"delversrealm:monster/plant_big/idle_1",
+			"delversrealm:monster/plant_big/idle_2",
+			"delversrealm:monster/plant_big/idle_3"
+		]
+	},
+	"monster.plant_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.plant_big.step",
+		"sounds": [
+			"delversrealm:monster/plant_big/step_1",
+			"delversrealm:monster/plant_big/step_2",
+			"delversrealm:monster/plant_big/step_3"
+		]
+	},
+	"monster.resin_weaver.weave.blow": {
+		"subtitle": "subtitles.delversrealm.monster.resin_weaver.weave.blow",
+		"sounds": [
+			"delversrealm:monster/resin_weaver/weave/blow_1",
+			"delversrealm:monster/resin_weaver/weave/blow_2"
+		]
+	},
+	"monster.resin_weaver.weave.tell": {
+		"subtitle": "subtitles.delversrealm.monster.resin_weaver.weave.tell",
+		"sounds": [
+			"delversrealm:monster/resin_weaver/weave/tell"
 		]
 	},
 	"monster.ruin_colossus.slam.blow": {
@@ -1202,11 +2201,183 @@
 			"delversrealm:monster/ruin_knight_lord/sword"
 		]
 	},
+	"monster.sand.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.sand.attack.blow",
+		"sounds": [
+			"delversrealm:monster/sand/attack/blow_1",
+			"delversrealm:monster/sand/attack/blow_2",
+			"delversrealm:monster/sand/attack/blow_3"
+		]
+	},
+	"monster.sand.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.sand.attack.tell",
+		"sounds": [
+			"delversrealm:monster/sand/attack/tell_1",
+			"delversrealm:monster/sand/attack/tell_2"
+		]
+	},
+	"monster.sand.death": {
+		"subtitle": "subtitles.delversrealm.monster.sand.death",
+		"sounds": [
+			"delversrealm:monster/sand/death"
+		]
+	},
+	"monster.sand.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.sand.hurt",
+		"sounds": [
+			"delversrealm:monster/sand/hurt_1",
+			"delversrealm:monster/sand/hurt_2",
+			"delversrealm:monster/sand/hurt_3"
+		]
+	},
+	"monster.sand.idle": {
+		"subtitle": "subtitles.delversrealm.monster.sand.idle",
+		"sounds": [
+			"delversrealm:monster/sand/idle_1",
+			"delversrealm:monster/sand/idle_2",
+			"delversrealm:monster/sand/idle_3"
+		]
+	},
+	"monster.sand_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.sand_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/sand_big/attack/blow_1",
+			"delversrealm:monster/sand_big/attack/blow_2",
+			"delversrealm:monster/sand_big/attack/blow_3"
+		]
+	},
+	"monster.sand_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.sand_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/sand_big/attack/tell"
+		]
+	},
+	"monster.sand_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.sand_big.death",
+		"sounds": [
+			"delversrealm:monster/sand_big/death"
+		]
+	},
+	"monster.sand_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.sand_big.hurt",
+		"sounds": [
+			"delversrealm:monster/sand_big/hurt_1",
+			"delversrealm:monster/sand_big/hurt_2",
+			"delversrealm:monster/sand_big/hurt_3"
+		]
+	},
+	"monster.sand_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.sand_big.idle",
+		"sounds": [
+			"delversrealm:monster/sand_big/idle_1",
+			"delversrealm:monster/sand_big/idle_2",
+			"delversrealm:monster/sand_big/idle_3"
+		]
+	},
+	"monster.sand_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.sand_big.step",
+		"sounds": [
+			"delversrealm:monster/sand_big/step_1",
+			"delversrealm:monster/sand_big/step_2",
+			"delversrealm:monster/sand_big/step_3"
+		]
+	},
+	"monster.seraph.judgment.blow": {
+		"subtitle": "subtitles.delversrealm.monster.seraph.judgment.blow",
+		"sounds": [
+			"delversrealm:monster/seraph/judgment/blow"
+		]
+	},
+	"monster.seraph.judgment.crash": {
+		"subtitle": "subtitles.delversrealm.monster.seraph.judgment.crash",
+		"sounds": [
+			"delversrealm:monster/seraph/judgment/crash_1",
+			"delversrealm:monster/seraph/judgment/crash_2"
+		]
+	},
+	"monster.seraph.judgment.tell": {
+		"subtitle": "subtitles.delversrealm.monster.seraph.judgment.tell",
+		"sounds": [
+			"delversrealm:monster/seraph/judgment/tell"
+		]
+	},
+	"monster.seraph.slash.blow": {
+		"subtitle": "subtitles.delversrealm.monster.seraph.slash.blow",
+		"sounds": [
+			"delversrealm:monster/seraph/slash/blow_1",
+			"delversrealm:monster/seraph/slash/blow_2"
+		]
+	},
+	"monster.seraph.slash.tell": {
+		"subtitle": "subtitles.delversrealm.monster.seraph.slash.tell",
+		"sounds": [
+			"delversrealm:monster/seraph/slash/tell"
+		]
+	},
+	"monster.seraph.thrust.blow": {
+		"subtitle": "subtitles.delversrealm.monster.seraph.thrust.blow",
+		"sounds": [
+			"delversrealm:monster/seraph/thrust/blow_1",
+			"delversrealm:monster/seraph/thrust/blow_2"
+		]
+	},
+	"monster.seraph.thrust.tell": {
+		"subtitle": "subtitles.delversrealm.monster.seraph.thrust.tell",
+		"sounds": [
+			"delversrealm:monster/seraph/thrust/tell"
+		]
+	},
 	"monster.soul_fire.pillar": {
 		"subtitle": "subtitles.delversrealm.monster.soul_fire.pillar",
 		"sounds": [
 			"delversrealm:monster/soul_fire/pillar_1",
 			"delversrealm:monster/soul_fire/pillar_2"
+		]
+	},
+	"monster.soul_orb.hit": {
+		"subtitle": "subtitles.delversrealm.monster.soul_orb.hit",
+		"sounds": [
+			"delversrealm:monster/soul_orb/hit_1",
+			"delversrealm:monster/soul_orb/hit_2"
+		]
+	},
+	"monster.soulfire_archer.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.soulfire_archer.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/soulfire_archer/shoot/blow_1",
+			"delversrealm:monster/soulfire_archer/shoot/blow_2"
+		]
+	},
+	"monster.spear_shot.hit": {
+		"subtitle": "subtitles.delversrealm.monster.spear_shot.hit",
+		"sounds": [
+			"delversrealm:monster/spear_shot/hit_1",
+			"delversrealm:monster/spear_shot/hit_2"
+		]
+	},
+	"monster.spear_warden.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.spear_warden.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/spear_warden/shoot/blow_1",
+			"delversrealm:monster/spear_warden/shoot/blow_2"
+		]
+	},
+	"monster.spear_warden.shoot.hold": {
+		"subtitle": "subtitles.delversrealm.monster.spear_warden.shoot.hold",
+		"sounds": [
+			"delversrealm:monster/spear_warden/shoot/hold"
+		]
+	},
+	"monster.spear_warden.shoot.tell": {
+		"subtitle": "subtitles.delversrealm.monster.spear_warden.shoot.tell",
+		"sounds": [
+			"delversrealm:monster/spear_warden/shoot/tell"
+		]
+	},
+	"monster.spirit_lantern.lit": {
+		"subtitle": "subtitles.delversrealm.monster.spirit_lantern.lit",
+		"sounds": [
+			"delversrealm:monster/spirit_lantern/lit"
 		]
 	},
 	"monster.stone.attack.blow": {
@@ -1288,6 +2459,121 @@
 			"delversrealm:monster/stone_big/step_1",
 			"delversrealm:monster/stone_big/step_2",
 			"delversrealm:monster/stone_big/step_3"
+		]
+	},
+	"monster.storm.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.storm.attack.blow",
+		"sounds": [
+			"delversrealm:monster/storm/attack/blow_1",
+			"delversrealm:monster/storm/attack/blow_2",
+			"delversrealm:monster/storm/attack/blow_3"
+		]
+	},
+	"monster.storm.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.storm.attack.tell",
+		"sounds": [
+			"delversrealm:monster/storm/attack/tell_1",
+			"delversrealm:monster/storm/attack/tell_2"
+		]
+	},
+	"monster.storm.death": {
+		"subtitle": "subtitles.delversrealm.monster.storm.death",
+		"sounds": [
+			"delversrealm:monster/storm/death"
+		]
+	},
+	"monster.storm.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.storm.hurt",
+		"sounds": [
+			"delversrealm:monster/storm/hurt_1",
+			"delversrealm:monster/storm/hurt_2",
+			"delversrealm:monster/storm/hurt_3"
+		]
+	},
+	"monster.storm.idle": {
+		"subtitle": "subtitles.delversrealm.monster.storm.idle",
+		"sounds": [
+			"delversrealm:monster/storm/idle_1",
+			"delversrealm:monster/storm/idle_2",
+			"delversrealm:monster/storm/idle_3"
+		]
+	},
+	"monster.storm_archer.shoot.blow": {
+		"subtitle": "subtitles.delversrealm.monster.storm_archer.shoot.blow",
+		"sounds": [
+			"delversrealm:monster/storm_archer/shoot/blow_1",
+			"delversrealm:monster/storm_archer/shoot/blow_2"
+		]
+	},
+	"monster.storm_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.storm_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/storm_big/attack/blow_1",
+			"delversrealm:monster/storm_big/attack/blow_2",
+			"delversrealm:monster/storm_big/attack/blow_3"
+		]
+	},
+	"monster.storm_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.storm_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/storm_big/attack/tell"
+		]
+	},
+	"monster.storm_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.storm_big.death",
+		"sounds": [
+			"delversrealm:monster/storm_big/death"
+		]
+	},
+	"monster.storm_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.storm_big.hurt",
+		"sounds": [
+			"delversrealm:monster/storm_big/hurt_1",
+			"delversrealm:monster/storm_big/hurt_2",
+			"delversrealm:monster/storm_big/hurt_3"
+		]
+	},
+	"monster.storm_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.storm_big.idle",
+		"sounds": [
+			"delversrealm:monster/storm_big/idle_1",
+			"delversrealm:monster/storm_big/idle_2",
+			"delversrealm:monster/storm_big/idle_3"
+		]
+	},
+	"monster.storm_big.judgment.crash": {
+		"subtitle": "subtitles.delversrealm.monster.storm_big.judgment.crash",
+		"sounds": [
+			"delversrealm:monster/storm_big/judgment/crash_1",
+			"delversrealm:monster/storm_big/judgment/crash_2"
+		]
+	},
+	"monster.storm_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.storm_big.step",
+		"sounds": [
+			"delversrealm:monster/storm_big/step_1",
+			"delversrealm:monster/storm_big/step_2",
+			"delversrealm:monster/storm_big/step_3"
+		]
+	},
+	"monster.storm_golem.attack.shock": {
+		"subtitle": "subtitles.delversrealm.monster.storm_golem.attack.shock",
+		"sounds": [
+			"delversrealm:monster/storm_golem/attack/shock_1",
+			"delversrealm:monster/storm_golem/attack/shock_2"
+		]
+	},
+	"monster.storm_soldier.dash.blow": {
+		"subtitle": "subtitles.delversrealm.monster.storm_soldier.dash.blow",
+		"sounds": [
+			"delversrealm:monster/storm_soldier/dash/blow_1",
+			"delversrealm:monster/storm_soldier/dash/blow_2"
+		]
+	},
+	"monster.storm_soldier.dash.tell": {
+		"subtitle": "subtitles.delversrealm.monster.storm_soldier.dash.tell",
+		"sounds": [
+			"delversrealm:monster/storm_soldier/dash/tell"
 		]
 	},
 	"monster.storm_swordmaster.bolt": {
@@ -1453,6 +2739,18 @@
 			"delversrealm:monster/storm_swordmaster/summon/tell"
 		]
 	},
+	"monster.strayfire.burst.blow": {
+		"subtitle": "subtitles.delversrealm.monster.strayfire.burst.blow",
+		"sounds": [
+			"delversrealm:monster/strayfire/burst/blow"
+		]
+	},
+	"monster.strayfire.burst.tell": {
+		"subtitle": "subtitles.delversrealm.monster.strayfire.burst.tell",
+		"sounds": [
+			"delversrealm:monster/strayfire/burst/tell"
+		]
+	},
 	"monster.sunlit.blow": {
 		"subtitle": "subtitles.delversrealm.monster.sunlit.blow",
 		"sounds": [
@@ -1465,6 +2763,31 @@
 		"sounds": [
 			"delversrealm:monster/sunlit/tell_1",
 			"delversrealm:monster/sunlit/tell_2"
+		]
+	},
+	"monster.time_core.break": {
+		"subtitle": "subtitles.delversrealm.monster.time_core.break",
+		"sounds": [
+			"delversrealm:monster/time_core/break"
+		]
+	},
+	"monster.tomb_blade.attack.again": {
+		"subtitle": "subtitles.delversrealm.monster.tomb_blade.attack.again",
+		"sounds": [
+			"delversrealm:monster/tomb_blade/attack/again_1",
+			"delversrealm:monster/tomb_blade/attack/again_2"
+		]
+	},
+	"monster.tomb_scarab.burst.blow": {
+		"subtitle": "subtitles.delversrealm.monster.tomb_scarab.burst.blow",
+		"sounds": [
+			"delversrealm:monster/tomb_scarab/burst/blow"
+		]
+	},
+	"monster.tomb_scarab.burst.tell": {
+		"subtitle": "subtitles.delversrealm.monster.tomb_scarab.burst.tell",
+		"sounds": [
+			"delversrealm:monster/tomb_scarab/burst/tell"
 		]
 	},
 	"monster.trial_pharaoh.crumble": {
@@ -1664,6 +2987,132 @@
 		"subtitle": "subtitles.delversrealm.monster.warded.ward.vanish",
 		"sounds": [
 			"delversrealm:monster/warded/ward/vanish"
+		]
+	},
+	"monster.water.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.water.attack.blow",
+		"sounds": [
+			"delversrealm:monster/water/attack/blow_1",
+			"delversrealm:monster/water/attack/blow_2",
+			"delversrealm:monster/water/attack/blow_3"
+		]
+	},
+	"monster.water.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.water.attack.tell",
+		"sounds": [
+			"delversrealm:monster/water/attack/tell_1",
+			"delversrealm:monster/water/attack/tell_2"
+		]
+	},
+	"monster.water.death": {
+		"subtitle": "subtitles.delversrealm.monster.water.death",
+		"sounds": [
+			"delversrealm:monster/water/death"
+		]
+	},
+	"monster.water.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.water.hurt",
+		"sounds": [
+			"delversrealm:monster/water/hurt_1",
+			"delversrealm:monster/water/hurt_2",
+			"delversrealm:monster/water/hurt_3"
+		]
+	},
+	"monster.water.idle": {
+		"subtitle": "subtitles.delversrealm.monster.water.idle",
+		"sounds": [
+			"delversrealm:monster/water/idle_1",
+			"delversrealm:monster/water/idle_2",
+			"delversrealm:monster/water/idle_3"
+		]
+	},
+	"monster.water_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.water_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/water_big/attack/blow_1",
+			"delversrealm:monster/water_big/attack/blow_2",
+			"delversrealm:monster/water_big/attack/blow_3"
+		]
+	},
+	"monster.water_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.water_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/water_big/attack/tell"
+		]
+	},
+	"monster.water_big.death": {
+		"subtitle": "subtitles.delversrealm.monster.water_big.death",
+		"sounds": [
+			"delversrealm:monster/water_big/death"
+		]
+	},
+	"monster.water_big.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.water_big.hurt",
+		"sounds": [
+			"delversrealm:monster/water_big/hurt_1",
+			"delversrealm:monster/water_big/hurt_2",
+			"delversrealm:monster/water_big/hurt_3"
+		]
+	},
+	"monster.water_big.idle": {
+		"subtitle": "subtitles.delversrealm.monster.water_big.idle",
+		"sounds": [
+			"delversrealm:monster/water_big/idle_1",
+			"delversrealm:monster/water_big/idle_2",
+			"delversrealm:monster/water_big/idle_3"
+		]
+	},
+	"monster.water_big.step": {
+		"subtitle": "subtitles.delversrealm.monster.water_big.step",
+		"sounds": [
+			"delversrealm:monster/water_big/step_1",
+			"delversrealm:monster/water_big/step_2",
+			"delversrealm:monster/water_big/step_3"
+		]
+	},
+	"monster.water_bolt.hit": {
+		"subtitle": "subtitles.delversrealm.monster.water_bolt.hit",
+		"sounds": [
+			"delversrealm:monster/water_bolt/hit_1",
+			"delversrealm:monster/water_bolt/hit_2"
+		]
+	},
+	"monster.winding_mender.heal.blow": {
+		"subtitle": "subtitles.delversrealm.monster.winding_mender.heal.blow",
+		"sounds": [
+			"delversrealm:monster/winding_mender/heal/blow_1",
+			"delversrealm:monster/winding_mender/heal/blow_2"
+		]
+	},
+	"monster.winding_mender.heal.tell": {
+		"subtitle": "subtitles.delversrealm.monster.winding_mender.heal.tell",
+		"sounds": [
+			"delversrealm:monster/winding_mender/heal/tell"
+		]
+	},
+	"monster.withered_walker.roots.burst": {
+		"subtitle": "subtitles.delversrealm.monster.withered_walker.roots.burst",
+		"sounds": [
+			"delversrealm:monster/withered_walker/roots/burst"
+		]
+	},
+	"monster.withered_walker.roots.tell": {
+		"subtitle": "subtitles.delversrealm.monster.withered_walker.roots.tell",
+		"sounds": [
+			"delversrealm:monster/withered_walker/roots/tell"
+		]
+	},
+	"monster.wrap_priest.bind.blow": {
+		"subtitle": "subtitles.delversrealm.monster.wrap_priest.bind.blow",
+		"sounds": [
+			"delversrealm:monster/wrap_priest/bind/blow_1",
+			"delversrealm:monster/wrap_priest/bind/blow_2"
+		]
+	},
+	"monster.wrap_priest.bind.tell": {
+		"subtitle": "subtitles.delversrealm.monster.wrap_priest.bind.tell",
+		"sounds": [
+			"delversrealm:monster/wrap_priest/bind/tell"
 		]
 	},
 	"weapon.mist_longbow.arrow_hit": {

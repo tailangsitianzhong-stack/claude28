@@ -1,10 +1,10 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.DelversRealm;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -76,7 +76,7 @@ public class MistOrb extends MonsterMissile {
 			}
 		}
 		level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 30, RADIUS * 0.4, RADIUS * 0.3, RADIUS * 0.4, 0.02);
-		level.playSound(null, this.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), this.getSoundSource(), 0.5f, 0.8f);
+		level.playSound(null, this.blockPosition(), ModSounds.get("monster.mist_orb.hit"), this.getSoundSource(), 1.0f, 1.0f);
 		this.discard();
 	}
 }

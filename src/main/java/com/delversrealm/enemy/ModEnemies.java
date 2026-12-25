@@ -51,9 +51,9 @@ public final class ModEnemies {
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("stone_big"),
 			new Brawler.Swing(19, 11, 36, 2.2, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.6f));
 	public static final EntityType<Acolyte> RUIN_ACOLYTE = acolyte("ruin_acolyte", 0.7f, 1.5f,
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK));
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK).of("stone"));
 	public static final EntityType<Seraph> RUIN_SERAPH = seraph("ruin_seraph", 1.2f, 3.0f,
-			new Look(SoundEvents.DEEPSLATE_TILES_HIT, SoundEvents.BEACON_DEACTIVATE),
+			new Look(SoundEvents.DEEPSLATE_TILES_HIT, SoundEvents.BEACON_DEACTIVATE).of("stone_big"),
 			new Seraph.Blade(18, 9, 2.8, 80, 26, 16, 0.0, 2.5, ParticleTypes.HAPPY_VILLAGER, ParticleTypes.END_ROD));
 	public static final EntityType<Boss> RUIN_KNIGHT_LORD = boss("ruin_knight_lord", 2.4f, 5.8f,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
@@ -64,17 +64,17 @@ public final class ModEnemies {
 
 	// ---- crystal mausoleum ----
 	public static final EntityType<Brawler> CRYSTAL_SOLDIER = brawler("crystal_soldier", 0.7f, 1.4f, Brawler.soldier(),
-			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK),
+			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK).of("crystal"),
 			new Brawler.Swing(14, 7, 24, 1.8, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f));
 	public static final EntityType<Archer> CRYSTAL_ARCHER = archer("crystal_archer", 0.6f, 1.35f,
-			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK), new Archer.Bow(26, 19, Archer.Missile.ARROW));
+			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK).of("crystal"), new Archer.Bow(26, 19, Archer.Missile.ARROW));
 	public static final EntityType<Brawler> CRYSTAL_GOLEM = brawler("crystal_golem", 1.1f, 1.6f, Brawler.golem(),
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.IRON_GOLEM_DEATH).of("crystal_big"),
 			new Brawler.Swing(19, 10, 36, 2.2, 55, 0.9, 0.25, true, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2f, 0.5f));
 	public static final EntityType<Acolyte> CRYSTAL_ACOLYTE = acolyte("crystal_mausoleum_acolyte", 0.7f, 1.6f,
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK));
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK).of("crystal"));
 	public static final EntityType<Seraph> CRYSTAL_SERAPH = seraph("crystal_mausoleum_seraph", 1.4f, 3.8f,
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.BEACON_DEACTIVATE),
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.BEACON_DEACTIVATE).of("crystal_big"),
 			new Seraph.Blade(18, 8, 2.6, 80, 28, 17, 3.0, 2.0, ParticleTypes.WITCH, ParticleTypes.END_ROD));
 	public static final EntityType<Boss> CRYSTAL_COLOSSUS = boss("mausoleum_crystal_golem", 2.6f, 5.8f,
 			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.WITHER_DEATH),
@@ -85,17 +85,17 @@ public final class ModEnemies {
 
 	// ---- ember fortress ----
 	public static final EntityType<Brawler> EMBER_SOLDIER = brawler("ember_soldier", 0.7f, 1.55f, Brawler.soldier(),
-			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH, 1.8),
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH, 1.8).of("flame"),
 			new Brawler.Swing(16, 8, 24, 1.8, 60, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.9f));
 	public static final EntityType<Archer> EMBER_ARCHER = archer("ember_archer", 0.6f, 1.3f,
-			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH), new Archer.Bow(32, 15, Archer.Missile.BURNING_ARROW));
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH).of("flame"), new Archer.Bow(32, 15, Archer.Missile.BURNING_ARROW));
 	public static final EntityType<Brawler> EMBER_GOLEM = brawler("ember_golem", 1.1f, 1.7f, Brawler.golem(),
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH, 1.85),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH, 1.85).of("flame_big"),
 			new Brawler.Swing(22, 11, 36, 2.2, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.5f));
 	public static final EntityType<Acolyte> EMBER_ACOLYTE = acolyte("ember_acolyte", 0.7f, 1.6f,
-			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH, 1.8));
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.BLAZE_DEATH, 1.8).of("flame"));
 	public static final EntityType<SiegeBeast> EMBER_SIEGE_BEAST = register("ember_siege_beast",
-			(type, level) -> new SiegeBeast(type, level, new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH, 3.2)),
+			(type, level) -> new SiegeBeast(type, level, new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH, 3.2).of("flame_big")),
 			2.8f, 3.2f, SiegeBeast.attributes());
 	public static final EntityType<Boss> EMBER_FORGE_MASTER = boss("ember_forge_master", 2.6f, 5.9f,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH, 6.1),
@@ -106,18 +106,18 @@ public final class ModEnemies {
 
 	// ---- ocean droplet ----
 	public static final EntityType<Brawler> OCEAN_SOLDIER = brawler("ocean_soldier", 1.4f, 1.8f, swims(Brawler.soldier()),
-			new Look(SoundEvents.TURTLE_HURT, SoundEvents.TURTLE_DEATH),
+			new Look(SoundEvents.TURTLE_HURT, SoundEvents.TURTLE_DEATH).of("water"),
 			new Brawler.Swing(16, 8, 24, 1.5, 60, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.0f));
 	public static final EntityType<Archer> OCEAN_ARCHER = archer("ocean_archer", 1.2f, 2.2f, swims(Archer.attributes()),
-			new Look(SoundEvents.SQUID_HURT, SoundEvents.SQUID_DEATH), new Archer.Bow(24, 10, Archer.Missile.WATER));
+			new Look(SoundEvents.SQUID_HURT, SoundEvents.SQUID_DEATH).of("water"), new Archer.Bow(24, 10, Archer.Missile.WATER));
 	public static final EntityType<Brawler> OCEAN_GOLEM = brawler("ocean_golem", 1.6f, 2.4f, swims(Brawler.golem()),
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("water_big"),
 			new Brawler.Swing(22, 11, 36, 1.95, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.5f));
 	public static final EntityType<Acolyte> OCEAN_ACOLYTE = acolyte("ocean_acolyte", 1.0f, 2.0f, swims(Acolyte.attributes()),
-			new Look(SoundEvents.DROWNED_HURT_WATER, SoundEvents.DROWNED_DEATH_WATER));
+			new Look(SoundEvents.DROWNED_HURT_WATER, SoundEvents.DROWNED_DEATH_WATER).of("water"));
 	/** Lower than it looks, or the lamps of the lowest rooms would be in its way. */
 	public static final EntityType<Seraph> OCEAN_SERAPH = seraph("ocean_seraph", 1.6f, 3.9f, swims(Seraph.attributes()),
-			new Look(SoundEvents.GUARDIAN_HURT_LAND, SoundEvents.GUARDIAN_DEATH_LAND),
+			new Look(SoundEvents.GUARDIAN_HURT_LAND, SoundEvents.GUARDIAN_DEATH_LAND).of("water_big"),
 			new Seraph.Blade(DungeonMonster.Action.THRUST, DungeonMonster.Action.TIDE, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 19, 8, 3.7, 22,
 					30, 17, 3.4, 2.0, ParticleTypes.GLOW, ParticleTypes.SPLASH, false));
 	public static final EntityType<Boss> OCEAN_LEVIATHAN = boss("ocean_leviathan", 3.0f, 6.0f, swims(Boss.attributes()),
@@ -129,18 +129,18 @@ public final class ModEnemies {
 
 	// ---- violet flash ----
 	public static final EntityType<StormSoldier> STORM_SOLDIER = register("storm_soldier", (type, level) -> new StormSoldier(type, level,
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK),
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("storm"),
 			new Brawler.Swing(16, 7, 20, 1.8, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.6f)),
 			0.8f, 1.7f, Brawler.soldier().add(Attributes.MOVEMENT_SPEED, 0.3));
 	public static final EntityType<Archer> STORM_ARCHER = archer("storm_archer", 0.8f, 1.7f,
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK), new Archer.Bow(32, 15, Archer.Missile.LIGHTNING));
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("storm"), new Archer.Bow(32, 15, Archer.Missile.LIGHTNING));
 	public static final EntityType<StormGolem> STORM_GOLEM = register("storm_golem", (type, level) -> new StormGolem(type, level,
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("storm_big"),
 			new Brawler.Swing(24, 12, 40, 1.95, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.7f)), 1.6f, 1.8f, Brawler.golem());
 	public static final EntityType<Acolyte> STORM_ACOLYTE = register("storm_acolyte", (type, level) -> new Acolyte(type, level,
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK), Acolyte.Gift.SPEED), 0.9f, 1.8f, Acolyte.attributes());
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK).of("storm"), Acolyte.Gift.SPEED), 0.9f, 1.8f, Acolyte.attributes());
 	public static final EntityType<Seraph> STORM_SERAPH = seraph("storm_seraph", 1.8f, 3.9f,
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.BEACON_DEACTIVATE),
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.BEACON_DEACTIVATE).of("storm_big"),
 			new Seraph.Blade(DungeonMonster.Action.THRUST, DungeonMonster.Action.JUDGMENT, SoundEvents.LIGHTNING_BOLT_IMPACT, 21, 9, 4.5, 22, 34, 18,
 					4.5, 1.8, Sparks.VIOLET, ParticleTypes.ELECTRIC_SPARK, true));
 	/** Its name is from before its model was there: it is a knight with a morning star. */
@@ -153,17 +153,17 @@ public final class ModEnemies {
 
 	// ---- crimson soul: their blows mend them ----
 	public static final EntityType<BloodSoldier> BLOOD_SOLDIER = register("blood_soldier", (type, level) -> new BloodSoldier(type, level,
-			Look.thirsty(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f),
+			Look.thirsty(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f).of("blood"),
 			new Brawler.Swing(25, 10, 32, 1.8, 180, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.8f)), 0.8f, 1.7f, Brawler.soldier());
 	public static final EntityType<Archer> BLOOD_ARCHER = archer("blood_archer", 0.8f, 1.7f,
-			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK), new Archer.Bow(27, 8, Archer.Missile.SPLINTERS));
+			new Look(SoundEvents.AMETHYST_CLUSTER_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK).of("blood"), new Archer.Bow(27, 8, Archer.Missile.SPLINTERS));
 	public static final EntityType<BloodGolem> BLOOD_GOLEM = register("blood_golem", (type, level) -> new BloodGolem(type, level,
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.IRON_GOLEM_DEATH).of("blood_big"),
 			new Brawler.Swing(32, 17, 46, 1.6, 50, 0.3, 0.55, true, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2f, 0.4f)), 1.6f, 1.9f, Brawler.golem());
 	public static final EntityType<Acolyte> BLOOD_ACOLYTE = register("blood_acolyte", (type, level) -> new Acolyte(type, level,
-			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK), Acolyte.Gift.BLOOD), 0.8f, 1.9f, Acolyte.attributes());
+			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK).of("blood"), Acolyte.Gift.BLOOD), 0.8f, 1.9f, Acolyte.attributes());
 	public static final EntityType<BloodSeraph> BLOOD_SERAPH = register("blood_seraph", (type, level) -> new BloodSeraph(type, level,
-			Look.thirsty(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.BEACON_DEACTIVATE, 1.0f)), 1.6f, 3.8f, Seraph.attributes());
+			Look.thirsty(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.BEACON_DEACTIVATE, 1.0f).of("blood_big")), 1.6f, 3.8f, Seraph.attributes());
 	/** Its sweep, slam and call are other blows than those of the other bosses, see {@link Reaper}. */
 	public static final EntityType<Boss> BLOOD_REAPER = register("blood_reaper", (type, level) -> new Reaper(type, level,
 			Look.thirsty(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_DEATH, 0.8f),
@@ -179,16 +179,16 @@ public final class ModEnemies {
 	public static final EntityType<Archer> MOSS_ARBALIST = archer("moss_arbalist", 0.9f, 1.95f, stats(22, 4, 0.22, 4),
 			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("stone"), new Archer.Bow(30, 22, Archer.Missile.BOLT));
 	public static final EntityType<Brawler> TOMB_WARRIOR = brawler("tomb_warrior", 0.8f, 1.95f, stats(26, 7, 0.25, 6),
-			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH),
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH).of("sand"),
 			new Brawler.Swing(18, 9, 30, 1.8, 60, 0.5, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.7f));
 	public static final EntityType<Archer> SAND_ARCHER = archer("sand_archer", 0.7f, 1.9f, stats(18, 4, 0.27, 0),
-			new Look(SoundEvents.SAND_HIT, SoundEvents.SAND_BREAK), new Archer.Bow(26, 18, Archer.Missile.ARROW));
+			new Look(SoundEvents.SAND_HIT, SoundEvents.SAND_BREAK).of("sand"), new Archer.Bow(26, 18, Archer.Missile.ARROW));
 	public static final EntityType<Leaper> MIST_STALKER = register("mist_stalker", (type, level) -> new Leaper(type, level,
-			new Look(SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH),
+			new Look(SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH).of("mist"),
 			new Brawler.Swing(12, 6, 20, 1.5, 65, 0.2, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f),
-			new Leaper.Pounce(SoundEvents.CREAKING_SWAY, null, 0)), 0.8f, 1.9f, stats(22, 5, 0.31, 2));
+			new Leaper.Pounce(null, 0)), 0.8f, 1.9f, stats(22, 5, 0.31, 2));
 	public static final EntityType<Archer> MIST_CALLER = archer("mist_caller", 0.7f, 1.95f, stats(20, 5, 0.24, 0),
-			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH), new Archer.Bow(28, 18, Archer.Missile.MIST));
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH).of("mist"), new Archer.Bow(28, 18, Archer.Missile.MIST));
 	/** Lower than it looks, so that it gets through the doors of the ruins. */
 	public static final EntityType<RuinColossus> RUIN_COLOSSUS = register("ruin_colossus", (type, level) -> new RuinColossus(type, level,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("stone_big"),
@@ -196,18 +196,18 @@ public final class ModEnemies {
 
 	// ---- the Abyssal Kingdom: the castle, whose soldiers hold the seal towers and patrol outside as well ----
 	public static final EntityType<Brawler> ABYSS_SOLDIER = brawler("abyss_soldier", 0.8f, 1.95f, stats(24, 5, 0.28, 6),
-			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_SKELETON_DEATH),
+			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_SKELETON_DEATH).of("armour"),
 			new Brawler.Swing(14, 7, 24, 1.6, 60, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.0f));
 	public static final EntityType<Archer> SOULFIRE_ARCHER = archer("soulfire_archer", 0.7f, 2.1f, stats(19, 5, 0.26, 2),
-			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.SOUL_ESCAPE.value()), new Archer.Bow(26, 18, Archer.Missile.SOUL));
+			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.SOUL_ESCAPE.value()).of("armour"), new Archer.Bow(26, 18, Archer.Missile.SOUL));
 	public static final EntityType<AbyssKnight> ABYSS_KNIGHT = register("abyss_knight", (type, level) -> new AbyssKnight(type, level,
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("armour_big"),
 			new Brawler.Swing(24, 13, 38, 2.0, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.5f)), 1.0f, 2.2f,
 			stats(36, 8, 0.23, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.6));
 	public static final EntityType<AbyssPriest> ABYSS_PRIEST = register("abyss_priest", (type, level) -> new AbyssPriest(type, level,
-			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.SOUL_ESCAPE.value())), 0.7f, 2.1f, stats(22, 5, 0.25, 2));
+			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.SOUL_ESCAPE.value()).of("abyss")), 0.7f, 2.1f, stats(22, 5, 0.25, 2));
 	public static final EntityType<RoyalGuard> ABYSS_ROYAL_GUARD = register("abyss_royal_guard", (type, level) -> new RoyalGuard(type, level,
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.BEACON_DEACTIVATE)), 1.8f, 3.5f, RoyalGuard.attributes());
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.BEACON_DEACTIVATE).of("armour_big")), 1.8f, 3.5f, RoyalGuard.attributes());
 	/** What only he does is in {@link AbyssKing}. */
 	public static final EntityType<Boss> ABYSS_KING = register("abyss_king", (type, level) -> new AbyssKing(type, level,
 			new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_DEATH),
@@ -219,30 +219,30 @@ public final class ModEnemies {
 
 	// ---- the Abyssal Kingdom: one for each region ----
 	public static final EntityType<Brawler> ASH_REVENANT = brawler("ash_revenant", 1.0f, 2.0f, stats(34, 8, 0.31, 4),
-			new Look(SoundEvents.PHANTOM_HURT, SoundEvents.PHANTOM_DEATH),
+			new Look(SoundEvents.PHANTOM_HURT, SoundEvents.PHANTOM_DEATH).of("abyss"),
 			new Brawler.Swing(16, 8, 24, 1.4, 55, 0.4, 0.0, false, SoundEvents.PHANTOM_BITE, 1.0f, 0.7f));
 	public static final EntityType<WitheredWalker> WITHERED_WALKER = register("withered_walker", (type, level) -> new WitheredWalker(type, level,
-			new Look(SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH),
+			new Look(SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH).of("plant_big"),
 			new Brawler.Swing(20, 11, 34, 1.7, 65, 0.7, 0.2, false, SoundEvents.CREAKING_ATTACK, 1.0f, 0.7f)), 1.1f, 2.9f,
 			stats(46, 9, 0.2, 6).add(Attributes.KNOCKBACK_RESISTANCE, 0.6));
 	public static final EntityType<Leaper> MIRE_CRAWLER = register("mire_crawler", (type, level) -> new Leaper(type, level,
-			new Look(SoundEvents.SPIDER_HURT, SoundEvents.SPIDER_DEATH),
+			new Look(SoundEvents.SPIDER_HURT, SoundEvents.SPIDER_DEATH).of("insect"),
 			new Brawler.Swing(12, 6, 22, 1.4, 60, 0.3, 0.0, false, SoundEvents.SPIDER_HURT, 0.8f, 0.6f),
-			new Leaper.Pounce(SoundEvents.SPIDER_AMBIENT, MobEffects.POISON, 80)), 1.5f, 1.2f, stats(30, 6, 0.3, 4));
+			new Leaper.Pounce(MobEffects.POISON, 80)), 1.5f, 1.2f, stats(30, 6, 0.3, 4));
 
 	// ---- the clock tower under the Forgotten Ruins ----
 	public static final EntityType<Brawler> GEAR_FOOTMAN = brawler("gear_footman", 0.8f, 1.7f, stats(28, 6, 0.25, 7).add(Attributes.KNOCKBACK_RESISTANCE, 0.3),
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK),
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("machine"),
 			new Brawler.Swing(14, 7, 26, 1.4, 55, 1.0, 0.15, false, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9f, 0.7f));
 	public static final EntityType<Archer> CLOCK_GUNNER = archer("clock_gunner", 0.8f, 1.7f, stats(22, 6, 0.22, 4),
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK), new Archer.Bow(32, 22, Archer.Missile.BALL));
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("machine"), new Archer.Bow(32, 22, Archer.Missile.BALL));
 	public static final EntityType<Acolyte> WINDING_MENDER = acolyte("winding_mender", 0.7f, 1.6f, stats(22, 2, 0.25, 0),
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK));
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("machine"));
 	/** Flies over the chasms, not in the fights. */
 	public static final EntityType<CogMoth> COG_MOTH = register("cog_moth", (type, level) -> new CogMoth(type, level,
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BULB_BREAK)), 0.8f, 0.8f, stats(8, 2, 0.25, 0));
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BULB_BREAK).of("machine")), 0.8f, 0.8f, stats(8, 2, 0.25, 0));
 	public static final EntityType<BellWarden> BELL_WARDEN = register("bell_warden", (type, level) -> new BellWarden(type, level,
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("machine_big"),
 			new Brawler.Swing(24, 13, 40, 2.1, 75, 0.9, 0.2, true, SoundEvents.IRON_GOLEM_ATTACK, 1.0f, 0.6f)), 1.5f, 3.0f, BellWarden.attributes());
 	/** What only he does is in {@link ClockworkRegent}, how he stands behind his barrier in {@link WardedBoss}. */
 	public static final EntityType<Boss> CLOCKWORK_REGENT = register("clockwork_regent", (type, level) -> new ClockworkRegent(type, level,
@@ -251,17 +251,17 @@ public final class ModEnemies {
 			2.0f, 4.6f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
 	// ---------------------------------------------------------------- the trial corridor, under the tomb of the sand
 	public static final EntityType<TombBlade> TOMB_BLADE = register("tomb_blade", (type, level) -> new TombBlade(type, level,
-			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH),
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH).of("sand"),
 			new Brawler.Swing(18, 7, 30, 1.8, 65, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.3f)), 0.8f, 1.7f, stats(24, 5, 0.3, 4));
 	public static final EntityType<Archer> SPEAR_WARDEN = archer("spear_warden", 0.8f, 1.75f, stats(22, 6, 0.23, 5),
-			new Look(SoundEvents.SKELETON_HURT, SoundEvents.SKELETON_DEATH), new Archer.Bow(28, 19, Archer.Missile.SPEAR));
+			new Look(SoundEvents.SKELETON_HURT, SoundEvents.SKELETON_DEATH).of("sand"), new Archer.Bow(28, 19, Archer.Missile.SPEAR));
 	public static final EntityType<WrapPriest> WRAP_PRIEST = register("wrap_priest", (type, level) -> new WrapPriest(type, level,
-			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH)), 0.7f, 1.7f, stats(22, 4, 0.25, 2));
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH).of("sand")), 0.7f, 1.7f, stats(22, 4, 0.25, 2));
 	/** Waits on the stones over the chasms, not in the fights. */
 	public static final EntityType<TombScarab> TOMB_SCARAB = register("tomb_scarab", (type, level) -> new TombScarab(type, level,
-			new Look(SoundEvents.SILVERFISH_HURT, SoundEvents.SILVERFISH_DEATH)), 0.9f, 0.6f, stats(10, 3, 0.25, 2));
+			new Look(SoundEvents.SILVERFISH_HURT, SoundEvents.SILVERFISH_DEATH).of("insect")), 0.9f, 0.6f, stats(10, 3, 0.25, 2));
 	public static final EntityType<Executioner> JACKAL_EXECUTIONER = register("jackal_executioner", (type, level) -> new Executioner(type, level,
-			new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH)), 1.4f, 3.0f,
+			new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH).of("sand_big")), 1.4f, 3.0f,
 			stats(80, 9, 0.24, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.8));
 	/** What only he does is in {@link TrialPharaoh}. */
 	public static final EntityType<Boss> TRIAL_PHARAOH = register("trial_pharaoh", (type, level) -> new TrialPharaoh(type, level,
@@ -273,16 +273,16 @@ public final class ModEnemies {
 			2.0f, 4.6f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
 	// ---------------------------------------------------------------- the mist corridor, under the silent mistwood
 	public static final EntityType<MistDancer> MIST_DANCER = register("mist_dancer", (type, level) -> new MistDancer(type, level,
-			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH)), 0.7f, 1.7f, stats(22, 5, 0.32, 3));
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH).of("mist")), 0.7f, 1.7f, stats(22, 5, 0.32, 3));
 	public static final EntityType<Archer> LAMP_ARCHER = archer("lamp_archer", 0.7f, 1.7f, stats(20, 5, 0.24, 3),
-			new Look(SoundEvents.SKELETON_HURT, SoundEvents.SKELETON_DEATH), new Archer.Bow(26, 18, Archer.Missile.BURNING_ARROW));
+			new Look(SoundEvents.SKELETON_HURT, SoundEvents.SKELETON_DEATH).of("mist"), new Archer.Bow(26, 18, Archer.Missile.BURNING_ARROW));
 	public static final EntityType<ResinWeaver> RESIN_WEAVER = register("resin_weaver", (type, level) -> new ResinWeaver(type, level,
-			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH)), 0.8f, 1.7f, stats(22, 4, 0.25, 2));
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH).of("insect")), 0.8f, 1.7f, stats(22, 4, 0.25, 2));
 	/** Drifts over the chasms, not in the fights. */
 	public static final EntityType<Strayfire> STRAYFIRE = register("strayfire", (type, level) -> new Strayfire(type, level,
-			new Look(SoundEvents.BLAZE_HURT, SoundEvents.FIRE_EXTINGUISH)), 0.8f, 0.9f, stats(8, 3, 0.25, 0));
+			new Look(SoundEvents.BLAZE_HURT, SoundEvents.FIRE_EXTINGUISH).of("mist")), 0.8f, 0.9f, stats(8, 3, 0.25, 0));
 	public static final EntityType<AntlerKeeper> ANTLER_KEEPER = register("antler_keeper", (type, level) -> new AntlerKeeper(type, level,
-			new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH)), 1.4f, 3.0f,
+			new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH).of("plant_big")), 1.4f, 3.0f,
 			stats(80, 9, 0.23, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.8));
 	/** What only it does is in {@link MistSovereign}. */
 	public static final EntityType<Boss> MIST_SOVEREIGN = register("mist_sovereign", (type, level) -> new MistSovereign(type, level,
@@ -291,7 +291,7 @@ public final class ModEnemies {
 			1.9f, 4.4f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
 	/** The empty shapes behind the lanterns. */
 	public static final EntityType<MistMirage> MIST_MIRAGE = shape("mist_mirage", (type, level) -> new MistMirage(type, level,
-			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH)), 1.9f, 4.4f);
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH).of("mist")), 1.9f, 4.4f);
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);

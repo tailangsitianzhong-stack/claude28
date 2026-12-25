@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -32,7 +31,7 @@ public class StormGolem extends Brawler {
 		since = 0;
 		shocked.clear();
 		foesAround(level, centre, START + 0.5).forEach(e -> shocked.add(e.getUUID())); // they felt the blow itself
-		this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.4f, 1.6f);
+		sounds("attack.shock", 1.0f);
 	}
 
 	@Override

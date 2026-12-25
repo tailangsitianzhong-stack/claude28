@@ -1,7 +1,6 @@
 package com.delversrealm.enemy;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
@@ -28,7 +27,7 @@ public class BloodSoldier extends Brawler {
 			ring(level, Blood.RED, this.position(), RADIUS);
 		}
 		if (this.deathTime == 1) {
-			this.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 0.6f);
+			sounds("burst.gather", 1.0f);
 		}
 		if (this.deathTime == BURSTS_AT) {
 			Blood.erupt(level, this.position(), RADIUS);

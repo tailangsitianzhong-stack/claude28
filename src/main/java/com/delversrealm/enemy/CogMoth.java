@@ -3,7 +3,6 @@ package com.delversrealm.enemy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,7 +60,6 @@ public class CogMoth extends DungeonMonster {
 		struck = false;
 		dive = Vec3.ZERO;
 		startAction(Action.DIVE, LENGTH, HITS);
-		this.playSound(SoundEvents.BEE_LOOP_AGGRESSIVE, 0.7f, 1.7f);
 	}
 
 	@Override

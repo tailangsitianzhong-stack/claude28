@@ -1,8 +1,8 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -64,7 +64,7 @@ public class SpearShot extends MonsterMissile {
 		super.onHit(hit);
 		if (this.level() instanceof ServerLevel level) {
 			level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 8, 0.15, 0.15, 0.15, 0.1);
-			level.playSound(null, this.blockPosition(), SoundEvents.TRIDENT_HIT_GROUND, this.getSoundSource(), 0.8f, 1.1f);
+			level.playSound(null, this.blockPosition(), ModSounds.get("monster.spear_shot.hit"), this.getSoundSource(), 1.0f, 1.0f);
 			this.discard();
 		}
 	}

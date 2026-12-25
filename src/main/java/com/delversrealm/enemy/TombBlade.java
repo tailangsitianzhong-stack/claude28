@@ -4,7 +4,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -32,7 +31,7 @@ public class TombBlade extends Brawler {
 				}
 				strike(level, e, 0.7f, swing().push());
 			}
-			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.6f);
+			sounds("attack.again", 1.0f);
 		}
 	}
 
@@ -43,6 +42,6 @@ public class TombBlade extends Brawler {
 				cut.add(e.getUUID());
 			}
 		}
-		this.playSound(swing().sound(), swing().volume(), swing().pitch());
+		soundsLike(what, swing().sound(), swing().volume(), swing().pitch());
 	}
 }

@@ -1,10 +1,10 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.DelversRealm;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -85,7 +85,7 @@ public class SoulOrb extends MonsterMissile {
 		super.onHit(hit);
 		if (this.level() instanceof ServerLevel level) {
 			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(), 14, 0.2, 0.2, 0.2, 0.05);
-			level.playSound(null, this.blockPosition(), SoundEvents.FIRECHARGE_USE, this.getSoundSource(), 0.5f, 1.4f);
+			level.playSound(null, this.blockPosition(), ModSounds.get("monster.soul_orb.hit"), this.getSoundSource(), 1.0f, 1.0f);
 			this.discard();
 		}
 	}

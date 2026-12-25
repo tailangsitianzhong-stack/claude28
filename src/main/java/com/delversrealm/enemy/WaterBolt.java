@@ -1,8 +1,8 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -62,7 +62,7 @@ public class WaterBolt extends MonsterMissile {
 		super.onHit(hit);
 		if (this.level() instanceof ServerLevel level) {
 			level.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY() + 0.1, this.getZ(), 24, 0.3, 0.2, 0.3, 0.2);
-			level.playSound(null, this.blockPosition(), SoundEvents.GENERIC_SPLASH, this.getSoundSource(), 0.6f, 1.4f);
+			level.playSound(null, this.blockPosition(), ModSounds.get("monster.water_bolt.hit"), this.getSoundSource(), 1.0f, 1.0f);
 			this.discard();
 		}
 	}

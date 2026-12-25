@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -33,7 +32,6 @@ public class AbyssKnight extends Brawler {
 	public void charge() {
 		chargeIn = EVERY + this.random.nextInt(50);
 		hit.clear();
-		this.playSound(SoundEvents.RAVAGER_ROAR, 0.6f, 1.4f);
 		startAction(Action.CHARGE, LENGTH, STARTS);
 	}
 
@@ -78,7 +76,7 @@ public class AbyssKnight extends Brawler {
 		}
 		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 0.2, this.getZ(), 4, 0.4, 0.1, 0.4, 0.02);
 		if (ticks % 3 == 0) {
-			this.playSound(SoundEvents.IRON_GOLEM_STEP, 1.0f, 0.7f);
+			sounds("step", 1.0f);
 		}
 	}
 

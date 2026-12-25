@@ -1,7 +1,6 @@
 package com.delversrealm.enemy;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -27,7 +26,6 @@ public class AbyssPriest extends Acolyte {
 	public void cast(LivingEntity target) {
 		castIn = EVERY + this.random.nextInt(40);
 		spot = target.position();
-		this.playSound(SoundEvents.EVOKER_PREPARE_ATTACK, 0.8f, 0.7f);
 		startAction(Action.CAST, LENGTH, BLOW);
 	}
 

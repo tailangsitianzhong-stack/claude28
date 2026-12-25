@@ -3,7 +3,6 @@ package com.delversrealm.enemy;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +43,6 @@ public class MistDancer extends DungeonMonster {
 		fadeIn = 140 + this.random.nextInt(60);
 		cuts = 0;
 		startAction(Action.FADE, FADE_LENGTH, GONE_AT);
-		this.playSound(SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.6f, 1.5f);
 	}
 
 	/** Whether it is in the mist just now. */
@@ -73,7 +71,6 @@ public class MistDancer extends DungeonMonster {
 			for (LivingEntity e : foesInFront(level, REACH, 100)) {
 				strike(level, e, 1.0f, 0.2);
 			}
-			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.7f);
 		} else if (what == Action.FADE) {
 			hidden = HIDDEN_FOR;
 			this.setInvisible(true);

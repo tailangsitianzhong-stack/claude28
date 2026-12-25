@@ -7,7 +7,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -45,7 +44,6 @@ public class ResinWeaver extends Acolyte {
 		weaveIn = EVERY + this.random.nextInt(50);
 		aim = at;
 		startAction(Action.WEAVE, LENGTH, BLOW);
-		this.playSound(SoundEvents.SPIDER_AMBIENT, 0.8f, 1.4f);
 	}
 
 	@Override
@@ -109,6 +107,5 @@ public class ResinWeaver extends Acolyte {
 		}
 		patches.add(new Patch(aim));
 		level.sendParticles(RESIN, aim.x, aim.y + 0.3, aim.z, 40, 0.7, 0.2, 0.7, 0.05);
-		this.playSound(SoundEvents.HONEY_BLOCK_BREAK, 1.5f, 0.7f);
 	}
 }

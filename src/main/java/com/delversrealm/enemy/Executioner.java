@@ -2,7 +2,6 @@ package com.delversrealm.enemy;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -71,14 +70,12 @@ public class Executioner extends DungeonMonster {
 			foesInFront(level, CHOP_REACH, 55).forEach(e -> strike(level, e, 1.2f, 1.0));
 			Vec3 at = before(1.8, 0.0);
 			level.sendParticles(ParticleTypes.POOF, at.x, at.y + 0.1, at.z, 24, 0.7, 0.05, 0.7, 0.03);
-			this.playSound(SoundEvents.ANVIL_LAND, 1.0f, 0.6f);
 		} else {
 			LivingEntity target = this.getTarget();
 			Vec3 facing = Vec3.directionFromRotation(0.0f, this.yBodyRot);
 			Vec3 from = before(1.2, 0.0).add(0.0, 1.5, 0.0);
 			Vec3 aim = target == null ? from.add(facing.scale(8.0)) : from.add(facing.scale(8.0)).add(0.0, target.getY() + target.getBbHeight() / 2.0 - from.y, 0.0);
 			level.addFreshEntity(HurledAxe.hurl(level, this, from, aim));
-			this.playSound(SoundEvents.TRIDENT_THROW.value(), 1.5f, 0.5f);
 		}
 	}
 }

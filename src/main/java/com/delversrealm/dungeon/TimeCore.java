@@ -1,12 +1,12 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.enemy.ModEnemies;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -107,8 +107,7 @@ public class TimeCore extends Entity {
 		Vec3 middle = middle();
 		level.sendParticles(ParticleTypes.END_ROD, middle.x, middle.y, middle.z, 40, 0.3, 0.3, 0.3, 0.2);
 		level.sendParticles(ParticleTypes.EXPLOSION, middle.x, middle.y, middle.z, 2, 0.2, 0.2, 0.2, 0.0);
-		this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 4.0f, 0.7f);
-		this.playSound(SoundEvents.BELL_BLOCK, 3.0f, 1.4f);
+		this.playSound(ModSounds.get("monster.time_core.break"), 3.0f, 1.0f);
 	}
 
 	@Override

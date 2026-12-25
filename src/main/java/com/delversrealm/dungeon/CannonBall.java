@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.WardedBoss;
@@ -7,8 +8,6 @@ import java.util.Optional;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -82,7 +81,7 @@ public class CannonBall extends Projectile {
 			Vec3 middle = boss.position().add(0.0, WardedBoss.WARD_UP, 0.0);
 			if (apart(middle, from, end) < WardedBoss.WARD) {
 				Vec3 at = middle.add(from.subtract(middle).normalize().scale(WardedBoss.WARD));
-				burst(level, at, SoundEvents.AMETHYST_BLOCK_HIT);
+				burst(level, at, "hit");
 				return true;
 			}
 		}
@@ -90,12 +89,12 @@ public class CannonBall extends Projectile {
 			Optional<Vec3> at = monster.getBoundingBox().inflate(0.3).clip(from, end);
 			if (at.isPresent()) {
 				monster.hurtServer(level, this.damageSources().thrown(this, this.getOwner()), DAMAGE);
-				burst(level, at.get(), SoundEvents.IRON_GOLEM_DAMAGE);
+				burst(level, at.get(), "hit");
 				return true;
 			}
 		}
 		if (wall.getType() != HitResult.Type.MISS) {
-			burst(level, end, SoundEvents.DEEPSLATE_BRICKS_BREAK);
+			burst(level, end, "miss");
 			return true;
 		}
 		return false;
@@ -107,9 +106,9 @@ public class CannonBall extends Projectile {
 		return point.distanceTo(from.add(way.scale(along)));
 	}
 
-	private void burst(ServerLevel level, Vec3 at, SoundEvent sound) {
+	private void burst(ServerLevel level, Vec3 at, String what) {
 		level.sendParticles(ParticleTypes.POOF, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.05);
 		level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.3);
-		level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, 2.0f, 0.7f);
+		level.playSound(null, at.x, at.y, at.z, ModSounds.get("monster.cannon_ball." + what), SoundSource.PLAYERS, 2.0f, 1.0f);
 	}
 }

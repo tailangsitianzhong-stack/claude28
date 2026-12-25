@@ -32,6 +32,11 @@ public class Acolyte extends DungeonMonster {
 		}
 	}
 
+	@Override
+	protected String kin() {
+		return "acolyte";
+	}
+
 	public static AttributeSupplier.Builder attributes() {
 		return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20.0).add(Attributes.ATTACK_DAMAGE, 2.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.25);

@@ -1,10 +1,10 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -64,7 +64,7 @@ public class BloodGolem extends Brawler {
 				e.hurtMarked = true;
 			}
 		}
-		this.playSound(SoundEvents.CHAIN_PLACE, 1.0f, 0.5f);
+		sounds("attack.grab", 1.0f);
 	}
 
 	@Override
@@ -106,7 +106,7 @@ public class BloodGolem extends Brawler {
 		CrystalSpike.grow(level, at, 1.1f + this.random.nextFloat() * 0.4f);
 		CrystalSpike.grow(level, at.add(new Vec3(-way.z, 0.0, way.x).scale((this.random.nextDouble() - 0.5) * 1.3)), 0.7f);
 		level.sendParticles(Blood.splinters(), at.x, at.y + 0.2, at.z, 6, 0.3, 0.1, 0.3, 0.1);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, this.getSoundSource(), 0.7f, 0.8f + (float) reached * 0.04f);
+		level.playSound(null, at.x, at.y, at.z, ModSounds.get("monster.blood.erupt"), this.getSoundSource(), 0.7f, 0.8f + (float) reached * 0.04f);
 		for (LivingEntity e : foesAround(level, at, HALF_WIDTH + 0.2)) {
 			if (e.getY() - at.y < 1.2 && hit.add(e.getUUID()) && strike(level, e, 0.8f, 0.2)) {
 				e.push(0.0, 0.35, 0.0);

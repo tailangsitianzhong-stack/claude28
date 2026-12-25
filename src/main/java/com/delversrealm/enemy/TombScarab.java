@@ -2,7 +2,6 @@ package com.delversrealm.enemy;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -65,7 +64,6 @@ public class TombScarab extends DungeonMonster {
 	public void swell() {
 		bursting = true;
 		startAction(Action.BURST, BURST_LENGTH, BURSTS);
-		this.playSound(SoundEvents.CREEPER_PRIMED, 0.8f, 1.4f);
 	}
 
 	@Override
@@ -86,7 +84,6 @@ public class TombScarab extends DungeonMonster {
 			for (LivingEntity e : foesInFront(level, REACH, 70)) {
 				strike(level, e, 1.0f, 0.25);
 			}
-			this.playSound(SoundEvents.TURTLE_EGG_CRACK, 0.8f, 1.6f);
 		} else if (what == Action.BURST) {
 			burst = true;
 			for (LivingEntity e : foesAround(level, this.position(), BLASTS)) {
@@ -96,7 +93,6 @@ public class TombScarab extends DungeonMonster {
 			}
 			level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.5, this.getZ(), 3, 0.6, 0.2, 0.6, 0.0);
 			level.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 0.5, this.getZ(), 30, 0.8, 0.5, 0.8, 0.0);
-			this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.7f, 1.6f);
 		}
 	}
 

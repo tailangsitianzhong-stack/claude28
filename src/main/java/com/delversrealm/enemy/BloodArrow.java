@@ -1,5 +1,6 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -51,7 +52,7 @@ public class BloodArrow extends AbstractArrow {
 		if (this.level() instanceof ServerLevel level && hit.getEntity() instanceof LivingEntity target && this.getOwner() instanceof DungeonMonster owner) {
 			target.invulnerableTime = 0; // the three come too quickly for the usual pause between two hits
 			owner.strike(level, target, STRENGTH, 0.1);
-			this.playSound(this.getDefaultHitGroundSoundEvent(), 1.0f, 1.4f);
+			this.playSound(ModSounds.get("monster.blood_arrow.hit"), 1.0f, 1.0f);
 			this.discard();
 		}
 	}

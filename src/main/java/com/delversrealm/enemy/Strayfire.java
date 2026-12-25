@@ -2,7 +2,6 @@ package com.delversrealm.enemy;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +43,6 @@ public class Strayfire extends CogMoth {
 	public void dive() {
 		swelling = true;
 		startAction(Action.BURST, LENGTH, BURSTS);
-		this.playSound(SoundEvents.CREEPER_PRIMED, 0.8f, 1.6f);
 	}
 
 	@Override
@@ -70,7 +68,6 @@ public class Strayfire extends CogMoth {
 		}
 		level.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 0.4, this.getZ(), 40, 0.3, 0.3, 0.3, 0.2);
 		level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.4, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-		this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.7f, 1.7f);
 	}
 
 	@Override

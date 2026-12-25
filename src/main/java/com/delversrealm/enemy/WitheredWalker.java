@@ -3,7 +3,6 @@ package com.delversrealm.enemy;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -35,7 +34,6 @@ public class WitheredWalker extends Brawler {
 	public void roots(LivingEntity target) {
 		rootsIn = EVERY + this.random.nextInt(50);
 		spot = target.position();
-		this.playSound(SoundEvents.CREAKING_ACTIVATE, 1.0f, 0.7f);
 		startAction(Action.ROOTS, LENGTH, BLOW);
 	}
 
@@ -88,6 +86,6 @@ public class WitheredWalker extends Brawler {
 			CrystalSpike.grow(level, spot.add(Math.cos(angle) * away, 0.0, Math.sin(angle) * away), 1.0f + this.random.nextFloat() * 0.9f, wood());
 		}
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, wood()), spot.x, spot.y + 0.4, spot.z, 40, RADIUS * 0.4, 0.4, RADIUS * 0.4, 0.15);
-		level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.CREAKING_ATTACK, this.getSoundSource(), 1.3f, 0.6f);
+		soundsAt("roots.burst", spot, 1.0f);
 	}
 }

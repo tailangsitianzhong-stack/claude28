@@ -3,7 +3,6 @@ package com.delversrealm.enemy;
 import java.util.EnumSet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -92,7 +91,7 @@ public class Archer extends DungeonMonster {
 				aim = target.getBoundingBox().getCenter();
 			}
 			if (ticks == bow.loose() - SPEAR_HELD) {
-				this.playSound(SoundEvents.TRIDENT_RETURN, 0.8f, 0.6f); // drawn back as far as it goes
+				sounds("shoot.hold", 1.0f); // drawn back as far as it goes
 			}
 			return;
 		}
@@ -101,7 +100,7 @@ public class Archer extends DungeonMonster {
 				aim = target.getBoundingBox().getCenter();
 			}
 			if (ticks == bow.loose() - BALL_HELD) {
-				this.playSound(SoundEvents.TRIPWIRE_CLICK_ON, 1.0f, 0.6f);
+				sounds("shoot.hold", 1.0f);
 			} else if (ticks > bow.loose() - BALL_HELD && ticks < bow.loose()) {
 				Vec3 tip = before(0.85, 0.3).add(0.0, 1.0, 0.0);
 				level.sendParticles(ParticleTypes.SMALL_FLAME, tip.x, tip.y, tip.z, 1, 0.05, 0.05, 0.05, 0.01);
@@ -113,7 +112,7 @@ public class Archer extends DungeonMonster {
 				if (ticks == SPLINTERS[i] && target != null && target.isAlive()) {
 					Vec3 from = before(BOW[i][0], BOW[i][1]).add(0.0, BOW[i][2], 0.0);
 					level.addFreshEntity(BloodArrow.shoot(level, this, from, target));
-					this.playSound(SoundEvents.SKELETON_SHOOT, 0.8f, 1.4f + i * 0.1f);
+					sounds("shoot.splinter", 1.0f + i * 0.08f);
 				}
 			}
 			return;
@@ -151,7 +150,6 @@ public class Archer extends DungeonMonster {
 			}
 		}
 		Sparks.bolt(level, from, to);
-		this.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 1.8f);
 		aim = null;
 	}
 
@@ -175,30 +173,25 @@ public class Archer extends DungeonMonster {
 	private void shoot(ServerLevel level, LivingEntity target) {
 		if (bow.missile() == Missile.WATER) {
 			level.addFreshEntity(WaterBolt.shoot(level, this, target));
-			this.playSound(SoundEvents.LLAMA_SPIT, 1.0f, 0.7f);
 			return;
 		}
 		if (bow.missile() == Missile.BALL) {
 			Vec3 from = muzzle(level, target, 0.95, 0.3, 1.0);
 			level.addFreshEntity(GunBall.shoot(level, this, from, aim == null ? target.getBoundingBox().getCenter() : aim));
 			level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 6, 0.1, 0.1, 0.1, 0.04);
-			this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.7f);
 			return;
 		}
 		if (bow.missile() == Missile.SPEAR) {
 			Vec3 from = muzzle(level, target, 0.9, 0.35, 1.5);
 			level.addFreshEntity(SpearShot.shoot(level, this, from, aim == null ? target.getBoundingBox().getCenter() : aim));
-			this.playSound(SoundEvents.TRIDENT_THROW.value(), 1.0f, 0.9f);
 			return;
 		}
 		if (bow.missile() == Missile.MIST) {
 			level.addFreshEntity(MistOrb.shoot(level, this, muzzle(level, target, 1.8, 0.0, 1.55), target));
-			this.playSound(SoundEvents.ILLUSIONER_CAST_SPELL, 0.8f, 1.2f);
 			return;
 		}
 		if (bow.missile() == Missile.SOUL) {
 			level.addFreshEntity(SoulOrb.shoot(level, this, muzzle(level, target, 0.9, -0.5, 1.6), target));
-			this.playSound(SoundEvents.FIRECHARGE_USE, 0.8f, 0.9f);
 			return;
 		}
 		ItemStack ammunition = new ItemStack(Items.ARROW);

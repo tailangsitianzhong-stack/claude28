@@ -1,6 +1,23 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.enemy.WrapPriest;
+import com.delversrealm.enemy.WitheredWalker;
+import com.delversrealm.enemy.TombScarab;
+import com.delversrealm.enemy.Strayfire;
+import com.delversrealm.enemy.SiegeBeast;
+import com.delversrealm.enemy.Seraph;
+import com.delversrealm.enemy.RoyalGuard;
+import com.delversrealm.enemy.ResinWeaver;
+import com.delversrealm.enemy.MistDancer;
+import com.delversrealm.enemy.Leaper;
+import com.delversrealm.enemy.Executioner;
+import com.delversrealm.enemy.CogMoth;
+import com.delversrealm.enemy.BloodSeraph;
+import com.delversrealm.enemy.BellWarden;
+import com.delversrealm.enemy.AntlerKeeper;
+import com.delversrealm.enemy.AbyssPriest;
+import com.delversrealm.enemy.AbyssKnight;
 import com.delversrealm.enemy.AbyssKing;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.MistSovereign;
@@ -88,6 +105,9 @@ public class SoundClientTest implements FabricClientGameTest {
 		scene(context, "sounds_bosses_b", (c, server) -> bosses(c, server, "ocean_leviathan", "storm_swordmaster", "blood_reaper"), "monster.ocean_leviathan.", "monster.storm_swordmaster.", "monster.blood_reaper.");
 		scene(context, "sounds_bosses_c", (c, server) -> bosses(c, server, "abyss_king", "trial_pharaoh", "mist_sovereign"), "monster.abyss_king.", "monster.trial_pharaoh.", "monster.mist_sovereign.", "monster.lamp_orb.", "monster.soul_fire.");
 		scene(context, "sounds_stone", SoundClientTest::stone, "monster.stone", "monster.bow.", "monster.moss_arbalist.", "monster.ruin_colossus.");
+		scene(context, "sounds_monsters_a", (c, server) -> mobs(c, server, mobsA()), "monster.crystal", "monster.flame", "monster.water", "monster.acolyte.", "monster.seraph.slash", "monster.seraph.judgment.tell", "monster.seraph.judgment.blow", "monster.crystal_big.judgment.", "monster.ember_siege_beast.", "monster.ocean_seraph.", "monster.ocean_archer.", "monster.ember_archer.");
+		scene(context, "sounds_monsters_b", (c, server) -> mobs(c, server, mobsB()), "monster.storm.", "monster.storm_big.", "monster.storm_soldier.", "monster.storm_golem.", "monster.storm_archer.", "monster.seraph.thrust.", "monster.blood.", "monster.blood_big.", "monster.blood_soldier.", "monster.blood_golem.", "monster.blood_seraph.", "monster.blood_archer.", "monster.machine", "monster.winding_mender.", "monster.cog_moth.", "monster.bell_warden.", "monster.clock_gunner.shoot.");
+		scene(context, "sounds_monsters_c", (c, server) -> mobs(c, server, mobsC()), "monster.sand", "monster.mist.", "monster.mist_dancer.", "monster.mist_stalker.", "monster.mist_caller.shoot.", "monster.lamp_archer.", "monster.plant", "monster.insect", "monster.mire_crawler.", "monster.armour", "monster.abyss.", "monster.abyss_knight.", "monster.abyss_priest.", "monster.abyss_royal_guard.", "monster.antler_keeper.", "monster.resin_weaver.", "monster.withered_walker.", "monster.wrap_priest.", "monster.tomb_", "monster.strayfire.", "monster.jackal_executioner.", "monster.spear_warden.", "monster.soulfire_archer.");
 		scene(context, "sounds_thunder", SoundClientTest::thunder, "weapon.thunder_sword.");
 		scene(context, "sounds_skills_a", SoundClientTest::skillsA, "weapon.sun_greatsword.", "weapon.umbral_scythe.", "weapon.poseidon_trident.");
 		scene(context, "sounds_skills_b", SoundClientTest::skillsB, "weapon.verdant_whip.", "weapon.prism_hammer.", "weapon.sand_king_twinblades.");
@@ -349,6 +369,143 @@ public class SoundClientTest implements FabricClientGameTest {
 		if (!old.isEmpty()) {
 			DelversRealm.LOGGER.info("[sounds] {} {}: also of the game: {}", name, scene, old);
 		}
+	}
+
+	/** A monster, what it is made of, what it does (each given so long) and the sounds that have to be heard. */
+	private record Mob_(String name, String family, boolean walks, List<Consumer<DungeonMonster>> does, String... heard) {}
+
+	private static Consumer<DungeonMonster> act(DungeonMonster.Action what, int length, int blow) {
+		return m -> m.startAction(what, length, blow);
+	}
+
+	@SafeVarargs
+	private static <T extends DungeonMonster> List<Consumer<DungeonMonster>> does(Consumer<T>... acts) {
+		List<Consumer<DungeonMonster>> list = new ArrayList<>();
+		for (Consumer<T> a : acts) {
+			@SuppressWarnings("unchecked")
+			Consumer<DungeonMonster> c = (Consumer<DungeonMonster>) (Consumer<?>) a;
+			list.add(c);
+		}
+		return list;
+	}
+
+	private static Mob_ brawler(String name, String family, boolean walks) {
+		return new Mob_(name, family, walks, SoundClientTest.<Brawler>does(Brawler::attack), family + ".attack.tell", family + ".attack.blow");
+	}
+
+	private static Mob_ archer(String name, String family, String shoot) {
+		return new Mob_(name, family, false, SoundClientTest.<Archer>does(Archer::draw), shoot + ".shoot.blow");
+	}
+
+	private static Mob_ healer(String name, String family, String heal) {
+		return new Mob_(name, family, false, List.of(act(DungeonMonster.Action.HEAL, 30, 14)), heal + ".heal.tell", heal + ".heal.blow");
+	}
+
+	private static Mob_ seraph(String name, String family, String... more) {
+		return new Mob_(name, family, true, SoundClientTest.<Seraph>does(Seraph::slash, m -> m.judge(new Vec3(1.0, -60.0, 4.0))), more);
+	}
+
+	private static List<Mob_> mobsA() {
+		return List.of(brawler("crystal_soldier", "crystal", false), brawler("crystal_golem", "crystal_big", true), archer("crystal_archer", "crystal", "bow"),
+				healer("crystal_mausoleum_acolyte", "crystal", "acolyte"), healer("ruin_acolyte", "stone", "acolyte"),
+				seraph("crystal_mausoleum_seraph", "crystal_big", "seraph.slash.tell", "seraph.slash.blow", "seraph.judgment.tell", "crystal_big.judgment.crash"),
+				seraph("ruin_seraph", "stone_big", "seraph.slash.blow", "seraph.judgment.crash"),
+				brawler("ember_soldier", "flame", false), brawler("ember_golem", "flame_big", true), archer("ember_archer", "flame", "ember_archer"), healer("ember_acolyte", "flame", "acolyte"),
+				new Mob_("ember_siege_beast", "flame_big", true, SoundClientTest.<SiegeBeast>does(SiegeBeast::gore, SiegeBeast::stomp, m -> m.fire(new Vec3(2.0, -60.0, 2.0))),
+						"ember_siege_beast.gore.tell", "ember_siege_beast.gore.blow", "ember_siege_beast.stomp.blow", "ember_siege_beast.cannon.blow", "ember_shell.hit"),
+				brawler("ocean_soldier", "water", false), brawler("ocean_golem", "water_big", true), archer("ocean_archer", "water", "ocean_archer"), healer("ocean_acolyte", "water", "acolyte"),
+				seraph("ocean_seraph", "water_big", "ocean_seraph.thrust.tell", "ocean_seraph.thrust.blow", "ocean_seraph.tide.tell", "ocean_seraph.tide.blow"));
+	}
+
+	private static List<Mob_> mobsB() {
+		return List.of(new Mob_("storm_soldier", "storm", false, List.of(act(DungeonMonster.Action.ATTACK, 16, 7), act(DungeonMonster.Action.DASH, 22, 10)), "storm.attack.blow", "storm_soldier.dash.tell", "storm_soldier.dash.blow"),
+				brawler("storm_golem", "storm_big", true), archer("storm_archer", "storm", "storm_archer"), healer("storm_acolyte", "storm", "acolyte"),
+				seraph("storm_seraph", "storm_big", "seraph.thrust.tell", "seraph.thrust.blow", "storm_big.judgment.crash"),
+				brawler("blood_soldier", "blood", false), new Mob_("blood_golem", "blood_big", true, SoundClientTest.<Brawler>does(Brawler::attack), "blood_golem.attack.tell", "blood_golem.attack.blow", "blood_golem.attack.grab"), archer("blood_archer", "blood", "blood_archer"), healer("blood_acolyte", "blood", "acolyte"),
+				new Mob_("blood_seraph", "blood_big", true, SoundClientTest.<BloodSeraph>does(BloodSeraph::reap, BloodSeraph::bloom), "blood_seraph.reap.tell", "blood_seraph.reap.blow", "blood_seraph.bloom.tell", "blood_seraph.bloom.blow"),
+				brawler("gear_footman", "machine", false), archer("clock_gunner", "machine", "clock_gunner"), healer("winding_mender", "machine", "winding_mender"),
+				new Mob_("cog_moth", "machine", false, SoundClientTest.<CogMoth>does(CogMoth::dive), "cog_moth.dive.tell", "cog_moth.dive.blow"),
+				new Mob_("bell_warden", "machine_big", true, SoundClientTest.<BellWarden>does(BellWarden::attack, BellWarden::toll), "bell_warden.swing.tell", "bell_warden.swing.blow", "bell_warden.toll.tell", "bell_warden.toll.blow", "bell_warden.toll.set"));
+	}
+
+	private static List<Mob_> mobsC() {
+		return List.of(brawler("tomb_warrior", "sand", false), archer("sand_archer", "sand", "bow"), brawler("tomb_blade", "sand", false), archer("spear_warden", "sand", "spear_warden"),
+				new Mob_("wrap_priest", "sand", false, SoundClientTest.<WrapPriest>does(WrapPriest::bind), "wrap_priest.bind.tell", "wrap_priest.bind.blow"),
+				new Mob_("jackal_executioner", "sand_big", true, SoundClientTest.<Executioner>does(Executioner::chop, Executioner::hurl), "sand_big.attack.blow", "jackal_executioner.shoot.tell", "jackal_executioner.shoot.blow"),
+				new Mob_("tomb_scarab", "insect", false, SoundClientTest.<TombScarab>does(TombScarab::bite, TombScarab::swell), "insect.attack.blow", "tomb_scarab.burst.tell", "tomb_scarab.burst.blow"),
+				new Mob_("mist_stalker", "mist", false, SoundClientTest.<Leaper>does(Brawler::attack, Leaper::leap), "mist.attack.blow", "mist_stalker.leap.tell", "mist_stalker.leap.go", "mist_stalker.leap.blow"),
+				archer("mist_caller", "mist", "mist_caller"), archer("lamp_archer", "mist", "lamp_archer"),
+				new Mob_("mist_dancer", "mist", false, SoundClientTest.<MistDancer>does(MistDancer::cut, MistDancer::fade, m -> m.setNoAi(false)), "mist.attack.blow", "mist_dancer.fade.tell", "mist_dancer.fade.blow"),
+				new Mob_("resin_weaver", "insect", false, SoundClientTest.<ResinWeaver>does(m -> m.weave(new Vec3(1.0, -60.0, 4.0))), "resin_weaver.weave.tell", "resin_weaver.weave.blow"),
+				new Mob_("strayfire", "mist", false, SoundClientTest.<Strayfire>does(Strayfire::dive), "strayfire.burst.tell", "strayfire.burst.blow"),
+				new Mob_("mire_crawler", "insect", false, SoundClientTest.<Leaper>does(Brawler::attack, Leaper::leap), "insect.attack.blow", "mire_crawler.leap.tell", "mire_crawler.leap.go", "mire_crawler.leap.blow"),
+				new Mob_("withered_walker", "plant_big", true, SoundClientTest.<WitheredWalker>does(Brawler::attack, m -> m.roots(m.getTarget())), "plant_big.attack.blow", "withered_walker.roots.tell", "withered_walker.roots.burst"),
+				new Mob_("antler_keeper", "plant_big", true, SoundClientTest.<AntlerKeeper>does(AntlerKeeper::smash, AntlerKeeper::charge), "plant_big.attack.blow", "antler_keeper.charge.tell", "antler_keeper.charge.blow"),
+				brawler("abyss_soldier", "armour", false), archer("soulfire_archer", "armour", "soulfire_archer"),
+				new Mob_("abyss_knight", "armour_big", true, SoundClientTest.<AbyssKnight>does(Brawler::attack, AbyssKnight::charge), "armour_big.attack.blow", "abyss_knight.charge.tell", "abyss_knight.charge.blow"),
+				new Mob_("abyss_royal_guard", "armour_big", true, SoundClientTest.<RoyalGuard>does(RoyalGuard::slash, RoyalGuard::thrust), "abyss_royal_guard.slash.tell", "abyss_royal_guard.slash.blow", "abyss_royal_guard.thrust.tell", "abyss_royal_guard.thrust.blow"),
+				new Mob_("abyss_priest", "abyss", false, SoundClientTest.<AbyssPriest>does(m -> m.cast(m.getTarget())), "abyss_priest.cast.tell", "abyss_priest.cast.blow"),
+				brawler("ash_revenant", "abyss", false));
+	}
+
+	/** Each is heard idle, at what it does, walking if it is big, wounded and falling. */
+	private static void mobs(ClientGameTestContext context, TestServerContext server, List<Mob_> mobs) {
+		List<String> missing = new ArrayList<>();
+		for (Mob_ kind : mobs) {
+			server.runCommand("kill @e[type=!player]");
+			server.runCommand("tp @p -1.0 -58.6 3.0 -10 16");
+			context.waitTicks(10);
+			begin();
+			DungeonMonster[] mob = new DungeonMonster[1];
+			server.runOnServer(s -> {
+				var husk = net.minecraft.world.entity.EntityType.HUSK.create(s.overworld(), EntitySpawnReason.COMMAND);
+				husk.snapTo(1.0, -60.0, 4.5);
+				husk.setNoAi(true);
+				husk.setSilent(true);
+				husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000.0);
+				husk.setHealth(1000.0f);
+				s.overworld().addFreshEntity(husk);
+				mob[0] = summon(s, kind.name(), 0.0, 8.0);
+				mob[0].setTarget(husk);
+				mob[0].playAmbientSound();
+			});
+			pass(context, 20);
+			for (Consumer<DungeonMonster> one : kind.does()) {
+				server.runOnServer(s -> one.accept(mob[0]));
+				pass(context, 55);
+			}
+			if (mob[0] instanceof BloodSeraph seraph) { // struck while its wings are closed about it
+				server.runOnServer(s -> seraph.bloom());
+				pass(context, 16);
+				server.runOnServer(s -> seraph.hurtServer(s.overworld(), s.overworld().damageSources().magic(), 1.0f));
+				pass(context, 40);
+			}
+			if (kind.walks()) {
+				server.runOnServer(s -> {
+					mob[0].setTarget(null);
+					mob[0].setNoAi(false);
+				});
+				pass(context, 5);
+				server.runOnServer(s -> mob[0].getNavigation().moveTo(3.0, -60.0, 14.0, 1.0));
+				pass(context, 45);
+			}
+			server.runOnServer(s -> mob[0].hurtServer(s.overworld(), s.overworld().damageSources().magic(), 1.0f));
+			pass(context, 20);
+			server.runOnServer(s -> mob[0].kill(s.overworld()));
+			pass(context, 70);
+			end("mob_" + kind.name());
+			List<String> wanted = new ArrayList<>(List.of(kind.heard()));
+			wanted.add(kind.family() + ".idle");
+			if (!kind.name().equals("tomb_scarab") && !kind.name().equals("strayfire")) { // they burst themselves, and are gone
+				wanted.add(kind.family() + ".hurt");
+				wanted.add(kind.family() + ".death");
+			}
+			if (kind.walks()) {
+				wanted.add(kind.family() + ".step");
+			}
+			wanted.stream().filter(what -> !NAMES.contains("monster." + what)).forEach(what -> missing.add(kind.name() + ": " + what));
+		}
+		check(missing.isEmpty(), "not heard: " + missing);
 	}
 
 	private static void stone(ClientGameTestContext context, TestServerContext server) {

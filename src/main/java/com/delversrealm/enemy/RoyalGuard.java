@@ -2,7 +2,6 @@ package com.delversrealm.enemy;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -50,7 +49,6 @@ public class RoyalGuard extends DungeonMonster {
 	private void thrust(boolean twice) {
 		again = twice;
 		thrustIn = THRUST_EVERY;
-		this.playSound(SoundEvents.BEACON_POWER_SELECT, 1.0f, 0.6f);
 		startAction(Action.THRUST, twice ? THRUST_CHAINED : THRUST_LENGTH, THRUST_BLOW);
 	}
 
@@ -90,7 +88,6 @@ public class RoyalGuard extends DungeonMonster {
 	protected void blow(ServerLevel level, Action what) {
 		if (what == Action.SLASH) {
 			foesInFront(level, 2.1, 85).forEach(e -> strike(level, e, 1.0f, 0.7));
-			this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
 			return;
 		}
 		Vec3 facing = Vec3.directionFromRotation(0.0f, this.yBodyRot);
@@ -106,7 +103,5 @@ public class RoyalGuard extends DungeonMonster {
 			Vec3 at = before(away, 0.0);
 			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 1.3, at.z, 5, 0.25, 0.4, 0.25, 0.03);
 		}
-		this.playSound(SoundEvents.TRIDENT_THROW.value(), 1.5f, 0.5f);
-		this.playSound(SoundEvents.FIRECHARGE_USE, 1.0f, 0.5f);
 	}
 }

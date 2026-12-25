@@ -7,7 +7,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -79,7 +78,7 @@ public class BellWarden extends Brawler {
 				strike(level, e, 0.8f, 0.8);
 			}
 			level.sendParticles(ParticleTypes.POOF, bell.x, bell.y + 0.1, bell.z, 20, 0.7, 0.1, 0.7, 0.04);
-			this.playSound(SoundEvents.ANVIL_LAND, 0.9f, 0.5f);
+			sounds("toll.set", 1.0f);
 		}
 	}
 
@@ -92,8 +91,6 @@ public class BellWarden extends Brawler {
 		centre = before(1.3, 0.0);
 		since = 0;
 		hit.clear();
-		this.playSound(SoundEvents.BELL_BLOCK, 3.0f, 0.5f);
-		this.playSound(SoundEvents.BELL_RESONATE, 1.5f, 0.6f);
 	}
 
 	@Override

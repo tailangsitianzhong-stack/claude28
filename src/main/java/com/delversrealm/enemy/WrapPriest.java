@@ -3,7 +3,6 @@ package com.delversrealm.enemy;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -30,7 +29,6 @@ public class WrapPriest extends Acolyte {
 	public void bind() {
 		bindIn = EVERY + this.random.nextInt(40);
 		startAction(Action.BIND, LENGTH, BLOW);
-		this.playSound(SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 0.8f, 1.3f);
 	}
 
 	@Override
@@ -92,6 +90,5 @@ public class WrapPriest extends Acolyte {
 				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 3), this);
 			}
 		}
-		this.playSound(SoundEvents.FISHING_BOBBER_THROW, 1.5f, 0.6f);
 	}
 }

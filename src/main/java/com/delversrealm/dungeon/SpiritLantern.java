@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.enemy.ModEnemies;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -7,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -74,7 +74,7 @@ public class SpiritLantern extends Entity {
 	private void ask(Player player) {
 		if (player instanceof ServerPlayer server && !isLit()) {
 			asked = server;
-			this.playSound(SoundEvents.FLINTANDSTEEL_USE, 1.0f, 0.8f);
+			this.playSound(ModSounds.get("monster.spirit_lantern.lit"), 1.0f, 1.0f);
 		}
 	}
 

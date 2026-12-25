@@ -3,8 +3,6 @@ package com.delversrealm.enemy;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -24,7 +22,7 @@ public class Leaper extends Brawler {
 	private static final double SHORT_OF = 1.1;
 
 	/** @param venom what its blows do besides, null for nothing; it lasts {@code ticks} */
-	public record Pounce(SoundEvent crouch, Holder<MobEffect> venom, int ticks) {}
+	public record Pounce(Holder<MobEffect> venom, int ticks) {}
 
 	private final Pounce pounce;
 	private int leapIn = 30;
@@ -37,7 +35,6 @@ public class Leaper extends Brawler {
 
 	public void leap() {
 		leapIn = EVERY + this.random.nextInt(40);
-		this.playSound(pounce.crouch(), 1.0f, 1.4f);
 		startAction(Action.LEAP, LENGTH, LANDS);
 	}
 
@@ -83,7 +80,7 @@ public class Leaper extends Brawler {
 			LivingEntity target = this.getTarget();
 			double far = target == null ? FARTHEST : Math.clamp(target.position().subtract(this.position()).horizontalDistance() - SHORT_OF, 0.5, FARTHEST);
 			step = Vec3.directionFromRotation(0.0f, this.yBodyRot).scale(far / (LANDS - TAKES_OFF));
-			this.playSound(SoundEvents.GOAT_LONG_JUMP, 0.8f, 1.3f);
+			sounds("leap.go", 1.0f);
 			level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.1, this.getZ(), 10, 0.3, 0.05, 0.3, 0.03);
 		}
 		if (ticks >= TAKES_OFF && ticks < LANDS) {
@@ -100,6 +97,5 @@ public class Leaper extends Brawler {
 		foesInFront(level, swing().reach(), 75).forEach(e -> strike(level, e, 1.4f, 0.5));
 		Vec3 at = before(0.8, 0.0);
 		level.sendParticles(ParticleTypes.POOF, at.x, at.y + 0.1, at.z, 10, 0.4, 0.05, 0.4, 0.02);
-		this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.9f);
 	}
 }

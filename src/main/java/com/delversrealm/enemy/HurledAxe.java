@@ -1,11 +1,11 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -76,7 +76,7 @@ public class HurledAxe extends MonsterMissile {
 	@Override
 	protected void onHitBlock(BlockHitResult result) {
 		if (this.level() instanceof ServerLevel level) {
-			level.playSound(null, this.blockPosition(), SoundEvents.ANVIL_LAND, this.getSoundSource(), 0.6f, 0.7f);
+			level.playSound(null, this.blockPosition(), ModSounds.get("monster.hurled_axe.hit"), this.getSoundSource(), 1.0f, 1.0f);
 			vanish();
 		}
 	}

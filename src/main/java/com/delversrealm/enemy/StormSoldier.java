@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -74,7 +73,6 @@ public class StormSoldier extends Brawler {
 	@Override
 	protected void blow(ServerLevel level, Action what) {
 		if (what == Action.DASH) {
-			this.playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.7f, 1.6f);
 		} else {
 			super.blow(level, what);
 		}

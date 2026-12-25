@@ -1,8 +1,8 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -72,7 +72,7 @@ public class EmberShell extends ThrowableItemProjectile {
 		}
 		level.sendParticles(ParticleTypes.EXPLOSION, here.x, here.y + 0.3, here.z, 4, 0.8, 0.2, 0.8, 0.0);
 		level.sendParticles(ParticleTypes.LAVA, here.x, here.y + 0.3, here.z, 16, 0.8, 0.1, 0.8, 0.0);
-		level.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), this.getSoundSource(), 0.8f, 1.1f);
+		level.playSound(null, this.blockPosition(), ModSounds.get("monster.ember_shell.hit"), this.getSoundSource(), 1.0f, 1.0f);
 		this.discard();
 	}
 }

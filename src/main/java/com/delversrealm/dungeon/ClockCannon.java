@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.enemy.ModEnemies;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -9,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -76,7 +76,7 @@ public class ClockCannon extends Entity {
 			this.ejectPassengers();
 			sinks = 0;
 			this.entityData.set(SINKING, true);
-			this.playSound(SoundEvents.PISTON_CONTRACT, 1.0f, 0.5f);
+			this.playSound(ModSounds.get("monster.clock_cannon.wind"), 1.0f, 1.0f);
 		}
 	}
 
@@ -167,8 +167,7 @@ public class ClockCannon extends Entity {
 		Vec3 aim = aim(level, gunner.getEyePosition(), looks);
 		CannonBall.fire(level, gunner, mouth, aim.subtract(mouth));
 		level.sendParticles(ParticleTypes.POOF, mouth.x, mouth.y - 0.3, mouth.z, 5, 0.2, 0.1, 0.2, 0.02);
-		this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.2f, 1.5f);
-		this.playSound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 2.0f, 0.6f);
+		this.playSound(ModSounds.get("monster.clock_cannon.fire"), 2.0f, 1.0f);
 		return true;
 	}
 
@@ -199,7 +198,7 @@ public class ClockCannon extends Entity {
 			return;
 		}
 		if (reload > 0 && --reload == 0 && this.isVehicle()) {
-			this.playSound(SoundEvents.IRON_TRAPDOOR_CLOSE, 0.8f, 1.6f);
+			this.playSound(ModSounds.get("monster.clock_cannon.reload"), 1.0f, 1.0f);
 		}
 		if (tells >= 0 && --tells < 0 && this.getFirstPassenger() instanceof ServerPlayer gunner) {
 			gunner.sendSystemMessage(Component.translatable("dungeon.delversrealm.cannon"), true);

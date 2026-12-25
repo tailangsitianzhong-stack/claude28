@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -84,7 +83,7 @@ public class BloodSeraph extends DungeonMonster {
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
 		boolean wrapped = isDoing(Action.BLOOM) && actionTicks() >= WRAPPED && actionTicks() < OPENS;
 		if (wrapped) {
-			this.playSound(SoundEvents.AMETHYST_BLOCK_HIT, 1.0f, 0.5f);
+			sounds("bloom.wrap", 1.0f);
 		}
 		return super.hurtServer(level, source, wrapped ? damage * THROUGH_WINGS : damage);
 	}
@@ -138,7 +137,7 @@ public class BloodSeraph extends DungeonMonster {
 		level.sendParticles(Blood.BRIGHT, scythe.x, scythe.y + 1.4, scythe.z, 8, 0.9, 0.5, 0.9, 0.0);
 		if (ticks % 3 == 0) {
 			level.sendParticles(ParticleTypes.SWEEP_ATTACK, scythe.x, scythe.y + 1.2, scythe.z, 1, 0.0, 0.0, 0.0, 0.0);
-			level.playSound(null, scythe.x, scythe.y + 1.0, scythe.z, SoundEvents.PLAYER_ATTACK_SWEEP, this.getSoundSource(), 0.8f, 0.6f);
+			soundsAt("reap.sweep", scythe.add(0.0, 1.0, 0.0), 1.0f);
 		}
 	}
 
@@ -160,7 +159,5 @@ public class BloodSeraph extends DungeonMonster {
 			ring(level, Blood.BRIGHT, this.position().add(0.0, 0.9, 0.0), radius);
 		}
 		level.sendParticles(Blood.splinters(), this.getX(), this.getY() + 1.5, this.getZ(), 40, 1.6, 0.8, 1.6, 0.2);
-		this.playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.5f, 0.7f);
-		this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
 	}
 }

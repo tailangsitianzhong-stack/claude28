@@ -1,11 +1,11 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +48,6 @@ public final class Blood {
 			CrystalSpike.grow(level, floor.add(Math.cos(angle) * radius * 0.7, 0.0, Math.sin(angle) * radius * 0.7), 0.7f + level.getRandom().nextFloat() * 0.5f);
 		}
 		level.sendParticles(splinters(), floor.x, floor.y + 0.3, floor.z, 20, radius / 2.0, 0.3, radius / 2.0, 0.1);
-		level.playSound(null, floor.x, floor.y, floor.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1.2f, 0.6f);
+		level.playSound(null, floor.x, floor.y, floor.z, ModSounds.get("monster.blood.erupt"), SoundSource.HOSTILE, 1.2f, 1.0f);
 	}
 }
