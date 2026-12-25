@@ -174,10 +174,10 @@ section("forgotten", ("忘却の迷宮", "Forgotten Dungeons"), (
 section("sunlit", ("陽光の強化", "Sunlit Gear"), (
     "陽光の祭台で、砂王の双剣・霧の長弓とその装束に太陽の欠片を注ぐ。台は古代片3+金ブロック+太陽の欠片で作る。\n\n"
     "品物を置いて「陽光を注ぐ」。押し続けると続けて注ぐ。途中で取り出しても、注いだ分は残る。\n\n"
-    "1個ごとに少し強くなり、満タンで一気に強くなる。武器は見た目も変わる。\n・武器: 8個(攻撃力+20%)\n・鎧: 6個\n・脚甲: 4個\n・兜と靴: 3個\n(防具は1つごとに防御力+1・強度+1)",
+    "1個ごとに少し強くなり、満タンで一気に強くなり、見た目も変わる。\n・武器: 8個(攻撃力+20%)\n・鎧: 6個\n・脚甲: 4個\n・兜と靴: 3個\n(防具は1つごとに防御力+1・強度+1)",
     "Pour Sun Shards on a Sun Altar into the Sand King's blades, the Mist Longbow and their sets. The altar takes 3 ancient shards, a gold block and a sun shard.\n\n"
     "Place a piece and pour; hold the button to go on. What is poured stays in it.\n\n"
-    "Each shard helps a little, the last a lot, and a weapon changes its look.\n- Weapon: 8 (+20% damage)\n- Chestplate: 6\n- Leggings: 4\n- Helmet, boots: 3\n(+1 armor, +1 toughness each)"))
+    "Each shard helps a little, the last a lot, and it changes its look.\n- Weapon: 8 (+20% damage)\n- Chestplate: 6\n- Leggings: 4\n- Helmet, boots: 3\n(+1 armor, +1 toughness each)"))
 section("abyss_foes", ("深淵の敵", "Foes of the Abyss"), (
     "王城の者は塔も守り、外も見回る。床の青い印が次に来る場所。\n\n"
     "・魂火の射手: 火の玉は初めだけ曲がる。近くまで引きつけて横へ\n・重騎士: 離れると青い2本線を突進する。線の外へ\n"

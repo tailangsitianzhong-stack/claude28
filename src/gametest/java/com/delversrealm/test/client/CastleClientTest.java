@@ -135,6 +135,23 @@ public class CastleClientTest implements FabricClientGameTest {
 		context.takeScreenshot("castle_2_open");
 	}
 
+	/** Puts the player into the corner of the hall that is farthest from the king. */
+	private static void keepAway(MinecraftServer s) {
+		BlockPos middle = dungeon(s).origin().offset(last(s).floor());
+		Mob king = boss(s);
+		int x = middle.getX() + (king.getX() > middle.getX() ? -1 : 1) * (last(s).hx() - 4);
+		int z = middle.getZ() + (king.getZ() > middle.getZ() ? -1 : 1) * (last(s).hz() - 4);
+		player(s).teleportTo(x + 0.5, middle.getY(), z + 0.5);
+	}
+
+	/** What the king is about, for when the test waits for him in vain. */
+	private static String stateOf(MinecraftServer s) {
+		Mob king = boss(s);
+		return king == null ? "no king" : "tick " + s.getTickCount() + " king at " + king.position() + " health " + king.getHealth() + " target "
+				+ (king.getTarget() == null ? "none" : king.getTarget().getType() + " " + king.distanceTo(king.getTarget()) + " away") + " player at "
+				+ player(s).position() + " health " + player(s).getHealth();
+	}
+
 	private static Room last(MinecraftServer s) {
 		return dungeon(s).layout().last();
 	}
@@ -186,7 +203,25 @@ public class CastleClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> boss(s).setHealth(boss(s).getMaxHealth() * 0.6f));
 		waitUntil(context, server, 20, "a shield", s -> boss(s).isInvulnerable());
 		waitUntil(context, server, 80, "the shield ends", s -> !boss(s).isInvulnerable());
-		waitUntil(context, server, 2400, "rings across the room", s -> attacking(s, 1) > 100);
+		int[] seen = {0, 0}; // the most of the floor that was taken at once, and how often he was asked while it was
+		try {
+			waitUntil(context, server, 2400, "rings across the room", s -> {
+				int now = attacking(s, 1);
+				seen[0] = Math.max(seen[0], now);
+				seen[1] += now > 0 ? 1 : 0;
+				if (s.getTickCount() % 80 < 5) { // he counts the time to his spells while his hands are free, and they never are beside him
+					keepAway(s);
+				}
+				if (s.getTickCount() % 200 < 5) {
+					System.out.println("[castle] " + stateOf(s) + " floor " + now + " most " + seen[0] + " times " + seen[1]);
+				}
+				return now > 100;
+			});
+		} catch (AssertionError e) {
+			server.runOnServer(s -> System.out.println("[castle] no rings: " + stateOf(s) + " most " + seen[0] + " times " + seen[1]));
+			context.takeScreenshot("castle_no_rings");
+			throw e;
+		}
 		context.waitTicks(4);
 		context.takeScreenshot("castle_7_rings");
 		server.runOnServer(s -> check(attacking(s, 1) < 27 * 27 * 0.65, "there is safe ground: " + attacking(s, 1)));

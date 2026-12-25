@@ -2,6 +2,7 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.item.ArmorSet;
+import com.delversrealm.storage.ModComponents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,7 +42,7 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	private static final Map<String, Float> LIFTS = Map.of("cape", 0.8f, "rear", 0.8f, "apron_b", 0.8f,
 			"tabard", -0.9f, "apron", -0.9f, "sash", -0.9f, "lamp_r", -0.9f, "lamp_l", -0.9f);
 	/** Where one piece has it otherwise. */
-	private static final Map<String, Float> OTHER_LIFTS = Map.of("mist_chestplate/cape", 0.5f);
+	private static final Map<String, Float> OTHER_LIFTS = Map.of("mist_chestplate/cape", 0.5f, "sunlit_mist_chestplate/cape", 0.5f);
 	/** The shine of enchanted armour as others have it, except that it is not shifted towards the viewer: neither is the armour. */
 	private static final RenderType GLINT = RenderType.create("delversrealm_armor_glint", RenderSetup.builder(RenderPipelines.GLINT)
 			.withTexture("Sampler0", ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR).setTextureTransform(TextureTransform.ARMOR_ENTITY_GLINT_TEXTURING).createRenderSetup());
@@ -84,8 +85,11 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	private final PieceModel glowing;
 	private final RenderType solid;
 	private final RenderType glow;
+	/** Draws the piece once it is full of sun power, where sun shards are anything to it; else null. */
+	private final RealmArmorRenderer sunlit;
 
-	private RealmArmorRenderer(String name) {
+	private RealmArmorRenderer(String name, RealmArmorRenderer sunlit) {
+		this.sunlit = sunlit;
 		this.model = new PieceModel(name, CompanionGeometry.armor(name, false));
 		this.glowing = new PieceModel(name, CompanionGeometry.armor(name, true));
 		Identifier texture = DelversRealm.id("textures/entity/armor/" + name + ".png");
@@ -97,7 +101,9 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	public static void init() {
 		for (ArmorSet set : ArmorSet.values()) {
 			for (ArmorType piece : set.pieces()) {
-				ArmorRenderer.register(context -> new RealmArmorRenderer(set.id + "_" + piece.getName()), set.get(piece));
+				String name = set.id + "_" + piece.getName();
+				boolean takesShards = set == ArmorSet.SAND_KING || set == ArmorSet.MIST;
+				ArmorRenderer.register(context -> new RealmArmorRenderer(name, takesShards ? new RealmArmorRenderer("sunlit_" + name, null) : null), set.get(piece));
 			}
 		}
 	}
@@ -106,6 +112,10 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	public void render(PoseStack pose, SubmitNodeCollector collector, ItemStack stack, HumanoidRenderState state, EquipmentSlot slot, int light,
 			HumanoidModel<HumanoidRenderState> wearer) {
 		if (state.isBaby) {
+			return;
+		}
+		if (sunlit != null && stack.has(ModComponents.SUNLIT)) {
+			sunlit.render(pose, collector, stack, state, slot, light, wearer);
 			return;
 		}
 		submit(wearer, state, model, collector, 1, pose, solid, light, state.outlineColor);

@@ -19,11 +19,11 @@
 						"models": [
 							{
 								"type": "minecraft:model",
-								"model": "delversrealm:item/sunlit/mist_longbow"
+								"model": "delversrealm:item/sunlit_mist_longbow"
 							},
 							{
 								"type": "minecraft:model",
-								"model": "delversrealm:item/sunlit/mist_longbow_aura"
+								"model": "delversrealm:item/sunlit_mist_longbow_aura"
 							}
 						]
 					}
@@ -38,7 +38,7 @@
 					"property": "minecraft:using_item",
 					"on_false": {
 						"type": "minecraft:model",
-						"model": "delversrealm:item/sunlit/mist_longbow"
+						"model": "delversrealm:item/sunlit_mist_longbow"
 					},
 					"on_true": {
 						"type": "minecraft:range_dispatch",
@@ -46,49 +46,49 @@
 						"scale": 0.05,
 						"fallback": {
 							"type": "minecraft:model",
-							"model": "delversrealm:item/sunlit/mist_longbow"
+							"model": "delversrealm:item/sunlit_mist_longbow"
 						},
 						"entries": [
 							{
 								"threshold": 0.2,
 								"model": {
 									"type": "minecraft:model",
-									"model": "delversrealm:item/sunlit/mist_longbow_pull_0"
+									"model": "delversrealm:item/sunlit_mist_longbow_pull_0"
 								}
 							},
 							{
 								"threshold": 0.32,
 								"model": {
 									"type": "minecraft:model",
-									"model": "delversrealm:item/sunlit/mist_longbow_pull_1"
+									"model": "delversrealm:item/sunlit_mist_longbow_pull_1"
 								}
 							},
 							{
 								"threshold": 0.47,
 								"model": {
 									"type": "minecraft:model",
-									"model": "delversrealm:item/sunlit/mist_longbow_pull_2"
+									"model": "delversrealm:item/sunlit_mist_longbow_pull_2"
 								}
 							},
 							{
 								"threshold": 0.62,
 								"model": {
 									"type": "minecraft:model",
-									"model": "delversrealm:item/sunlit/mist_longbow_pull_3"
+									"model": "delversrealm:item/sunlit_mist_longbow_pull_3"
 								}
 							},
 							{
 								"threshold": 0.72,
 								"model": {
 									"type": "minecraft:model",
-									"model": "delversrealm:item/sunlit/mist_longbow_pull_4"
+									"model": "delversrealm:item/sunlit_mist_longbow_pull_4"
 								}
 							},
 							{
 								"threshold": 0.82,
 								"model": {
 									"type": "minecraft:model",
-									"model": "delversrealm:item/sunlit/mist_longbow_pull_5"
+									"model": "delversrealm:item/sunlit_mist_longbow_pull_5"
 								}
 							}
 						]
@@ -99,42 +99,42 @@
 						"threshold": 1,
 						"model": {
 							"type": "minecraft:model",
-							"model": "delversrealm:item/sunlit/mist_longbow_pull_0"
+							"model": "delversrealm:item/sunlit_mist_longbow_pull_0"
 						}
 					},
 					{
 						"threshold": 2,
 						"model": {
 							"type": "minecraft:model",
-							"model": "delversrealm:item/sunlit/mist_longbow_pull_1"
+							"model": "delversrealm:item/sunlit_mist_longbow_pull_1"
 						}
 					},
 					{
 						"threshold": 3,
 						"model": {
 							"type": "minecraft:model",
-							"model": "delversrealm:item/sunlit/mist_longbow_pull_2"
+							"model": "delversrealm:item/sunlit_mist_longbow_pull_2"
 						}
 					},
 					{
 						"threshold": 4,
 						"model": {
 							"type": "minecraft:model",
-							"model": "delversrealm:item/sunlit/mist_longbow_pull_3"
+							"model": "delversrealm:item/sunlit_mist_longbow_pull_3"
 						}
 					},
 					{
 						"threshold": 5,
 						"model": {
 							"type": "minecraft:model",
-							"model": "delversrealm:item/sunlit/mist_longbow_pull_4"
+							"model": "delversrealm:item/sunlit_mist_longbow_pull_4"
 						}
 					},
 					{
 						"threshold": 6,
 						"model": {
 							"type": "minecraft:model",
-							"model": "delversrealm:item/sunlit/mist_longbow_pull_5"
+							"model": "delversrealm:item/sunlit_mist_longbow_pull_5"
 						}
 					}
 				]

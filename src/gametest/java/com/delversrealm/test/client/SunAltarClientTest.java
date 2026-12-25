@@ -2,6 +2,7 @@ package com.delversrealm.test.client;
 
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.client.SunAltarScreen;
+import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SunAltarMenu;
 import com.delversrealm.item.SunUpgrade;
@@ -12,7 +13,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import org.lwjgl.glfw.GLFW;
@@ -141,7 +144,79 @@ public class SunAltarClientTest implements FabricClientGameTest {
 			context.getInput().pressKey(GLFW.GLFW_KEY_8);
 			context.waitTicks(10);
 			context.takeScreenshot("altar_in_hand");
+
+			// the sunlit bow, drawn
+			context.getInput().pressKey(GLFW.GLFW_KEY_3);
+			context.waitTicks(10);
+			world.getServer().runCommand("give @p minecraft:arrow 16");
+			context.getInput().holdKey(options -> options.keyUse);
+			context.waitTicks(30);
+			context.takeScreenshot("altar_bow_drawn");
+			context.getInput().releaseKey(options -> options.keyUse);
+			context.waitTicks(10);
+			armour(context, world, at);
 		}
+	}
+
+	/** Both sets, plain and full, side by side on stands and then on the player. */
+	private static void armour(ClientGameTestContext context, TestSingleplayerContext world, BlockPos at) {
+		world.getServer().runOnServer(s -> {
+			ServerPlayer player = s.getPlayerList().getPlayers().get(0);
+			player.level().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+			player.getInventory().clearContent();
+			int i = 0;
+			for (ArmorSet set : new ArmorSet[] {ArmorSet.SAND_KING, ArmorSet.MIST}) {
+				for (boolean full : new boolean[] {false, true}) {
+					for (int side = 0; side < 2; side++) { // their fronts, and further to the side their backs
+						ArmorStand stand = new ArmorStand(player.level(), at.getX() - 5.0 + i * 1.6 + side * 6.8, at.getY(), at.getZ() + 1.5);
+						stand.setYRot(side == 0 ? 180.0f : 0.0f);
+						set.pieces().forEach(piece -> stand.setItemSlot(piece.getSlot(), piece(set, piece, full)));
+						player.level().addFreshEntity(stand);
+					}
+					for (ArmorType type : set.pieces()) {
+						player.getInventory().setItem(9 + i / 2 * 9 + i % 2 * 5 + type.ordinal() % 4, piece(set, type, full));
+					}
+					i++;
+				}
+			}
+			player.teleportTo(at.getX() + 0.8, at.getY(), at.getZ() - 3.0);
+		});
+		context.runOnClient(client -> {
+			client.options.hideGui = true;
+			client.player.setYRot(0.0f);
+			client.player.setXRot(8.0f);
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("altar_armour_day");
+		world.getServer().runCommand("time set midnight");
+		context.waitTicks(30);
+		context.takeScreenshot("altar_armour_night");
+		world.getServer().runCommand("time set noon");
+		context.runOnClient(client -> client.options.hideGui = false);
+		context.getInput().pressKey(options -> options.keyInventory);
+		context.waitTicks(5);
+		context.takeScreenshot("altar_armour_icons");
+		context.getInput().pressKey(options -> options.keyInventory);
+		context.waitFor(client -> client.screen == null);
+		for (ArmorSet set : new ArmorSet[] {ArmorSet.SAND_KING, ArmorSet.MIST}) {
+			world.getServer().runOnServer(s -> set.pieces().forEach(piece ->
+					s.getPlayerList().getPlayers().get(0).setItemSlot(piece.getSlot(), piece(set, piece, true))));
+			for (CameraType camera : CameraType.values()) {
+				context.runOnClient(client -> {
+					client.options.setCameraType(camera);
+					client.options.hideGui = true;
+				});
+				context.waitTicks(20);
+				context.takeScreenshot("altar_worn_" + set.id + "_" + camera.name().toLowerCase(java.util.Locale.ROOT));
+			}
+		}
+	}
+
+	private static ItemStack piece(ArmorSet set, ArmorType type, boolean full) {
+		ItemStack stack = new ItemStack(set.get(type));
+		while (full && SunUpgrade.pour(stack)) {
+		}
+		return stack;
 	}
 
 	private static int slotOf(net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.item.Item item, boolean sunlit) {

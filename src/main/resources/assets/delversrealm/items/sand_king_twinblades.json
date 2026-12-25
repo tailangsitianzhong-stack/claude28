@@ -14,7 +14,7 @@
 					],
 					"model": {
 						"type": "minecraft:model",
-						"model": "delversrealm:item/sunlit/sand_king_sun"
+						"model": "delversrealm:item/sunlit_sand_king_sun"
 					}
 				},
 				{
@@ -24,7 +24,7 @@
 					],
 					"model": {
 						"type": "minecraft:model",
-						"model": "delversrealm:item/sunlit/sand_king_wind"
+						"model": "delversrealm:item/sunlit_sand_king_wind"
 					}
 				}
 			],
@@ -33,11 +33,11 @@
 				"models": [
 					{
 						"type": "minecraft:model",
-						"model": "delversrealm:item/sunlit/sand_king_wind"
+						"model": "delversrealm:item/sunlit_sand_king_wind"
 					},
 					{
 						"type": "minecraft:model",
-						"model": "delversrealm:item/sunlit/sand_king_sun"
+						"model": "delversrealm:item/sunlit_sand_king_sun"
 					}
 				]
 			}

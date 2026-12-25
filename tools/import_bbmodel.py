@@ -58,7 +58,8 @@ MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.
 ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king", "sun_iron", "prism", "sea_king", "thunder", "umbral",
-                                                   "sand_king", "mist", "withered_king", "soulfire") for piece in ("helmet", "chestplate", "leggings", "boots")]
+                                                   "sand_king", "mist", "withered_king", "soulfire",
+                                                   "sunlit_sand_king", "sunlit_mist") for piece in ("helmet", "chestplate", "leggings", "boots")]
 PLAYER_BONES = {"head": (0, 24, 0), "hat": (0, 24, 0), "body": (0, 24, 0), "right_arm": (5, 22, 0), "left_arm": (-5, 22, 0),
                 "right_leg": (1.9, 12, 0), "left_leg": (-1.9, 12, 0)}
 # Animations the game calls by another name.

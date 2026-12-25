@@ -93,59 +93,28 @@ for i, lang in enumerate(("ja_jp", "en_us")):
     write(f"{ASSETS}/lang/{lang}.json", langs[lang])
 print("sun altar data written")
 
-# ------------------------------------------------------------------ the look of a sunlit weapon
-# A stand-in until its own models are drawn: the same shapes, painted over in gold light, that glow in the dark. The item
-# definitions choose it by the sunlit component. Run this again after anything that writes those definitions anew.
+# ------------------------------------------------------------------ the look of what is sunlit
+# Weapons and armour that are full have models of their own: models/item/sunlit_<name>.json as Blockbench wrote them, icons
+# textures/item/sunlit_<piece>.png, and what is worn from tools/import_bbmodel.py. The item definitions choose them by the
+# sunlit component. Run this again after anything that writes those definitions anew.
 WEAPON_MODELS = ["sand_king_sun", "sand_king_wind", "mist_longbow", "mist_longbow_aura"] + [f"mist_longbow_pull_{i}" for i in range(6)]
-RAMP = [(0.0, (96, 44, 6)), (0.35, (190, 104, 12)), (0.65, (255, 190, 40)), (0.85, (255, 232, 120)), (1.0, (255, 253, 224))]
-
-
-def gold(rgb):
-    light = (0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]) / 255
-    light = min(1.0, light * 1.12 + 0.06)
-    for (at, low), (to, high) in zip(RAMP, RAMP[1:]):
-        if light <= to:
-            t = (light - at) / (to - at)
-            return tuple(round(low[i] + (high[i] - low[i]) * t) for i in range(3))
-    return RAMP[-1][1]
-
-
-def sunlit_texture(texture):
-    name = texture.split("/")[-1]
-    image = Image.open(os.path.join(ASSETS, f"textures/item/{name}.png")).convert("RGBA")
-    for y in range(image.height):
-        for x in range(image.width):
-            r, g, b, a = image.getpixel((x, y))
-            if b > r + 40:  # the blue stones burn white
-                image.putpixel((x, y), (255, 250 - (255 - b) // 14, 214, a))
-                continue
-            new = gold((r, g, b))
-            image.putpixel((x, y), tuple(round(c * 0.35 + n * 0.65) for c, n in zip((r, g, b), new)) + (a,))
-    os.makedirs(os.path.join(ASSETS, "textures/item/sunlit"), exist_ok=True)
-    image.save(os.path.join(ASSETS, f"textures/item/sunlit/{name}.png"))
-    return mod(f"item/sunlit/{name}")
-
-
-for name in WEAPON_MODELS:
-    model = json.load(open(f"{ASSETS}/models/item/{name}.json", encoding="utf-8"))
-    model["textures"] = {key: sunlit_texture(value) for key, value in model["textures"].items()}
-    for element in model["elements"]:
-        element["light_emission"] = 11
-    write(f"{ASSETS}/models/item/sunlit/{name}.json", model)
+PIECES = UPGRADED[2:]
+for name in PIECES:
+    write(f"{ASSETS}/models/item/sunlit_{name}.json", {"parent": mc("item/generated"), "textures": {"layer0": mod(f"item/sunlit_{name}")}})
 
 
 def swapped(node):
-    """The same choice of models, each of the weapon's own swapped for its sunlit one."""
+    """The same choice of models, each swapped for its sunlit one."""
     if isinstance(node, list):
         return [swapped(value) for value in node]
     if not isinstance(node, dict):
         return node
-    if node.get("type") == mc("model") and node["model"].split("item/")[-1] in WEAPON_MODELS:
-        return dict(node, model=node["model"].replace("item/", "item/sunlit/"))
+    if node.get("type") == mc("model") and node["model"].split("item/")[-1] in WEAPON_MODELS + PIECES:
+        return dict(node, model=node["model"].replace("item/", "item/sunlit_"))
     return {key: swapped(value) for key, value in node.items()}
 
 
-for name in ("sand_king_twinblades", "sand_king_sun", "sand_king_wind", "mist_longbow"):
+for name in ["sand_king_twinblades", "sand_king_sun", "sand_king_wind", "mist_longbow"] + PIECES:
     definition = json.load(open(f"{ASSETS}/items/{name}.json", encoding="utf-8"))
     plain = definition["model"]
     if plain.get("component") == mod("sunlit"):
