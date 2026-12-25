@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "delversrealm:item/jackal_executioner_spawn_egg"
+	}
+}

@@ -1,13 +1,10 @@
 package com.delversrealm.dungeon;
 
-import com.delversrealm.dungeon.DungeonData.Dungeon;
-import com.delversrealm.dungeon.DungeonLayout.Room;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -23,8 +20,8 @@ final class CoreHunt extends Ordeal {
 	private final List<TimeCore> cores = new ArrayList<>();
 	private final List<ClockCannon> cannons = new ArrayList<>();
 
-	CoreHunt(ServerLevel level, Dungeon dungeon, Room room) {
-		super(level, dungeon, room);
+	CoreHunt(DungeonFight fight) {
+		super(fight);
 	}
 
 	@Override

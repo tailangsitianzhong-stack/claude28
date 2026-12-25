@@ -1293,6 +1293,94 @@ class Regent(Actor):
         return out
 
 
+class Pharaoh(Actor):
+    """The master of the trial corridor. He rises out of the sand on his knees, stands and spreads his wings; in the end the tablets fall
+    and he crumbles to sand from the feet up."""
+    ROOTS = ("body", "right_leg", "left_leg")
+
+    def __init__(self):
+        super().__init__("trial_pharaoh")
+
+    def shown(self, animation, t):
+        pose = self.rig.played(animation, t)
+        for n in self.rig.effects:
+            pose.set(n, "scale", GONE)
+        return pose
+
+    def spawn(self):
+        rises, stands, spreads, ready, end = 1.8, 2.7, 3.3, 4.4, 5.0
+
+        def at(t):
+            if t < stands:
+                pose = self.shown("stagger", 1.6 if t < rises else 3.3 + (t - rises) / (stands - rises) * 0.7)
+            elif t < ready:
+                pose = self.shown("pose", min(1.5, (t - stands) / (spreads - stands + 0.9) * 1.5)).mixed(self.shown("stagger", 4.0), 1 - smooth((t - stands) / 0.3))
+            else:
+                pose = self.shown("guard", t - ready).mixed(self.rest, smooth((t - ready - 0.2) / 0.35))
+            # out of the floor, shaking
+            deep = curve(t, (0, 85), (rises - 0.1, 0, "out"))
+            shake = math.sin(t * 40) * 1.2 * (1 - smooth((t - rises + 0.3) / 0.4))
+            shift(pose, self.ROOTS, [shake, deep, 0])
+            for side, way in (("right", -1), ("left", 1)):  # his wings are folded until he stands
+                pose.add(f"{side}_wing", "rotation", [0, way * 45 * (1 - smooth((t - stands + 0.2) / 0.8)), 0])
+            wave = curve(t, (0, 0.3), (rises, 1.6, "out"), (rises + 0.35, 0, "in"))
+            effect(pose, "fx_wave", [0, FLOOR - 1, 0], [wave, 0.5 * wave, wave], [0, 70 * t, 0])
+            burst = curve(t, (spreads + 0.5, 0), (spreads + 0.65, 1.3, "out"), (spreads + 1.0, 0, "in"))
+            effect(pose, "fx_burst", [0, FLOOR - 70, 10], burst, [0, 0, 120 * t])
+            return pose
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 0.15], [rises, 0.5], [stands, 0.7], [spreads + 0.55, 1.0], [end, 1.0]]
+        return out
+
+    def death(self):
+        falls, end = 1.6, 5.4
+        flat = {  # what comes off, when, how fast, how it lies, how long it turns
+            "tablet_1": (0.9, (-50, -40, 20), rot([85, 0, 30]), 0.7),
+            "tablet_2": (1.2, (46, -30, 24), rot([92, 0, -40]), 0.7),
+            "tablet_3": (1.5, (-40, -20, -30), rot([-88, 0, 60]), 0.6),
+            "tablet_4": (1.8, (50, -10, -20), rot([-90, 0, -20]), 0.6),
+            "sceptre": (2.5, (-20, -6, 10), rot([0, 40, 88]), 0.5),
+            "khopesh": (2.7, (22, -6, 8), rot([0, -40, -88]), 0.5),
+        }
+        loose = [Loose(self, n, s, v, lie, d) for n, (s, v, lie, d) in flat.items()]
+        # what turns to sand, one after the other: the part, when, for how long
+        dust = (("cloth_front", 3.0, 0.7), ("cloth_back", 3.0, 0.7), ("cloth_left", 3.1, 0.6), ("cloth_right", 3.1, 0.6), ("left_leg", 3.3, 0.6), ("right_leg", 3.4, 0.6),
+                ("right_wing", 3.6, 0.8), ("left_wing", 3.7, 0.8), ("right_arm", 3.9, 0.6), ("left_arm", 4.0, 0.6), ("head", 4.4, 0.5))
+
+        def at(t):
+            pose = self.shown("stagger", min(t * 1.05, 1.6))
+            pose = self.rest.mixed(pose, smooth(t / 0.2))
+            jolts = sum(math.exp(-7 * (t - s)) * math.sin(26 * (t - s)) for s in (0.9, 1.2, 1.5, 1.8) if t > s)
+            pose.add("chest", "rotation", [2.0 * jolts + curve(t, (falls + 0.6, 0), (falls + 1.4, 9)), 0, 1.2 * jolts])
+            pose.add("head", "rotation", curve(t, (falls, (0, 0, 0)), (falls + 0.6, (-18, 0, 0)), (falls + 1.0, (-20, 0, 0)), (falls + 1.7, (26, 0, 4), "in")))
+            droop = smooth((t - 1.9) / 1.2)
+            for side, way in (("right", -1), ("left", 1)):
+                pose.add(f"{side}_wing", "rotation", [droop * 12, way * droop * 30, way * droop * 22])
+            sinking = []
+            for piece in loose:
+                where = piece.step(pose, t)
+                if where is not None:
+                    left = 1 - smooth((t - 4.3) / 0.6)
+                    pose.place(piece.name, where, self.rig.turn[piece.name] + self.last.get(piece.name, "rotation"))
+                    if left < 1:
+                        pose.set(piece.name, "scale", (1 + pose.get(piece.name, "scale")) * max(left, 0.001) - 1)
+            for part, start, lasts in dust:
+                left = 1 - smooth((t - start) / lasts)
+                if left < 1:
+                    pose.set(part, "scale", GONE * (1 - left))
+            sink = smooth((t - 4.5) / 0.9)
+            burst = curve(t, (4.9, 0), (5.05, 1.2, "out"), (end, 0, "in"))
+            effect(pose, "fx_burst", [0, FLOOR - 30, 0], burst, [0, 0, 160 * t])
+            for n in self.ROOTS:
+                pose.add(n, "position", [0, 55 * sink ** 1.5, 0])
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.3, 0.6], [1.6, 0.7], [3.0, 0.35], [4.4, 0.9], [4.6, 0.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1322,7 +1410,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

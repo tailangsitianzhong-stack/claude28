@@ -1,6 +1,5 @@
 package com.delversrealm.dungeon;
 
-import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -10,21 +9,24 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** What the players have to do while a {@link com.delversrealm.enemy.WardedBoss} stands behind its barrier, and how long they have for it. */
 abstract class Ordeal {
+	final DungeonFight fight;
 	final ServerLevel level;
 	final Room room;
 	/** The middle of the room, on its floor. */
 	final BlockPos centre;
 
-	Ordeal(ServerLevel level, Dungeon dungeon, Room room) {
-		this.level = level;
-		this.room = room;
-		this.centre = dungeon.origin().offset(room.floor());
+	Ordeal(DungeonFight fight) {
+		this.fight = fight;
+		this.level = fight.level;
+		this.room = fight.room;
+		this.centre = fight.dungeon.origin().offset(room.floor());
 	}
 
 	/** Null for a dungeon whose boss has none. */
-	static Ordeal of(ServerLevel level, Dungeon dungeon, Room room) {
-		return switch (dungeon.layout().theme) {
-			case CLOCKTOWER -> new CoreHunt(level, dungeon, room);
+	static Ordeal of(DungeonFight fight) {
+		return switch (fight.dungeon.layout().theme) {
+			case CLOCKTOWER -> new CoreHunt(fight);
+			case TOMB -> new TrialHunt(fight);
 			default -> null;
 		};
 	}

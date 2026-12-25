@@ -10,8 +10,10 @@ import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.enemy.ModEnemies;
+import com.delversrealm.enemy.TombScarab;
 import com.delversrealm.item.ArmorEffects;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -76,7 +79,7 @@ final class CourseWorks {
 		live.lit |= lit;
 		show(level, dungeon, room, live);
 		List<ServerPlayer> players = level.getPlayers(p -> p.isAlive() && !p.isSpectator() && room.inside(dungeon.origin()).inflate(0.0, room.pit(), 0.0).contains(p.position()));
-		moths(level, dungeon, room, players);
+		pests(level, dungeon, room, live, players);
 		List<Stone> way = live.course.way();
 		for (CourseWork work : live.course.works) {
 			switch (work.kind()) {
@@ -92,24 +95,59 @@ final class CourseWorks {
 		}
 	}
 
-	/** In the clock tower moths wait over the harder chasms, once: whoever has brought them down is rid of them. */
-	private static void moths(ServerLevel level, Dungeon dungeon, Room room, List<ServerPlayer> players) {
+	/**
+	 * Over the harder chasms something waits, once: moths in the clock tower, beetles on the stones of the trial corridor.
+	 * Whoever has brought them down is rid of them.
+	 */
+	private static void pests(ServerLevel level, Dungeon dungeon, Room room, Live live, List<ServerPlayer> players) {
 		DungeonLayout layout = dungeon.layout();
-		if (layout.theme != DungeonTheme.CLOCKTOWER || players.isEmpty() || dungeon.cleared(room.index())) {
+		if (layout.theme == DungeonTheme.MIST || players.isEmpty() || dungeon.cleared(room.index())) {
 			return;
 		}
 		dungeon.setState(room.index(), Dungeon.CLEARED);
 		DungeonData.get(level.getServer()).setDirty();
+		if (layout.theme == DungeonTheme.TOMB) {
+			scarabs(level, dungeon, live, layout.tier(room) - 1);
+			return;
+		}
 		AABB home = room.inside(dungeon.origin());
 		for (int i = 1; i < layout.tier(room); i++) {
 			CogMoth moth = ModEnemies.COG_MOTH.create(level, EntitySpawnReason.TRIGGERED);
 			moth.snapTo(home.getCenter().x + i * 3.0 - 4.5, home.maxY - 5.0, home.getCenter().z, 0.0f, 0.0f);
 			moth.setHome(home);
-			DungeonFight.scale(moth, Attributes.ATTACK_DAMAGE, layout.theme.force());
-			moth.setPersistenceRequired();
-			moth.addTag(DungeonFight.TAG);
-			level.addFreshEntity(moth);
+			release(level, dungeon, moth);
 		}
+	}
+
+	/** On the widest stones without a work of their own; where those run out, side by side on the ledge one is heading for. */
+	private static void scarabs(ServerLevel level, Dungeon dungeon, Live live, int count) {
+		List<Stone> way = live.course.way();
+		List<Stone> free = new ArrayList<>();
+		for (int i = 1; i < way.size() - 1; i++) {
+			int at = i;
+			if (live.course.works.stream().noneMatch(w -> w.at() == at)) {
+				free.add(way.get(i));
+			}
+		}
+		free.sort(Comparator.comparingInt((Stone s) -> s.wx() * s.wz()).reversed());
+		for (int k = 0; k < count; k++) {
+			Stone stone = k < free.size() ? free.get(k) : live.course.exit;
+			// how far along the stone, the same both ways
+			double share = k < free.size() ? 0.5 : (k - free.size() + 1.0) / (count - free.size() + 1.0);
+			TombScarab scarab = ModEnemies.TOMB_SCARAB.create(level, EntitySpawnReason.TRIGGERED);
+			BlockPos corner = live.centre.offset(stone.x(), stone.y(), stone.z());
+			scarab.snapTo(corner.getX() + stone.wx() * (stone.wx() >= stone.wz() ? share : 0.5), corner.getY(),
+					corner.getZ() + stone.wz() * (stone.wx() >= stone.wz() ? 0.5 : share), 0.0f, 0.0f);
+			scarab.setHome(new AABB(corner.getX(), corner.getY(), corner.getZ(), corner.getX() + stone.wx(), corner.getY() + 1, corner.getZ() + stone.wz()));
+			release(level, dungeon, scarab);
+		}
+	}
+
+	private static void release(ServerLevel level, Dungeon dungeon, Mob mob) {
+		DungeonFight.scale(mob, Attributes.ATTACK_DAMAGE, dungeon.layout().theme.force());
+		mob.setPersistenceRequired();
+		mob.addTag(DungeonFight.TAG);
+		level.addFreshEntity(mob);
 	}
 
 	/** Takes away what belongs to rooms that nobody is near any more. */

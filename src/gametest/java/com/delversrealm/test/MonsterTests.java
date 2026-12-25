@@ -139,7 +139,8 @@ public class MonsterTests {
 	}
 
 	private static final java.util.List<EntityType<Boss>> BOSSES = java.util.List.of(ModEnemies.RUIN_KNIGHT_LORD, ModEnemies.CRYSTAL_COLOSSUS, ModEnemies.EMBER_FORGE_MASTER,
-			ModEnemies.OCEAN_LEVIATHAN, ModEnemies.STORM_SWORDMASTER, ModEnemies.BLOOD_REAPER, ModEnemies.ABYSS_KING, ModEnemies.CLOCKWORK_REGENT);
+			ModEnemies.OCEAN_LEVIATHAN, ModEnemies.STORM_SWORDMASTER, ModEnemies.BLOOD_REAPER, ModEnemies.ABYSS_KING, ModEnemies.CLOCKWORK_REGENT,
+			ModEnemies.TRIAL_PHARAOH);
 
 	@GameTest
 	public void theScenesOfTheBossesLastAsLongAsTheirAnimations(GameTestHelper ctx) {
@@ -165,6 +166,11 @@ public class MonsterTests {
 	@GameTest(maxTicks = 260)
 	public void theRegentMakesHisEntranceAndFallsApart(GameTestHelper ctx) {
 		entranceAndEnd(ctx, ModEnemies.CLOCKWORK_REGENT);
+	}
+
+	@GameTest(maxTicks = 260)
+	public void thePharaohMakesHisEntranceAndFallsApart(GameTestHelper ctx) {
+		entranceAndEnd(ctx, ModEnemies.TRIAL_PHARAOH);
 	}
 
 	@GameTest(maxTicks = 260)

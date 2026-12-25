@@ -49,7 +49,7 @@ final class BossFight extends DungeonFight {
 	BossFight(ServerLevel level, Dungeon dungeon, Room room, List<ServerPlayer> players) {
 		super(level, dungeon, room, players);
 		this.hazards = new BossHazards(level, dungeon, room);
-		this.ordeal = Ordeal.of(level, dungeon, room);
+		this.ordeal = Ordeal.of(this);
 		this.king = dungeon.layout().theme == DungeonTheme.ABYSS;
 		this.delay = 60;
 		bar.setColor(BossEvent.BossBarColor.PURPLE);

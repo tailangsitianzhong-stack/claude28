@@ -50,7 +50,8 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
 WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus",
         "abyss_soldier", "soulfire_archer", "abyss_knight", "abyss_priest", "abyss_royal_guard", "ash_revenant", "withered_walker", "mire_crawler",
         "gear_footman", "clock_gunner", "winding_mender", "cog_moth", "bell_warden", "waypoint_stele",
-        "clockwork_regent", "clock_cannon", "cannonball", "time_core"]
+        "clockwork_regent", "clock_cannon", "cannonball", "time_core",
+        "tomb_blade", "spear_warden", "wrap_priest", "tomb_scarab", "jackal_executioner", "trial_pharaoh"]
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.
@@ -59,7 +60,8 @@ ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king", "sun_iron", "p
 PLAYER_BONES = {"head": (0, 24, 0), "hat": (0, 24, 0), "body": (0, 24, 0), "right_arm": (5, 22, 0), "left_arm": (-5, 22, 0),
                 "right_leg": (1.9, 12, 0), "left_leg": (-1.9, 12, 0)}
 # Animations the game calls by another name.
-CALLED = {"blood_reaper": {"rend": "slash", "hurl": "slam", "shatter": "summon"}, "clockwork_regent": {"sweep": "slash"}}
+CALLED = {"blood_reaper": {"rend": "slash", "hurl": "slam", "shatter": "summon"}, "clockwork_regent": {"sweep": "slash"},
+          "spear_warden": {"throw": "shoot"}, "jackal_executioner": {"chop": "attack", "hurl": "shoot"}, "trial_pharaoh": {"sceptre": "slam"}}
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
 LAYER = 0.02
 # Keyframes per second when an animation has to be turned into another order, which only works point by point.

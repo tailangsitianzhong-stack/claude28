@@ -27,7 +27,7 @@ public class Archer extends DungeonMonster {
 	private static final double IN_RANGE = 14.0;
 
 	/** What it shoots. */
-	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST, SOUL, BALL }
+	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST, SOUL, BALL, SPEAR }
 
 	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
 	public record Bow(int length, int loose, Missile missile) {}
@@ -46,6 +46,9 @@ public class Archer extends DungeonMonster {
 	private static final float BOLT_SPEED = 2.6f;
 	/** A gunner stands still for longer once it has taken aim, which one can see. */
 	private static final int BALL_HELD = 8;
+
+	/** A spear is aimed where its target stood this many ticks before. */
+	private static final int SPEAR_HELD = 6;
 
 	private final Bow bow;
 	/** Where the lightning or the bolt will go. */
@@ -81,6 +84,15 @@ public class Archer extends DungeonMonster {
 				this.playSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 1.0f, 0.7f);
 			} else if (ticks == 14) {
 				this.playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 1.0f, 0.7f);
+			}
+			return;
+		}
+		if (bow.missile() == Missile.SPEAR) {
+			if (target != null && target.isAlive() && (aim == null || ticks <= bow.loose() - SPEAR_HELD)) {
+				aim = target.getBoundingBox().getCenter();
+			}
+			if (ticks == bow.loose() - SPEAR_HELD) {
+				this.playSound(SoundEvents.TRIDENT_RETURN, 0.8f, 0.6f); // drawn back as far as it goes
 			}
 			return;
 		}
@@ -171,6 +183,12 @@ public class Archer extends DungeonMonster {
 			level.addFreshEntity(GunBall.shoot(level, this, from, aim == null ? target.getBoundingBox().getCenter() : aim));
 			level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 6, 0.1, 0.1, 0.1, 0.04);
 			this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.7f);
+			return;
+		}
+		if (bow.missile() == Missile.SPEAR) {
+			Vec3 from = muzzle(level, target, 0.9, 0.35, 1.5);
+			level.addFreshEntity(SpearShot.shoot(level, this, from, aim == null ? target.getBoundingBox().getCenter() : aim));
+			this.playSound(SoundEvents.TRIDENT_THROW.value(), 1.0f, 0.9f);
 			return;
 		}
 		if (bow.missile() == Missile.MIST) {

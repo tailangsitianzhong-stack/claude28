@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -246,6 +248,28 @@ public final class ModEnemies {
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
 			new Boss.Style(new Boss.Sweep(28, 14, 3.5, 80), null, null, BossScene.REGENT, SoundEvents.COPPER_BULB_TURN_ON, 0.5f)),
 			2.0f, 4.6f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
+	// ---------------------------------------------------------------- the trial corridor, under the tomb of the sand
+	public static final EntityType<TombBlade> TOMB_BLADE = register("tomb_blade", (type, level) -> new TombBlade(type, level,
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH),
+			new Brawler.Swing(18, 7, 30, 1.8, 65, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.3f)), 0.8f, 1.7f, stats(24, 5, 0.3, 4));
+	public static final EntityType<Archer> SPEAR_WARDEN = archer("spear_warden", 0.8f, 1.75f, stats(22, 6, 0.23, 5),
+			new Look(SoundEvents.SKELETON_HURT, SoundEvents.SKELETON_DEATH), new Archer.Bow(28, 19, Archer.Missile.SPEAR));
+	public static final EntityType<WrapPriest> WRAP_PRIEST = register("wrap_priest", (type, level) -> new WrapPriest(type, level,
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH)), 0.7f, 1.7f, stats(22, 4, 0.25, 2));
+	/** Waits on the stones over the chasms, not in the fights. */
+	public static final EntityType<TombScarab> TOMB_SCARAB = register("tomb_scarab", (type, level) -> new TombScarab(type, level,
+			new Look(SoundEvents.SILVERFISH_HURT, SoundEvents.SILVERFISH_DEATH)), 0.9f, 0.6f, stats(10, 3, 0.25, 2));
+	public static final EntityType<Executioner> JACKAL_EXECUTIONER = register("jackal_executioner", (type, level) -> new Executioner(type, level,
+			new Look(SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH)), 1.4f, 3.0f,
+			stats(80, 9, 0.24, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.8));
+	/** What only he does is in {@link TrialPharaoh}. */
+	public static final EntityType<Boss> TRIAL_PHARAOH = register("trial_pharaoh", (type, level) -> new TrialPharaoh(type, level,
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(26, 13, 3.0, 85),
+					new Boss.Slam(36, 20, 2.2, 2.6, false, sandDust(), ParticleTypes.POOF, 9.0),
+					new Boss.Call(48, 22, 3.5, 1.0, () -> ModEnemies.TOMB_BLADE, () -> ModEnemies.WRAP_PRIEST, ParticleTypes.WAX_ON),
+					BossScene.PHARAOH, SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 0.5f)),
+			2.0f, 4.6f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
@@ -264,6 +288,8 @@ public final class ModEnemies {
 	public static final EntityType<MistOrb> MIST_ORB = missile("mist_orb", MistOrb::new, 0.5f);
 	public static final EntityType<GunBall> GUN_BALL = missile("gun_ball", GunBall::new, 0.4f);
 	public static final EntityType<SoulOrb> SOUL_ORB = missile("soul_orb", SoulOrb::new, 0.5f);
+	public static final EntityType<SpearShot> SPEAR_SHOT = missile("spear_shot", SpearShot::new, 0.5f);
+	public static final EntityType<HurledAxe> HURLED_AXE = missile("hurled_axe", HurledAxe::new, 1.4f);
 	public static final EntityType<GearDisc> GEAR_DISC = missile("gear_disc", GearDisc::new, 0.8f);
 	/** What the players need to break the barrier of the regent, there only while he stands behind it. */
 	public static final EntityType<ClockCannon> CLOCK_CANNON = register("clock_cannon",
@@ -274,6 +300,10 @@ public final class ModEnemies {
 			EntityType.Builder.<CannonBall>of(CannonBall::new, MobCategory.MISC).noSave().noSummon().sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
 
 	private ModEnemies() {}
+
+	private static ParticleOptions sandDust() {
+		return new DustParticleOptions(0xD8B46A, 1.4f);
+	}
 
 	private static EntityType<Brawler> brawler(String name, float width, float height, AttributeSupplier.Builder attributes, Look look,
 			Brawler.Swing swing) {

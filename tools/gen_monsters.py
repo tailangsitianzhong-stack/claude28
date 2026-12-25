@@ -81,7 +81,13 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("winding_mender", "ぜんまいの繕い手", "Winding Mender", "#7a5a34", "#6fe08a"),
             ("cog_moth", "歯車の羽虫", "Cog Moth", "#a8803c", "#e8dcb8"),
             ("bell_warden", "鐘守", "Bell Warden", "#6e6258", "#d89a34"),
-            ("clockwork_regent", "刻の番人王", "The Clockwork Regent", "#3a3f58", "#e8b04a")]
+            ("clockwork_regent", "刻の番人王", "The Clockwork Regent", "#3a3f58", "#e8b04a"),
+            ("tomb_blade", "王墓の刃兵", "Tomb Blade", "#c8b080", "#d9a32e"),
+            ("spear_warden", "投槍の墓守", "Spear Warden", "#b08a50", "#3fc9b0"),
+            ("wrap_priest", "包帯の呪術師", "Wrapped Priest", "#d8ceb0", "#8a6a3a"),
+            ("tomb_scarab", "墓の甲虫", "Tomb Scarab", "#2a4f8a", "#e8c04a"),
+            ("jackal_executioner", "犬面の処刑人", "Jackal Executioner", "#22222a", "#d9a32e"),
+            ("trial_pharaoh", "試練の王", "The Pharaoh of Trials", "#c89a30", "#2a4f9a")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

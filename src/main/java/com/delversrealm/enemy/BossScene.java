@@ -497,6 +497,57 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** He rises out of the sand on his knees, stands, and spreads his wings. In the end the tablets fall from around him and he crumbles to sand. */
+	static final BossScene PHARAOH = new BossScene(100, 108, (stage, t) -> {
+		if (t < 36) {
+			if (t % 2 == 0) {
+				stage.dust(2.0, 8);
+				DungeonMonster.ring(stage.level, ParticleTypes.WAX_ON, stage.at(0, 0, 0), 3.0);
+			}
+			if (t % 8 == 1) {
+				stage.sound(SoundEvents.SAND_BREAK, 2.0f, 0.5f);
+			}
+		}
+		switch (t) {
+			case 1 -> stage.sound(SoundEvents.WARDEN_EMERGE, 1.5f, 0.8f);
+			case 36 -> {
+				stage.sound(SoundEvents.RAVAGER_ROAR, 1.0f, 0.5f);
+				stage.quake(3.0, ParticleTypes.POOF);
+			}
+			case 54 -> stage.sound(SoundEvents.ENDER_DRAGON_FLAP, 3.0f, 0.5f);
+			case 66 -> {
+				stage.sound(SoundEvents.BELL_BLOCK, 3.0f, 0.6f);
+				stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.8f);
+			}
+			case 80 -> {
+				stage.sparks(ParticleTypes.WAX_ON, 4.5, 2.0, 1.0, 60, 4.0);
+				stage.shove(6.0, 0.8);
+			}
+			default -> {
+			}
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 2 -> stage.sound(SoundEvents.RAVAGER_HURT, 2.0f, 0.5f);
+			case 18, 24, 30, 36 -> stage.sound(SoundEvents.STONE_BREAK, 2.0f, 0.6f);
+			case 50, 54 -> stage.sound(SoundEvents.ANVIL_LAND, 0.8f, 1.2f);
+			case 60 -> stage.sound(SoundEvents.SAND_BREAK, 3.0f, 0.4f);
+			case 100 -> {
+				stage.sound(SoundEvents.SOUL_ESCAPE.value(), 3.0f, 0.7f);
+				stage.sparks(ParticleTypes.WAX_ON, 1.4, 0.8, 0.8, 60, 5.0);
+			}
+			default -> {
+				if (t > 62 && t % 2 == 0) {
+					stage.dust(2.2, 10);
+					stage.sparks(ParticleTypes.WHITE_ASH, 1.4, 1.2, 0.8, 8, 0.02);
+					if (t % 6 == 0) {
+						stage.sound(SoundEvents.SAND_FALL, 2.0f, 0.7f);
+					}
+				}
+			}
+		}
+	});
+
 	/** Where it plays: around a boss. */
 	record Stage(ServerLevel level, Boss boss) {
 		Vec3 at(double side, double up, double ahead) {

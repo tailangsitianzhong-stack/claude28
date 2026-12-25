@@ -521,8 +521,8 @@ ENEMIES = {
     # as far as those of docs/FORGOTTEN_DUNGEON_MONSTERS.md are not there yet, others stand in for them
     "clocktower": {"front": ["delversrealm:gear_footman"], "ranged": ["delversrealm:clock_gunner"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:winding_mender"],
                    "guardian": ["delversrealm:bell_warden"], "boss": ["delversrealm:clockwork_regent"]},
-    "tomb": {"front": ["delversrealm:tomb_warrior"], "ranged": ["delversrealm:sand_archer"], "heavy": ["delversrealm:ember_golem"], "support": ["delversrealm:ember_acolyte"],
-             "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
+    "tomb": {"front": ["delversrealm:tomb_blade"], "ranged": ["delversrealm:spear_warden"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:wrap_priest"],
+             "guardian": ["delversrealm:jackal_executioner"], "boss": ["delversrealm:trial_pharaoh"]},
     "mist": {"front": ["delversrealm:mist_stalker"], "ranged": ["stray"], "heavy": ["delversrealm:crystal_golem"], "support": ["delversrealm:mist_caller"],
              "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
 }
