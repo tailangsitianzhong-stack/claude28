@@ -158,6 +158,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 		MenuScreens.register(SunAltarMenu.TYPE, SunAltarScreen::new);
+		SunAltarRenderer.init();
 		RealmArmorRenderer.init();
 		ArmorTooltip.init();
 		CannonControl.init(); // before the weapons: whoever sits on a cannon does not swing one

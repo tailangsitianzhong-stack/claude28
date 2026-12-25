@@ -1,0 +1,186 @@
+package com.delversrealm.client;
+
+import com.delversrealm.DelversRealm;
+import com.delversrealm.block.ModBlocks;
+import com.delversrealm.block.SunAltarBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Draws the sun altar from its model in Blockbench, standing in the world and as an item: "idle" round and round, "light"
+ * when shards are poured and "lit" for as long as it shines.
+ */
+public class SunAltarRenderer implements BlockEntityRenderer<SunAltarBlockEntity, SunAltarRenderer.State> {
+	private static final String NAME = "sunlight_altar";
+	/** Ticks over which it settles back to idle. */
+	private static final float SETTLE = 10.0f;
+
+	public static class State extends BlockEntityRenderState {
+		/** Ticks of the world, for what goes round and round. */
+		float time;
+		boolean shining;
+		/** Ticks since it began or stopped shining. */
+		float since = 1000.0f;
+	}
+
+	private static final class AltarModel extends Model<State> {
+		private final List<ModelPart> effects = new ArrayList<>();
+		private final KeyframeAnimation idle;
+		private final KeyframeAnimation light;
+		private final KeyframeAnimation lit;
+		/** Ticks "light" takes. */
+		private final float lighting;
+
+		AltarModel(boolean glowing) {
+			this(CompanionGeometry.wildMonster(NAME, glowing));
+		}
+
+		private AltarModel(CompanionGeometry geometry) {
+			super(geometry.root(), RenderTypes::entityCutout);
+			this.idle = geometry.animation("idle", (part, channel) -> true);
+			this.light = geometry.animation("light", (part, channel) -> true);
+			this.lit = geometry.animation("lit", (part, channel) -> true);
+			this.lighting = geometry.length("light") * 20.0f;
+			for (String name : geometry.partNames()) {
+				if (name.startsWith("fx_")) {
+					effects.add(geometry.find(name));
+				}
+			}
+		}
+
+		@Override
+		public void setupAnim(State state) {
+			super.setupAnim(state);
+			for (ModelPart part : effects) { // animations add to how a part rests, and every one of them sizes these
+				part.xScale = part.yScale = part.zScale = 1.0f;
+			}
+			if (state.shining) {
+				if (state.since < lighting) {
+					light.apply((long) (state.since * 50.0f), 1.0f);
+				} else {
+					lit.apply((long) ((state.since - lighting) * 50.0f), 1.0f);
+				}
+			} else {
+				float settled = Math.min(1.0f, state.since / SETTLE);
+				if (settled < 1.0f) {
+					lit.apply((long) (state.since * 50.0f), 1.0f - settled);
+				}
+				idle.apply((long) (state.time * 50.0f), settled);
+			}
+			for (ModelPart part : effects) {
+				part.visible = part.xScale > 0.01f && part.yScale > 0.01f && part.zScale > 0.01f;
+			}
+		}
+	}
+
+	/** The altar's two layers: what it is and what of it shines. */
+	private static final class Layers {
+		private final AltarModel body = new AltarModel(false);
+		private final AltarModel glow = new AltarModel(true);
+		private final RenderType solid = RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + NAME + ".png"));
+		private final RenderType shining = RenderTypes.entityTranslucentEmissive(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"));
+
+		/** In the space of a block: from 0 to 1, its floor at 0. */
+		void submit(State state, PoseStack poses, SubmitNodeCollector collector, int light, int overlay, int outline,
+				ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
+			poses.pushPose();
+			toModel(poses);
+			collector.submitModel(body, state, poses, solid, light, overlay, outline, crumbling);
+			collector.submitModel(glow, state, poses, shining, LightCoordsUtil.FULL_BRIGHT, overlay, outline, null);
+			poses.popPose();
+		}
+	}
+
+	/** From the space of a block to that of models: its feet at 24, upside down. */
+	private static void toModel(PoseStack poses) {
+		poses.translate(0.5f, 0.0f, 0.5f);
+		poses.scale(-1.0f, -1.0f, 1.0f);
+		poses.translate(0.0f, -1.501f, 0.0f);
+	}
+
+	/** The altar as an item: as it stands when nobody is at it. */
+	private static final class AsItem implements SpecialModelRenderer<Unit> {
+		private final Layers layers = new Layers();
+
+		@Override
+		public void submit(@Nullable Unit argument, PoseStack poses, SubmitNodeCollector collector, int light, int overlay, boolean foil, int outline) {
+			layers.submit(new State(), poses, collector, light, overlay, outline, null);
+		}
+
+		@Override
+		public void getExtents(Consumer<Vector3fc> output) {
+			PoseStack poses = new PoseStack();
+			toModel(poses);
+			layers.body.setupAnim(new State());
+			layers.body.root().getExtentsForGui(poses, output);
+		}
+
+		@Override
+		public @Nullable Unit extractArgument(ItemStack stack) {
+			return null;
+		}
+	}
+
+	private record Unbaked() implements SpecialModelRenderer.Unbaked<Unit> {
+		static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
+
+		@Override
+		public SpecialModelRenderer<Unit> bake(SpecialModelRenderer.BakingContext context) {
+			return new AsItem();
+		}
+
+		@Override
+		public MapCodec<Unbaked> type() {
+			return MAP_CODEC;
+		}
+	}
+
+	private final Layers layers = new Layers();
+
+	static void init() {
+		SpecialModelRenderers.ID_MAPPER.put(DelversRealm.id("sun_altar"), Unbaked.MAP_CODEC);
+		BlockEntityRenderers.register(ModBlocks.SUN_ALTAR_ENTITY, context -> new SunAltarRenderer());
+	}
+
+	@Override
+	public State createRenderState() {
+		return new State();
+	}
+
+	@Override
+	public void extractRenderState(SunAltarBlockEntity altar, State state, float partialTick, Vec3 camera,
+			ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
+		BlockEntityRenderer.super.extractRenderState(altar, state, partialTick, camera, crumbling);
+		state.time = altar.getLevel() == null ? 0.0f : altar.getLevel().getGameTime() % 24000 + partialTick;
+		state.shining = altar.shining();
+		state.since = altar.since() + partialTick;
+	}
+
+	@Override
+	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+		layers.submit(state, poses, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
+	}
+}

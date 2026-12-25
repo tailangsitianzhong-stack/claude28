@@ -1,5 +1,7 @@
 package com.delversrealm.block;
 
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.delversrealm.DelversRealm;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -52,7 +54,9 @@ public final class ModBlocks {
 
 	/** Where sun shards strengthen arms and armour; data and textures come from tools/gen_sun.py. */
 	public static final Block SUN_ALTAR = register("sun_altar", SunAltarBlock::new, BlockBehaviour.Properties.of()
-			.mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(4.0f, 9.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 10), true);
+			.mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(4.0f, 9.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(SunAltarBlock.LIT) ? 14 : 8), true);
+	public static final BlockEntityType<SunAltarBlockEntity> SUN_ALTAR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			DelversRealm.id("sun_altar"), FabricBlockEntityTypeBuilder.create(SunAltarBlockEntity::new, SUN_ALTAR).build());
 
 	/** Ores of the new weapons, one in each dimension. Data and textures come from tools/gen_weapon_ores.py. */
 	public static final Block THUNDER_CRYSTAL_ORE = register("thunder_crystal_ore", p -> new DropExperienceBlock(UniformInt.of(3, 7), p),

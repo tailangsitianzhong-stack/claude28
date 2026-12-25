@@ -54,40 +54,11 @@ def mc(name):
     return f"minecraft:{name}"
 
 
-top = Image.new("RGBA", (16, 16))
-for y in range(16):
-    for x in range(16):
-        d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-        ray = x in (7, 8) or y in (7, 8) or x == y or x + y == 15
-        if x in (0, 15) or y in (0, 15):
-            c = (112, 74, 20)
-        elif d < 2.5:
-            c = (255, 244, 190)
-        elif d < 4:
-            c = (255, 190, 60)
-        elif d < 6.5:
-            c = (255, 214, 72) if ray else (44, 36, 40)
-        else:
-            c = (214, 160, 52)
-        top.putpixel((x, y), c + (255,))
-os.makedirs(os.path.join(ASSETS, "textures/block"), exist_ok=True)
-top.save(os.path.join(ASSETS, "textures/block/sun_altar_top.png"))
-
-
-def box(x0, y0, z0, x1, y1, z1, side, up=None, down=None):
-    faces = {f: {"texture": side} for f in ("north", "south", "east", "west")}
-    faces["up"] = {"texture": up or side}
-    faces["down"] = {"texture": down or side}
-    return {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": faces}
-
-
-write(f"{ASSETS}/models/block/sun_altar.json", {"parent": mc("block/block"), "textures": {
-          "particle": mc("block/polished_blackstone"), "stone": mc("block/polished_blackstone"), "gold": mc("block/gold_block"),
-          "top": mod("block/sun_altar_top")},
-      "elements": [box(1, 0, 1, 15, 3, 15, "#stone"), box(4, 3, 4, 12, 8, 12, "#stone"), box(3, 8, 3, 13, 10, 13, "#gold"),
-                   box(1, 10, 1, 15, 13, 15, "#gold", "#top", "#stone")]})
+# The altar is drawn from its own model (models/monsters/sunlight_altar.bbmodel, tools/import_bbmodel.py): the block model only
+# says what its pieces look like when broken and how the item is held.
+write(f"{ASSETS}/models/block/sun_altar.json", {"parent": mc("block/block"), "textures": {"particle": mc("block/polished_blackstone")}})
 write(f"{ASSETS}/blockstates/sun_altar.json", {"variants": {"": {"model": mod("block/sun_altar")}}})
-write(f"{ASSETS}/items/sun_altar.json", {"model": {"type": mc("model"), "model": mod("block/sun_altar")}})
+write(f"{ASSETS}/items/sun_altar.json", {"model": {"type": mc("special"), "base": mod("block/sun_altar"), "model": {"type": mod("sun_altar")}}})
 write(f"{DATA}/loot_table/blocks/sun_altar.json", {"type": mc("block"), "pools": [{"rolls": 1, "bonus_rolls": 0.0,
       "entries": [{"type": mc("item"), "name": mod("sun_altar")}], "conditions": [{"condition": mc("survives_explosion")}]}]})
 write(f"{DATA}/recipe/sun_altar.json", {"type": mc("crafting_shaped"), "category": "building", "pattern": [" S ", "AGA", " A "],
@@ -114,7 +85,7 @@ TEXT = {
     "block.delversrealm.sun_altar": ("陽光の祭台", "Sun Altar"),
     "sun_altar.delversrealm.pour": ("陽光を注ぐ", "Pour sunlight"),
     "sun_altar.delversrealm.power": ("陽光力", "Power"),
-    "sun_altar.delversrealm.place": ("砂王か霧の武具を置く", "Place Sand King or Mist gear"),
+    "sun_altar.delversrealm.place": ("砂王か霧の武具を置く", "Sand King or Mist gear"),
     "sun_altar.delversrealm.full": ("満タン！", "Sunlit!"),
 }
 for i, lang in enumerate(("ja_jp", "en_us")):

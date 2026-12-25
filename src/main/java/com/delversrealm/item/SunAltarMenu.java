@@ -2,6 +2,7 @@ package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.block.ModBlocks;
+import com.delversrealm.block.SunAltarBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,6 +27,9 @@ import net.minecraft.world.item.ItemStack;
 public class SunAltarMenu extends AbstractContainerMenu {
 	/** The button of {@link #clickMenuButton}: one shard. */
 	public static final int POUR = 0;
+	/** Ticks the altar goes on shining after a shard, and after the one that filled the piece. */
+	public static final int SHINES = 100;
+	public static final int SHINES_FULL = 200;
 	public static final int WIDTH = 176;
 	public static final int HEIGHT = 166;
 	public static final int SLOT_X = 62;
@@ -83,10 +87,12 @@ public class SunAltarMenu extends AbstractContainerMenu {
 		broadcastChanges();
 		access.execute((level, pos) -> {
 			ServerLevel server = (ServerLevel) level;
+			SunAltarBlock.shine(server, pos, piece.has(com.delversrealm.storage.ModComponents.SUNLIT) ? SHINES_FULL : SHINES);
 			if (piece.has(com.delversrealm.storage.ModComponents.SUNLIT)) {
 				server.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1.0f, 0.8f);
 				server.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.2f, 1.4f);
-				server.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 80, 0.3, 0.4, 0.3, 0.3);
+				server.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 40, 0.1, 0.2, 0.1, 0.12);
+				server.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 30, 0.5, 0.4, 0.5, 2.0);
 			} else {
 				float higher = 0.8f + 0.8f * SunUpgrade.power(piece) / SunUpgrade.cost(piece);
 				server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5f, higher);

@@ -88,6 +88,14 @@ public class SunAltarClientTest implements FabricClientGameTest {
 			context.takeScreenshot("altar_full");
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitFor(client -> client.screen == null);
+			// it still shines: its mirrors turned, light in the bowl; later it settles
+			context.runOnClient(client -> client.options.hideGui = true);
+			context.takeScreenshot("altar_shining");
+			context.waitTicks(40);
+			context.takeScreenshot("altar_shining_later");
+			context.waitTicks(200);
+			context.takeScreenshot("altar_settled");
+			context.runOnClient(client -> client.options.hideGui = false);
 
 			// the blades came back; the bow is filled on the server, to see both in the hand
 			world.getServer().runOnServer(s -> {
@@ -104,7 +112,9 @@ public class SunAltarClientTest implements FabricClientGameTest {
 				check(blades >= 0, "the blades are back");
 				player.getInventory().setItem(5, new ItemStack(ModItems.SAND_KING_TWINBLADES));
 				player.getInventory().setItem(6, new ItemStack(ModItems.MIST_LONGBOW));
-				player.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() - 2.0 + 0.5);
+				player.getInventory().setItem(7, new ItemStack(ModBlocks.SUN_ALTAR));
+				// behind the altar is now behind the player, out of the way of the camera in front
+				player.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 1.0 + 0.5);
 			});
 			context.runOnClient(client -> client.player.setXRot(10.0f));
 			context.waitTicks(5);
@@ -119,11 +129,18 @@ public class SunAltarClientTest implements FabricClientGameTest {
 				context.getInput().pressKey(GLFW.GLFW_KEY_1 + shown[0]);
 				for (CameraType camera : new CameraType[] {CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_FRONT}) {
 					context.runOnClient(client -> client.options.setCameraType(camera));
+					context.runOnClient(client -> client.options.hideGui = camera == CameraType.THIRD_PERSON_FRONT);
 					context.waitTicks(20);
 					context.takeScreenshot("altar_" + name + (camera == CameraType.FIRST_PERSON ? "_own" : "_front"));
 				}
-				context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+				context.runOnClient(client -> {
+					client.options.setCameraType(CameraType.FIRST_PERSON);
+					client.options.hideGui = false;
+				});
 			}
+			context.getInput().pressKey(GLFW.GLFW_KEY_8);
+			context.waitTicks(10);
+			context.takeScreenshot("altar_in_hand");
 		}
 	}
 
