@@ -885,5 +885,22 @@
 	"dungeon.delversrealm.no_companions": "この迷宮に仲間は連れて来られない",
 	"dungeon.delversrealm.companions_wait": "この迷宮に仲間は入れない。祭壇のそばで待っている",
 	"death.attack.delversrealm.chasm": "%1$sは奈落に落ちた",
-	"death.attack.delversrealm.chasm.player": "%1$sは%2$sと戦いながら奈落に落ちた"
+	"death.attack.delversrealm.chasm.player": "%1$sは%2$sと戦いながら奈落に落ちた",
+	"entity.delversrealm.gear_footman": "歯車の衛士",
+	"item.delversrealm.gear_footman_spawn_egg": "歯車の衛士のスポーンエッグ",
+	"entity.delversrealm.clock_gunner": "時打ちの砲手",
+	"item.delversrealm.clock_gunner_spawn_egg": "時打ちの砲手のスポーンエッグ",
+	"entity.delversrealm.winding_mender": "ぜんまいの繕い手",
+	"item.delversrealm.winding_mender_spawn_egg": "ぜんまいの繕い手のスポーンエッグ",
+	"entity.delversrealm.cog_moth": "歯車の羽虫",
+	"item.delversrealm.cog_moth_spawn_egg": "歯車の羽虫のスポーンエッグ",
+	"entity.delversrealm.bell_warden": "鐘守",
+	"item.delversrealm.bell_warden_spawn_egg": "鐘守のスポーンエッグ",
+	"block.delversrealm.course_stone": "消える足場",
+	"block.delversrealm.bounce_pad": "跳ね台",
+	"block.delversrealm.rising_air": "上昇気流",
+	"block.delversrealm.waypoint_stele": "中継の碑",
+	"entity.delversrealm.course_device": "迷宮の仕掛け",
+	"entity.delversrealm.waypoint_stele": "中継の碑",
+	"entity.delversrealm.gun_ball": "砲弾"
 }

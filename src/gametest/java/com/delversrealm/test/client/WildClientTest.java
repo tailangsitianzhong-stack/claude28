@@ -8,7 +8,9 @@ import com.delversrealm.enemy.AbyssKing;
 import com.delversrealm.enemy.AbyssKnight;
 import com.delversrealm.enemy.AbyssPriest;
 import com.delversrealm.enemy.Archer;
+import com.delversrealm.enemy.BellWarden;
 import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.Leaper;
 import com.delversrealm.enemy.RoyalGuard;
@@ -37,6 +39,9 @@ public class WildClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (CavernsClientTest.enabled("clock")) {
+			clock(context);
+		}
 		if (!CavernsClientTest.enabled("wild")) {
 			return;
 		}
@@ -89,9 +94,46 @@ public class WildClientTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Those of the clock tower: together from both sides and in the dark, then each alone, and what the gunner shoots. */
+	private static void clock(ClientGameTestContext context) {
+		List<String> names = List.of("gear_footman", "clock_gunner", "winding_mender", "cog_moth", "bell_warden");
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getClientLevel().waitForChunksRender();
+			TestServerContext server = world.getServer();
+			context.runOnClient(client -> {
+				client.options.hideGui = true;
+				client.options.fov().set(40);
+			});
+			for (String cmd : new String[] {"time set noon", "weather clear", "gamerule advance_time false", "gamerule advance_weather false",
+					"gamerule spawn_mobs false", "difficulty normal", "kill @e[type=!player]", "gamemode spectator @p"}) {
+				server.runCommand(cmd);
+			}
+			for (String time : new String[] {"front", "back", "night"}) {
+				if (time.equals("night")) {
+					server.runCommand("time set midnight");
+				}
+				double[] at = {-4.2, -2.1, 0.0, 1.9, 4.8};
+				for (int i = 0; i < at.length; i++) {
+					summon(server, names.get(i), at[i], 8, time.equals("back") ? 20 : 180);
+				}
+				server.runCommand("summon minecraft:zombie -6.0 -60 8 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]}");
+				server.runCommand("tp @p -0.3 -58.6 -6.0 0 0");
+				context.waitTicks(time.equals("night") ? 100 : 30);
+				context.takeScreenshot("clock_" + time);
+				clear(context, server);
+			}
+			server.runCommand("time set noon");
+			for (String name : names) {
+				alone(context, server, name);
+			}
+			missile(context, server, "clock_gunner", 22);
+			context.runOnClient(client -> client.options.hideGui = false);
+		}
+	}
+
 	/** One of them from close by: standing, walking, in the middle of its attacks and hurt. */
 	private static void alone(ClientGameTestContext context, TestServerContext server, String name) {
-		double back = name.equals("abyss_king") ? -9.0 : name.equals("ruin_colossus") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
+		double back = name.equals("abyss_king") ? -9.0 : name.equals("ruin_colossus") || name.equals("bell_warden") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
 		summon(server, name, 0.0, 6, name.equals("mist_stalker") || name.equals("mire_crawler") ? 100 : 150);
 		server.runCommand("tp @p 0.0 -59.6 " + back + " 0 2");
 		context.waitTicks(name.equals("abyss_king") ? 110 : 20);
@@ -102,6 +144,13 @@ public class WildClientTest implements FabricClientGameTest {
 			case "mist_stalker" -> {
 				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 4, 7);
 				motion(context, server, name, "leap", m -> ((Leaper) m).leap(), 7, 12, 17);
+			}
+			case "gear_footman" -> motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 4, 8);
+			case "winding_mender" -> motion(context, server, name, "heal", m -> m.swing(InteractionHand.MAIN_HAND), 6, 10);
+			case "cog_moth" -> motion(context, server, name, "dive", m -> ((CogMoth) m).dive(), 5, 11, 15);
+			case "bell_warden" -> {
+				motion(context, server, name, "swing", m -> ((Brawler) m).attack(), 9, 13);
+				motion(context, server, name, "toll", m -> ((BellWarden) m).toll(), 10, 18, 27, 34);
 			}
 			case "ruin_colossus" -> {
 				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 11, 14);
@@ -168,25 +217,29 @@ public class WildClientTest implements FabricClientGameTest {
 		String[] names = {"moss_arbalist", "sand_archer", "mist_caller", "soulfire_archer"};
 		int[] looses = {22, 18, 18, 18};
 		for (int i = 0; i < names.length; i++) {
-			summon(server, names[i], -3.5, 7, -90);
-			server.runCommand("summon minecraft:pig 9.0 -60 7 {NoAI:1b,Silent:1b}");
-			server.runCommand("tp @p 0.0 -59.0 -3.0 0 3");
-			context.waitTicks(20);
-			server.runOnServer(s -> {
-				AABB all = new AABB(-40, -70, -40, 40, -30, 40);
-				Pig pig = s.overworld().getEntitiesOfClass(Pig.class, all).get(0);
-				s.overworld().getEntitiesOfClass(Archer.class, all).forEach(a -> {
-					a.setTarget(pig);
-					a.draw();
-				});
-			});
-			context.waitTicks(looses[i] + 1);
-			context.takeScreenshot("wild_" + names[i] + "_missile");
-			context.waitTicks(2);
-			context.takeScreenshot("wild_" + names[i] + "_missile_later");
-			context.waitTicks(14);
-			context.takeScreenshot("wild_" + names[i] + "_missile_end");
-			clear(context, server);
+			missile(context, server, names[i], looses[i]);
 		}
+	}
+
+	private static void missile(ClientGameTestContext context, TestServerContext server, String name, int loose) {
+		summon(server, name, -3.5, 7, -90);
+		server.runCommand("summon minecraft:pig 9.0 -60 7 {NoAI:1b,Silent:1b}");
+		server.runCommand("tp @p 0.0 -59.0 -3.0 0 3");
+		context.waitTicks(20);
+		server.runOnServer(s -> {
+			AABB all = new AABB(-40, -70, -40, 40, -30, 40);
+			Pig pig = s.overworld().getEntitiesOfClass(Pig.class, all).get(0);
+			s.overworld().getEntitiesOfClass(Archer.class, all).forEach(a -> {
+				a.setTarget(pig);
+				a.draw();
+			});
+		});
+		context.waitTicks(loose + 1);
+		context.takeScreenshot("wild_" + name + "_missile");
+		context.waitTicks(2);
+		context.takeScreenshot("wild_" + name + "_missile_later");
+		context.waitTicks(14);
+		context.takeScreenshot("wild_" + name + "_missile_end");
+		clear(context, server);
 	}
 }

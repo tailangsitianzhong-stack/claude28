@@ -75,7 +75,12 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("abyss_king", "深淵の王", "The Abyssal King", "#241f33", "#e0a838"),
             ("ash_revenant", "灰をまとう屍", "Ash Revenant", "#4a4450", "#3cc0f0"),
             ("withered_walker", "枯れ木の亡者", "Withered Walker", "#4a3a30", "#46c4f0"),
-            ("mire_crawler", "沼を這うもの", "Mire Crawler", "#30263c", "#7fe0f4")]
+            ("mire_crawler", "沼を這うもの", "Mire Crawler", "#30263c", "#7fe0f4"),
+            ("gear_footman", "歯車の衛士", "Gear Footman", "#8a6a3c", "#ffb43c"),
+            ("clock_gunner", "時打ちの砲手", "Clock Gunner", "#5f5a56", "#e8962c"),
+            ("winding_mender", "ぜんまいの繕い手", "Winding Mender", "#7a5a34", "#6fe08a"),
+            ("cog_moth", "歯車の羽虫", "Cog Moth", "#a8803c", "#e8dcb8"),
+            ("bell_warden", "鐘守", "Bell Warden", "#6e6258", "#d89a34")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

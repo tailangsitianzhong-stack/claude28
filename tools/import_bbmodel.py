@@ -48,7 +48,8 @@ MONSTERS = ["ruin_soldier", "ruin_archer", "ruin_golem", "ruin_acolyte", "ruin_s
 # The monsters of the open realms and of the castle: many cubes each, and many of them in sight at once, so that like
 # armour they note which faces are worth drawing.
 WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus",
-        "abyss_soldier", "soulfire_archer", "abyss_knight", "abyss_priest", "abyss_royal_guard", "ash_revenant", "withered_walker", "mire_crawler"]
+        "abyss_soldier", "soulfire_archer", "abyss_knight", "abyss_priest", "abyss_royal_guard", "ash_revenant", "withered_walker", "mire_crawler",
+        "gear_footman", "clock_gunner", "winding_mender", "cog_moth", "bell_warden", "waypoint_stele"]
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.

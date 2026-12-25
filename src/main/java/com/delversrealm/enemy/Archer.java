@@ -1,6 +1,7 @@
 package com.delversrealm.enemy;
 
 import java.util.EnumSet;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -26,7 +27,7 @@ public class Archer extends DungeonMonster {
 	private static final double IN_RANGE = 14.0;
 
 	/** What it shoots. */
-	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST, SOUL }
+	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST, SOUL, BALL }
 
 	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
 	public record Bow(int length, int loose, Missile missile) {}
@@ -43,6 +44,8 @@ public class Archer extends DungeonMonster {
 	/** A heavy bolt flies fast and nearly straight, to where its target stood this many ticks before. */
 	private static final int BOLT_HELD = 4;
 	private static final float BOLT_SPEED = 2.6f;
+	/** A gunner stands still for longer once it has taken aim, which one can see. */
+	private static final int BALL_HELD = 8;
 
 	private final Bow bow;
 	/** Where the lightning or the bolt will go. */
@@ -78,6 +81,18 @@ public class Archer extends DungeonMonster {
 				this.playSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 1.0f, 0.7f);
 			} else if (ticks == 14) {
 				this.playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 1.0f, 0.7f);
+			}
+			return;
+		}
+		if (bow.missile() == Missile.BALL) {
+			if (target != null && target.isAlive() && (aim == null || ticks <= bow.loose() - BALL_HELD)) {
+				aim = target.getBoundingBox().getCenter();
+			}
+			if (ticks == bow.loose() - BALL_HELD) {
+				this.playSound(SoundEvents.TRIPWIRE_CLICK_ON, 1.0f, 0.6f);
+			} else if (ticks > bow.loose() - BALL_HELD && ticks < bow.loose()) {
+				Vec3 tip = before(0.85, 0.3).add(0.0, 1.0, 0.0);
+				level.sendParticles(ParticleTypes.SMALL_FLAME, tip.x, tip.y, tip.z, 1, 0.05, 0.05, 0.05, 0.01);
 			}
 			return;
 		}
@@ -149,6 +164,13 @@ public class Archer extends DungeonMonster {
 		if (bow.missile() == Missile.WATER) {
 			level.addFreshEntity(WaterBolt.shoot(level, this, target));
 			this.playSound(SoundEvents.LLAMA_SPIT, 1.0f, 0.7f);
+			return;
+		}
+		if (bow.missile() == Missile.BALL) {
+			Vec3 from = muzzle(level, target, 0.95, 0.3, 1.0);
+			level.addFreshEntity(GunBall.shoot(level, this, from, aim == null ? target.getBoundingBox().getCenter() : aim));
+			level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 6, 0.1, 0.1, 0.1, 0.04);
+			this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.7f);
 			return;
 		}
 		if (bow.missile() == Missile.MIST) {

@@ -85,6 +85,13 @@ public final class ModBlocks {
 	public static final Block LEECH_CRYSTAL = register("leech_crystal", DungeonTrapBlock.Leech::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
 			.strength(1.5f, 3600000.0f).sound(SoundType.AMETHYST).lightLevel(s -> s.getValue(DungeonTrapBlock.ARMED) ? 9 : 0).pushReaction(PushReaction.BLOCK).noLootTable(), false);
 
+	/** Parts of the ways over the chasms under the Forgotten Ruins; none has an item. Their models come from tools/gen_dungeon.py. */
+	public static final Block COURSE_STONE = register("course_stone", CourseBlock.Stone::new, course().noOcclusion().lightLevel(s ->
+			s.getValue(CourseBlock.Stone.LOOK) == 1 ? 0 : s.getValue(CourseBlock.Stone.PHASE) == 2 ? 2 : 6), false);
+	public static final Block BOUNCE_PAD = register("bounce_pad", CourseBlock.Pad::new, course().sound(SoundType.SLIME_BLOCK).lightLevel(s -> 8), false);
+	public static final Block RISING_AIR = register("rising_air", CourseBlock.Draft::new, course().noCollision().noOcclusion(), false);
+	public static final Block WAYPOINT_STELE = register("waypoint_stele", CourseBlock.Stele::new, course().noOcclusion().lightLevel(s -> 9), false);
+
 	/** The surface of an open gate to the Forgotten Ruins; has no item. Blocks of the ruins come from tools/gen_forgotten_ruins.py. */
 	public static final Block FORGOTTEN_GATE = register("forgotten_gate", ForgottenGateBlock::new, BlockBehaviour.Properties.of()
 			.noCollision().strength(-1.0f).sound(SoundType.GLASS).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK).noLootTable(), false);
@@ -147,6 +154,10 @@ public final class ModBlocks {
 	private static Block crystal(String name, MapColor color) {
 		return register(name, Block::new, BlockBehaviour.Properties.of().mapColor(color).strength(1.2f).requiresCorrectToolForDrops()
 				.sound(SoundType.AMETHYST).lightLevel(s -> 10), true);
+	}
+
+	private static BlockBehaviour.Properties course() {
+		return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1.0f, 3600000.0f).sound(SoundType.STONE).pushReaction(PushReaction.BLOCK).noLootTable();
 	}
 
 	private static Block trap(String name, Function<BlockBehaviour.Properties, Block> factory) {

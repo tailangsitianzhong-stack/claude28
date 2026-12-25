@@ -8,7 +8,9 @@ import static com.delversrealm.test.MonsterTests.player;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.enemy.Archer;
+import com.delversrealm.enemy.BellWarden;
 import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.enemy.Leaper;
 import com.delversrealm.enemy.MistOrb;
 import com.delversrealm.enemy.ModEnemies;
@@ -70,7 +72,8 @@ public class WildTests {
 		for (EntityType<? extends LivingEntity> type : List.of(ModEnemies.MOSS_SENTINEL, ModEnemies.MOSS_ARBALIST, ModEnemies.TOMB_WARRIOR,
 				ModEnemies.SAND_ARCHER, ModEnemies.MIST_STALKER, ModEnemies.MIST_CALLER, ModEnemies.RUIN_COLOSSUS,
 				ModEnemies.ABYSS_SOLDIER, ModEnemies.SOULFIRE_ARCHER, ModEnemies.ABYSS_KNIGHT, ModEnemies.ABYSS_PRIEST, ModEnemies.ABYSS_ROYAL_GUARD,
-				ModEnemies.ASH_REVENANT, ModEnemies.WITHERED_WALKER, ModEnemies.MIRE_CRAWLER)) {
+				ModEnemies.ASH_REVENANT, ModEnemies.WITHERED_WALKER, ModEnemies.MIRE_CRAWLER, ModEnemies.GEAR_FOOTMAN, ModEnemies.CLOCK_GUNNER,
+				ModEnemies.WINDING_MENDER, ModEnemies.BELL_WARDEN)) {
 			LootTable table = ctx.getLevel().getServer().reloadableRegistries().getLootTable(type.getDefaultLootTable().orElseThrow());
 			var mob = type.create(ctx.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 			int shards = 0;
@@ -80,7 +83,7 @@ public class WildTests {
 						.withParameter(LootContextParams.DAMAGE_SOURCE, ctx.getLevel().damageSources().generic()).create(LootContextParamSets.ENTITY);
 				shards += table.getRandomItems(params).stream().anyMatch(s -> s.is(ModItems.ANCIENT_SHARD) || s.is(ModItems.ABYSS_SHARD)) ? 1 : 0;
 			}
-			ctx.assertTrue(type == ModEnemies.RUIN_COLOSSUS || type == ModEnemies.ABYSS_ROYAL_GUARD ? shards == rolls : shards > 5 && shards < 100, type + " left shards " + shards + " times");
+			ctx.assertTrue(type == ModEnemies.RUIN_COLOSSUS || type == ModEnemies.ABYSS_ROYAL_GUARD || type == ModEnemies.BELL_WARDEN ? shards == rolls : shards > 5 && shards < 100, type + " left shards " + shards + " times");
 		}
 		ctx.succeed();
 	}
@@ -249,5 +252,106 @@ public class WildTests {
 			ctx.assertTrue(type.getWidth() < 1.0f && type.getHeight() < 2.0f, type + " walks wherever a player does");
 		}
 		ctx.succeed();
+	}
+
+	// ---------------------------------------------------------------- the clock tower
+
+	@GameTest(maxTicks = 170)
+	public void thoseOfTheClockTowerHitAtTheirOwnMoment(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 4.0);
+		List<EntityType<? extends Brawler>> types = List.of(ModEnemies.GEAR_FOOTMAN, ModEnemies.BELL_WARDEN);
+		int[] blows = {7, 13};
+		double[] reach = {1.8, 2.85};
+		for (int i = 0; i < 4; i++) {
+			int n = i / 2;
+			boolean away = i % 2 == 1;
+			int start = 1 + i * 38;
+			Brawler[] mob = new Brawler[1];
+			ctx.runAfterDelay(start, () -> {
+				player.setHealth(player.getMaxHealth());
+				player.invulnerableTime = 0;
+				player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+				place(ctx, player, 3.5, 6.0);
+				mob[0] = monster(ctx, types.get(n), 3.5, 6.0 - reach[n] + (away ? -0.4 : 0.2), false);
+				mob[0].attack();
+			});
+			ctx.runAfterDelay(start + blows[n] - 2, () -> ctx.assertTrue(!hurt(player), n + ": too early"));
+			ctx.runAfterDelay(start + blows[n] + 2, () -> {
+				ctx.assertTrue(hurt(player) != away, n + (away ? ": hits too far" : ": no hit"));
+				mob[0].discard();
+			});
+		}
+		ctx.runAfterDelay(155, ctx::succeed);
+	}
+
+	/** The ring of sound reaches everybody on the floor and makes them slow, but passes under who is in the air. */
+	@GameTest(maxTicks = 130)
+	public void theBellRunsOverTheFloor(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 6.5);
+		BellWarden warden = monster(ctx, ModEnemies.BELL_WARDEN, 3.5, 1.5, false);
+		warden.toll();
+		ctx.runAfterDelay(23, () -> ctx.assertTrue(!hurt(player), "not before it is struck"));
+		ctx.runAfterDelay(40, () -> {
+			ctx.assertTrue(hurt(player) && player.hasEffect(MobEffects.SLOWNESS), "struck by the ring: " + player.getHealth());
+			player.removeAllEffects();
+			player.setHealth(player.getMaxHealth());
+			player.invulnerableTime = 0;
+			place(ctx, player, 3.5, 6.5);
+			warden.toll();
+		});
+		for (int t = 41; t < 82; t++) {
+			ctx.runAfterDelay(t, () -> player.setOnGround(false));
+		}
+		ctx.runAfterDelay(82, () -> {
+			ctx.assertTrue(!hurt(player), "passes under who jumps");
+			warden.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 80)
+	public void theGunnerShootsWhereOneStood(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 6.5);
+		Archer gunner = monster(ctx, ModEnemies.CLOCK_GUNNER, 3.5, 0.8, false);
+		gunner.setTarget(player);
+		gunner.draw();
+		ctx.runAfterDelay(20, () -> ctx.assertTrue(!hurt(player), "aims first"));
+		ctx.runAfterDelay(28, () -> {
+			ctx.assertTrue(hurt(player), "hit by the ball");
+			player.setHealth(player.getMaxHealth());
+			player.invulnerableTime = 0;
+			place(ctx, player, 3.5, 6.5);
+		});
+		ctx.runAfterDelay(34, () -> {
+			gunner.setTarget(player);
+			gunner.draw();
+		});
+		ctx.runAfterDelay(34 + 17, () -> place(ctx, player, 6.0, 6.5)); // out of the way once it has taken aim
+		ctx.runAfterDelay(34 + 34, () -> {
+			ctx.assertTrue(!hurt(player), "past who has stepped aside");
+			gunner.discard();
+			ctx.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void theMothDartsAndIsSoonDown(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 6.0);
+		CogMoth moth = monster(ctx, ModEnemies.COG_MOTH, 3.5, 3.0, true);
+		moth.snapTo(moth.position().add(0.0, 0.8, 0.0));
+		moth.setTarget(player);
+		moth.dive();
+		ctx.runAfterDelay(5, () -> ctx.assertTrue(!hurt(player), "hovers first"));
+		ctx.runAfterDelay(18, () -> {
+			ctx.assertTrue(hurt(player) && player.getHealth() >= player.getMaxHealth() - 4.0f, "a light hit: " + player.getHealth());
+			ctx.assertTrue(moth.isNoGravity() && moth.getY() > player.getY(), "it flies: " + moth.getY());
+			ctx.assertTrue(moth.getMaxHealth() <= 10.0f, "and does not take much");
+			moth.discard();
+			ctx.succeed();
+		});
 	}
 }

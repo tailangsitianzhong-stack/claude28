@@ -403,6 +403,90 @@ write(f"{DATA}/damage_type/chasm.json", {"exhaustion": 0.0, "message_id": f"{MOD
 for rule in ("bypasses_armor", "bypasses_cooldown", "bypasses_effects", "bypasses_enchantments", "bypasses_resistance", "bypasses_shield", "no_knockback"):
     write(f"data/minecraft/tags/damage_type/{rule}.json", {"values": [mod("chasm")]})
 
+# ================================================================== Phase 13-2: what the ways over the chasms are made of
+# "look": a plate of the clock tower, a cracked slab of the gallery of the trial, a plank of the gallery of mirages;
+# "phase": there, about to go, gone.
+def picture(name, paint):
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            c = paint(x, y)
+            if c: img.putpixel((x, y), c)
+    img.save(os.path.join(TEX, f"block/{name}.png"))
+
+
+def gear(x, y):
+    """Which part of a gear that fills a tile a pixel is: "hub", "hole", "ring", "tooth", "rim" of the plate or None."""
+    dx, dy = x - 7.5, y - 7.5
+    q, turn = math.hypot(dx, dy), math.atan2(dy, dx)
+    if max(abs(dx), abs(dy)) > 7: return "rim"
+    if q < 1.6: return "hole"
+    if q < 3: return "hub"
+    if q < 4.6 and abs(dx) > 0.8 and abs(dy) > 0.8: return "gap"
+    if q < 5.4: return "ring"
+    return "tooth" if q < 6.8 and math.cos(turn * 8) > 0 else None
+
+
+def mottled(seed, amount):
+    dots = random.Random(seed)
+    table = [[dots.randint(-amount, amount) for _ in range(16)] for _ in range(16)]
+    return lambda x, y, c, a=255: tuple(max(0, min(255, v + table[y][x])) for v in rgb(c)) + (a,)
+
+
+brass = mottled(131, 7)
+for phase, colours in enumerate(({"rim": "#e8b04a", "tooth": "#c98a35", "ring": "#d79a3e", "hub": "#f0c866", "hole": "#ffe9a0", "gap": "#5c4030", None: "#8a5a34"},
+                                 {"rim": "#ff7a3c", "tooth": "#d8622c", "ring": "#f07a38", "hub": "#ffb060", "hole": "#fff0c0", "gap": "#5c2a20", None: "#8c3c24"})):
+    picture(f"course_gear_{phase}", lambda x, y: brass(x, y, colours[gear(x, y)]))
+picture("course_gear_2", lambda x, y: (232, 176, 74, 110) if gear(x, y) == "rim" else (232, 176, 74, 60) if gear(x, y) in ("ring", "tooth") and (x + y) % 2 else None)
+
+sand = mottled(132, 6)
+CRACKS = ["................", "....#...........", "....##......#...", ".....#.....##...", ".....##...##....", "......#####.....", ".....##...#.....", "####.#....##....",
+          "...###.....#####", ".....#....##....", ".....##..##.....", "......####......", "......#..##.....", ".....##...##....", ".....#.....#....", "................"]
+for phase in range(2):
+    def slab(x, y):
+        near = any(0 <= x + i < 16 and 0 <= y + j < 16 and CRACKS[y + j][x + i] == "#" for i in (-1, 0, 1) for j in (-1, 0, 1)) if phase else False
+        if CRACKS[y][x] == "#": return sand(x, y, "#5a3c22" if phase else "#8a6a42")
+        return sand(x, y, "#a8784a" if near else "#c9a86e" if max(abs(x - 7.5), abs(y - 7.5)) > 7 else "#dcc088")
+    picture(f"course_slab_{phase}", slab)
+
+violet = mottled(133, 8)
+for phase, (light, dark, alpha) in enumerate((("#d9c8ff", "#8f74d8", 235), ("#ffb8e0", "#c860b0", 175), ("#d9c8ff", "#8f74d8", 0))):
+    def plank(x, y):
+        edge = max(abs(x - 7.5), abs(y - 7.5)) > 7
+        star = (x * 5 + y * 3) % 23 == 0
+        if phase == 2: return rgb(light) + (90,) if edge and (x + y) % 3 else None
+        return violet(x, y, light if edge or star else dark, 255 if edge or star else alpha)
+    picture(f"course_mirage_{phase}", plank)
+
+spring = mottled(134, 6)
+def cushion(x, y):
+    q = math.hypot(x - 7.5, y - 7.5)
+    if max(abs(x - 7.5), abs(y - 7.5)) > 7: return spring(x, y, "#5a4a78")
+    return spring(x, y, "#fff0b0" if q < 1.6 else "#ff9ad0" if q < 3 else "#b45cc8" if q < 4.6 else "#ff9ad0" if q < 6 else "#7a4a98")
+picture("bounce_pad_top", cushion)
+picture("bounce_pad_side", lambda x, y: spring(x, y, "#ff9ad0" if y < 2 else "#b45cc8" if y < 4 else "#5a4a78" if x in (0, 15) or y in (4, 15) else "#3c3254"))
+
+
+def course_model(name, texture, low):
+    """A plate as thick as the upper half of a block, or a whole one."""
+    sides = {f: {"uv": [0, 0, 16, 16 - low], "texture": "#all"} for f in ("north", "south", "west", "east")}
+    write(f"{ASSETS}/models/block/{name}.json", {"parent": mc("block/block"), "textures": {"all": mod(f"block/{texture}"), "particle": mod(f"block/{texture}")},
+          "elements": [{"from": [0, low, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#all"}, "down": {"texture": "#all"}, **sides}}]})
+    return {"model": mod(f"block/{name}")}
+
+
+write(f"{ASSETS}/models/block/course_nothing.json", {"textures": {"particle": mod("block/course_slab_0")}})
+stones = {}
+for look, name in enumerate(("gear", "slab", "mirage")):
+    for phase in range(3):
+        stones[f"look={look},phase={phase}"] = {"model": mod("block/course_nothing")} if name == "slab" and phase == 2 else course_model(
+            f"course_{name}_{phase}", f"course_{name}_{phase}", 0 if name == "slab" else 8)
+write(f"{ASSETS}/blockstates/course_stone.json", {"variants": stones})
+write(f"{ASSETS}/models/block/bounce_pad.json", {"parent": mc("block/cube_bottom_top"), "textures": {"top": mod("block/bounce_pad_top"), "side": mod("block/bounce_pad_side"), "bottom": mc("block/deepslate_bricks")}})
+write(f"{ASSETS}/blockstates/bounce_pad.json", {"variants": {"": {"model": mod("block/bounce_pad")}}})
+for name in ("rising_air", "waypoint_stele"):
+    write(f"{ASSETS}/blockstates/{name}.json", {"variants": {"": {"model": mod("block/course_nothing")}}})
+
 # ================================================================== Phase 3-3: which monsters take which role (see docs/ENEMIES.md)
 ENEMIES = {
     "ruins": {"front": ["zombie", "spider"], "ranged": ["skeleton", "bogged"], "heavy": ["vindicator"], "support": ["witch"], "guardian": ["vindicator"], "boss": ["ravager"]},
@@ -414,9 +498,9 @@ ENEMIES = {
               ("support", "acolyte"), ("guardian", "seraph"), ("boss", "swordmaster"))},
     "blood": {role: [f"delversrealm:blood_{name}"] for role, name in (("front", "soldier"), ("ranged", "archer"), ("heavy", "golem"),
               ("support", "acolyte"), ("guardian", "seraph"), ("boss", "reaper"))},
-    # until those of docs/FORGOTTEN_DUNGEON_MONSTERS.md are there
-    "clocktower": {"front": ["delversrealm:moss_sentinel"], "ranged": ["delversrealm:moss_arbalist"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:ruin_acolyte"],
-                   "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
+    # as far as those of docs/FORGOTTEN_DUNGEON_MONSTERS.md are not there yet, others stand in for them
+    "clocktower": {"front": ["delversrealm:gear_footman"], "ranged": ["delversrealm:clock_gunner"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:winding_mender"],
+                   "guardian": ["delversrealm:bell_warden"], "boss": ["ravager"]},
     "tomb": {"front": ["delversrealm:tomb_warrior"], "ranged": ["delversrealm:sand_archer"], "heavy": ["delversrealm:ember_golem"], "support": ["delversrealm:ember_acolyte"],
              "guardian": ["delversrealm:ruin_colossus"], "boss": ["ravager"]},
     "mist": {"front": ["delversrealm:mist_stalker"], "ranged": ["stray"], "heavy": ["delversrealm:crystal_golem"], "support": ["delversrealm:mist_caller"],

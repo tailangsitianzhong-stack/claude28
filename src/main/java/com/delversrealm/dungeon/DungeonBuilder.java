@@ -1,6 +1,7 @@
 package com.delversrealm.dungeon;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.block.CourseBlock;
 import com.delversrealm.block.CrystalGateBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonLayout.Room;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.AABB;
 
 /** Turns a {@link DungeonLayout} into blocks, one room (with the corridor leading to it) at a time. */
 public final class DungeonBuilder {
@@ -233,9 +235,18 @@ public final class DungeonBuilder {
 				}
 			}
 		}
+		List<Course.Stone> way = course.way();
 		for (Course.Stone stone : course.stones) {
+			boolean passing = course.works.stream().anyMatch(w -> w.isPassing() && way.get(w.at()) == stone);
 			for (int x = stone.x(); x < stone.x() + stone.wx(); x++) {
 				for (int z = stone.z(); z < stone.z() + stone.wz(); z++) {
+					if (passing) { // it hangs in the air, or on a pillar that has fallen down long ago
+						set(centre.offset(x, stone.y() - 1, z), ModBlocks.COURSE_STONE.defaultBlockState().setValue(CourseBlock.Stone.LOOK, DungeonTheme.FORGOTTEN.indexOf(layout.theme)));
+						for (int y = -room.pit(); layout.theme == DungeonTheme.TOMB && y < -Courses.FALLEN - 3 + random.nextInt(2); y++) {
+							set(centre.offset(x, y, z), layout.theme.wall(random));
+						}
+						continue;
+					}
 					// In the mist they float; elsewhere they stand on the ground of the chasm.
 					int from = layout.theme == DungeonTheme.MIST ? stone.y() - 2 : -room.pit();
 					for (int y = from; y < stone.y(); y++) {
@@ -246,8 +257,26 @@ public final class DungeonBuilder {
 		}
 		if (layout.isCheckpoint(room)) {
 			for (BlockPos stele : steles(origin, room)) {
-				set(stele, layout.theme.accent.get());
-				set(stele.above(), layout.theme.light.get());
+				set(stele, ModBlocks.WAYPOINT_STELE);
+			}
+		}
+		for (CourseWork work : course.works) {
+			BlockPos place = centre.offset(BlockPos.containing(work.place()));
+			if (work.kind() == CourseWork.Kind.PAD) {
+				set(place.below(), ModBlocks.BOUNCE_PAD);
+			} else if (work.kind() == CourseWork.Kind.DRAFT) {
+				for (BlockPos pos : BlockPos.betweenClosed(place.offset(-1, 0, -1), place.offset(1, (int) work.length() - 1, 1))) {
+					set(pos.immutable(), ModBlocks.RISING_AIR);
+				}
+			} else if (work.hasPillar()) {
+				AABB pillar = work.pillar().deflate(0.1);
+				for (int x = (int) Math.floor(pillar.minX); x <= Math.floor(pillar.maxX); x++) {
+					for (int z = (int) Math.floor(pillar.minZ); z <= Math.floor(pillar.maxZ); z++) {
+						for (int y = -room.pit(); y < pillar.maxY; y++) {
+							set(centre.offset(x, y, z), y == Math.floor(pillar.maxY) ? layout.theme.accent.get() : layout.theme.wall(random));
+						}
+					}
+				}
 			}
 		}
 	}

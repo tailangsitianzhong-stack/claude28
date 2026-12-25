@@ -70,6 +70,7 @@ public final class Dungeons {
 				&& entity.entityTags().contains(DungeonFight.TAG) && source.getEntity().entityTags().contains(DungeonFight.TAG)));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			FIGHTS.clear();
+			CourseWorks.forget();
 			closingWait = 0;
 		});
 	}

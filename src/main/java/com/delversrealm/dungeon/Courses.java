@@ -5,7 +5,10 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonData.Phase;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
@@ -36,6 +39,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Courses {
 	/** So far below the doors somebody has fallen, well above the ground of the chasm. */
 	public static final int FALLEN = 5;
+	/** From so far outside a room one can look into it, and it has to be at work. */
+	private static final double SEEN = 14.0;
 	/** Two hearts, whatever one wears. */
 	public static final float HURT = 4.0f;
 	public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, DelversRealm.id("chasm"));
@@ -80,6 +85,15 @@ public final class Courses {
 
 	/** Every tick, as somebody who falls is soon at the bottom. */
 	static void tick(ServerLevel level) {
+		Map<Dungeon, Set<Room>> near = new HashMap<>();
+		for (ServerPlayer player : level.players()) {
+			dungeon(player).filter(d -> d.phase == Phase.OPEN).ifPresent(d -> d.layout().rooms.stream()
+					.filter(r -> r.type() == Type.COURSE && r.inside(d.origin()).inflate(SEEN, r.pit(), SEEN).contains(player.position()))
+					.forEach(near.computeIfAbsent(d, k -> new HashSet<>())::add));
+		}
+		near.forEach((dungeon, rooms) -> rooms.forEach(room -> CourseWorks.tick(level, dungeon, room,
+				level.players().stream().anyMatch(p -> dungeon(p).filter(d -> d == dungeon).isPresent() && checkpoint(p, dungeon) >= room.index()))));
+		CourseWorks.tidy(level);
 		for (ServerPlayer player : List.copyOf(level.players())) {
 			if (!player.isAlive() || player.isSpectator() || player.getAbilities().flying) {
 				continue;
@@ -90,6 +104,7 @@ public final class Courses {
 				continue;
 			}
 			LIGHT_FEET.forEach(player::removeEffect);
+			player.resetFallDistance(); // what lies three blocks lower is still part of the way
 			BlockPos centre = dungeon.origin().offset(room.floor());
 			if (player.getY() < centre.getY() - FALLEN) {
 				comeBack(player, dungeon, room);

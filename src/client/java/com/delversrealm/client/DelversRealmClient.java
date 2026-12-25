@@ -117,8 +117,16 @@ public class DelversRealmClient implements ClientModInitializer {
 		wildMonster(ModEnemies.ASH_REVENANT, "ash_revenant", 0.7f, 2.5, 0.65f);
 		wildMonster(ModEnemies.WITHERED_WALKER, "withered_walker", 0.8f, 2.5, 0.8f);
 		wildMonster(ModEnemies.MIRE_CRAWLER, "mire_crawler", 0.9f, 2.5, 0.65f);
+		wildMonster(ModEnemies.GEAR_FOOTMAN, "gear_footman", 0.45f, 1.5, 1.0f);
+		wildMonster(ModEnemies.CLOCK_GUNNER, "clock_gunner", 0.45f, 1.2, 1.0f);
+		wildMonster(ModEnemies.WINDING_MENDER, "winding_mender", 0.4f, 1.5, 1.0f);
+		wildMonster(ModEnemies.COG_MOTH, "cog_moth", 0.35f, 1.0, 1.0f);
+		wildMonster(ModEnemies.BELL_WARDEN, "bell_warden", 0.9f, 3.0, 1.0f);
 		EntityRendererRegistry.register(ModEnemies.MIST_ORB, context -> new ThrownItemRenderer<>(context, 1.4f, true));
 		EntityRendererRegistry.register(ModEnemies.SOUL_ORB, context -> new ThrownItemRenderer<>(context, 1.1f, true));
+		EntityRendererRegistry.register(ModEnemies.GUN_BALL, context -> new ThrownItemRenderer<>(context, 0.9f, false));
+		EntityRendererRegistry.register(ModEnemies.COURSE_DEVICE, CourseDeviceRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.WAYPOINT_STELE, WaypointSteleRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.CRYSTAL_SPIKE, CrystalSpikeRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.BLOOD_ARROW, BloodArrowRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));

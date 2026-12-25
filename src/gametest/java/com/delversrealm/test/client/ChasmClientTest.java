@@ -15,6 +15,10 @@ import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.dungeon.Course;
 import com.delversrealm.dungeon.Course.Stone;
+import com.delversrealm.dungeon.CourseDevice;
+import com.delversrealm.dungeon.CourseWork;
+import com.delversrealm.dungeon.CourseWork.Kind;
+import com.delversrealm.dungeon.Crossing;
 import com.delversrealm.dungeon.Courses;
 import com.delversrealm.dungeon.DungeonAltars;
 import com.delversrealm.dungeon.DungeonBuilder;
@@ -28,14 +32,19 @@ import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.dungeon.RuinAltars;
+import com.delversrealm.dungeon.WaypointStele;
+import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.Techniques;
 import com.delversrealm.item.TridentRush;
 import com.delversrealm.item.WeaponSwings;
 import com.delversrealm.ruins.GreatRuins;
 import com.delversrealm.world.ModDimensions;
-import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -51,6 +60,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -58,11 +68,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons of the Forgotten Ruins: "chasm" plays one from its altar to the gate home, "chasm_view" looks at all three and at their altars. */
+/** The dungeons of the Forgotten Ruins: "chasm", "chasm_tomb" and "chasm_mist" play each from its altar to the gate home (with "_more": only the harder chasms of several others), "chasm_view" looks at all three and at their altars. */
 public class ChasmClientTest implements FabricClientGameTest {
 	private static ServerLevel ruins(MinecraftServer server) {
 		return server.getLevel(ModDimensions.FORGOTTEN_RUINS);
@@ -70,8 +81,14 @@ public class ChasmClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		for (boolean play : new boolean[] {true, false}) {
-			if (!CavernsClientTest.enabled(play ? "chasm" : "chasm_view")) {
+		Map<String, DungeonTheme> suites = new LinkedHashMap<>();
+		suites.put("chasm", DungeonTheme.CLOCKTOWER);
+		suites.put("chasm_tomb", DungeonTheme.TOMB);
+		suites.put("chasm_mist", DungeonTheme.MIST);
+		suites.put("chasm_view", null);
+		for (Map.Entry<String, DungeonTheme> suite : suites.entrySet()) {
+			boolean more = (suite.getKey() + "_more").equals(System.getenv("DR_CLIENT_TEST"));
+			if (!more && !CavernsClientTest.enabled(suite.getKey())) {
 				continue;
 			}
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -79,8 +96,10 @@ public class ChasmClientTest implements FabricClientGameTest {
 				for (String cmd : new String[] {"gamerule spawn_mobs false", "difficulty normal", "gamemode creative @p"}) {
 					server.runCommand(cmd);
 				}
-				if (play) {
-					play(context, server);
+				if (more) {
+					more(context, server, suite.getValue());
+				} else if (suite.getValue() != null) {
+					play(context, server, suite.getValue());
 				} else {
 					server.runOnServer(ChasmClientTest::plans);
 					altars(context, world, server);
@@ -174,9 +193,9 @@ public class ChasmClientTest implements FabricClientGameTest {
 					for (Stone stone : Course.of(plan, room).way()) {
 						for (BlockPos pos : BlockPos.betweenClosed(origin.offset(room.floor()).offset(stone.x(), stone.y(), stone.z()),
 								origin.offset(room.floor()).offset(stone.x() + stone.wx() - 1, stone.y() + 3, stone.z() + stone.wz() - 1))) {
-							boolean stele = level.getBlockState(pos).is(plan.theme.accent.get()) || level.getBlockState(pos).is(plan.theme.light.get());
+							boolean stele = level.getBlockState(pos).is(ModBlocks.WAYPOINT_STELE);
 							check(level.getBlockState(pos).isAir() || stele && stone.wx() + stone.wz() > 6, "room to stand at " + pos);
-							check(pos.getY() > origin.getY() + room.floor().getY() + stone.y() || level.getBlockState(pos.below()).isSolidRender(), "something to stand on at " + pos);
+							check(pos.getY() > origin.getY() + room.floor().getY() + stone.y() || level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP), "something to stand on at " + pos);
 						}
 					}
 				} else if (room.type() == Type.REST) {
@@ -228,8 +247,8 @@ public class ChasmClientTest implements FabricClientGameTest {
 		p.setItemInHand(InteractionHand.MAIN_HAND, stack);
 	}
 
-	private static void play(ClientGameTestContext context, TestServerContext server) {
-		Altar altar = go(context, server, DungeonTheme.CLOCKTOWER);
+	private static void play(ClientGameTestContext context, TestServerContext server, DungeonTheme theme) {
+		Altar altar = go(context, server, theme);
 		BlockPos base = altar.base().orElseThrow();
 		Direction facing = altar.facing();
 		BlockPos block = DungeonAltars.altarBlock(base, facing);
@@ -257,7 +276,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			use(s, block);
 			check(dungeon(s) != null && player(s).getMainHandItem().getCount() == 1, "its own key opens it");
-			check(dungeon(s).layout().theme == DungeonTheme.CLOCKTOWER && dungeon(s).realm() == ModDimensions.FORGOTTEN_RUINS, "the dungeon of this part of the realm");
+			check(dungeon(s).layout().theme == theme && dungeon(s).realm() == ModDimensions.FORGOTTEN_RUINS, "the dungeon of this part of the realm");
 		});
 		waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
 		context.waitTicks(20);
@@ -293,6 +312,39 @@ public class ChasmClientTest implements FabricClientGameTest {
 		System.out.println("[chasm] fell " + falls + " times in all seven rooms");
 		again(context, server, base, facing);
 		master(context, server, rooms.getLast(), base);
+	}
+
+	/** Crosses the chasms with more than one kind of work in several dungeons, always the same ones. */
+	private static void more(ClientGameTestContext context, TestServerContext server, DungeonTheme theme) {
+		Altar altar = go(context, server, theme);
+		BlockPos base = altar.base().orElseThrow();
+		Direction facing = altar.facing();
+		server.runCommand("gamemode survival @p");
+		int falls = 0;
+		int crossed = 0;
+		for (long seed = 1; seed <= 4; seed++) {
+			long plan = seed;
+			server.runOnServer(s -> {
+				BlockPos spot = base.relative(facing, 2);
+				player(s).teleportTo(ruins(s), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), facing.getOpposite().toYRot(), 0.0f, true);
+				check(Dungeons.open(ruins(s), DungeonAltars.altarBlock(base, facing), plan).isEmpty(), "opened");
+			});
+			waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+			context.waitTicks(20);
+			enter(context, server, base, facing);
+			context.waitTicks(20);
+			System.out.println("[chasm] dungeon " + seed);
+			for (Room room : server.computeOnServer(s -> dungeon(s).layout().rooms)) {
+				if (room.type() == DungeonLayout.Type.COURSE && room.index() >= 5) {
+					falls += cross(context, server, room);
+					crossed++;
+				}
+			}
+			server.runOnServer(s -> Dungeons.startClosing(ruins(s), DungeonData.get(s), dungeon(s)));
+			waitUntil(context, server, 1500, "the dungeon is taken down", s -> dungeon(s) == null);
+			context.waitFor(client -> client.level != null && client.level.dimension() == ModDimensions.FORGOTTEN_RUINS && client.screen == null, 1200);
+		}
+		System.out.println("[chasm] fell " + falls + " times in " + crossed + " rooms");
 	}
 
 	/** Everything that would carry somebody over a chasm. */
@@ -368,103 +420,217 @@ public class ChasmClientTest implements FabricClientGameTest {
 	/** Runs and jumps from ledge to ledge with the keys a player has; returns how often that ended in the chasm. */
 	private static int cross(ClientGameTestContext context, TestServerContext server, Room room) {
 		BlockPos centre = server.computeOnServer(s -> dungeon(s).origin().offset(room.floor()));
-		List<Stone> way = server.computeOnServer(s -> new ArrayList<>(Course.of(dungeon(s).layout(), room).way()));
+		Course course = server.computeOnServer(s -> Course.of(dungeon(s).layout(), room));
+		int tier = server.computeOnServer(s -> dungeon(s).layout().tier(room));
+		Crossing crossing = new Crossing(course, false, Crossing.spare(tier));
+		List<Stone> way = course.way();
 		server.runOnServer(s -> {
 			if (!s.getLevel(Dungeons.DUNGEON).equals(player(s).level())) {
 				throw new AssertionError("left the dungeon");
 			}
 			enterRoom(s, room);
 		});
-		context.waitTicks(10);
+		context.waitTicks(20);
+		look(context, server, room, course, centre);
+		if (room.index() <= 4) {
+			struck(context, server, room, course, centre);
+		}
 		int falls = 0;
 		int at = 0;
 		int ticks = 0;
+		double lane = 0.0;
+		float health = server.computeOnServer(s -> player(s).getHealth());
 		while (at < way.size() - 1) {
-			boolean landed = hop(context, centre, way.get(at), way.get(at + 1));
+			double next = hop(context, centre, course, crossing, at, lane);
 			ticks++;
-			if (landed) {
+			if (!Double.isNaN(next)) {
+				lane = next;
 				at++;
-				if (at == way.size() / 2 && (room.index() == 4 || room.index() == 9)) {
-					context.takeScreenshot("chasm_6_crossing_" + room.index());
-				}
 				continue;
 			}
 			falls++;
+			int missed = at;
+			System.out.println("[chasm] room " + room.index() + " missed from " + at + " to " + (at + 1) + ": " + way.get(at) + " " + way.get(at + 1) + " "
+					+ course.works.stream().filter(w -> Math.abs(w.at() - missed) <= 1).toList() + "\n   " + TRACE);
 			check(falls <= 12, "room " + room.index() + " cannot be crossed: from " + way.get(at) + " to " + way.get(at + 1));
-			// back to the stone before the jump; whether a fall leads to the checkpoint has its own test
-			Vec3 again = top(centre, way.get(at));
-			context.waitTicks(15);
+			// back to the last stone that stays; whether a fall leads to the checkpoint has its own test
+			while (at > 0 && stays(course, at)) {
+				at--;
+			}
+			lane = 0.0;
+			Vec3 again = at == 0 ? centre.offset(-room.fromParent().getStepX() * 10, 0, -room.fromParent().getStepZ() * 10).getBottomCenter() : top(centre, way.get(at));
+			context.waitTicks(CourseWork.CRUMBLED + 20); // until what has crumbled is there again
 			server.runOnServer(s -> {
 				player(s).teleportTo(again.x, again.y, again.z);
 				player(s).setHealth(player(s).getMaxHealth());
 			});
 			context.waitTicks(8);
 		}
-		System.out.println("[chasm] room " + room.index() + " crossed: " + (way.size() - 1) + " jumps, " + falls + " falls, " + ticks + " tries");
+		System.out.println("[chasm] room " + room.index() + " crossed: " + (way.size() - 1) + " jumps, " + falls + " falls, " + ticks + " tries, with "
+				+ course.works.stream().map(w -> w.kind().toString()).toList() + ", hurt " + (falls == 0 && server.computeOnServer(s -> player(s).getHealth()) < health));
 		server.runOnServer(s -> check(player(s).position().distanceTo(top(dungeon(s).origin().offset(room.floor()), way.getLast())) < 5.0, "at the other door"));
 		return falls;
 	}
 
-	/** One jump from a stone to the next; false if it missed. */
-	private static boolean hop(ClientGameTestContext context, BlockPos centre, Stone from, Stone to) {
-		Vec3 start = top(centre, from);
-		// the ledges are wide: aim at their near edge
-		Vec3 goal = new Vec3(Math.clamp(start.x, centre.getX() + to.x() + 0.5, centre.getX() + to.x() + to.wx() - 0.5), centre.getY() + to.y(),
-				Math.clamp(start.z, centre.getZ() + to.z() + 0.5, centre.getZ() + to.z() + to.wz() - 0.5));
-		Vec3 edge = new Vec3(Math.clamp(goal.x, centre.getX() + from.x() + 0.5, centre.getX() + from.x() + from.wx() - 0.5), start.y,
-				Math.clamp(goal.z, centre.getZ() + from.z() + 0.5, centre.getZ() + from.z() + from.wz() - 0.5));
-		Vec3 way = goal.subtract(edge).multiply(1.0, 0.0, 1.0).normalize();
-		// to the back of the block at the edge, sneaking
-		context.getInput().holdKey(options -> options.keyShift);
-		walk(context, edge.subtract(way.scale(0.45)), 60);
+	/** Whether it is no place to come back to. */
+	private static boolean stays(Course course, int at) {
+		return course.works.stream().anyMatch(w -> w.at() == at && w.kind() != Kind.PENDULUM && w.kind() != Kind.DRAFT);
+	}
+
+	/** What is there when one comes in: the steles, what moves, and in the harder rooms of the clock tower the moths, which are then sent away. */
+	private static void look(ClientGameTestContext context, TestServerContext server, Room room, Course course, BlockPos centre) {
+		context.takeScreenshot("chasm_6_room_" + room.index());
+		server.runOnServer(s -> {
+			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
+			AABB inside = room.inside(dungeon(s).origin()).inflate(1.0, 14.0, 1.0);
+			int devices = level.getEntitiesOfClass(CourseDevice.class, inside).size();
+			check(devices == course.works.stream().filter(CourseWork::moves).count(), "everything that moves is there: " + devices);
+			int steles = level.getEntitiesOfClass(WaypointStele.class, inside).size();
+			check(steles == (dungeon(s).layout().isCheckpoint(room) ? 2 : 0), "steles: " + steles);
+			check(level.getEntitiesOfClass(WaypointStele.class, inside).stream().allMatch(WaypointStele::isLit), "they are lit");
+			List<CogMoth> moths = level.getEntitiesOfClass(CogMoth.class, inside);
+			int expected = dungeon(s).layout().theme == DungeonTheme.CLOCKTOWER ? dungeon(s).layout().tier(room) - 1 : 0;
+			check(moths.size() == expected, "moths: " + moths.size() + " instead of " + expected);
+			moths.forEach(Entity::discard);
+		});
+	}
+
+	/** The stele at the door and what moves from close by, and that it really strikes who stands in its way. */
+	private static void struck(ClientGameTestContext context, TestServerContext server, Room room, Course course, BlockPos centre) {
+		context.runOnClient(client -> client.options.hideGui = true);
+		Vec3 stele = server.computeOnServer(s -> s.getLevel(Dungeons.DUNGEON).getEntitiesOfClass(WaypointStele.class, room.inside(dungeon(s).origin()).inflate(1.0))
+				.stream().map(Entity::position).min(Comparator.comparingDouble(p -> p.distanceToSqr(top(centre, course.entry)))).orElseThrow());
+		Vec3 inwards = Vec3.atLowerCornerOf(room.fromParent().getUnitVec3i());
+		see(context, server, stele.add(inwards.scale(1.8)).add(inwards.yRot((float) Math.PI / 2.0f).scale(0.8 * Math.signum(centre.getCenter().subtract(stele).dot(inwards.yRot((float) Math.PI / 2.0f))))), stele.add(0.0, 1.0, 0.0));
+		context.takeScreenshot("chasm_6_stele_" + room.index());
+		CourseWork work = course.works.stream().filter(CourseWork::moves).filter(w -> w.kind() != Kind.DRAFT).findFirst().orElse(null);
+		if (work != null) {
+			Vec3 corner = new Vec3(centre.getX(), centre.getY(), centre.getZ());
+			Vec3 place = work.kind() == Kind.PENDULUM ? corner.add(work.place()).subtract(0.0, work.length() + 0.5, 0.0)
+					: corner.add(work.place()).add(work.kind() == Kind.BOULDER ? new Vec3(work.facing().getStepZ(), 0.0, work.facing().getStepX()) : Vec3.atLowerCornerOf(work.facing().getUnitVec3i()).scale(1.0));
+			see(context, server, top(centre, course.way().get(work.kind() == Kind.PENDULUM ? work.at() : work.at() - 1)), place.add(0.0, 1.0, 0.0));
+			for (int shot = 0; shot < 6; shot++) {
+				context.takeScreenshot("chasm_6_" + work.kind().toString().toLowerCase(Locale.ROOT) + "_" + shot);
+				context.waitTicks(11);
+			}
+			server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
+			boolean hit = false;
+			for (int t = 0; t < work.cycle() * 2 + 20 && !hit; t++) {
+				hit = server.computeOnServer(s -> {
+					if (player(s).getHealth() < player(s).getMaxHealth()) {
+						System.out.println("[chasm] " + work.kind() + " takes " + (player(s).getMaxHealth() - player(s).getHealth()));
+						return true;
+					}
+					player(s).teleportTo(place.x, place.y, place.z);
+					return false;
+				});
+				context.waitTick();
+			}
+			check(hit, "struck by " + work);
+		}
+		context.runOnClient(client -> client.options.hideGui = false);
+		server.runOnServer(s -> {
+			enterRoom(s, room);
+			player(s).setHealth(player(s).getMaxHealth());
+		});
+		context.waitTicks(20);
+	}
+
+	private static void see(ClientGameTestContext context, TestServerContext server, Vec3 from, Vec3 to) {
+		server.runOnServer(s -> {
+			Vec3 way = to.subtract(from.add(0.0, 1.62, 0.0));
+			player(s).teleportTo(player(s).level(), from.x, from.y, from.z, Set.of(), (float) Math.toDegrees(Math.atan2(-way.x, way.z)),
+					(float) Math.toDegrees(-Math.atan2(way.y, way.horizontalDistance())), true);
+		});
+		context.waitTicks(8);
+	}
+
+	/** One jump from a stone to the next at the right moment; on which side of that one is then, or NaN if it missed. */
+	private static double hop(ClientGameTestContext context, BlockPos centre, Course course, Crossing crossing, int at, double lane) {
+		Vec3 room = new Vec3(centre.getX(), centre.getY(), centre.getZ());
+		List<Stone> way = course.way();
+		Stone from = way.get(at);
+		Stone to = way.get(at + 1);
+		CourseWork pad = course.works.stream().filter(w -> w.kind() == Kind.PAD && w.at() == at && to.y() - from.y() > 1).findFirst().orElse(null);
+		CourseWork draft = course.works.stream().filter(w -> w.kind() == Kind.DRAFT && w.at() == at).findFirst().orElse(null);
+		Vec3 stand = room.add(crossing.stand(at, lane));
+		double side = Double.NaN;
+		for (int t = 0; t < 700 && Double.isNaN(side); t++) {
+			boolean ready = goTo(context, stand, !stays(course, at));
+			if (ready) {
+				side = context.computeOnClient(client -> crossing.leave(at, lane, client.level.getGameTime()));
+			}
+			if (Double.isNaN(side)) {
+				if (context.computeOnClient(client -> client.player.getY()) < room.y + from.y() - 1.5) {
+					let(context);
+					return Double.NaN; // it was gone too soon
+				}
+				context.waitTick();
+			}
+		}
+		check(!Double.isNaN(side), "the right moment never comes on " + from);
+		double landing = side;
 		context.getInput().releaseKey(options -> options.keyShift);
-		context.waitTicks(4);
+		Vec3 goal = room.add(crossing.goal(at, landing));
+		Vec3 start = stand;
+		Vec3 course0 = goal.subtract(start).multiply(1.0, 0.0, 1.0);
+		Vec3 ahead = course0.normalize();
+		Vec3 edge = pad != null ? room.add(pad.place()) : start.add(ahead.scale(crossing.back(at, lane)));
+		double far = goal.subtract(edge).multiply(1.0, 0.0, 1.0).length();
 		boolean jumped = false;
-		for (int t = 0; t < 60; t++) {
+		TRACE.setLength(0);
+		TRACE.append("goal ").append(goal.subtract(room)).append(" start ").append(start.subtract(room)).append(" lanes ").append(lane).append(" ").append(landing);
+		for (int t = 0; t < 140; t++) {
 			int state = context.computeOnClient(client -> {
 				LocalPlayer p = client.player;
-				Vec3 rest = goal.subtract(p.position()).multiply(1.0, 0.0, 1.0);
-				p.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
-				double out = p.position().subtract(edge).dot(way);
-				double speed = p.getDeltaMovement().dot(way);
+				Vec3 now = p.position().subtract(room);
+				TRACE.append(String.format("%n   %d: %.2f %.2f %.2f %s %.0f", client.level.getGameTime() % CourseWork.ALL_CYCLES, now.x, now.y, now.z, p.onGround() ? "stands" : "", p.getHealth()));
+				p.setYRot((float) Math.toDegrees(Math.atan2(-ahead.x, ahead.z)));
+				double out = p.position().subtract(edge).dot(ahead);
+				double speed = p.getDeltaMovement().dot(ahead);
+				double rest = far - out;
+				if (draft != null && p.getY() < goal.y + 1.6 && out < far / 2.0 + 0.6) {
+					rest = far / 2.0 - out;
+				}
 				// what is left of the speed carries on for a while in the air
 				int air = 0;
 				double height = p.getY();
 				double up = p.getDeltaMovement().y;
 				double glide = 0.0;
 				double v = speed;
-				while (height + up > goal.y && air++ < 30) {
+				while ((draft != null || height + up > goal.y || up > 0.0) && air++ < 40) {
 					height += up;
 					up = (up - 0.08) * 0.98;
 					glide += v;
 					v *= 0.91;
 				}
-				boolean enough = glide >= rest.dot(way);
-				return (p.onGround() ? 1 : 0) + (out + speed * 0.546 + 0.13 > 0.62 ? 2 : 0) + (enough ? 4 : 0) + (p.getY() < goal.y - 1.6 && p.getY() < start.y - 0.8 ? 8 : 0)
-						+ (enough && glide > rest.dot(way) + 0.35 ? 16 : 0);
+				boolean enough = glide >= rest;
+				double lowest = Math.min(start.y, goal.y);
+				return (p.onGround() ? 1 : 0) + (out + speed * 0.546 + 0.13 > 0.68 ? 2 : 0) + (enough ? 4 : 0) + (p.getY() < lowest - (draft != null ? 3.5 : 0.9) ? 8 : 0)
+						+ (enough && glide > rest + 0.35 ? 16 : 0);
 			});
 			boolean ground = (state & 1) != 0;
 			if (!jumped) {
 				context.getInput().holdKey(options -> options.keySprint);
 				context.getInput().holdKey(options -> options.keyUp);
-				if ((state & 2) != 0) {
+				if (pad != null) {
+					jumped = !ground;
+				} else if ((state & 2) != 0) {
 					context.getInput().holdKey(options -> options.keyJump);
 					jumped = true;
 				}
 			} else if (ground && t > 2 && (state & 8) == 0) {
 				let(context);
-				context.waitTicks(6);
 				return context.computeOnClient(client -> {
 					int x = client.player.getBlockX() - centre.getX();
 					int z = client.player.getBlockZ() - centre.getZ();
-					return client.player.onGround() && Math.abs(client.player.getY() - goal.y) < 0.1
-							&& new Stone(x, z, 1, 1, 0).gap(to) == 0.0;
-				});
+					return Math.abs(client.player.getY() - goal.y) < 0.1 && new Stone(x, z, 1, 1, 0).gap(to) == 0.0;
+				}) ? landing : Double.NaN;
 			} else {
 				context.getInput().releaseKey(options -> options.keyJump);
 				if ((state & 8) != 0) {
 					let(context);
-					return false;
+					return Double.NaN;
 				}
 				if ((state & 16) != 0) {
 					context.getInput().releaseKey(options -> options.keyUp);
@@ -480,6 +646,41 @@ public class ChasmClientTest implements FabricClientGameTest {
 			context.waitTick();
 		}
 		let(context);
+		return Double.NaN;
+	}
+
+	/** How the last jump went, for when it is missed. */
+	private static final StringBuilder TRACE = new StringBuilder();
+
+	/** One tick of walking there without slipping off, which takes longer than some stones last; true once one stands there. */
+	private static boolean goTo(ClientGameTestContext context, Vec3 to, boolean slowly) {
+		int state = context.computeOnClient(client -> {
+			LocalPlayer p = client.player;
+			Vec3 way = to.subtract(p.position()).multiply(1.0, 0.0, 1.0);
+			double rolls = p.getDeltaMovement().horizontalDistance() * 1.25;
+			if (way.length() > 0.06) {
+				p.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+			}
+			return (way.length() < (slowly ? 0.13 : 0.2) && rolls < 0.08 ? 1 : 0) + (way.length() < 1.2 ? 2 : 0) + (way.length() > rolls + 0.05 ? 4 : 0) + (p.onGround() ? 8 : 0);
+		});
+		if ((state & 1) != 0) {
+			let(context);
+			return (state & 8) != 0;
+		}
+		if ((state & 2) != 0) {
+			if (slowly) {
+				context.getInput().holdKey(options -> options.keyShift);
+			}
+			context.getInput().releaseKey(options -> options.keySprint);
+		} else {
+			context.getInput().releaseKey(options -> options.keyShift);
+			context.getInput().holdKey(options -> options.keySprint);
+		}
+		if ((state & 4) != 0) {
+			context.getInput().holdKey(options -> options.keyUp);
+		} else {
+			context.getInput().releaseKey(options -> options.keyUp);
+		}
 		return false;
 	}
 
@@ -488,24 +689,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyDown);
 		context.getInput().releaseKey(options -> options.keyJump);
 		context.getInput().releaseKey(options -> options.keySprint);
-	}
-
-	private static void walk(ClientGameTestContext context, Vec3 to, int ticks) {
-		for (int t = 0; t < ticks; t++) {
-			double far = context.computeOnClient(client -> {
-				Vec3 way = to.subtract(client.player.position()).multiply(1.0, 0.0, 1.0);
-				if (way.length() > 0.05) {
-					client.player.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
-				}
-				return way.length();
-			});
-			if (far < 0.12) {
-				break;
-			}
-			context.getInput().holdKey(options -> options.keyUp);
-			context.waitTick();
-		}
-		context.getInput().releaseKey(options -> options.keyUp);
+		context.getInput().releaseKey(options -> options.keyShift);
 	}
 
 	private static void fight(ClientGameTestContext context, TestServerContext server, Room room) {

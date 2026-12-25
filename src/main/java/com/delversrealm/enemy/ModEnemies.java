@@ -1,6 +1,8 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.dungeon.CourseDevice;
+import com.delversrealm.dungeon.WaypointStele;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -221,17 +223,38 @@ public final class ModEnemies {
 			new Look(SoundEvents.SPIDER_HURT, SoundEvents.SPIDER_DEATH),
 			new Brawler.Swing(12, 6, 22, 1.4, 60, 0.3, 0.0, false, SoundEvents.SPIDER_HURT, 0.8f, 0.6f),
 			new Leaper.Pounce(SoundEvents.SPIDER_AMBIENT, MobEffects.POISON, 80)), 1.5f, 1.2f, stats(30, 6, 0.3, 4));
+
+	// ---- the clock tower under the Forgotten Ruins ----
+	public static final EntityType<Brawler> GEAR_FOOTMAN = brawler("gear_footman", 0.8f, 1.7f, stats(28, 6, 0.25, 7).add(Attributes.KNOCKBACK_RESISTANCE, 0.3),
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK),
+			new Brawler.Swing(14, 7, 26, 1.4, 55, 1.0, 0.15, false, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9f, 0.7f));
+	public static final EntityType<Archer> CLOCK_GUNNER = archer("clock_gunner", 0.8f, 1.7f, stats(22, 6, 0.22, 4),
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK), new Archer.Bow(32, 22, Archer.Missile.BALL));
+	public static final EntityType<Acolyte> WINDING_MENDER = acolyte("winding_mender", 0.7f, 1.6f, stats(22, 2, 0.25, 0),
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK));
+	/** Flies over the chasms, not in the fights. */
+	public static final EntityType<CogMoth> COG_MOTH = register("cog_moth", (type, level) -> new CogMoth(type, level,
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BULB_BREAK)), 0.8f, 0.8f, stats(8, 2, 0.25, 0));
+	public static final EntityType<BellWarden> BELL_WARDEN = register("bell_warden", (type, level) -> new BellWarden(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Brawler.Swing(24, 13, 40, 2.1, 75, 0.9, 0.2, true, SoundEvents.IRON_GOLEM_ATTACK, 1.0f, 0.6f)), 1.5f, 3.0f, BellWarden.attributes());
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
 
 	public static final EntityType<CrystalSpike> CRYSTAL_SPIKE = register("crystal_spike",
 			EntityType.Builder.<CrystalSpike>of(CrystalSpike::new, MobCategory.MISC).noSave().sized(0.5f, 1.5f).clientTrackingRange(8).updateInterval(20));
+	/** Parts of the ways over the chasms under the Forgotten Ruins, there only while somebody is near. */
+	public static final EntityType<CourseDevice> COURSE_DEVICE = register("course_device",
+			EntityType.Builder.<CourseDevice>of(CourseDevice::new, MobCategory.MISC).noSave().noSummon().sized(0.5f, 0.5f).clientTrackingRange(6).updateInterval(100));
+	public static final EntityType<WaypointStele> WAYPOINT_STELE = register("waypoint_stele",
+			EntityType.Builder.<WaypointStele>of(WaypointStele::new, MobCategory.MISC).noSave().noSummon().sized(0.9f, 1.5f).clientTrackingRange(6).updateInterval(100));
 	public static final EntityType<BloodArrow> BLOOD_ARROW = register("blood_arrow",
 			EntityType.Builder.<BloodArrow>of(BloodArrow::new, MobCategory.MISC).noSave().sized(0.5f, 0.5f).eyeHeight(0.13f).clientTrackingRange(4).updateInterval(20));
 	public static final EntityType<EmberShell> EMBER_SHELL = missile("ember_shell", EmberShell::new, 0.6f);
 	public static final EntityType<WaterBolt> WATER_BOLT = missile("water_bolt", WaterBolt::new, 0.4f);
 	public static final EntityType<MistOrb> MIST_ORB = missile("mist_orb", MistOrb::new, 0.5f);
+	public static final EntityType<GunBall> GUN_BALL = missile("gun_ball", GunBall::new, 0.4f);
 	public static final EntityType<SoulOrb> SOUL_ORB = missile("soul_orb", SoulOrb::new, 0.5f);
 
 	private ModEnemies() {}

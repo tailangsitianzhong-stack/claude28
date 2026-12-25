@@ -885,5 +885,22 @@
 	"dungeon.delversrealm.no_companions": "Companions cannot come into this dungeon",
 	"dungeon.delversrealm.companions_wait": "Companions cannot enter this dungeon. They wait at the altar",
 	"death.attack.delversrealm.chasm": "%1$s fell into the abyss",
-	"death.attack.delversrealm.chasm.player": "%1$s fell into the abyss while fighting %2$s"
+	"death.attack.delversrealm.chasm.player": "%1$s fell into the abyss while fighting %2$s",
+	"entity.delversrealm.gear_footman": "Gear Footman",
+	"item.delversrealm.gear_footman_spawn_egg": "Gear Footman Spawn Egg",
+	"entity.delversrealm.clock_gunner": "Clock Gunner",
+	"item.delversrealm.clock_gunner_spawn_egg": "Clock Gunner Spawn Egg",
+	"entity.delversrealm.winding_mender": "Winding Mender",
+	"item.delversrealm.winding_mender_spawn_egg": "Winding Mender Spawn Egg",
+	"entity.delversrealm.cog_moth": "Cog Moth",
+	"item.delversrealm.cog_moth_spawn_egg": "Cog Moth Spawn Egg",
+	"entity.delversrealm.bell_warden": "Bell Warden",
+	"item.delversrealm.bell_warden_spawn_egg": "Bell Warden Spawn Egg",
+	"block.delversrealm.course_stone": "Vanishing Foothold",
+	"block.delversrealm.bounce_pad": "Bounce Pad",
+	"block.delversrealm.rising_air": "Rising Air",
+	"block.delversrealm.waypoint_stele": "Waypoint Stele",
+	"entity.delversrealm.course_device": "Dungeon Contraption",
+	"entity.delversrealm.waypoint_stele": "Waypoint Stele",
+	"entity.delversrealm.gun_ball": "Gun Ball"
 }

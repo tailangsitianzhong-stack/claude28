@@ -1,0 +1,31 @@
+{
+	"variants": {
+		"look=0,phase=0": {
+			"model": "delversrealm:block/course_gear_0"
+		},
+		"look=0,phase=1": {
+			"model": "delversrealm:block/course_gear_1"
+		},
+		"look=0,phase=2": {
+			"model": "delversrealm:block/course_gear_2"
+		},
+		"look=1,phase=0": {
+			"model": "delversrealm:block/course_slab_0"
+		},
+		"look=1,phase=1": {
+			"model": "delversrealm:block/course_slab_1"
+		},
+		"look=1,phase=2": {
+			"model": "delversrealm:block/course_nothing"
+		},
+		"look=2,phase=0": {
+			"model": "delversrealm:block/course_mirage_0"
+		},
+		"look=2,phase=1": {
+			"model": "delversrealm:block/course_mirage_1"
+		},
+		"look=2,phase=2": {
+			"model": "delversrealm:block/course_mirage_2"
+		}
+	}
+}
