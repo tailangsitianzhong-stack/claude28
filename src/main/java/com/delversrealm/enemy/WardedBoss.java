@@ -5,7 +5,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -90,7 +89,7 @@ public abstract class WardedBoss extends Boss {
 		stopAction();
 		this.setTarget(null);
 		this.getNavigation().stop();
-		this.playSound(SoundEvents.BEACON_ACTIVATE, 2.0f, 0.6f);
+		sounds("ward.raise", 1.0f);
 	}
 
 	/** Whether it is on its way behind the barrier or stands there. */
@@ -114,16 +113,13 @@ public abstract class WardedBoss extends Boss {
 		if (this.level() instanceof ServerLevel level) {
 			shards(level);
 		}
-		this.playSound(SoundEvents.GLASS_BREAK, 3.0f, 0.5f);
-		this.playSound(SoundEvents.BEACON_DEACTIVATE, 2.0f, 0.7f);
-		this.playSound(SoundEvents.IRON_GOLEM_DAMAGE, 2.0f, 0.5f);
+		sounds("ward.break", 1.0f);
 	}
 
 	/** The players have failed. */
 	public void unleash() {
 		stage = Stage.UNLEASHING;
 		startAction(Action.UNLEASH, UNLEASH, UNLEASHED);
-		this.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3.0f, 0.6f);
 	}
 
 	// ---------------------------------------------------------------- how it goes about it
@@ -186,7 +182,7 @@ public abstract class WardedBoss extends Boss {
 		}
 		if (distance > STRIDE) {
 			level.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 2.0, this.getZ(), 30, 0.8, 1.5, 0.8, 0.02);
-			this.playSound(SoundEvents.ENDERMAN_TELEPORT, 2.0f, 0.5f);
+			sounds("ward.vanish", 1.0f);
 		}
 		this.snapTo(centre.x, centre.y, centre.z, this.getYRot(), 0.0f);
 		this.setDeltaMovement(Vec3.ZERO);
@@ -201,7 +197,6 @@ public abstract class WardedBoss extends Boss {
 			this.setYRot((float) (Math.toDegrees(Math.atan2(way.z, way.x)) - 90.0));
 		}
 		startAction(Action.POSE, POSE, 0);
-		this.playSound(SoundEvents.BEACON_POWER_SELECT, 2.0f, 0.6f);
 	}
 
 	/** Whether the barrier keeps people out just now. */
@@ -222,7 +217,7 @@ public abstract class WardedBoss extends Boss {
 			e.hurtMarked = true;
 		}
 		if (stage == Stage.GUARDING && this.tickCount % 60 == 0) {
-			this.playSound(SoundEvents.BEACON_AMBIENT, 2.0f, 0.7f);
+			sounds("ward.hum", 1.0f);
 		}
 	}
 
@@ -261,8 +256,6 @@ public abstract class WardedBoss extends Boss {
 		shards(level);
 		level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1.0, this.getZ(), 24, 5.0, 0.8, 5.0, 0.0);
 		level.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 2.5, this.getZ(), 40, 1.0, 1.6, 1.0, 0.0);
-		this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 3.0f, 0.5f);
-		this.playSound(SoundEvents.WARDEN_SONIC_BOOM, 2.0f, 0.7f);
 	}
 
 	@Override
@@ -276,7 +269,7 @@ public abstract class WardedBoss extends Boss {
 			least = 0.0f;
 		} else if (isWarded()) {
 			if (source.getSourcePosition() != null && this.tickCount % 4 == 0) {
-				this.playSound(SoundEvents.AMETHYST_BLOCK_HIT, 1.5f, 0.6f);
+				sounds("ward.struck", 1.0f);
 			}
 			return false;
 		}

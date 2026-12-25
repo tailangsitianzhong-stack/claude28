@@ -83,7 +83,7 @@ public class RuinColossus extends Brawler {
 			}
 		}
 		level.sendParticles(ParticleTypes.POOF, centre.x, centre.y + 0.1, centre.z, 30, RADIUS * 0.4, 0.1, RADIUS * 0.4, 0.05);
-		this.playSound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4f, 0.7f);
+		soundsLike(what, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4f, 0.7f);
 	}
 
 	@Override

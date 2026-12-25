@@ -418,7 +418,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		switch (what) {
 			case SLASH -> {
 				foesInFront(level, style.sweep().reach(), style.sweep().arc()).forEach(e -> strike(level, e, 1.0f, 0.8));
-				this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f, 0.5f);
+				soundsLike(what, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f, 0.5f);
 			}
 			case SLAM -> slamBlow(level);
 			case SUMMON -> callBlow(level);
@@ -692,12 +692,28 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	}
 
 	@Override
+	protected float loudness() {
+		return 2.5f;
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return own("idle") != null ? 2.0f : super.getSoundVolume();
+	}
+
+	@Override
+	public int getAmbientSoundInterval() {
+		return 100;
+	}
+
+	@Override
 	protected SoundEvent getAmbientSound() {
-		return style.voice();
+		SoundEvent own = super.getAmbientSound();
+		return own != null ? own : style.voice();
 	}
 
 	@Override
 	public float getVoicePitch() {
-		return style.pitch();
+		return own("idle") != null ? super.getVoicePitch() : style.pitch();
 	}
 }

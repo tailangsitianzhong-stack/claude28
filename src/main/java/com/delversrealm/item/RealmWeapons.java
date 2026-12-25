@@ -2,6 +2,7 @@ package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.enemy.Immunity;
+import com.delversrealm.sound.ModSounds;
 import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -106,7 +107,7 @@ public final class RealmWeapons {
 			arc(level, from, enemy.position().add(0.0, enemy.getBbHeight() * 0.6, 0.0));
 			enemy.hurtServer(level, level.damageSources().playerAttack(player), THUNDER_DAMAGE);
 		}
-		level.playSound(null, target.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.6f, 1.6f);
+		level.playSound(null, target.blockPosition(), ModSounds.get("weapon.thunder_sword.chain"), SoundSource.PLAYERS, 1.0f, 1.0f);
 	}
 
 	private static void arc(ServerLevel level, Vec3 from, Vec3 to) {

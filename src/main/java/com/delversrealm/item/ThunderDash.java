@@ -3,6 +3,7 @@ package com.delversrealm.item;
 import com.delversrealm.dungeon.Courses;
 import com.delversrealm.mixin.LivingEntityAccessor;
 import com.delversrealm.network.DashPayload;
+import com.delversrealm.sound.ModSounds;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -16,7 +17,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.HumanoidArm;
@@ -107,7 +107,7 @@ public final class ThunderDash {
 		DASHES.put(player.getUUID(), new Dash(player.level(), target));
 		WeaponSwings.occupy(player, END);
 		show(player, DashPayload.START, player.position(), target.position());
-		player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.PLAYERS, 0.5f, 1.8f);
+		player.level().playSound(null, player.blockPosition(), ModSounds.get("weapon.thunder_sword.dash"), SoundSource.PLAYERS, 1.0f, 1.0f);
 		return true;
 	}
 
@@ -153,7 +153,7 @@ public final class ThunderDash {
 		Vec3 from = player.position();
 		show(player, DashPayload.BLINK, from, to);
 		player.connection.teleport(new PositionMoveRotation(to, Vec3.ZERO, 0.0f, 0.0f), Relative.ROTATION);
-		player.level().playSound(null, to.x, to.y, to.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.35f, 1.9f);
+		player.level().playSound(null, to.x, to.y, to.z, ModSounds.get("weapon.thunder_sword.blink"), SoundSource.PLAYERS, 1.0f, 1.0f);
 	}
 
 	/**

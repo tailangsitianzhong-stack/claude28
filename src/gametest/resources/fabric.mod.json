@@ -34,6 +34,7 @@
 			"com.delversrealm.test.TwinBladeTests",
 			"com.delversrealm.test.MistBowTests",
 			"com.delversrealm.test.TextTests",
+			"com.delversrealm.test.SoundTests",
 			"com.delversrealm.test.KingAxeTests",
 			"com.delversrealm.test.SoulFireTests",
 			"com.delversrealm.test.SunComboTests",
@@ -74,7 +75,8 @@
 			"com.delversrealm.test.client.KingAxeClientTest",
 			"com.delversrealm.test.client.SoulStaffClientTest",
 			"com.delversrealm.test.client.ArmorClientTest",
-			"com.delversrealm.test.client.ChasmClientTest"
+			"com.delversrealm.test.client.ChasmClientTest",
+			"com.delversrealm.test.client.SoundClientTest"
 		]
 	},
 	"depends": {

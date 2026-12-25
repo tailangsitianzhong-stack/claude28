@@ -16,6 +16,7 @@ import com.delversrealm.mining.AutoPickup;
 import com.delversrealm.mining.DrillMiner;
 import com.delversrealm.mining.VeinMiner;
 import com.delversrealm.radar.OreRadar;
+import com.delversrealm.sound.ModSounds;
 import com.delversrealm.storage.ModComponents;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.world.ModDimensions;
@@ -30,6 +31,7 @@ public class DelversRealm implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModSounds.init();
 		ModComponents.init();
 		ModBlocks.init();
 		ModItems.init();

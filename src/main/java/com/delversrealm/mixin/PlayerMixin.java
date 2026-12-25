@@ -4,14 +4,18 @@ import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.item.ArmorEffects;
 import com.delversrealm.item.RealmWeapons;
 import com.delversrealm.item.WeaponSwings;
+import com.delversrealm.sound.ModSounds;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -31,6 +35,16 @@ public abstract class PlayerMixin {
 		if (WeaponSwings.Style.of(((Player) (Object) this).getMainHandItem()) != null) {
 			cir.setReturnValue(false);
 		}
+	}
+
+	/** What the weapons of the realms strike sounds like them. */
+	@ModifyVariable(method = "playServerSideSound", at = @At("HEAD"), argsOnly = true)
+	private SoundEvent delversrealm$ownHit(SoundEvent sound) {
+		if (sound != SoundEvents.PLAYER_ATTACK_STRONG && sound != SoundEvents.PLAYER_ATTACK_WEAK) {
+			return sound;
+		}
+		ModSounds.Entry own = WeaponSwings.own(((Player) (Object) this).getMainHandItem(), "hit");
+		return own == null ? sound : own.event();
 	}
 
 	/** Known to both sides: the client moves its own player. */

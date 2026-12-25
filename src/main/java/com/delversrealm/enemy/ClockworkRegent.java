@@ -7,7 +7,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -93,7 +92,6 @@ public class ClockworkRegent extends WardedBoss {
 		touched.clear();
 		dialStarts = this.random.nextBoolean() ? 90.0 : 180.0;
 		startAction(Action.DIAL, DIAL_LENGTH, DIAL_FROM);
-		this.playSound(SoundEvents.BELL_RESONATE, 3.0f, 0.6f);
 	}
 
 	private double turned(int ticks) {
@@ -106,7 +104,7 @@ public class ClockworkRegent extends WardedBoss {
 		}
 		boolean turning = ticks > DIAL_FROM;
 		if (turning && ticks % 6 == 0) {
-			this.playSound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 0.7f);
+			sounds("dial.turn", 1.0f);
 		}
 		for (boolean longOne : new boolean[] {true, false}) {
 			double part = longOne ? 1.0 : SHORT_TURNS;
@@ -222,17 +220,12 @@ public class ClockworkRegent extends WardedBoss {
 			}
 			Vec3 tip = before(THRUST_REACH, 0.0);
 			level.sendParticles(ParticleTypes.CRIT, tip.x, tip.y + 1.4, tip.z, 20, 0.4, 0.3, 0.4, 0.3);
-			this.playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.5f, 0.7f);
 		} else if (what == Action.DIAL) {
 			level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.5, this.getZ(), 3, 1.0, 0.2, 1.0, 0.0);
-			this.playSound(SoundEvents.ANVIL_LAND, 1.5f, 0.6f);
-			this.playSound(SoundEvents.BEACON_ACTIVATE, 2.0f, 1.4f);
 		} else if (what == Action.GEARS) {
 			for (int i = 0; i < WHEELS[phase()]; i++) {
 				level.addFreshEntity(GearDisc.roll(level, this, before(HAND_AHEAD, 0.0).add(0.0, HAND_UP, 0.0), Vec3.directionFromRotation(0.0f, this.yBodyRot + (float) yaw(i)), HAND_UP));
 			}
-			this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 2.0f, 0.6f);
-			this.playSound(SoundEvents.CHAIN_BREAK, 2.0f, 0.5f);
 		}
 	}
 }

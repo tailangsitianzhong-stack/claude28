@@ -68,6 +68,11 @@ public class Archer extends DungeonMonster {
 				.add(Attributes.MOVEMENT_SPEED, 0.26);
 	}
 
+	@Override
+	protected String kin() {
+		return bow.missile() == Missile.ARROW || bow.missile() == Missile.BURNING_ARROW ? "bow" : null;
+	}
+
 	public void draw() {
 		aim = null;
 		startAction(Action.SHOOT, bow.length(), bow.loose());
@@ -79,11 +84,6 @@ public class Archer extends DungeonMonster {
 		if (bow.missile() == Missile.BOLT) {
 			if (target != null && target.isAlive() && (aim == null || ticks <= bow.loose() - BOLT_HELD)) {
 				aim = target.getBoundingBox().getCenter();
-			}
-			if (ticks == 3) {
-				this.playSound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 1.0f, 0.7f);
-			} else if (ticks == 14) {
-				this.playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 1.0f, 0.7f);
 			}
 			return;
 		}
@@ -210,7 +210,6 @@ public class Archer extends DungeonMonster {
 			arrow.setPos(muzzle(level, target, 1.1, 0.0, 1.15));
 			Vec3 way = aim.subtract(arrow.position());
 			Projectile.spawnProjectileUsingShoot(arrow, level, ammunition, way.x, way.y + way.horizontalDistance() * 0.04, way.z, BOLT_SPEED, 1.0f);
-			this.playSound(SoundEvents.CROSSBOW_SHOOT, 1.0f, 0.7f);
 			return;
 		}
 		double x = target.getX() - this.getX();
@@ -218,7 +217,6 @@ public class Archer extends DungeonMonster {
 		double z = target.getZ() - this.getZ();
 		Projectile.spawnProjectileUsingShoot(arrow, level, ammunition, x, y + Math.sqrt(x * x + z * z) * 0.2, z, 1.6f,
 				14 - level.getDifficulty().getId() * 4);
-		this.playSound(SoundEvents.SKELETON_SHOOT, 1.0f, 1.1f);
 	}
 
 	private class ShootGoal extends Goal {

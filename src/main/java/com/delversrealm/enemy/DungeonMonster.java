@@ -2,9 +2,12 @@ package com.delversrealm.enemy;
 
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.dungeon.Bestiary;
+import com.delversrealm.sound.ModSounds;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -140,12 +143,98 @@ public abstract class DungeonMonster extends Monster {
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource source) {
-		return look.hurt();
+		return ownOr("hurt", look.hurt());
 	}
 
 	@Override
 	protected SoundEvent getDeathSound() {
-		return look.death();
+		return ownOr("death", look.death());
+	}
+
+	@Override
+	protected SoundEvent getAmbientSound() {
+		return ownOr("idle", null);
+	}
+
+	/** They come in groups: one alone need not say much. */
+	@Override
+	public int getAmbientSoundInterval() {
+		return 200;
+	}
+
+	/** Not while it does something: its warnings are to be heard. */
+	@Override
+	public void playAmbientSound() {
+		if (action == null || action == Action.GUARD) {
+			super.playAmbientSound();
+		}
+	}
+
+	@Override
+	protected void playStepSound(BlockPos pos, BlockState state) {
+		if (!sounds("step", 0.94f + this.random.nextFloat() * 0.12f)) {
+			super.playStepSound(pos, state);
+		}
+	}
+
+	// ---------------------------------------------------------------- what it sounds like
+
+	/** Others whose sounds it has for what neither it nor its family has one for: those who shoot with a bow all sound the same. */
+	protected String kin() {
+		return null;
+	}
+
+	/** Its own sound for that, or else that of its family or its kin, or null. */
+	protected ModSounds.Entry own(String what) {
+		for (String who : new String[] {BuiltInRegistries.ENTITY_TYPE.getKey(this.getType()).getPath(), look.family(), kin()}) {
+			ModSounds.Entry sound = who == null ? null : ModSounds.find("monster." + who + "." + what);
+			if (sound != null) {
+				return sound;
+			}
+		}
+		return null;
+	}
+
+	private SoundEvent ownOr(String what, SoundEvent otherwise) {
+		ModSounds.Entry sound = own(what);
+		return sound == null ? otherwise : sound.event();
+	}
+
+	/** How far it is heard: 1 for sixteen blocks. */
+	protected float loudness() {
+		return this.getBbWidth() > 1.0f ? 1.5f : 1.0f;
+	}
+
+	/** Plays its own sound for that; false if it has none. */
+	protected boolean sounds(String what, float pitch) {
+		ModSounds.Entry sound = own(what);
+		if (sound != null) {
+			this.playSound(sound.event(), loudness(), pitch);
+		}
+		return sound != null;
+	}
+
+	/** For the blow of an action, which sounds by itself if there is a sound for it: otherwise this one of the game does. */
+	protected void soundsLike(Action what, SoundEvent otherwise, float volume, float pitch) {
+		if (own(what.animation() + ".blow") == null) {
+			this.playSound(otherwise, volume, pitch);
+		}
+	}
+
+	/** The sound that grows until the blow falls. Whoever takes longer for it than others has a slower, deeper one. */
+	private void warn(Action what, int blow) {
+		ModSounds.Entry sound = own(what.animation() + ".tell");
+		if (sound != null) {
+			this.playSound(sound.event(), loudness(), pace(sound, blow));
+		}
+		if (blow > 0 && isSunlit()) {
+			ModSounds.Entry light = ModSounds.find("monster.sunlit.tell");
+			this.playSound(light.event(), loudness(), pace(light, blow));
+		}
+	}
+
+	private static float pace(ModSounds.Entry sound, int blow) {
+		return blow <= 0 || sound.ticks() <= 0 ? 1.0f : Math.clamp((float) sound.ticks() / blow, 0.5f, 2.0f);
 	}
 
 	@Override
@@ -232,6 +321,7 @@ public abstract class DungeonMonster extends Monster {
 		blowAt = blow;
 		lockedYaw = this.getYRot();
 		this.entityData.set(ACTION, (this.entityData.get(ACTION) / MOST + 1) * MOST + what.ordinal());
+		warn(what, blow);
 	}
 
 	/** Breaks off whatever it is doing. */
@@ -269,6 +359,10 @@ public abstract class DungeonMonster extends Monster {
 		this.yHeadRot = lockedYaw;
 		windUp(level, action, actionTicks);
 		if (actionTicks == blowAt) {
+			sounds(action.animation() + ".blow", 0.96f + this.random.nextFloat() * 0.08f);
+			if (isSunlit()) {
+				this.playSound(ModSounds.get("monster.sunlit.blow"), loudness(), 1.0f);
+			}
 			blow(level, action);
 		}
 		if (actionTicks >= actionLength) {

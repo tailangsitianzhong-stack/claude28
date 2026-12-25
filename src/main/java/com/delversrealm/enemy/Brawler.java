@@ -62,6 +62,6 @@ public class Brawler extends DungeonMonster {
 			Vec3 at = before(1.2, 0.0);
 			level.sendParticles(ParticleTypes.POOF, at.x, at.y + 0.1, at.z, 14, 0.5, 0.05, 0.5, 0.02);
 		}
-		this.playSound(swing.sound(), swing.volume(), swing.pitch());
+		soundsLike(what, swing.sound(), swing.volume(), swing.pitch());
 	}
 }

@@ -1,0 +1,388 @@
+package com.delversrealm.test.client;
+
+import com.delversrealm.DelversRealm;
+import com.delversrealm.enemy.Archer;
+import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.ClockworkRegent;
+import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.RuinColossus;
+import com.delversrealm.item.ThunderStorm;
+import com.delversrealm.sound.ModSounds;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Does with weapons and monsters what makes the mod's own sounds and writes down which of them the client played, and when.
+ * With DR_SOUND_FRAMES=1 there is a picture of every tick as well: tools/sound_film.py makes a film with sound out of it.
+ * There has to be a sound device, if only one that nobody hears:
+ *
+ *   ALSOFT_DRIVERS=null DR_CLIENT_TEST=sounds_regent xvfb-run -a ./gradlew runClientGameTest
+ */
+public class SoundClientTest implements FabricClientGameTest {
+	private static final int SECOND = GLFW.GLFW_KEY_Z;
+	private static final int THIRD = GLFW.GLFW_KEY_B;
+	private static final boolean FRAMES = System.getenv("DR_SOUND_FRAMES") != null;
+
+	/** What was heard since the last scene began. */
+	private static final List<String> HEARD = new ArrayList<>();
+	private static final Set<String> NAMES = new TreeSet<>();
+	private static final Set<String> EVER = new TreeSet<>();
+	private static final List<String> SILENT = new ArrayList<>();
+
+	private static final class Ear implements SoundEventListener {
+		@Override
+		public void onPlaySound(SoundInstance sound, WeighedSoundEvents events, float range) {
+			String name = sound.getIdentifier().toString();
+			HEARD.add(String.format(Locale.ROOT, "%d\t%s\t%s\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f", now(), name, sound.getSound().getLocation(), sound.getVolume(), sound.getPitch(),
+					sound.getX(), sound.getY(), sound.getZ()));
+			if (name.startsWith("delversrealm:")) {
+				NAMES.add(name.substring(13));
+				EVER.add(name.substring(13));
+				if (events.getSubtitle() == null || sound.getSound().getLocation().getPath().contains("empty")) {
+					SILENT.add(name);
+				}
+			}
+		}
+	}
+
+	private static void check(boolean ok, String message) {
+		if (!ok) {
+			throw new AssertionError(message);
+		}
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		scene(context, "sounds_regent", SoundClientTest::regent, "monster.clockwork_regent.", "monster.gear_disc.", "monster.warded.", "monster.boss.", "monster.sunlit.");
+		scene(context, "sounds_stone", SoundClientTest::stone, "monster.stone", "monster.bow.", "monster.moss_arbalist.", "monster.ruin_colossus.");
+		scene(context, "sounds_thunder", SoundClientTest::thunder, "weapon.thunder_sword.");
+	}
+
+	/** Everything whose name begins like that has to be heard in it. */
+	private static void scene(ClientGameTestContext context, String suite, BiConsumer<ClientGameTestContext, TestServerContext> does, String... names) {
+		if (!CavernsClientTest.enabled(suite)) {
+			return;
+		}
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			TestServerContext server = world.getServer();
+			world.getClientLevel().waitForChunksRender();
+			for (String cmd : new String[] {"gamerule spawn_mobs false", "time set noon", "gamerule advance_time false", "weather clear", "gamerule advance_weather false", "gamerule mob_drops false",
+					"gamemode spectator @p", "difficulty normal", "kill @e[type=!player]", "fill -14 -61 -8 14 -61 22 minecraft:deepslate_tiles"}) {
+				server.runCommand(cmd);
+			}
+			Ear ear = new Ear();
+			context.runOnClient(client -> {
+				client.options.hideGui = true;
+				client.options.fov().set(60);
+				client.getSoundManager().addListener(ear);
+			});
+			does.accept(context, server);
+			context.runOnClient(client -> {
+				client.getSoundManager().removeListener(ear);
+				client.options.hideGui = false;
+			});
+			check(SILENT.isEmpty(), "sounds without a file or a subtitle: " + SILENT);
+			Set<String> never = ModSounds.all().keySet().stream().filter(name -> !EVER.contains(name) && Stream.of(names).anyMatch(name::startsWith)).collect(Collectors.toCollection(TreeSet::new));
+			// only when the way to the middle of the room is blocked for him
+			never.remove("monster.warded.ward.vanish");
+			check(never.isEmpty(), "never heard: " + never);
+		}
+	}
+
+	// ------------------------------------------------------------------ the scenes
+
+	private static void regent(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("fill -14 -60 -9 14 -58 -9 minecraft:deepslate_tiles"); // for the wheels to break on
+		server.runCommand("tp @p -3.4 -57.0 -1.0 -16 6");
+		context.waitTicks(40);
+		begin();
+		ClockworkRegent[] boss = new ClockworkRegent[1];
+		server.runOnServer(s -> {
+			boss[0] = summon(s, "clockwork_regent", 0.0, 9.0);
+			boss[0].finalizeSpawn(s.overworld(), s.overworld().getCurrentDifficultyAt(boss[0].blockPosition()), EntitySpawnReason.COMMAND, null);
+		});
+		pass(context, 118);
+		end("regent_appears", "descend", "land", "unfold", "toll", "roar", "tick");
+		for (Object[] move : new Object[][] {{"regent_slash", 50, (Consumer<ClockworkRegent>) ClockworkRegent::sweep, "slash.tell", "slash.blow"},
+				{"regent_thrust", 50, (Consumer<ClockworkRegent>) ClockworkRegent::thrust, "thrust.tell", "thrust.blow"},
+				{"regent_gears", 70, (Consumer<ClockworkRegent>) ClockworkRegent::gears, "gears.tell", "gears.blow"},
+				{"regent_dial", 100, (Consumer<ClockworkRegent>) ClockworkRegent::sunAttack, "dial.tell", "dial.blow", "dial.turn"},
+				{"regent_hurt", 40, (Consumer<ClockworkRegent>) b -> b.hurtServer((net.minecraft.server.level.ServerLevel) b.level(), b.damageSources().magic(), 5.0f), "hurt"}}) {
+			begin();
+			@SuppressWarnings("unchecked") Consumer<ClockworkRegent> does = (Consumer<ClockworkRegent>) move[2];
+			server.runOnServer(s -> does.accept(boss[0]));
+			pass(context, (int) move[1]);
+			String[] expected = new String[move.length - 3];
+			for (int i = 0; i < expected.length; i++) {
+				expected[i] = (String) move[i + 3];
+			}
+			end((String) move[0], expected);
+		}
+		check(EVER.containsAll(Set.of("monster.gear_disc.land", "monster.gear_disc.roll", "monster.gear_disc.break")), "the wheels: " + EVER);
+
+		// the barrier: struck, broken; and once more, until he lets it all out
+		begin();
+		server.runOnServer(s -> boss[0].withdraw(new Vec3(0.0, -60.0, 9.0), new AABB(-10, -61, -1, 10, -50, 19)));
+		pass(context, 70);
+		server.runOnServer(s -> {
+			boss[0].tickCount = 4 * (boss[0].tickCount / 4);
+			boss[0].hurtServer(s.overworld(), s.overworld().damageSources().explosion(boss[0], boss[0]), 5.0f);
+		});
+		pass(context, 20);
+		server.runOnServer(s -> boss[0].shatter());
+		pass(context, 90);
+		end("regent_barrier", "pose.tell", "stagger.tell");
+		check(EVER.containsAll(Set.of("monster.warded.ward.raise", "monster.warded.ward.hum", "monster.warded.ward.struck", "monster.warded.ward.break")), "the barrier: " + EVER);
+		begin();
+		server.runOnServer(s -> boss[0].withdraw(new Vec3(0.0, -60.0, 9.0), new AABB(-10, -61, -1, 10, -50, 19)));
+		pass(context, 40);
+		server.runOnServer(s -> boss[0].unleash());
+		pass(context, 80);
+		end("regent_unleash");
+		check(EVER.containsAll(Set.of("monster.warded.unleash.tell", "monster.warded.unleash.blow")), "and it breaks out: " + EVER);
+
+		// the same blow in the light of the sun
+		server.runOnServer(s -> {
+			boss[0].shatter();
+			boss[0].setSunlit();
+		});
+		context.waitTicks(90);
+		begin();
+		server.runOnServer(s -> boss[0].sweep());
+		pass(context, 45);
+		end("regent_sunlit_slash", "slash.tell");
+		check(EVER.containsAll(Set.of("monster.sunlit.tell", "monster.sunlit.blow")), "the light: " + EVER);
+
+		// he walks, and he is heard while he waits
+		begin();
+		server.runOnServer(s -> {
+			boss[0].setNoAi(false);
+		});
+		pass(context, 5); // he finds the ground first
+		server.runOnServer(s -> boss[0].getNavigation().moveTo(6.0, -60.0, 14.0, 1.0));
+		pass(context, 80);
+		server.runOnServer(s -> boss[0].playAmbientSound());
+		pass(context, 30);
+		end("regent_walks", "step", "idle");
+		server.runOnServer(s -> {
+			boss[0].setNoAi(true);
+			boss[0].snapTo(0.0, -60.0, 9.0, 170.0f, 0.0f);
+		});
+		context.waitTicks(20);
+		begin();
+		server.runOnServer(s -> boss[0].kill(s.overworld()));
+		pass(context, 130);
+		end("regent_dies", "death", "part", "snap", "halt", "collapse", "tick");
+		check(EVER.contains("monster.boss.passing"), "his soul: " + EVER);
+		server.runCommand("kill @e[type=!player]");
+		context.waitTicks(20);
+	}
+
+	private static void stone(ClientGameTestContext context, TestServerContext server) {
+		for (String name : new String[] {"ruin_soldier", "moss_sentinel", "ruin_archer", "moss_arbalist", "ruin_golem", "ruin_colossus"}) {
+			boolean big = name.equals("ruin_golem") || name.equals("ruin_colossus");
+			server.runCommand(name.equals("ruin_colossus") ? "tp @p -1.2 -58.4 4.6 -14 14" : big ? "tp @p -1.0 -59.0 6.0 -14 18" : "tp @p -0.8 -59.2 5.2 -14 18");
+			context.waitTicks(15);
+			begin();
+			DungeonMonster[] mob = new DungeonMonster[1];
+			boolean shoots = name.equals("ruin_archer") || name.equals("moss_arbalist");
+			server.runOnServer(s -> {
+				mob[0] = summon(s, name, 0.0, big ? 9.5 : 8.0);
+				mob[0].playAmbientSound();
+			});
+			pass(context, 30);
+			if (shoots) {
+				server.runOnServer(s -> {
+					var husk = net.minecraft.world.entity.EntityType.HUSK.create(s.overworld(), EntitySpawnReason.COMMAND);
+					husk.snapTo(-6.0, -60.0, 3.0);
+					husk.setNoAi(true);
+					husk.setSilent(true);
+					s.overworld().addFreshEntity(husk);
+					mob[0].setTarget(husk);
+					((Archer) mob[0]).draw();
+				});
+			} else {
+				server.runOnServer(s -> ((Brawler) mob[0]).attack());
+			}
+			pass(context, 50);
+			if (mob[0] instanceof RuinColossus colossus) {
+				server.runOnServer(s -> colossus.slam());
+				pass(context, 60);
+			}
+			if (big) {
+				server.runOnServer(s -> mob[0].setNoAi(false));
+				pass(context, 5); // it finds the ground first
+				server.runOnServer(s -> mob[0].getNavigation().moveTo(3.0, -60.0, 12.0, 1.0));
+				pass(context, 50);
+			}
+			server.runOnServer(s -> mob[0].hurtServer(s.overworld(), s.overworld().damageSources().magic(), 1.0f));
+			pass(context, 25);
+			server.runOnServer(s -> mob[0].kill(s.overworld()));
+			pass(context, 40);
+			end(name);
+			String family = "monster.stone" + (big ? "_big" : "") + ".";
+			String own = name.equals("moss_arbalist") ? "monster.moss_arbalist." : "monster.bow.";
+			for (String what : new String[] {family + "idle", family + "hurt", family + "death", shoots ? own + "shoot.tell" : family + "attack.tell", shoots ? own + "shoot.blow" : family + "attack.blow"}) {
+				check(NAMES.contains(what), name + ": " + what + " in " + NAMES);
+			}
+			check(!big || NAMES.contains(family + "step"), name + " walks: " + NAMES);
+			server.runCommand("kill @e[type=!player]");
+			context.waitTicks(10);
+		}
+		check(EVER.containsAll(Set.of("monster.ruin_colossus.slam.tell", "monster.ruin_colossus.slam.blow")), "the slam: " + EVER);
+	}
+
+	private static void thunder(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("kill @e[type=!player]");
+		server.runCommand("gamemode survival @p");
+		server.runCommand("effect give @p minecraft:regeneration infinite 4 true");
+		server.runCommand("clear @p");
+		context.waitTicks(3);
+		server.runCommand("item replace entity @p hotbar.0 with delversrealm:thunder_sword");
+		server.runCommand("tp @p 0.5 -60 -5.5 0 6");
+		for (double[] at : new double[][] {{0.5, -2.9}, {2.4, -1.4}, {-1.4, -1.2}}) {
+			server.runCommand("summon minecraft:husk " + at[0] + " -60 " + at[1]
+					+ " {NoAI:1b,Silent:1b,Rotation:[180f,0f],attributes:[{id:\"minecraft:max_health\",base:1024},{id:\"minecraft:knockback_resistance\",base:1}],Health:1024f}");
+		}
+		context.runOnClient(client -> {
+			client.player.getInventory().setSelectedSlot(0);
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			client.options.fov().set(75);
+		});
+		context.waitTicks(30);
+
+		begin();
+		context.getInput().holdKey(options -> options.keyAttack);
+		pass(context, 58);
+		context.getInput().releaseKey(options -> options.keyAttack);
+		pass(context, 20);
+		end("thunder_swings");
+		check(NAMES.containsAll(Set.of("weapon.thunder_sword.swing", "weapon.thunder_sword.hit", "weapon.thunder_sword.chain")), "swings: " + NAMES);
+		check(HEARD.stream().noneMatch(line -> line.contains("player.attack.sweep") || line.contains("player.attack.strong") || line.contains("player.attack.weak")), "and nothing else: " + HEARD);
+
+		server.runCommand("tp @p 0.5 -60 -7.8 0 6");
+		context.waitTicks(20);
+		begin();
+		context.getInput().holdKey(options -> options.keyUse);
+		pass(context, 2);
+		context.getInput().releaseKey(options -> options.keyUse);
+		pass(context, 38);
+		end("thunder_dash");
+		check(NAMES.containsAll(Set.of("weapon.thunder_sword.dash", "weapon.thunder_sword.blink", "weapon.thunder_sword.hit")), "the dash: " + NAMES);
+
+		server.runCommand("tp @p 0.5 -60 -5.5 0 6");
+		context.waitTicks(20);
+		begin();
+		context.getInput().pressKey(SECOND);
+		pass(context, 65);
+		end("thunder_storm");
+		check(NAMES.containsAll(Set.of("weapon.thunder_sword.storm_cut", "weapon.thunder_sword.storm_finish")), "the storm: " + NAMES);
+
+		begin();
+		context.getInput().pressKey(THIRD);
+		pass(context, ThunderStorm.SURGE_TICKS + 12);
+		for (int i = 0; i < 3; i++) {
+			context.getInput().pressKey(THIRD);
+			pass(context, 9);
+		}
+		pass(context, 20);
+		end("thunder_surge");
+		check(NAMES.containsAll(Set.of("weapon.thunder_sword.surge_raise", "weapon.thunder_sword.surge", "weapon.thunder_sword.blink")), "the surge: " + NAMES);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	// ------------------------------------------------------------------ how they are recorded
+
+	private static void begin() {
+		HEARD.clear();
+		NAMES.clear();
+		PICTURES.clear();
+		started = -1;
+	}
+
+	/** The time of the world, as taking a picture takes time as well. */
+	private static int now() {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null) {
+			return 0;
+		}
+		if (started < 0) {
+			started = client.level.getGameTime();
+		}
+		return (int) (client.level.getGameTime() - started);
+	}
+
+	private static void pass(ClientGameTestContext context, int ticks) {
+		int until = context.computeOnClient(client -> now()) + ticks;
+		while (context.computeOnClient(client -> now()) < until) {
+			if (FRAMES) {
+				String name = "film_" + String.format("%05d", taken++);
+				PICTURES.add(name + "\t" + context.computeOnClient(client -> now()));
+				context.takeScreenshot(name);
+			} else {
+				context.waitTick();
+			}
+		}
+		context.runOnClient(client -> EAR[0] = client.gameRenderer.getMainCamera().position());
+	}
+
+	private static final List<String> PICTURES = new ArrayList<>();
+	private static int taken;
+	private static long started;
+	private static final Vec3[] EAR = {Vec3.ZERO};
+
+	/** Writes the scene down: its first line is its name and where it was heard from, then the pictures and the sounds, each with its tick. */
+	private static void end(String scene, String... regent) {
+		Path file = Path.of("sounds_" + scene + ".tsv");
+		List<String> lines = new ArrayList<>();
+		lines.add(String.format(Locale.ROOT, "%s\t%.2f\t%.2f\t%.2f", scene, EAR[0].x, EAR[0].y, EAR[0].z));
+		lines.addAll(PICTURES);
+		lines.addAll(HEARD);
+		try {
+			Files.write(file, lines);
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+		DelversRealm.LOGGER.info("[sounds] {}: {}", scene, NAMES);
+		for (String what : regent) {
+			check(NAMES.contains("monster.clockwork_regent." + what), scene + " without " + what + ": " + HEARD);
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T extends DungeonMonster> T summon(MinecraftServer s, String name, double x, double z) {
+		T mob = (T) BuiltInRegistries.ENTITY_TYPE.getValue(DelversRealm.id(name)).create(s.overworld(), EntitySpawnReason.COMMAND);
+		mob.snapTo(x, -60.0, z, 170.0f, 0.0f);
+		mob.setYBodyRot(170.0f);
+		mob.setYHeadRot(170.0f);
+		mob.setPersistenceRequired();
+		mob.setNoAi(true);
+		s.overworld().addFreshEntity(mob);
+		return mob;
+	}
+}

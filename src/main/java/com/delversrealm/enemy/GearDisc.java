@@ -1,12 +1,12 @@
 package com.delversrealm.enemy;
 
+import com.delversrealm.sound.ModSounds;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,6 +23,8 @@ public class GearDisc extends MonsterMissile {
 	/** It reaches the floor so many ticks after it was thrown. */
 	private static final int DROPS = 6;
 	private static final int LASTS = 50;
+	/** The sound of its rolling takes a little longer than that, so that one goes over into the next. */
+	private static final int ROLL = 8;
 	private static final double RADIUS = 0.5;
 
 	private final Set<UUID> hit = new HashSet<>();
@@ -65,7 +67,7 @@ public class GearDisc extends MonsterMissile {
 		}
 		if (this.tickCount == DROPS) {
 			this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, 0.0, 1.0)); // from now on it rolls
-			this.playSound(SoundEvents.ANVIL_LAND, 0.5f, 1.2f);
+			this.playSound(ModSounds.get("monster.gear_disc.land"), 1.0f, 1.0f);
 		}
 		if (this.level().isClientSide()) {
 			if (this.tickCount > DROPS) {
@@ -73,13 +75,15 @@ public class GearDisc extends MonsterMissile {
 			}
 		} else if (broken || this.tickCount >= LASTS) {
 			shatter();
+		} else if (this.tickCount >= DROPS && (this.tickCount - DROPS) % ROLL == 0) {
+			this.playSound(ModSounds.get("monster.gear_disc.roll"), 1.0f, 1.0f);
 		}
 	}
 
 	private void shatter() {
 		if (this.level() instanceof ServerLevel level) {
 			level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY(), this.getZ(), 20, 0.3, 0.3, 0.3, 0.3);
-			level.playSound(null, this.blockPosition(), SoundEvents.COPPER_BREAK, this.getSoundSource(), 1.5f, 0.7f);
+			level.playSound(null, this.blockPosition(), ModSounds.get("monster.gear_disc.break"), this.getSoundSource(), 1.2f, 1.0f);
 			this.discard();
 		}
 	}

@@ -1,6 +1,7 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.sound.ModSounds;
 import java.util.Set;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -438,56 +439,52 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 				DungeonMonster.ring(stage.level, ParticleTypes.WAX_ON, stage.at(0, 0, 0), 3.0);
 			}
 			if (t % 4 == 1) { // ticking, faster than any clock
-				stage.sound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 0.7f + t * 0.02f);
+				stage.sound("monster.clockwork_regent.tick", 0.8f + t * 0.012f);
 			}
 		}
 		switch (t) {
-			case 1 -> stage.sound(SoundEvents.BELL_RESONATE, 2.0f, 0.5f);
+			case 1 -> stage.sound("monster.clockwork_regent.descend", 1.0f);
 			case 39 -> {
-				stage.sound(SoundEvents.ANVIL_LAND, 2.0f, 0.5f);
-				stage.quake(4.0, ParticleTypes.WAX_ON);
+				stage.sound("monster.clockwork_regent.land", 1.0f);
+				stage.shake(4.0, ParticleTypes.WAX_ON);
 				stage.shove(6.0, 1.0);
 			}
-			case 60 -> stage.sound(SoundEvents.PISTON_EXTEND, 1.5f, 0.5f);
+			case 56 -> stage.sound("monster.clockwork_regent.unfold", 1.0f);
 			case 84 -> {
-				stage.sound(SoundEvents.BELL_BLOCK, 3.0f, 0.5f);
-				stage.sound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.5f);
+				stage.sound("monster.clockwork_regent.toll", 1.0f);
+				stage.sound("monster.clockwork_regent.roar", 1.0f);
 				stage.sparks(ParticleTypes.WAX_ON, 5.4, 1.2, 0.9, 50, 4.0);
 				stage.shove(6.0, 0.8);
 			}
 			default -> {
 				if (t > 40 && t < 84 && t % 8 == 0) { // and slower now
-					stage.sound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 0.6f);
+					stage.sound("monster.clockwork_regent.tick", 0.8f);
 				}
 			}
 		}
 	}, (stage, t) -> {
 		switch (t) {
-			case 2 -> stage.sound(SoundEvents.BELL_BLOCK, 3.0f, 0.8f);
 			case 18 -> {
-				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.5f);
+				stage.sound("monster.clockwork_regent.part", 0.7f);
 				stage.dust(2.2, 20);
 			}
 			case 20, 27, 34 -> {
-				stage.sound(SoundEvents.CHAIN_BREAK, 2.0f, 0.6f);
+				stage.sound("monster.clockwork_regent.snap", 1.0f);
 				stage.sparks(ParticleTypes.CRIT, 3.0, 0.6, 0.5, 20, 0.4);
 			}
-			case 50 -> {
-				stage.sound(SoundEvents.BEACON_DEACTIVATE, 2.0f, 0.5f);
-				stage.sound(SoundEvents.BELL_BLOCK, 3.0f, 0.4f);
-			}
-			case 57, 61 -> stage.sound(SoundEvents.ANVIL_LAND, 0.8f, 1.4f);
+			case 44 -> stage.sound("monster.clockwork_regent.halt", 1.0f); // the last tick falls after six
+			case 57, 61 -> stage.sound("monster.clockwork_regent.part", 1.0f);
 			case 70 -> {
-				stage.sound(SoundEvents.ANVIL_LAND, 1.5f, 0.6f);
+				stage.sound("monster.clockwork_regent.collapse", 1.0f);
 				stage.dust(2.6, 24);
 			}
 			case 100 -> {
-				stage.sound(SoundEvents.SOUL_ESCAPE.value(), 3.0f, 0.7f);
+				stage.sound("monster.boss.passing", 1.0f);
 				stage.sparks(ParticleTypes.WAX_ON, 1.4, 0.8, 0.8, 60, 5.0);
 			}
 			default -> {
-				if (t < 50 && t % (3 + t / 8) == 0) {
-					stage.sound(SoundEvents.NOTE_BLOCK_HAT.value(), 2.0f, 1.4f - t * 0.015f);
+				if (t < 44 && t % (3 + t / 8) == 0) {
+					stage.sound("monster.clockwork_regent.tick", 1.25f - t * 0.01f);
 				}
 				if (t > 70 && t % 2 == 0) {
 					stage.sparks(ParticleTypes.WHITE_ASH, 1.4, 1.2, 0.8, 8, 0.02);
@@ -533,7 +530,7 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 			case 50, 54 -> stage.sound(SoundEvents.ANVIL_LAND, 0.8f, 1.2f);
 			case 60 -> stage.sound(SoundEvents.SAND_BREAK, 3.0f, 0.4f);
 			case 100 -> {
-				stage.sound(SoundEvents.SOUL_ESCAPE.value(), 3.0f, 0.7f);
+				stage.sound("monster.boss.passing", 1.0f);
 				stage.sparks(ParticleTypes.WAX_ON, 1.4, 0.8, 0.8, 60, 5.0);
 			}
 			default -> {
@@ -594,6 +591,10 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 			level.playSound(null, boss.getX(), boss.getY() + 1.0, boss.getZ(), sound, boss.getSoundSource(), volume, pitch);
 		}
 
+		void sound(String own, float pitch) {
+			sound(ModSounds.get(own), 2.5f, pitch);
+		}
+
 		/** Particles around the point {@code up} blocks above its feet, spread {@code wide} to the sides and {@code high} up and down. */
 		void sparks(ParticleOptions particle, double up, double wide, double high, int count, double speed) {
 			level.sendParticles(particle, boss.getX(), boss.getY() + up, boss.getZ(), count, wide, high, wide, speed);
@@ -626,6 +627,10 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 
 		void quake(double radius, ParticleOptions particle) {
 			sound(SoundEvents.GENERIC_EXPLODE.value(), 1.2f, 0.6f);
+			shake(radius, particle);
+		}
+
+		void shake(double radius, ParticleOptions particle) {
 			sparks(ParticleTypes.EXPLOSION, 0.3, radius / 2.0, 0.1, 10, 0.0);
 			sparks(particle, 0.3, radius / 2.0, 0.4, 40, 0.05);
 			rubble(radius, 60);

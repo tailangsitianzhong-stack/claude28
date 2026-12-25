@@ -3,6 +3,7 @@ package com.delversrealm.item;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.network.TechniqueShowPayload;
 import com.delversrealm.network.WeaponMotionPayload;
+import com.delversrealm.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -11,7 +12,6 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -74,6 +74,7 @@ public final class ThunderStorm {
 		if (run.technique == Technique.STORM) {
 			Techniques.occupy(player, STORM_TICKS);
 			WeaponSwings.show(player, WeaponMotionPayload.STORM, true);
+			WeaponSwings.sound(player, "thunder_sword.dash", 0.75f);
 		} else if (run.step == BLINKS) {
 			Techniques.occupy(player, BLINK_TICKS);
 			// one from the right, one from the left
@@ -83,7 +84,7 @@ public final class ThunderStorm {
 		} else {
 			Techniques.occupy(player, SURGE_TICKS);
 			WeaponSwings.show(player, WeaponMotionPayload.SURGE, true);
-			WeaponSwings.sound(player, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.6f, 1.6f);
+			WeaponSwings.sound(player, "thunder_sword.surge_raise", 1.0f);
 		}
 	}
 
@@ -105,8 +106,7 @@ public final class ThunderStorm {
 			Techniques.surge(player, SURGE_LASTS);
 			player.setAttached(LAST_BLINK, false);
 			Techniques.show(player, TechniqueShowPayload.AURA, player.position(), player.position(), 0.0f, 1.0f, SURGE_LASTS);
-			WeaponSwings.sound(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.35f, 1.9f);
-			WeaponSwings.sound(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.7f, 1.5f);
+			WeaponSwings.sound(player, "thunder_sword.surge", 1.0f);
 		}
 		return age < SURGE_TICKS;
 	}
@@ -118,20 +118,19 @@ public final class ThunderStorm {
 			run.yaw = player.getYRot();
 			run.at = player.position().add(Vec3.directionFromRotation(0.0f, run.yaw).scale(STORM_AHEAD));
 			Techniques.show(player, TechniqueShowPayload.STORM, run.at, player.position(), run.yaw, 1.0f, BACK - GONE);
-			WeaponSwings.sound(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.4f, 1.8f);
+			WeaponSwings.sound(player, "thunder_sword.blink", 1.0f);
 		}
 		if (run.at == null) {
 			return;
 		}
 		for (int cut : CUTS) {
 			if (age == cut) {
-				run.level.playSound(null, run.at.x, run.at.y, run.at.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8f, 1.2f + 0.04f * cut);
+				run.level.playSound(null, run.at.x, run.at.y, run.at.z, ModSounds.get("weapon.thunder_sword.storm_cut"), SoundSource.PLAYERS, 1.0f, 0.85f + 0.02f * cut);
 				inStorm(player, run.at).forEach(e -> Techniques.cut(player, e, Techniques.damage(player) * CUT_FORCE));
 			}
 		}
 		if (age == FINISH) {
-			run.level.playSound(null, run.at.x, run.at.y, run.at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.5f, 1.7f);
-			run.level.playSound(null, run.at.x, run.at.y, run.at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.9f, 1.1f);
+			run.level.playSound(null, run.at.x, run.at.y, run.at.z, ModSounds.get("weapon.thunder_sword.storm_finish"), SoundSource.PLAYERS, 1.5f, 1.0f);
 			run.level.sendParticles(ParticleTypes.ELECTRIC_SPARK, run.at.x, run.at.y + 0.3, run.at.z, 40, 1.0, 0.3, 1.0, 0.3);
 			WeaponSwings.hit(player, inStorm(player, run.at), FINISH_FORCE, 1.0f, 0.5);
 		}
@@ -157,7 +156,7 @@ public final class ThunderStorm {
 			// looks and falls on as before
 			player.connection.teleport(new PositionMoveRotation(to, Vec3.ZERO, 0.0f, 0.0f), Relative.union(Relative.ROTATION, Relative.DELTA));
 		}
-		player.level().playSound(null, to.x, to.y, to.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.35f, 1.9f);
+		player.level().playSound(null, to.x, to.y, to.z, ModSounds.get("weapon.thunder_sword.blink"), SoundSource.PLAYERS, 1.0f, 1.0f);
 	}
 
 	/** As far as there is room for the player that way, up a block where that is needed. */
@@ -199,7 +198,7 @@ public final class ThunderStorm {
 					&& box.maxY >= Math.min(run.at.y, to.y) - 0.5 && box.minY <= Math.max(run.at.y, to.y) + 2.3 && Targets.mayHit(player, e) && player.hasLineOfSight(e);
 		}));
 		struck.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
-		WeaponSwings.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.5f);
+		WeaponSwings.sound(player, "thunder_sword.swing", 1.0f);
 		WeaponSwings.hit(player, struck, BLINK_FORCE, 1.0f, 0.2);
 	}
 }

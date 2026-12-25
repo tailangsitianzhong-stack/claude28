@@ -5,6 +5,7 @@ import com.delversrealm.mixin.LivingEntityAccessor;
 import com.delversrealm.network.WeaponMotionPayload;
 import com.delversrealm.network.WeaponSwingPayload;
 import com.delversrealm.network.WhipPayload;
+import com.delversrealm.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -19,6 +20,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -275,8 +277,9 @@ public final class WeaponSwings {
 			cuts(player, reached(player, blow.range, blow.halfAngle, swing.aimed), blow.force);
 			return;
 		}
-		sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, style == Style.THUNDER || style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
-				style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : style == Style.BOW ? 1.1f : style == Style.AXE ? 0.45f : 1.3f);
+		ModSounds.Entry own = own(weapon, "swing");
+		sound(player, own != null ? own.event() : SoundEvents.PLAYER_ATTACK_SWEEP, own != null ? 1.0f : style == Style.TRIDENT || style == Style.WHIP ? 0.6f : 1.0f,
+				own != null ? 0.95f + player.getRandom().nextFloat() * 0.1f : style == Style.SUN ? 0.65f : style == Style.SCYTHE ? 0.8f : style == Style.TRIDENT ? 1.6f : style == Style.WHIP ? 1.8f : style == Style.HAMMER ? 0.5f : style == Style.BOW ? 1.1f : style == Style.AXE ? 0.45f : 1.3f);
 		boolean smash = swing.stroke.motion == WeaponMotionPayload.SMASH;
 		List<LivingEntity> struck = hit(player, smash ? SunCombo.slammed(player, SMASH_AHEAD, SMASH_RADIUS)
 				: reached(player, flaming ? SunCombo.FLAME_SWING_RANGE : blow.range, blow.halfAngle, swing.aimed), e -> blow.force * force(player, style, e),
@@ -423,6 +426,16 @@ public final class WeaponSwings {
 
 	static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+	}
+
+	/** One of the weapon sounds of the mod's own. */
+	static void sound(ServerPlayer player, String own, float pitch) {
+		sound(player, ModSounds.get("weapon." + own), 1.0f, pitch);
+	}
+
+	/** What this weapon sounds like when it does that, or null if it has no sound for it. */
+	public static ModSounds.Entry own(ItemStack weapon, String what) {
+		return Style.of(weapon) == null ? null : ModSounds.find("weapon." + BuiltInRegistries.ITEM.getKey(weapon.getItem()).getPath() + "." + what);
 	}
 
 	/** Shows everybody around a motion of the player, the player too unless the client has started it on its own. */

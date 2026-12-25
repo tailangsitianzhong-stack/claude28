@@ -43,12 +43,12 @@ public final class ModEnemies {
 
 	// ---- mossy ruins ----
 	public static final EntityType<Brawler> RUIN_SOLDIER = brawler("ruin_soldier", 0.7f, 1.3f, Brawler.soldier(),
-			new Look(SoundEvents.DEEPSLATE_BRICKS_HIT, SoundEvents.DEEPSLATE_BRICKS_BREAK),
+			new Look(SoundEvents.DEEPSLATE_BRICKS_HIT, SoundEvents.DEEPSLATE_BRICKS_BREAK).of("stone"),
 			new Brawler.Swing(14, 7, 24, 1.8, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.2f));
 	public static final EntityType<Archer> RUIN_ARCHER = archer("ruin_archer", 0.6f, 1.3f,
-			new Look(SoundEvents.MOSS_HIT, SoundEvents.MOSS_BREAK), new Archer.Bow(18, 13, Archer.Missile.ARROW));
+			new Look(SoundEvents.MOSS_HIT, SoundEvents.MOSS_BREAK).of("stone"), new Archer.Bow(18, 13, Archer.Missile.ARROW));
 	public static final EntityType<Brawler> RUIN_GOLEM = brawler("ruin_golem", 1.1f, 1.5f, Brawler.golem(),
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("stone_big"),
 			new Brawler.Swing(19, 11, 36, 2.2, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.6f));
 	public static final EntityType<Acolyte> RUIN_ACOLYTE = acolyte("ruin_acolyte", 0.7f, 1.5f,
 			new Look(SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_BLOCK_BREAK));
@@ -174,10 +174,10 @@ public final class ModEnemies {
 
 	// ---- the Forgotten Ruins: two for each region, in the open as well as in the great ruins, and one for the ruins alone ----
 	public static final EntityType<Brawler> MOSS_SENTINEL = brawler("moss_sentinel", 0.9f, 1.95f, stats(28, 6, 0.24, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.4),
-			new Look(SoundEvents.STONE_HIT, SoundEvents.DEEPSLATE_BRICKS_BREAK),
+			new Look(SoundEvents.STONE_HIT, SoundEvents.DEEPSLATE_BRICKS_BREAK).of("stone"),
 			new Brawler.Swing(14, 7, 26, 1.5, 55, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.8f));
 	public static final EntityType<Archer> MOSS_ARBALIST = archer("moss_arbalist", 0.9f, 1.95f, stats(22, 4, 0.22, 4),
-			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK), new Archer.Bow(30, 22, Archer.Missile.BOLT));
+			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("stone"), new Archer.Bow(30, 22, Archer.Missile.BOLT));
 	public static final EntityType<Brawler> TOMB_WARRIOR = brawler("tomb_warrior", 0.8f, 1.95f, stats(26, 7, 0.25, 6),
 			new Look(SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH),
 			new Brawler.Swing(18, 9, 30, 1.8, 60, 0.5, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.7f));
@@ -191,7 +191,7 @@ public final class ModEnemies {
 			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH), new Archer.Bow(28, 18, Archer.Missile.MIST));
 	/** Lower than it looks, so that it gets through the doors of the ruins. */
 	public static final EntityType<RuinColossus> RUIN_COLOSSUS = register("ruin_colossus", (type, level) -> new RuinColossus(type, level,
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH).of("stone_big"),
 			new Brawler.Swing(24, 13, 40, 2.0, 75, 0.9, 0.2, false, SoundEvents.IRON_GOLEM_ATTACK, 1.0f, 0.6f)), 1.6f, 2.9f, RuinColossus.attributes());
 
 	// ---- the Abyssal Kingdom: the castle, whose soldiers hold the seal towers and patrol outside as well ----
@@ -246,7 +246,7 @@ public final class ModEnemies {
 			new Brawler.Swing(24, 13, 40, 2.1, 75, 0.9, 0.2, true, SoundEvents.IRON_GOLEM_ATTACK, 1.0f, 0.6f)), 1.5f, 3.0f, BellWarden.attributes());
 	/** What only he does is in {@link ClockworkRegent}, how he stands behind his barrier in {@link WardedBoss}. */
 	public static final EntityType<Boss> CLOCKWORK_REGENT = register("clockwork_regent", (type, level) -> new ClockworkRegent(type, level,
-			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH).of("warded"),
 			new Boss.Style(new Boss.Sweep(28, 14, 3.5, 80), null, null, BossScene.REGENT, SoundEvents.COPPER_BULB_TURN_ON, 0.5f)),
 			2.0f, 4.6f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
 	// ---------------------------------------------------------------- the trial corridor, under the tomb of the sand
@@ -265,7 +265,7 @@ public final class ModEnemies {
 			stats(80, 9, 0.24, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.8));
 	/** What only he does is in {@link TrialPharaoh}. */
 	public static final EntityType<Boss> TRIAL_PHARAOH = register("trial_pharaoh", (type, level) -> new TrialPharaoh(type, level,
-			new Look(SoundEvents.HUSK_HURT, SoundEvents.WITHER_DEATH),
+			new Look(SoundEvents.HUSK_HURT, SoundEvents.WITHER_DEATH).of("warded"),
 			new Boss.Style(new Boss.Sweep(26, 13, 3.0, 85),
 					new Boss.Slam(36, 20, 2.2, 2.6, false, sandDust(), ParticleTypes.POOF, 9.0),
 					new Boss.Call(48, 22, 3.5, 1.0, () -> ModEnemies.TOMB_BLADE, () -> ModEnemies.WRAP_PRIEST, ParticleTypes.WAX_ON),
@@ -286,7 +286,7 @@ public final class ModEnemies {
 			stats(80, 9, 0.23, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.8));
 	/** What only it does is in {@link MistSovereign}. */
 	public static final EntityType<Boss> MIST_SOVEREIGN = register("mist_sovereign", (type, level) -> new MistSovereign(type, level,
-			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.WITHER_DEATH),
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.WITHER_DEATH).of("warded"),
 			new Boss.Style(new Boss.Sweep(24, 12, 3.2, 80), null, null, BossScene.SOVEREIGN, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.6f)),
 			1.9f, 4.4f, Boss.attributes().add(Attributes.MAX_HEALTH, 340.0));
 	/** The empty shapes behind the lanterns. */
