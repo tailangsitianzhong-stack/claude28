@@ -72,4 +72,25 @@ public class SunUpgradeTests {
 		}
 		ctx.succeed();
 	}
+
+	/** The sets of the abyss stay ahead of whatever sun shards make of the two below them. */
+	@GameTest
+	public void theAbyssStaysAhead(GameTestHelper ctx) {
+		String[] patterns = {" S SAS   ", "SSSSAS S ", " S SAS S ", " S SAS   "};
+		ArmorType[] pieces = {ArmorType.HELMET, ArmorType.CHESTPLATE, ArmorType.LEGGINGS, ArmorType.BOOTS};
+		for (var attribute : List.of(Attributes.ARMOR, Attributes.ARMOR_TOUGHNESS, Attributes.KNOCKBACK_RESISTANCE)) {
+			for (ArmorSet abyss : new ArmorSet[] {ArmorSet.WITHERED_KING, ArmorSet.SOULFIRE}) {
+				for (ArmorSet set : new ArmorSet[] {ArmorSet.SAND_KING, ArmorSet.MIST}) {
+					double theirs = 0.0;
+					double sunlit = 0.0;
+					for (int i = 0; i < pieces.length; i++) {
+						theirs += give(new ItemStack(abyss.get(pieces[i])), attribute, 0.0, pieces[i].getSlot());
+						sunlit += give(craft(ctx, new ItemStack(set.get(pieces[i])), patterns[i]), attribute, 0.0, pieces[i].getSlot());
+					}
+					ctx.assertTrue(theirs > sunlit, abyss + " over sunlit " + set + ": " + theirs + " to " + sunlit);
+				}
+			}
+		}
+		ctx.succeed();
+	}
 }

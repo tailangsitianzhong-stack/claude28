@@ -292,13 +292,13 @@ section("armor", ("迷宮と異界の防具", "Special Armour"), (
     "迷宮ごとの6セットと、武器に合わせた4セット。兜・鎧・脚甲・靴の4点。\n\n"
     "作り方: 作業台の真ん中にダイヤの防具を置き、そのセットの素材で囲む。1セットで主な素材16・副素材4・貴重な素材1。\n\n"
     "エンチャント・名前・傷みは引き継ぎ、装飾は消える。エンチャント済みの物はレシピ本では並ばないので手で置く。修理は主な素材で。\n\n"
-    "防御力はダイヤと同じ。強度と耐久はより上で、4点なら吹き飛ばしも2割防ぐ。紫電と血晶は強度がネザライト並み、砂王と霧は守りがネザライト並み、枯王と魂火はネザライト以上。\n\n"
+    "防御力はダイヤと同じ。強度と耐久はより上で、4点なら吹き飛ばしも2割防ぐ。紫電と血晶は強度がネザライト並み、砂王と霧は守りがネザライト並み、枯王と魂火はネザライト以上で、陽光の強化をした砂王・霧よりも上。\n\n"
     "同じセットを2点・4点そろえると効果が出る。説明の文が緑なら効いている。\n\n"
     "仲間も着られるが、守りだけで、見た目は変わらない。",
     "Six sets of the dungeons and four that go with weapons: helmet, chestplate, leggings and boots.\n\n"
     "Crafting: a diamond piece in the middle of the table, the set's materials around it. A set takes 16 of the first, 4 of the second and 1 rare one.\n\n"
     "Enchantments, name and wear stay; a trim is lost. Put enchanted pieces in by hand. Repair with the first.\n\n"
-    "Armour of diamond but tougher; the Sand King's and the Mist Hunter's are as netherite, the last two better.\n\n"
+    "Armour of diamond but tougher; the Sand King's and the Mist Hunter's are as netherite, the last two better, even than those sunlit.\n\n"
     "Wear 2 or 4 of a set for its effects; a green line means it works.\n\n"
     "Companions can wear them, for defence only, and look the same."))
 section("set_verdant_king", ("緑王の装束", "Verdant King"), (

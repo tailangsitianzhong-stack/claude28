@@ -37,15 +37,14 @@ public enum ArmorSet {
 	UMBRAL(37, 3.0f, props -> props),
 	/*
 	 * Those of the four weapons of the realms, a step above: netherite's toughness and hold against knockback for the two of
-	 * the Forgotten Ruins, more of everything for the two of the Abyssal Kingdom. None of them burns.
+	 * the Forgotten Ruins, more of everything for the two of the Abyssal Kingdom, also than sun shards make of the former
+	 * (item/SunUpgrade). None of them burns.
 	 */
-	SAND_KING(40, 3.0f, 0.1f, 0, Item.Properties::fireResistant),
-	MIST(40, 3.0f, 0.1f, 0, Item.Properties::fireResistant),
-	WITHERED_KING(48, 4.0f, 0.125f, ArmorSet.ABYSSAL, Item.Properties::fireResistant),
-	SOULFIRE(48, 4.0f, 0.125f, ArmorSet.ABYSSAL, Item.Properties::fireResistant);
+	SAND_KING(40, 3.0f, 0.1f, false, Item.Properties::fireResistant),
+	MIST(40, 3.0f, 0.1f, false, Item.Properties::fireResistant),
+	WITHERED_KING(48, 5.0f, 0.125f, true, Item.Properties::fireResistant),
+	SOULFIRE(48, 5.0f, 0.125f, true, Item.Properties::fireResistant);
 
-	/** How much more the helmet and the chestplate of the abyss give than diamond does, one point each; so 22 in all. */
-	private static final int ABYSSAL = 1;
 	/** Of each piece of a dungeon's set; four of them make half of what netherite gives. */
 	private static final float STURDY = 0.05f;
 
@@ -53,12 +52,15 @@ public enum ArmorSet {
 	private final Map<ArmorType, Item> items = new EnumMap<>(ArmorType.class);
 
 	ArmorSet(int durability, float toughness, UnaryOperator<Item.Properties> more) {
-		this(durability, toughness, STURDY, 0, more);
+		this(durability, toughness, STURDY, false, more);
 	}
 
-	ArmorSet(int durability, float toughness, float sturdy, int extra, UnaryOperator<Item.Properties> more) {
-		Map<ArmorType, Integer> defense = Map.of(ArmorType.HELMET, 3 + extra, ArmorType.CHESTPLATE, 8 + extra, ArmorType.LEGGINGS, 6,
-				ArmorType.BOOTS, 3, ArmorType.BODY, 11);
+	ArmorSet(int durability, float toughness, float sturdy, boolean abyssal, UnaryOperator<Item.Properties> more) {
+		// diamond's and netherite's 20 in all; those of the abyss 26, with two more on head and chest and one on legs and feet
+		int high = abyssal ? 2 : 0;
+		int low = abyssal ? 1 : 0;
+		Map<ArmorType, Integer> defense = Map.of(ArmorType.HELMET, 3 + high, ArmorType.CHESTPLATE, 8 + high, ArmorType.LEGGINGS, 6 + low,
+				ArmorType.BOOTS, 3 + low, ArmorType.BODY, 11);
 		ArmorMaterial material = new ArmorMaterial(durability, defense, 14, SoundEvents.ARMOR_EQUIP_DIAMOND, toughness, sturdy,
 				TagKey.create(Registries.ITEM, DelversRealm.id("repairs_" + id + "_armor")), ResourceKey.create(EquipmentAssets.ROOT_ID, DelversRealm.id(id)));
 		for (ArmorType piece : new ArmorType[] {ArmorType.HELMET, ArmorType.CHESTPLATE, ArmorType.LEGGINGS, ArmorType.BOOTS}) {

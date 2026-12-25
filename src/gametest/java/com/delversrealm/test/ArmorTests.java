@@ -218,9 +218,9 @@ public class ArmorTests {
 				Mob mob = wearers[set.ordinal()];
 				boolean abyss = set == ArmorSet.WITHERED_KING || set == ArmorSet.SOULFIRE;
 				boolean netherite = set == ArmorSet.THUNDER || set == ArmorSet.UMBRAL || set == ArmorSet.SAND_KING || set == ArmorSet.MIST;
-				double toughness = abyss ? 16.0 : netherite ? 12.0 : 10.0;
+				double toughness = abyss ? 20.0 : netherite ? 12.0 : 10.0;
 				double steady = abyss ? 0.5 : set.compareTo(ArmorSet.SAND_KING) >= 0 ? 0.4 : 0.2;
-				ctx.assertTrue(mob.getArmorValue() == (abyss ? 24 : 22), "2 of its own and that of " + set + ": " + mob.getArmorValue());
+				ctx.assertTrue(mob.getArmorValue() == (abyss ? 28 : 22), "2 of its own and that of " + set + ": " + mob.getArmorValue());
 				ctx.assertTrue(Math.abs(mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) - steady) < 0.001,
 						"hold against knockback of " + set + ": " + mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 				ctx.assertTrue(mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS) == toughness, "toughness of " + set + ": " + mob.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
