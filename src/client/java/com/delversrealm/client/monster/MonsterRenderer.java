@@ -24,6 +24,8 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	private final double overhang;
 	/** How large the model is drawn. */
 	private final float size;
+	/** Draws it in a sunlit dungeon, if it looks different there. */
+	private MonsterRenderer<E> sunlit;
 
 	public MonsterRenderer(EntityRendererProvider.Context context, String name, float shadow, double overhang) {
 		this(context, name, shadow, overhang, 1.0f);
@@ -47,6 +49,9 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	public static <E extends DungeonMonster> MonsterRenderer<E> wild(EntityRendererProvider.Context context, String name, float shadow, double overhang, float size) {
 		MonsterRenderer<E> renderer = new MonsterRenderer<>(context, name, CompanionGeometry.wildMonster(name, false), shadow, overhang, size);
 		renderer.glow(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"), new MonsterModel(CompanionGeometry.wildMonster(name, true)), state -> 1.0f);
+		if (CompanionGeometry.hasSunlit(name)) {
+			renderer.sunlit = wild(context, CompanionGeometry.SUNLIT + name, shadow, overhang, size);
+		}
 		return renderer;
 	}
 
@@ -74,6 +79,12 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 
 	@Override
 	public void extractRenderState(E entity, MonsterRenderState state, float partialTick) {
+		if (sunlit != null && entity.isSunlit()) {
+			sunlit.extractRenderState(entity, state, partialTick);
+			state.sunlit = true;
+			return;
+		}
+		state.sunlit = false;
 		super.extractRenderState(entity, state, partialTick);
 		state.action = entity.shownAction();
 		state.actionTime = entity.shownActionTicks(partialTick);
@@ -93,6 +104,10 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 
 	@Override
 	public void submit(MonsterRenderState state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+		if (sunlit != null && state.sunlit) {
+			sunlit.submit(state, poses, collector, camera);
+			return;
+		}
 		super.submit(state, poses, collector, camera);
 		if (state.ward > 0) {
 			WardView.submit(state, poses, collector);

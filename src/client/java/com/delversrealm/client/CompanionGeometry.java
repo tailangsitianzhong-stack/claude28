@@ -35,6 +35,7 @@ import org.joml.Vector3f;
 public final class CompanionGeometry {
 	/** What tools/import_bbmodel.py puts at the end of the name of a part that only tilts cubes. */
 	private static final String TILTED = "_tilt";
+	public static final String SUNLIT = "sunlit_";
 	/** In the order of the bits that tell which faces of a cube are to be drawn. */
 	private static final Direction[] FACES = {Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH};
 
@@ -74,12 +75,30 @@ public final class CompanionGeometry {
 		return withMore(read("/assets/delversrealm/monster_models/" + name + ".json"), name);
 	}
 
-	private static CompanionGeometry withMore(CompanionGeometry geometry, String name) {
+	/** Whether that monster has a look of its own for the sunlit dungeons: sunlit_<name>. */
+	public static boolean hasSunlit(String name) {
+		return CompanionGeometry.class.getResource("/assets/delversrealm/monster_models/" + SUNLIT + name + ".json") != null;
+	}
+
+	private static CompanionGeometry withMore(CompanionGeometry geometry, String called) {
+		String name = called.startsWith(SUNLIT) ? called.substring(SUNLIT.length()) : called; // it appears and dies the same way
 		if (CompanionGeometry.class.getResource("/assets/delversrealm/monster_animations/" + name + ".json") != null) {
 			JsonObject more = json("/assets/delversrealm/monster_animations/" + name + ".json").getAsJsonObject("animations");
 			more.entrySet().forEach(e -> geometry.json.getAsJsonObject("animations").add(e.getKey(), e.getValue()));
+			if (called != name) {
+				more.entrySet().forEach(e -> hideEffects(geometry, e.getValue().getAsJsonObject().getAsJsonObject("bones")));
+			}
 		}
 		return geometry;
+	}
+
+	/** The effects that only the sunlit one has are not in the animations made for the other. */
+	private static void hideEffects(CompanionGeometry geometry, JsonObject bones) {
+		for (String part : geometry.partNames()) {
+			if (part.startsWith("fx_") && !part.endsWith(TILTED) && !bones.has(part)) {
+				bones.add(part, JsonParser.parseString("{\"scale\":[[0,-1,-1,-1,\"linear\"]]}"));
+			}
+		}
 	}
 
 	/**

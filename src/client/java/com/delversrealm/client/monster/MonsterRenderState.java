@@ -4,6 +4,8 @@ import com.delversrealm.enemy.DungeonMonster;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 public class MonsterRenderState extends LivingEntityRenderState {
+	/** Whether it is one of a sunlit dungeon that has a look of its own there. */
+	public boolean sunlit;
 	/** The action last started (null: none) and the ticks since. */
 	public DungeonMonster.Action action;
 	public float actionTime;

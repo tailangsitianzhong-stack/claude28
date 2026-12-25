@@ -2,6 +2,7 @@ package com.delversrealm.client.monster;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.enemy.DungeonMonster;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,6 +15,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 
 /** Draws a weapon that a monster has thrown: the very one it held a moment ago. */
@@ -21,10 +23,14 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 	public static class State extends EntityRenderState {
 		float yaw;
 		float pitch;
+		boolean sunlit;
 	}
 
 	private final ModelPart part;
 	private final RenderType look;
+	/** Out of the hand of a sunlit one. */
+	private final ModelPart sunlitPart;
+	private final RenderType sunlitLook;
 	private final float size;
 	/** How far above the hand that holds it its middle lies, and how far to the side, in blocks. */
 	private final float up;
@@ -37,14 +43,31 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 
 	public ThrownPartRenderer(EntityRendererProvider.Context context, String monster, String bone, float size, float up, float aside, float spins) {
 		super(context);
-		this.part = CompanionGeometry.wildMonster(monster, false).find(bone);
-		this.look = RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + monster + ".png"));
+		this.part = part(monster, bone);
+		this.look = look(monster);
+		String sunlit = CompanionGeometry.hasSunlit(monster) ? CompanionGeometry.SUNLIT + monster : monster;
+		this.sunlitPart = part(sunlit, bone);
+		this.sunlitLook = look(sunlit);
 		this.size = size;
 		this.up = up;
 		this.aside = aside;
 		this.spins = spins;
+	}
+
+	/** That bone of a monster alone, not turned. */
+	static ModelPart part(String monster, String bone) {
+		ModelPart part = CompanionGeometry.wildMonster(monster, false).find(bone);
 		part.setPos(0.0f, 0.0f, 0.0f);
 		part.setRotation(0.0f, 0.0f, 0.0f);
+		return part;
+	}
+
+	static RenderType look(String monster) {
+		return RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + monster + ".png"));
+	}
+
+	static boolean isSunlit(Entity thrown) {
+		return thrown instanceof Projectile projectile && projectile.getOwner() instanceof DungeonMonster owner && owner.isSunlit();
 	}
 
 	@Override
@@ -55,6 +78,7 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 	@Override
 	public void extractRenderState(E thrown, State state, float partialTick) {
 		super.extractRenderState(thrown, state, partialTick);
+		state.sunlit = isSunlit(thrown);
 		Vec3 way = thrown.getDeltaMovement();
 		state.yaw = (float) Math.toDegrees(Math.atan2(-way.z, way.x));
 		state.pitch = (float) Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
@@ -69,7 +93,7 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 		poses.mulPose(Axis.ZP.rotationDegrees(spins == 0.0f ? 90.0f + state.pitch : spins == UPRIGHT ? 180.0f : -state.ageInTicks * spins));
 		poses.scale(size, size, size);
 		poses.translate(-aside, up, 0.0f);
-		collector.submitModelPart(part, poses, look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
+		collector.submitModelPart(state.sunlit ? sunlitPart : part, poses, state.sunlit ? sunlitLook : look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
 		poses.popPose();
 		super.submit(state, poses, collector, camera);
 	}

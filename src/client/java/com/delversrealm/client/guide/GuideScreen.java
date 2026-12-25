@@ -280,7 +280,13 @@ public class GuideScreen extends Screen {
 
 	/** The middle of the {@code n}th line of a contents page, for clicking. */
 	public int entryY(int n) {
-		return bookY + MARGIN + 18 + n * LINE + 4;
+		return bookY + MARGIN + 18 + n * entryHeight() + 4;
+	}
+
+	/** The lines of the contents move together a little where a chapter has too many sections for the page. */
+	private int entryHeight() {
+		int most = chapters.stream().mapToInt(chapter -> chapter.sections().size()).max().orElse(1);
+		return most > 15 ? LINE - 1 : LINE;
 	}
 
 	public int entryX(int side) {
@@ -296,7 +302,7 @@ public class GuideScreen extends Screen {
 			}
 			List<GuideContents.Section> sections = contents.chapter().sections();
 			for (int n = 0; n < sections.size(); n++) {
-				if (y >= entryY(n) - 5 && y < entryY(n) + 5) {
+				if (y >= entryY(n) - 5 && y < entryY(n) - 5 + entryHeight()) {
 					return sections.get(n);
 				}
 			}

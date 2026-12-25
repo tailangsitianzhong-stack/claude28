@@ -53,6 +53,8 @@ WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_s
         "clockwork_regent", "clock_cannon", "cannonball", "time_core",
         "tomb_blade", "spear_warden", "wrap_priest", "tomb_scarab", "jackal_executioner", "trial_pharaoh",
         "mist_dancer", "lamp_archer", "resin_weaver", "strayfire", "antler_keeper", "mist_sovereign", "spirit_lantern",
+        "sunlit_gear_footman", "sunlit_clock_gunner", "sunlit_winding_mender", "sunlit_cog_moth", "sunlit_bell_warden", "sunlit_clockwork_regent",
+        "sunlit_tomb_blade", "sunlit_spear_warden", "sunlit_wrap_priest", "sunlit_tomb_scarab", "sunlit_jackal_executioner", "sunlit_trial_pharaoh",
         "sunlight_altar"]  # no monster but the sun altar, imported the same way
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
@@ -62,7 +64,7 @@ ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king", "sun_iron", "p
                                                    "sunlit_sand_king", "sunlit_mist") for piece in ("helmet", "chestplate", "leggings", "boots")]
 PLAYER_BONES = {"head": (0, 24, 0), "hat": (0, 24, 0), "body": (0, 24, 0), "right_arm": (5, 22, 0), "left_arm": (-5, 22, 0),
                 "right_leg": (1.9, 12, 0), "left_leg": (-1.9, 12, 0)}
-# Animations the game calls by another name.
+# Animations the game calls by another name, those of the sunlit ones as well.
 CALLED = {"blood_reaper": {"rend": "slash", "hurl": "slam", "shatter": "summon"}, "clockwork_regent": {"sweep": "slash"},
           "spear_warden": {"throw": "shoot"}, "jackal_executioner": {"chop": "attack", "hurl": "shoot"}, "trial_pharaoh": {"sceptre": "slam"}}
 # Faces of different cubes in one plane flicker in the game; the smaller cube is grown by this much (pixels) per layer.
@@ -389,7 +391,7 @@ def run(job):
             bones += g["children"]
     parts = [part(g, elements, [0, 24, 0], armor or monster) for g in model["outliner"] if not isinstance(g, str)]
     out = {"texture": [model["resolution"]["width"], model["resolution"]["height"]], "parts": parts,
-           "animations": {CALLED.get(job, {}).get(a["name"], a["name"]): animation(a, rests, order) for a in model["animations"]}}
+           "animations": {CALLED.get(job.removeprefix("sunlit_"), {}).get(a["name"], a["name"]): animation(a, rests, order) for a in model["animations"]}}
     texture = base64.b64decode(model["textures"][0]["source"].split(",", 1)[1])
     if armor or job in WILD:
         pictures = {"faces": Image.open(io.BytesIO(texture)), "glows": Image.open(folder / f"{job}_glow.png")}

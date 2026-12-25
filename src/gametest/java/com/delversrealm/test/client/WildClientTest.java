@@ -2,7 +2,6 @@ package com.delversrealm.test.client;
 
 import static com.delversrealm.test.client.MonsterClientTest.act;
 import static com.delversrealm.test.client.MonsterClientTest.clear;
-import static com.delversrealm.test.client.MonsterClientTest.summon;
 
 import com.delversrealm.enemy.AbyssKing;
 import com.delversrealm.enemy.AbyssKnight;
@@ -50,8 +49,29 @@ public class WildClientTest implements FabricClientGameTest {
 	private static final List<String> RUINS = List.of("moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_stalker", "mist_caller", "ruin_colossus");
 	private static final List<String> ABYSS = List.of("abyss_soldier", "soulfire_archer", "abyss_knight", "abyss_priest", "abyss_royal_guard", "ash_revenant", "withered_walker", "mire_crawler", "abyss_king");
 
+	/** Whether those that follow are the sunlit ones; their pictures are called the same. */
+	private static boolean sunlit;
+
+	private static void summon(TestServerContext server, String name, double x, double z, int yaw) {
+		MonsterClientTest.summon(server, name, x, z, yaw);
+		if (sunlit) {
+			server.runOnServer(s -> s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(DungeonMonster::setSunlit));
+		}
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		for (String suite : new String[] {"sun_clock", "sun_trial"}) {
+			if (CavernsClientTest.enabled(suite)) {
+				sunlit = true;
+				if (suite.equals("sun_clock")) {
+					clock(context);
+				} else {
+					trial(context);
+				}
+				sunlit = false;
+			}
+		}
 		if (CavernsClientTest.enabled("clock")) {
 			clock(context);
 		}
@@ -284,6 +304,9 @@ public class WildClientTest implements FabricClientGameTest {
 				server.runCommand("tp @p 5.5 -58.6 -7.0 25 5");
 				context.waitTicks(3);
 				motion(context, server, name, "sandstorm", m -> ((TrialPharaoh) m).sandstorm(), 14, 24, 30);
+				if (sunlit) {
+					motion(context, server, name, "sunfall", m -> ((TrialPharaoh) m).sunAttack(), 16, 26, 33, 45, 49);
+				}
 				motion(context, server, name, "summon", m -> ((TrialPharaoh) m).call(), 22);
 			}
 			case "mist_dancer" -> {
@@ -315,6 +338,9 @@ public class WildClientTest implements FabricClientGameTest {
 					((ClockworkRegent) m).onDungeonPhase(3);
 					((ClockworkRegent) m).gears();
 				}, 12, 22, 25, 28, 32);
+				if (sunlit) {
+					motion(context, server, name, "dial", m -> ((ClockworkRegent) m).sunAttack(), 16, 25, 45, 70, 76);
+				}
 			}
 			case "ruin_colossus" -> {
 				motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 11, 14);

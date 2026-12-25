@@ -31,6 +31,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -160,6 +162,20 @@ public abstract class DungeonMonster extends Monster {
 		super.defineSynchedData(builder);
 		builder.define(ACTION, 0);
 		builder.define(SUNLIT, false);
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		if (isSunlit()) {
+			output.putBoolean("sunlit", true);
+		}
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.entityData.set(SUNLIT, input.getBooleanOr("sunlit", false));
 	}
 
 	public void setSunlit() {

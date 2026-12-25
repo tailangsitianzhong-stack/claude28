@@ -1,6 +1,7 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.DelversRealm;
+import com.delversrealm.client.CompanionGeometry;
 import com.delversrealm.enemy.Boss;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -25,7 +26,8 @@ public class BossSceneClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!CavernsClientTest.enabled("scenes")) {
+		boolean sunlit = CavernsClientTest.enabled("sun_scenes"); // those that look different in the sunlit dungeons
+		if (!sunlit && !CavernsClientTest.enabled("scenes")) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -45,12 +47,18 @@ public class BossSceneClientTest implements FabricClientGameTest {
 				if (System.getenv("DR_SCENE") != null && !name.equals(System.getenv("DR_SCENE"))) {
 					continue;
 				}
+				if (sunlit && !CompanionGeometry.hasSunlit(name)) {
+					continue;
+				}
 				server.runOnServer(s -> {
 					Boss boss = (Boss) BuiltInRegistries.ENTITY_TYPE.getValue(DelversRealm.id(name)).create(s.overworld(), EntitySpawnReason.COMMAND);
 					boss.snapTo(0.0, -60.0, 10.0, 170.0f, 0.0f);
 					boss.finalizeSpawn(s.overworld(), s.overworld().getCurrentDifficultyAt(boss.blockPosition()), EntitySpawnReason.COMMAND, null);
 					boss.setPersistenceRequired();
 					boss.setNoAi(true);
+					if (sunlit) {
+						boss.setSunlit();
+					}
 					s.overworld().addFreshEntity(boss);
 				});
 				watch(context, name + "_spawn_", SPAWN[i]);
