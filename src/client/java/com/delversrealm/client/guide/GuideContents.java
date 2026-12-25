@@ -1,5 +1,6 @@
 package com.delversrealm.client.guide;
 
+import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
@@ -93,7 +94,7 @@ public final class GuideContents {
 						new Section("relics", ModItems.SAND_BLADES),
 						new Section("twinblades", ModItems.SAND_KING_TWINBLADES, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
 						new Section("longbow", ModItems.MIST_LONGBOW, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
-						new Section("sunlit", ModItems.SUN_SHARD),
+						new Section("sunlit", ModItems.SUN_SHARD, List.of(), null, null, List.of(ModBlocks.SUN_ALTAR.asItem())),
 						new Section("abyss_arms", ModItems.KING_AXE_HEAD),
 						new Section("king_axe", ModItems.WITHERED_KING_AXE, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
 						new Section("soulfire", ModItems.SOULFIRE_STAFF, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"))),
@@ -106,7 +107,7 @@ public final class GuideContents {
 						booked().map(Section::armor)).toList()),
 				new Chapter("recipes", List.of(
 						Section.recipes("recipes_tools", ModItems.DRILL_PICK_MK2, ModItems.GUIDE_BOOK, ModItems.DRILL_PICK_MK1, ModItems.DRILL_PICK_MK2,
-								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE),
+								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE, ModBlocks.SUN_ALTAR.asItem()),
 						Section.recipes("recipes_keys", ModItems.RUINS_DUNGEON_KEY, ModItems.CRYSTAL_KEY, ModItems.DUNGEON_KEY, ModItems.RUINS_DUNGEON_KEY,
 								ModItems.EMBER_DUNGEON_KEY, ModItems.CRYSTAL_DUNGEON_KEY, ModItems.OCEAN_DUNGEON_KEY, ModItems.STORM_DUNGEON_KEY, ModItems.BLOOD_DUNGEON_KEY,
 								ModItems.FORGOTTEN_KEY, ModItems.FORGOTTEN_DUNGEON_KEY, ModItems.ABYSS_KEY, ModItems.RECALL_STONE),
@@ -124,7 +125,6 @@ public final class GuideContents {
 								ModItems.SOULFIRE_CLAWS, ModItems.SOULFIRE_ORB, ModItems.SOULFIRE_HAFT, ModItems.SOULFIRE_STAFF),
 						Section.recipes("recipes_armor", ArmorSet.VERDANT_KING.get(ArmorType.CHESTPLATE),
 								booked().flatMap(set -> set.items().stream()).toArray(Item[]::new)),
-						Section.recipes(SUNLIT_RECIPES, ModItems.SUN_SHARD, sunlit().toArray(Item[]::new)),
 						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
 				// two chapters, as one page of the contents would not hold them all
 				new Chapter("bosses", bosses(false)),
@@ -133,14 +133,6 @@ public final class GuideContents {
 
 	private static List<Section> bosses(boolean forgotten) {
 		return Arrays.stream(Bestiary.Entry.values()).filter(entry -> entry.theme.isForgotten() == forgotten).map(Section::boss).toList();
-	}
-
-	/** The section of what sun shards make stronger; only it shows those recipes, the others leave them out. */
-	static final String SUNLIT_RECIPES = "recipes_sunlit";
-
-	/** What can be made sunlit. */
-	private static Stream<Item> sunlit() {
-		return Stream.concat(Stream.of(ModItems.SAND_KING_TWINBLADES, ModItems.MIST_LONGBOW), Stream.of(ArmorSet.SAND_KING, ArmorSet.MIST).flatMap(set -> set.items().stream()));
 	}
 
 	/** The sets the book has words about. */

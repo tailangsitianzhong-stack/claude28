@@ -33,6 +33,12 @@ public final class ModComponents {
 			DelversRealm.id("sunlit"),
 			DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
 
+	/** The sun shards poured into a thing that is not full yet. */
+	public static final DataComponentType<Integer> SUN_POWER = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			DelversRealm.id("sun_power"),
+			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
 	private ModComponents() {}
 
 	public static void init() {

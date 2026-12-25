@@ -1,41 +1,85 @@
 {
 	"model": {
-		"type": "minecraft:select",
-		"property": "minecraft:display_context",
-		"cases": [
-			{
-				"when": [
-					"thirdperson_righthand",
-					"firstperson_righthand"
-				],
-				"model": {
-					"type": "minecraft:model",
-					"model": "delversrealm:item/sand_king_sun"
-				}
-			},
-			{
-				"when": [
-					"thirdperson_lefthand",
-					"firstperson_lefthand"
-				],
-				"model": {
-					"type": "minecraft:model",
-					"model": "delversrealm:item/sand_king_wind"
-				}
-			}
-		],
-		"fallback": {
-			"type": "minecraft:composite",
-			"models": [
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "delversrealm:sunlit",
+		"on_true": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
 				{
-					"type": "minecraft:model",
-					"model": "delversrealm:item/sand_king_wind"
+					"when": [
+						"thirdperson_righthand",
+						"firstperson_righthand"
+					],
+					"model": {
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sunlit/sand_king_sun"
+					}
 				},
 				{
-					"type": "minecraft:model",
-					"model": "delversrealm:item/sand_king_sun"
+					"when": [
+						"thirdperson_lefthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sunlit/sand_king_wind"
+					}
 				}
-			]
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sunlit/sand_king_wind"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sunlit/sand_king_sun"
+					}
+				]
+			}
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"thirdperson_righthand",
+						"firstperson_righthand"
+					],
+					"model": {
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sand_king_sun"
+					}
+				},
+				{
+					"when": [
+						"thirdperson_lefthand",
+						"firstperson_lefthand"
+					],
+					"model": {
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sand_king_wind"
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:composite",
+				"models": [
+					{
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sand_king_wind"
+					},
+					{
+						"type": "minecraft:model",
+						"model": "delversrealm:item/sand_king_sun"
+					}
+				]
+			}
 		}
 	}
 }

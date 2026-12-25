@@ -13,6 +13,7 @@ import com.delversrealm.client.weapon.WeaponMotions;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMenu;
+import com.delversrealm.item.SunAltarMenu;
 import com.delversrealm.companion.ModEntities;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.ModEnemies;
@@ -156,6 +157,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));
 		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
 		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
+		MenuScreens.register(SunAltarMenu.TYPE, SunAltarScreen::new);
 		RealmArmorRenderer.init();
 		ArmorTooltip.init();
 		CannonControl.init(); // before the weapons: whoever sits on a cannon does not swing one

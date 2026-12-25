@@ -1,0 +1,142 @@
+package com.delversrealm.item;
+
+import com.delversrealm.DelversRealm;
+import com.delversrealm.block.ModBlocks;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The sun altar: one place for a piece of arms or armour, and a button that pours one shard of the player's own into it. The
+ * piece keeps what it was given; it goes back to the player when the screen is shut.
+ */
+public class SunAltarMenu extends AbstractContainerMenu {
+	/** The button of {@link #clickMenuButton}: one shard. */
+	public static final int POUR = 0;
+	public static final int WIDTH = 176;
+	public static final int HEIGHT = 166;
+	public static final int SLOT_X = 62;
+	public static final int SLOT_Y = 19;
+	private static final int INVENTORY_Y = 84;
+
+	public static final MenuType<SunAltarMenu> TYPE = new MenuType<>(SunAltarMenu::new, FeatureFlags.VANILLA_SET);
+
+	private final ContainerLevelAccess access;
+	private final Container table = new SimpleContainer(1);
+
+	static void init() {
+		Registry.register(BuiltInRegistries.MENU, DelversRealm.id("sun_altar"), TYPE);
+	}
+
+	/** The client's copy. */
+	private SunAltarMenu(int id, Inventory inventory) {
+		this(id, inventory, ContainerLevelAccess.NULL);
+	}
+
+	public SunAltarMenu(int id, Inventory inventory, ContainerLevelAccess access) {
+		super(TYPE, id);
+		this.access = access;
+		this.addSlot(new Slot(table, 0, SLOT_X, SLOT_Y) {
+			@Override
+			public boolean mayPlace(ItemStack stack) {
+				return SunUpgrade.cost(stack) > 0;
+			}
+
+			@Override
+			public int getMaxStackSize() {
+				return 1;
+			}
+		});
+		this.addStandardInventorySlots(inventory, 8, INVENTORY_Y);
+	}
+
+	public ItemStack piece() {
+		return table.getItem(0);
+	}
+
+	/** The shards the player carries: those in the places the screen shows. */
+	public static int shards(Player player) {
+		return player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(ModItems.SUN_SHARD)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	@Override
+	public boolean clickMenuButton(Player player, int button) {
+		ItemStack piece = piece();
+		if (button != POUR || !SunUpgrade.takesShards(piece) || !player.hasInfiniteMaterials() && !take(player.getInventory())) {
+			return false;
+		}
+		SunUpgrade.pour(piece);
+		table.setChanged();
+		broadcastChanges();
+		access.execute((level, pos) -> {
+			ServerLevel server = (ServerLevel) level;
+			if (piece.has(com.delversrealm.storage.ModComponents.SUNLIT)) {
+				server.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1.0f, 0.8f);
+				server.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.2f, 1.4f);
+				server.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 80, 0.3, 0.4, 0.3, 0.3);
+			} else {
+				float higher = 0.8f + 0.8f * SunUpgrade.power(piece) / SunUpgrade.cost(piece);
+				server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5f, higher);
+				server.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 8, 0.3, 0.2, 0.3, 1.0);
+			}
+		});
+		return true;
+	}
+
+	private static boolean take(Inventory inventory) {
+		for (ItemStack stack : inventory.getNonEquipmentItems()) {
+			if (stack.is(ModItems.SUN_SHARD)) {
+				stack.shrink(1);
+				inventory.setChanged();
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public ItemStack quickMoveStack(Player player, int index) {
+		Slot slot = this.slots.get(index);
+		if (!slot.hasItem()) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack stack = slot.getItem();
+		ItemStack was = stack.copy();
+		boolean moved = index == 0 ? this.moveItemStackTo(stack, 1, this.slots.size(), true) : this.moveItemStackTo(stack, 0, 1, false);
+		if (!moved) {
+			return ItemStack.EMPTY;
+		}
+		if (stack.isEmpty()) {
+			slot.setByPlayer(ItemStack.EMPTY);
+		} else {
+			slot.setChanged();
+		}
+		return was;
+	}
+
+	@Override
+	public void removed(Player player) {
+		super.removed(player);
+		if (!player.level().isClientSide()) {
+			this.clearContainer(player, table);
+		}
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return stillValid(access, player, ModBlocks.SUN_ALTAR);
+	}
+}

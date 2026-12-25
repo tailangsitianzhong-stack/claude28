@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		" S ",
+		"AGA",
+		" A "
+	],
+	"key": {
+		"S": "delversrealm:sun_shard",
+		"A": "delversrealm:ancient_shard",
+		"G": "minecraft:gold_block"
+	},
+	"result": {
+		"id": "delversrealm:sun_altar"
+	}
+}

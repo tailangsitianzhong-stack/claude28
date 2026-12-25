@@ -53,6 +53,7 @@
 		],
 		"fabric-client-gametest": [
 			"com.delversrealm.test.client.CompanionLookClientTest",
+			"com.delversrealm.test.client.SunAltarClientTest",
 			"com.delversrealm.test.client.CavernsClientTest",
 			"com.delversrealm.test.client.DungeonClientTest",
 			"com.delversrealm.test.client.DungeonReturnClientTest",

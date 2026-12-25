@@ -50,6 +50,10 @@ public final class ModBlocks {
 	public static final Block MANA_CRYSTAL_BLOCK = register("mana_crystal_block", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_CYAN).requiresCorrectToolForDrops().strength(5.0f, 6.0f).sound(SoundType.AMETHYST).lightLevel(s -> 14), true);
 
+	/** Where sun shards strengthen arms and armour; data and textures come from tools/gen_sun.py. */
+	public static final Block SUN_ALTAR = register("sun_altar", SunAltarBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(4.0f, 9.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 10), true);
+
 	/** Ores of the new weapons, one in each dimension. Data and textures come from tools/gen_weapon_ores.py. */
 	public static final Block THUNDER_CRYSTAL_ORE = register("thunder_crystal_ore", p -> new DropExperienceBlock(UniformInt.of(3, 7), p),
 			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5f, 3.0f)
@@ -132,6 +136,7 @@ public final class ModBlocks {
 			output.accept(BLOOD_LAMP);
 			output.accept(MANA_CRYSTAL_ORE);
 			output.accept(MANA_CRYSTAL_BLOCK);
+			output.accept(SUN_ALTAR);
 			output.accept(ANCIENT_ORE);
 			output.accept(ABYSS_CRYSTAL);
 			output.accept(ABYSS_CLUSTER);

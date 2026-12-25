@@ -587,6 +587,7 @@ export JAVA_HOME=/path/to/jdk-25
 - 見た目（武器と台）は先に仮のものを作り、別のAIのモデルが届いたら差し替える
 - 台は作業台で作る（古代片・金ブロック・太陽の欠片1個）
 - 作業のおすすめは Sonnet・高
+- 別のAIへの依頼書は docs/SUN_ALTAR_MODELS.md。仮の陽光の見た目は tools/gen_sun.py が作る。武器のモデル定義（items/*.json）を作り直すスクリプトを動かした後は gen_sun.py も実行する
 
 ## Phase 9 の仕様（戦い方の調整）
 - 9-1 敵の耐性 ✅（0.52.0）。迷宮の敵（`DungeonMonster` と、戦いに呼ばれた敵）は罠とボスの床の攻撃を受けない（`DungeonTrapBlock.spares`）。
