@@ -268,8 +268,8 @@ public class AbyssFoesTests {
 		});
 	}
 
-	/** Whoever stands beside him and lets him swing sees as much of his spells as whoever keeps away. */
-	@GameTest(maxTicks = 700, environment = "delversrealm-test:alone")
+	/** Whoever stands beside him and lets him swing sees as much of his spells as whoever keeps away. In a batch of its own too. */
+	@GameTest(maxTicks = 700, environment = "delversrealm-test:toetotoe")
 	public void theKingCastsWhileFoughtToeToToe(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer close = player(ctx, 3.5, 5.0);
