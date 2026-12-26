@@ -630,6 +630,13 @@ export JAVA_HOME=/path/to/jdk-25
 - 巨大化の部品: 頭は顎の下が y=0 で、`emerge` は奥へ96pxから。目で狙うなら横3.4px・縦1.2pxまで。手は `slam` の後 2.00 まで床に置いたまま、`retreat` と `emerge` の端では壁の奥（100px）。`gaol_eye` の瞼は開くと壁の中（z +3〜+10）に入る。頭の `death` の後もひびの光は残る
 - `gaoler_king` の `transform` は約1.3倍になった最後の形で止まる。部品と差し替えるまで保つ
 
+**届いたモデル・第2回 彩光の大聖堂**（`models/monsters/`、組み込みは 17-5 と 17-7）: `glass_templar` `prism_cantor` `candle_deacon` `rose_colossus` `censer_canon` `judgment_archbishop` `judgment_sigil`。名前・長さ・骨は依頼書どおり。
+- 大司教の4枚の翼は `_glow` で全部光っている。示した色だけ光らせるには、ほかの3枚の光る層を暗くする（翼は `wing_red` などの親の骨ごと）
+- `ascend` → `judge_idle` → `judge_call` → `judge_idle` → `descend` → `idle` は補間なしでつながる。`judge_idle` の間は床から8px浮く。高台への移動の目安は `ascend` の1.08〜1.36秒、`descend` の0.24〜0.90秒
+- 裁きの印は一番下を足元から108px以上に置く（杖に当たらない）。色を掛けるのは `fx_glow` とその子だけで、普段も見せる。`burst` の後は大きさ0
+- 放つ所: 歌い手 (-5, 16, -14)px、大司教の石突き (11.5, 0, -19)px、光線の元は翼の付け根 (±4.5, 46と43, 4)px、香炉が落ちる所 (1, 0, -28)px
+- 司祭長の香炉と鎖は `root` の子なので、動きのつなぎを短くする（長いと鎖が手から離れて見える）
+
 ### 17-2 の仕様（`AbyssAltars`、`DungeonLayout.deep`、`DungeonTheme.DEEP`）
 - **祭壇**: 封印の塔1つにつき1つ、塔から22〜32マス。プレイヤーが64マス以内に来た時に建つので、今あるワールドにも出る。1区画の4塔で必ず3つの迷宮が揃う（`AbyssAltars.theme`）。王城の祭壇は今までどおり証3つ
 - **深淵の迷宮の鍵** = 深淵石3＋迷宮の鍵＋王城の魂鉄。1回で1本使う。空中で使うと一番近い祭壇、しゃがむと3つの迷宮の方向
