@@ -150,14 +150,14 @@ def together():
     rms = lambda v: 20 * np.log10(np.sqrt((v ** 2).mean()) + 1e-9)
     print(f"song {rms(music):.1f} dB, sounds {rms(own):.1f} dB, highest {top:.2f}")
     # only what is louder than the song ever was is held back
-    limit = 0.97
+    limit = 0.92
     need = np.minimum(1.0, limit / np.maximum(np.abs(mix).max(1), 1e-6))
     block = 480
     low = np.array([need[i:i + block].min() for i in range(0, n, block)])
     low = np.array([low[max(0, i - 2):i + 3].min() for i in range(len(low))])
     low = np.convolve(np.pad(low, 2, "edge"), np.ones(5) / 5, "valid")
     gain = np.interp(np.arange(n), np.arange(len(low)) * block + block / 2, low)
-    return np.clip(mix * gain[:, None], -0.99, 0.99).astype(np.float32)
+    return (np.clip(mix * gain[:, None], -0.95, 0.95) * 0.87).astype(np.float32)  # packing it makes some peaks higher
 
 
 if __name__ == "__main__":
