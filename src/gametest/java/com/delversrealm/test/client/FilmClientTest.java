@@ -109,15 +109,15 @@ public class FilmClientTest implements FabricClientGameTest {
 					case "regent" -> master(scene, "clockwork_regent", DungeonTheme.CLOCKTOWER, 62, 2.2, new double[] {0.0, 0.0, 1.05, 22.0, 2.2, 42.0}, 1.05, new Orbit(204, 176, 7.2, 6.0, 0.5, 0.9, 3.0, 58));
 					case "colossal" -> master(scene, "mausoleum_crystal_golem", DungeonTheme.CRYSTAL, 53, 2.1, new double[] {0.0, 0.0, 0.98, 21.0, 2.1, 40.0}, 0.98, new Orbit(160, 184, 8.0, 6.6, 0.5, 0.8, 2.8, 60));
 					case "pharaoh" -> master(scene, "trial_pharaoh", DungeonTheme.TOMB, 50, 1.9, new double[] {0.0, 0.0, 0.87, 16.0, 1.9, 36.0}, 0.87, new Orbit(200, 182, 6.6, 7.0, 0.5, 0.9, 3.1, 60));
-					case "reaper" -> master(scene, "blood_reaper", DungeonTheme.BLOOD, 42, 1.7, new double[] {0.0, 0.0, 0.76, 22.0, 1.7, 38.0}, 0.76, new Orbit(166, 188, 8.2, 7.0, 0.5, 0.8, 2.6, 60));
+					case "reaper" -> master(scene, "blood_reaper", DungeonTheme.BLOOD, 42, 1.7, new double[] {0.0, 0.0, 0.76, 22.0, 1.7, 38.0}, 0.76, new Orbit(218, 232, 7.4, 6.6, 1.0, 1.9, 2.5, 60));
 					case "blink" -> course(scene, DungeonTheme.CLOCKTOWER, 2.3, new double[] {1.08}, new Follow(196, 214, 3.6, 4.4, 1.9, 2.6, 3.0, 74), Kind.BLINK);
 					case "swing" -> course(scene, DungeonTheme.CLOCKTOWER, 1.8, new double[] {0.8}, new Follow(24, 60, 4.2, 3.6, 1.2, 1.6, 0.0, 70), Kind.PENDULUM);
-					case "boulder" -> course(scene, DungeonTheme.TOMB, 2.0, new double[0], new Follow(16, -14, 3.6, 3.2, 0.7, 1.0, -1.6, 68), Kind.BOULDER);
+					case "boulder" -> course(scene, DungeonTheme.TOMB, 2.0, new double[] {-0.75}, new Follow(16, -14, 3.6, 3.2, 0.7, 1.0, -1.6, 68), Kind.BOULDER);
 					case "spears" -> course(scene, DungeonTheme.TOMB, 1.7, new double[] {0.75}, new Follow(150, 120, 3.8, 3.8, 1.6, 1.4, 1.0, 72), Kind.SPEARS);
 					case "ram" -> course(scene, DungeonTheme.CLOCKTOWER, 1.0, new double[0], new Follow(60, 90, 3.8, 3.4, 1.0, 1.2, 0.2, 66), Kind.RAM);
-					case "draft" -> course(scene, DungeonTheme.MIST, 1.9, new double[0], new Follow(140, 100, 4.6, 5.0, 0.6, -0.6, 0.5, 74), Kind.DRAFT);
+					case "draft" -> course(scene, DungeonTheme.MIST, 1.9, new double[0], new Follow(150, 118, 4.4, 4.8, 0.6, -0.4, 0.5, 74), Kind.DRAFT);
 					case "pad" -> course(scene, DungeonTheme.MIST, 1.7, new double[0], new Follow(200, 160, 4.4, 4.8, 1.0, 0.0, 1.0, 74), Kind.PAD);
-					case "run" -> course(scene, DungeonTheme.TOMB, 4.0, new double[] {0.78, 1.58, 2.33, 3.13}, new Follow(200, 160, 3.6, 4.2, 1.7, 2.2, 3.0, 76), Kind.CRUMBLE, Kind.SPEARS);
+					case "run" -> course(scene, DungeonTheme.CLOCKTOWER, 4.0, new double[] {0.78, 1.58, 2.33, 3.13}, new Follow(200, 160, 3.6, 4.2, 1.7, 2.2, 3.0, 76), Kind.RAM, Kind.PENDULUM);
 					default -> {
 						if (!skill(scene) && !foe(scene)) {
 							throw new AssertionError("no scene " + scene);
@@ -509,6 +509,41 @@ public class FilmClientTest implements FabricClientGameTest {
 	/** A part of a run that begins at such a time of the works that nothing strikes, but almost. */
 	private record Window(Run run, int from, int time, double score, List<Integer> beats) {}
 
+	/** What the camera follows: the run without its hops, and where it leads. */
+	private record Track(Vec3[] middle, Vec3[] ahead) {
+		View view(Follow follow, double tick, double x) {
+			int k = (int) Math.min(tick, middle.length - 2);
+			Vec3 at = middle[k].lerp(middle[k + 1], tick - k);
+			Vec3 way = ahead[k].lerp(ahead[k + 1], tick - k).normalize();
+			double a = Math.toRadians(follow.fromAngle + (follow.toAngle - follow.fromAngle) * x);
+			double far = follow.fromFar + (follow.toFar - follow.fromFar) * x;
+			Vec3 right = way.yRot((float) -Math.PI / 2.0f);
+			Vec3 eye = at.add(way.scale(Math.cos(a) * far)).add(right.scale(Math.sin(a) * far)).add(0.0, follow.fromUp + (follow.toUp - follow.fromUp) * x + 0.6, 0.0);
+			return View.at(eye, at.add(way.scale(follow.ahead)).add(0.0, 0.9, 0.0), 3.0 - 5.0 * x, follow.fov);
+		}
+	}
+
+	private static Track track(List<Vec3> path) {
+		int size = path.size();
+		Vec3[] middle = new Vec3[size];
+		Vec3[] ahead = new Vec3[size];
+		for (int k = 0; k < size; k++) {
+			Vec3 sum = Vec3.ZERO;
+			Vec3 way = Vec3.ZERO;
+			double all = 0.0;
+			for (int j = -24; j <= 24; j++) {
+				Vec3 p = path.get(Math.clamp(k + j, 0, size - 1));
+				double a = Math.exp(-j * j / 40.0);
+				sum = sum.add(p.scale(a));
+				all += a;
+				way = way.add(flat(path.get(Math.clamp(k + j + 1, 0, size - 1)).subtract(p)).scale(Math.exp(-(j - 4) * (j - 4) / 130.0)));
+			}
+			middle[k] = sum.scale(1.0 / all);
+			ahead[k] = way.normalize();
+		}
+		return new Track(middle, ahead);
+	}
+
 	private static final int ALL = CourseWork.ALL_CYCLES;
 
 	private static Vec3 flat(Vec3 a) {
@@ -596,7 +631,8 @@ public class FilmClientTest implements FabricClientGameTest {
 	}
 
 	/** The part of the run that is most exciting to see, if it has all of these works in it; null if there is none. */
-	private static Window window(Run run, int ticks, double[] beats, Kind... kinds) {
+	private static Window window(Run run, int ticks, double[] beats, Follow follow, Kind... kinds) {
+		Track track = track(run.path);
 		List<Stone> way = run.course.way();
 		int size = run.path.size();
 		boolean[][] ok = new boolean[size][ALL];
@@ -660,6 +696,9 @@ public class FilmClientTest implements FabricClientGameTest {
 			double before = 0.0;
 			int last = from;
 			for (double beat : beats) {
+				if (beat < 0.0) { // only a pace
+					break;
+				}
 				double wants = (beat - before) * 20.0;
 				int previous = last;
 				int land = run.lands.stream().filter(l -> l > previous + 4).min(java.util.Comparator.comparingDouble(l -> Math.abs(l - previous - wants))).orElse(-1);
@@ -667,16 +706,26 @@ public class FilmClientTest implements FabricClientGameTest {
 					off = 99.0;
 					break;
 				}
-				off += Math.abs(Math.log((land - last) / wants));
+				double wrong = Math.abs(Math.log((land - last) / wants));
+				off += wrong > 0.3 ? 99.0 : wrong;
 				chosen.add(land - from);
 				last = land;
 				before = beat;
 			}
-			if (off > 0.32 * beats.length + 0.001) {
+			if (off > 50.0) {
 				continue;
 			}
+			double hidden = 0.0;
+			for (int i = 0; i <= 6; i++) { // what stands between the camera and the runner
+				int k = from + (ticks - 6) * i / 6;
+				Vec3 eye = track.view(follow, k, i / 6.0).eye();
+				Vec3 hero = run.path.get(k).add(0.0, 1.1, 0.0);
+				List<AABB> things = new ArrayList<>(run.course.works.stream().filter(CourseWork::hasPillar).map(w -> w.pillar().inflate(0.2)).toList());
+				way.forEach(s -> things.add(new AABB(s.x(), s.y() - 9, s.z(), s.x() + s.wx(), s.y(), s.z() + s.wz()).inflate(0.1)));
+				hidden += Math.max(Math.abs(eye.x - 0.5), Math.abs(eye.z - 0.5)) > 10.6 || things.stream().anyMatch(box -> box.contains(eye) || box.clip(eye, hero).isPresent()) ? 6.0 : 0.0;
+			}
 			for (int time = 0; time < ALL; time++) {
-				double score = -off;
+				double score = -off - hidden;
 				boolean good = true;
 				for (int k = from; k < ends && good; k++) {
 					int t = (time + k - from) % ALL;
@@ -692,7 +741,8 @@ public class FilmClientTest implements FabricClientGameTest {
 	}
 
 	private void course(String name, DungeonTheme theme, double seconds, double[] beats, Follow follow, Kind... kinds) {
-		int ticks = (int) Math.ceil(seconds * 20.0) + 6;
+		double pace = beats.length == 1 && beats[0] < 0.0 ? -beats[0] : 1.0;
+		int ticks = (int) Math.ceil(seconds * 20.0 * pace) + 6;
 		long since = System.currentTimeMillis();
 		Window best = null;
 		int seen = 0;
@@ -703,7 +753,7 @@ public class FilmClientTest implements FabricClientGameTest {
 					continue;
 				}
 				Run run = run(plan, room);
-				Window window = run == null ? null : window(run, ticks, beats, kinds);
+				Window window = run == null ? null : window(run, ticks, beats, follow, kinds);
 				seen++;
 				if (window != null && (best == null || window.score > best.score)) {
 					best = window;
@@ -726,50 +776,23 @@ public class FilmClientTest implements FabricClientGameTest {
 		server.runCommand("gamemode creative @p");
 		go(Dungeons.DUNGEON, path.get(0), 0.0f, 5);
 		dress("thunder_sword", "thunder", null);
-		// what the camera follows: the run without its hops, and where it leads
+		Track track = track(path);
 		int size = path.size();
-		Vec3[] middle = new Vec3[size];
-		Vec3[] ahead = new Vec3[size];
-		for (int k = 0; k < size; k++) {
-			Vec3 sum = Vec3.ZERO;
-			Vec3 way = Vec3.ZERO;
-			double all = 0.0;
-			double much = 0.0;
-			for (int j = -24; j <= 24; j++) {
-				Vec3 p = path.get(Math.clamp(k + j, 0, size - 1));
-				double a = Math.exp(-j * j / 40.0);
-				double b = Math.exp(-(j - 4) * (j - 4) / 130.0);
-				sum = sum.add(p.scale(a));
-				all += a;
-				way = way.add(flat(path.get(Math.clamp(k + j + 1, 0, size - 1)).subtract(p)).scale(b));
-				much += b;
-			}
-			middle[k] = sum.scale(1.0 / all);
-			ahead[k] = way.normalize();
-		}
 		double[] marks = new double[2 * w.beats.size() + 4];
 		for (int i = 0; i < w.beats.size(); i++) {
 			marks[2 * i + 2] = beats[i];
 			marks[2 * i + 3] = w.beats.get(i);
 		}
-		double lastBeat = beats.length == 0 ? 0.0 : beats[beats.length - 1];
+		double lastBeat = w.beats.isEmpty() ? 0.0 : beats[beats.length - 1];
 		marks[marks.length - 2] = seconds;
-		marks[marks.length - 1] = marks[2 * w.beats.size() + 1] + (seconds - lastBeat) * 20.0;
+		marks[marks.length - 1] = marks[2 * w.beats.size() + 1] + (seconds - lastBeat) * 20.0 * pace;
 		DoubleFunction<View> camera = t -> {
 			int i = 0;
 			while (i + 4 < marks.length && t >= marks[i + 2]) {
 				i += 2;
 			}
 			double g = Math.clamp(w.from + marks[i + 1] + (t - marks[i]) * (marks[i + 3] - marks[i + 1]) / (marks[i + 2] - marks[i]), 0.0, size - 1.001);
-			int k = (int) g;
-			Vec3 at = middle[k].lerp(middle[k + 1], g - k);
-			Vec3 way = ahead[k].lerp(ahead[k + 1], g - k).normalize();
-			double x = t / seconds;
-			double a = Math.toRadians(follow.fromAngle + (follow.toAngle - follow.fromAngle) * x);
-			double far = follow.fromFar + (follow.toFar - follow.fromFar) * x;
-			Vec3 right = way.yRot((float) -Math.PI / 2.0f);
-			Vec3 eye = at.add(way.scale(Math.cos(a) * far)).add(right.scale(Math.sin(a) * far)).add(0.0, follow.fromUp + (follow.toUp - follow.fromUp) * x + 0.6, 0.0);
-			return View.at(eye, at.add(way.scale(follow.ahead)).add(0.0, 0.9, 0.0), 3.0 - 5.0 * x, follow.fov).shaken(t, 0.12);
+			return track.view(follow, g, t / seconds).shaken(t, 0.12);
 		};
 		IntConsumer works = t -> server.runOnServer(s -> tick(s.getLevel(Dungeons.DUNGEON), dungeon, run.room));
 		Film.look(context, camera.apply(0.0));
@@ -1123,13 +1146,14 @@ public class FilmClientTest implements FabricClientGameTest {
 			double x = Film.ease(t / 4.5);
 			double y = Film.out((t - 4.55) / 2.4);
 			double blow = t < 4.55 ? 0.04 + 0.03 * t : 1.4 * Math.exp(-(t - 4.55) * 1.5) + 0.06;
-			return View.at(hall.at(-5.2 - 1.4 * x - 1.0 * y, 1.6 - 1.8 * x - 0.8 * y, 0.35 + 0.25 * x + 0.3 * y), hall.at(0.0, 0.0, 0.9 + 1.8 * x + 0.3 * y), -3.0 + 4.0 * x, 52.0 + 8.0 * y).shaken(t, blow);
+			return View.at(hall.at(-5.0 - 0.6 * x - 0.8 * y, 2.0 + 2.2 * x - 0.6 * y, 0.35 + 1.7 * x + 0.2 * y), hall.at(0.0, 0.0, 0.9 + 1.9 * x + 0.3 * y), -3.0 + 4.0 * x, 52.0 + 8.0 * y).shaken(t, blow);
 		}, t -> {
-			if (t == 44) {
+			if (t == 14 || t == 44) { // a little of him is seen before, and all of him when the crown burns
+				int bright = t == 14 ? 4 : 15;
 				server.runOnServer(s -> {
 					ServerLevel level = s.getLevel(Dungeons.DUNGEON);
-					for (double[] at : new double[][] {{0.0, 0.0, 7.0}, {-3.5, 3.5, 2.0}, {-3.5, -3.5, 2.0}, {4.0, 5.0, 4.0}, {4.0, -5.0, 4.0}}) {
-						level.setBlockAndUpdate(BlockPos.containing(hall.at(at[0], at[1], at[2])), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 13));
+					for (double[] at : new double[][] {{0.0, 0.0, 7.0}, {-3.5, 3.5, 2.0}, {-3.5, -3.5, 2.0}, {-3.0, 0.0, 5.0}, {4.0, 6.0, 4.0}, {4.0, -6.0, 4.0}, {7.0, 0.0, 3.0}}) {
+						level.setBlockAndUpdate(BlockPos.containing(hall.at(at[0], at[1], at[2])), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, bright));
 					}
 				});
 			}
