@@ -55,10 +55,10 @@ public class SunAltarRenderer implements BlockEntityRenderer<SunAltarBlockEntity
 		private final float lighting;
 
 		AltarModel(boolean glowing) {
-			this(CompanionGeometry.wildMonster(NAME, glowing));
+			this(RealmGeometry.wildMonster(NAME, glowing));
 		}
 
-		private AltarModel(CompanionGeometry geometry) {
+		private AltarModel(RealmGeometry geometry) {
 			super(geometry.root(), RenderTypes::entityCutout);
 			this.idle = geometry.animation("idle", (part, channel) -> true);
 			this.light = geometry.animation("light", (part, channel) -> true);

@@ -1,7 +1,7 @@
 package com.delversrealm.client.monster;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.DungeonMonster;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -45,7 +45,7 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 		super(context);
 		this.part = part(monster, bone);
 		this.look = look(monster);
-		String sunlit = CompanionGeometry.hasSunlit(monster) ? CompanionGeometry.SUNLIT + monster : monster;
+		String sunlit = RealmGeometry.hasSunlit(monster) ? RealmGeometry.SUNLIT + monster : monster;
 		this.sunlitPart = part(sunlit, bone);
 		this.sunlitLook = look(sunlit);
 		this.size = size;
@@ -56,7 +56,7 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 
 	/** That bone of a monster alone, not turned. */
 	static ModelPart part(String monster, String bone) {
-		ModelPart part = CompanionGeometry.wildMonster(monster, false).find(bone);
+		ModelPart part = RealmGeometry.wildMonster(monster, false).find(bone);
 		part.setPos(0.0f, 0.0f, 0.0f);
 		part.setRotation(0.0f, 0.0f, 0.0f);
 		return part;

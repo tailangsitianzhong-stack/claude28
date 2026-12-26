@@ -55,7 +55,7 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 		private final ModelPart leftLeg;
 		private final Map<ModelPart, Float> cloth = new HashMap<>();
 
-		PieceModel(String name, CompanionGeometry geometry) {
+		PieceModel(String name, RealmGeometry geometry) {
 			super(geometry.root(), RenderTypes::entityCutout);
 			for (String bone : geometry.bones(FLOAT)) {
 				ModelPart part = geometry.find(bone);
@@ -90,8 +90,8 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 
 	private RealmArmorRenderer(String name, RealmArmorRenderer sunlit) {
 		this.sunlit = sunlit;
-		this.model = new PieceModel(name, CompanionGeometry.armor(name, false));
-		this.glowing = new PieceModel(name, CompanionGeometry.armor(name, true));
+		this.model = new PieceModel(name, RealmGeometry.armor(name, false));
+		this.glowing = new PieceModel(name, RealmGeometry.armor(name, true));
 		Identifier texture = DelversRealm.id("textures/entity/armor/" + name + ".png");
 		// rings and leaves are thin: both of their sides have to be drawn, as these two do
 		this.solid = RenderTypes.entityCutout(texture);

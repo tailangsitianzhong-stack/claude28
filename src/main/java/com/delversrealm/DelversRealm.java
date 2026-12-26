@@ -1,12 +1,6 @@
 package com.delversrealm;
 
 import com.delversrealm.block.ModBlocks;
-import com.delversrealm.companion.CompanionCommands;
-import com.delversrealm.companion.CompanionExperience;
-import com.delversrealm.companion.CompanionMenu;
-import com.delversrealm.companion.CompanionPerks;
-import com.delversrealm.companion.ModEntities;
-import com.delversrealm.companion.PartyLimit;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.item.GuideBookItem;
 import com.delversrealm.item.ModItems;
@@ -38,15 +32,9 @@ public class DelversRealm implements ModInitializer {
 		RealmWeapons.init();
 		RecipeUnlock.init();
 		GuideBookItem.init();
-		ModEntities.init();
 		ModEnemies.init();
-		CompanionMenu.init();
-		PartyLimit.init();
 		ModDimensions.init();
 		Dungeons.init();
-		CompanionCommands.init();
-		CompanionExperience.init();
-		CompanionPerks.init();
 		VeinMiner.init();
 		DrillMiner.init();
 		AutoPickup.init();

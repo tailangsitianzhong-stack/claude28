@@ -1,7 +1,7 @@
 package com.delversrealm.block;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.DelversRealm;
-import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.dungeon.DungeonFight;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.enemy.Blood;
@@ -100,7 +100,7 @@ public abstract class DungeonTrapBlock extends Block {
 
 	/** The same for what a boss does with the floor, against which that armour is of no use. */
 	public static void strike(ServerLevel level, Entity entity, DamageSource source, float amount) {
-		entity.hurtServer(level, source, entity instanceof CompanionEntity ? amount * 0.25f : amount);
+		entity.hurtServer(level, source, Allies.is(entity) ? amount * 0.25f : amount);
 	}
 
 	public static DamageSource trapDamage(ServerLevel level) {
@@ -351,7 +351,7 @@ public abstract class DungeonTrapBlock extends Block {
 			level.sendParticles(ParticleTypes.FLAME, top.x, top.y + 0.8, top.z, 14, 0.22, 0.6, 0.22, 0.02);
 			for (LivingEntity e : above(level, pos)) {
 				hurt(level, e, level.damageSources().inFire(), DAMAGE_AMOUNT);
-				if (!(e instanceof CompanionEntity) && !e.fireImmune()) {
+				if (!Allies.is(e) && !e.fireImmune()) {
 					e.igniteForSeconds(2.0f);
 				}
 			}
@@ -685,7 +685,7 @@ public abstract class DungeonTrapBlock extends Block {
 		}
 
 		private static boolean isPrey(LivingEntity e) {
-			return e.isAlive() && (e instanceof Player player && !player.isCreative() && !player.isSpectator() || e instanceof CompanionEntity companion && !companion.isDowned());
+			return e.isAlive() && (e instanceof Player player && !player.isCreative() && !player.isSpectator() || Allies.isUp(e));
 		}
 
 		private static boolean sees(ServerLevel level, BlockPos pos, Vec3 heart, LivingEntity e) {

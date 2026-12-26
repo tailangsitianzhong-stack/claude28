@@ -1,7 +1,7 @@
 package com.delversrealm.item;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.dungeon.Dungeons;
-import com.delversrealm.world.ModDimensions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -75,7 +75,7 @@ public class RecallStoneItem extends Item {
 			TeleportTransition home = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
 			if (player.teleport(home) != null) {
 				if (home.newLevel() == origin) { // travelling between dimensions brings them along anyway
-					ModDimensions.bringCompanions(player, origin, origin);
+					Allies.bring(player, origin, origin);
 				}
 				player.resetFallDistance();
 				home.newLevel().playSound(null, player.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0f, 0.8f);

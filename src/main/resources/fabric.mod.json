@@ -9,10 +9,12 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.delversrealm.DelversRealm"
+			"com.delversrealm.DelversRealm",
+			"com.delversrealm.companion.Companions"
 		],
 		"client": [
-			"com.delversrealm.client.DelversRealmClient"
+			"com.delversrealm.client.DelversRealmClient",
+			"com.delversrealm.companion.client.CompanionsClient"
 		]
 	},
 	"mixins": [

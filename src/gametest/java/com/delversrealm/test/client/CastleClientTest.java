@@ -12,6 +12,7 @@ import static com.delversrealm.test.client.DungeonClientTest.monsters;
 import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.block.DungeonAltarBlock;
 import com.delversrealm.block.ModBlocks;
@@ -203,7 +204,7 @@ public class CastleClientTest implements FabricClientGameTest {
 			ServerPlayer p = player(s);
 			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
 			check(attacking(s, 0) == 0, "the floor is safe");
-			check(p.getInventory().countItem(ModItems.ABYSS_CROWN) == 1 && p.getInventory().countItem(ModItems.PARTY_CHARTER) == 1, "crown and charter");
+			check(p.getInventory().countItem(ModItems.ABYSS_CROWN) == 1 && p.getInventory().countItem(CompanionItems.PARTY_CHARTER) == 1, "crown and charter");
 			check(Bestiary.hasBeaten(p, Bestiary.Entry.ABYSS_KING), "the guide knows it is beaten");
 			int cores = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(last(s).inside(dungeon(s).origin()))) {

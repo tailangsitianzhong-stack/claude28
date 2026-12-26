@@ -1,6 +1,5 @@
 package com.delversrealm.companion;
 
-import com.delversrealm.DelversRealm;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -21,7 +20,7 @@ public final class PartyLimit {
 			.persistent(Codec.INT)
 			.copyOnDeath()
 			.initializer(() -> 0)
-			.buildAndRegister(DelversRealm.id("party_extra"));
+			.buildAndRegister(Companions.id("party_extra"));
 
 	private PartyLimit() {}
 

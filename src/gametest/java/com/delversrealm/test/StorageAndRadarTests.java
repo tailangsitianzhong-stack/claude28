@@ -2,7 +2,6 @@ package com.delversrealm.test;
 
 import com.delversrealm.item.ModItems;
 import com.delversrealm.radar.OreRadar;
-import com.delversrealm.storage.ModComponents;
 import com.delversrealm.storage.PortableStorage;
 import com.delversrealm.storage.StorageContainer;
 import com.delversrealm.storage.StorageContents;
@@ -22,7 +21,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 

@@ -1,6 +1,5 @@
 package com.delversrealm.companion;
 
-import com.delversrealm.item.ModItems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -33,8 +32,8 @@ public final class CompanionContracts {
 
 	public static boolean isContract(ItemStack stack) {
 		Item item = stack.getItem();
-		return item == ModItems.EMPTY_CONTRACT || item == ModItems.SEALED_CONTRACT || item == ModItems.COMPANION_CONTRACT
-				|| item == ModItems.CONTRACT_WARRIOR || item == ModItems.CONTRACT_MINER || item == ModItems.CONTRACT_PRIEST;
+		return item == CompanionItems.EMPTY_CONTRACT || item == CompanionItems.SEALED_CONTRACT || item == CompanionItems.COMPANION_CONTRACT
+				|| item == CompanionItems.CONTRACT_WARRIOR || item == CompanionItems.CONTRACT_MINER || item == CompanionItems.CONTRACT_PRIEST;
 	}
 
 	/** Gives the player an item, dropping it at their feet when the inventory is full. */
@@ -67,7 +66,7 @@ public final class CompanionContracts {
 		if (!companion.isOwnedBy(player) || !companion.isAlive() || companion.isDowned()) {
 			return false;
 		}
-		ItemStack sealed = new ItemStack(ModItems.SEALED_CONTRACT);
+		ItemStack sealed = new ItemStack(CompanionItems.SEALED_CONTRACT);
 
 		TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, player.level().registryAccess());
 		companion.saveWithoutId(out);
@@ -113,7 +112,7 @@ public final class CompanionContracts {
 		companion.getNavigation().stop();
 		level.addFreshEntity(companion);
 		sealed.shrink(1);
-		give(player, new ItemStack(ModItems.EMPTY_CONTRACT));
+		give(player, new ItemStack(CompanionItems.EMPTY_CONTRACT));
 		player.sendSystemMessage(Component.translatable("companion.delversrealm.released", companion.getDisplayName()), true);
 		return companion;
 	}

@@ -1,6 +1,6 @@
 package com.delversrealm.item;
 
-import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.ally.Allies;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -28,7 +28,7 @@ public class HealingIncenseItem extends Item {
 		if (level instanceof ServerLevel serverLevel) {
 			ItemStack stack = player.getItemInHand(hand);
 			for (LivingEntity friend : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(RANGE),
-					e -> e.isAlive() && !e.isSpectator() && (e instanceof Player || e instanceof CompanionEntity))) {
+					e -> e.isAlive() && !e.isSpectator() && Allies.isSide(e))) {
 				friend.heal(friend instanceof Player ? PLAYER_HEALING : friend.getMaxHealth() / 2.0f);
 				serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, friend.getX(), friend.getY() + 1.0, friend.getZ(), 12, 0.5, 0.7, 0.5, 0.0);
 			}

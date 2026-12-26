@@ -1,7 +1,5 @@
 package com.delversrealm.companion;
 
-import com.delversrealm.item.AbyssCrown;
-import com.delversrealm.storage.PortableStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -466,7 +464,7 @@ public class CompanionEntity extends TamableAnimal {
 			return InteractionResult.PASS; // handle each click once
 		}
 		// Anybody may revive her, not only her owner.
-		if (isDowned() && player.getItemInHand(hand).is(com.delversrealm.item.ModItems.REVIVAL_FEATHER)) {
+		if (isDowned() && player.getItemInHand(hand).is(CompanionItems.REVIVAL_FEATHER)) {
 			if (!this.level().isClientSide()) {
 				player.getItemInHand(hand).consume(1, player);
 				revive();
@@ -489,7 +487,7 @@ public class CompanionEntity extends TamableAnimal {
 			return InteractionResult.SUCCESS; // revived above; nothing else can be done with her
 		}
 
-		if (held.is(com.delversrealm.item.ModItems.EMPTY_CONTRACT)) {
+		if (held.is(CompanionItems.EMPTY_CONTRACT)) {
 			CompanionContracts.seal(owner, this, held);
 			return InteractionResult.SUCCESS;
 		}
@@ -725,7 +723,7 @@ public class CompanionEntity extends TamableAnimal {
 			tickPerks(level);
 		}
 		if (!this.level().isClientSide() && this.isAlive() && !isDowned()) {
-			AbyssCrown.encourage(this);
+			Companions.realm().encourage(this);
 		}
 		if (petTicks > 0) {
 			petTicks--;
@@ -983,7 +981,7 @@ public class CompanionEntity extends TamableAnimal {
 	 */
 	public void deliver(ServerLevel level, ItemStack stack) {
 		if (this.getOwner() instanceof ServerPlayer owner && owner.level() == level && owner.distanceToSqr(this) < 48 * 48) {
-			PortableStorage.depositIntoAny(owner, stack);
+			Companions.realm().store(owner, stack);
 			if (!stack.isEmpty()) {
 				owner.getInventory().add(stack);
 			}

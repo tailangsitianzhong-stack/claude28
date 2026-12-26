@@ -1,10 +1,13 @@
 package com.delversrealm.dungeon;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Mob;
+import com.delversrealm.ally.Allies;
 import com.delversrealm.DelversRealm;
-import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
-import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SunKey;
 import com.mojang.serialization.Codec;
@@ -173,7 +176,7 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		player.setHealth(player.getMaxHealth());
 		player.clearFire();
 		ServerLevel level = player.level();
-		for (CompanionEntity c : level.getEntitiesOfClass(CompanionEntity.class, player.getBoundingBox().inflate(24.0), c -> c.isAlive() && c.isOwnedBy(player))) {
+		for (Mob c : Allies.in(level, player.getBoundingBox().inflate(24.0), c -> Allies.isOwnedBy(c, player))) {
 			c.setHealth(c.getMaxHealth());
 			level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + 1.8, c.getZ(), 4, 0.3, 0.2, 0.3, 0.0);
 		}
@@ -219,6 +222,9 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		return true;
 	}
 
+	/** What is never loot, such as what is earned only once. Other mods may add to it. */
+	private static final TagKey<Item> KEPT = TagKey.create(Registries.ITEM, DelversRealm.id("kept_from_dungeons"));
+
 	/** Removes everything from {@code inventory} that is not among {@code brought}. Returns the number of items removed. */
 	public static int removeLoot(Container inventory, List<ItemStack> brought) {
 		List<ItemStack> open = brought.stream().map(ItemStack::copy).toList();
@@ -229,8 +235,8 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		int lost = 0;
 		for (int slot = 0; slot < keep.length; slot++) {
 			ItemStack stack = inventory.getItem(slot);
-			// A sealed contract is a companion, never loot; charters and the crown are earned only once; a sunlit key is no longer the one brought in when it has learned a dungeon.
-			if (stack.isEmpty() || stack.is(ModItems.ABYSS_CROWN) || stack.is(ModItems.SEALED_CONTRACT) || stack.is(ModItems.PARTY_CHARTER) || SunKey.is(stack) || keep[slot] == stack.getCount()) {
+			// The crown is earned only once; a sunlit key is no longer the one brought in when it has learned a dungeon.
+			if (stack.isEmpty() || stack.is(KEPT) || SunKey.is(stack) || keep[slot] == stack.getCount()) {
 				continue;
 			}
 			lost += stack.getCount() - keep[slot];

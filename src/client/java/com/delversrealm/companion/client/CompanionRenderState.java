@@ -1,4 +1,4 @@
-package com.delversrealm.client;
+package com.delversrealm.companion.client;
 
 import com.delversrealm.companion.CompanionMotion;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;

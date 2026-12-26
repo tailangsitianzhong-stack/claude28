@@ -1,6 +1,6 @@
 package com.delversrealm.dungeon;
 
-import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.ally.Allies;
 import com.delversrealm.enemy.ModEnemies;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -145,7 +145,7 @@ public class FirePlace extends Entity {
 	/** People walk around the braziers; nothing stops the light eater. */
 	@Override
 	public boolean canBeCollidedWith(Entity other) {
-		return !isStand() && (other instanceof Player || other instanceof CompanionEntity);
+		return !isStand() && (other instanceof Player || Allies.is(other));
 	}
 
 	@Override

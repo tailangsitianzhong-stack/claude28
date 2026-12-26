@@ -1,6 +1,6 @@
 package com.delversrealm.test.client;
 
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import com.mojang.authlib.GameProfile;
@@ -336,15 +336,15 @@ public class ArmorClientTest implements FabricClientGameTest {
 	/** Prints how long it takes to hand a whole set to the graphics card; that is done once for each wearer and frame. */
 	private static void cost(ClientGameTestContext context, ArmorSet set) {
 		context.runOnClient(client -> {
-			CompanionGeometry[] models = set.pieces().stream().flatMap(p -> java.util.stream.Stream.of(true, false).map(glowing -> CompanionGeometry.armor(set.id + "_" + p.getName(), glowing)))
-					.toArray(CompanionGeometry[]::new);
+			RealmGeometry[] models = set.pieces().stream().flatMap(p -> java.util.stream.Stream.of(true, false).map(glowing -> RealmGeometry.armor(set.id + "_" + p.getName(), glowing)))
+					.toArray(RealmGeometry[]::new);
 			long time = 0;
 			int vertices = 0;
 			try (ByteBufferBuilder memory = new ByteBufferBuilder(8_000_000)) {
 				for (int i = 0; i < 600; i++) {
 					BufferBuilder buffer = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.ENTITY);
 					long start = System.nanoTime();
-					for (CompanionGeometry model : models) {
+					for (RealmGeometry model : models) {
 						model.root().render(new PoseStack(), buffer, 0xF000F0, 0);
 					}
 					if (i >= 300) { // warmed up

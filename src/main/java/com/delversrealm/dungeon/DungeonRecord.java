@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.item.ModItems;
 import com.mojang.serialization.Codec;
@@ -35,13 +36,18 @@ public final class DungeonRecord {
 		List<String> all = new ArrayList<>(of(player));
 		all.add(theme.id);
 		player.setAttached(CONQUERED, List.copyOf(all));
-		give(player, new ItemStack(ModItems.PARTY_CHARTER));
+		give(player, firstReward());
 		if (theme == DungeonTheme.ABYSS) {
 			give(player, new ItemStack(ModItems.ABYSS_CROWN));
 		}
 		player.sendSystemMessage(Component.translatable(theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.first_win.abyss" : "dungeon.delversrealm.first_win", theme.title())
 				.withStyle(ChatFormatting.GOLD));
 		return true;
+	}
+
+	/** For the party, or for the player's drill if there can be none. */
+	private static ItemStack firstReward() {
+		return Allies.exist() ? Allies.charter() : new ItemStack(ModItems.DRILL_CORE);
 	}
 
 	private static void give(ServerPlayer player, ItemStack stack) {

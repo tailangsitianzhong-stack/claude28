@@ -1,7 +1,7 @@
 package com.delversrealm.client.monster;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.GaolerKing;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,8 +15,8 @@ public class GaolerKingRenderer extends MonsterRenderer<Boss> {
 	private final MonsterRenderer<Boss> head;
 
 	public GaolerKingRenderer(EntityRendererProvider.Context context) {
-		super(context, NAME, CompanionGeometry.wildMonster(NAME, false), 1.3f, 16.0, 1.0f);
-		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new MonsterModel(CompanionGeometry.wildMonster(NAME, true)), state -> 1.0f);
+		super(context, NAME, RealmGeometry.wildMonster(NAME, false), 1.3f, 16.0, 1.0f);
+		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new MonsterModel(RealmGeometry.wildMonster(NAME, true)), state -> 1.0f);
 		this.head = MonsterRenderer.wild(context, "gaoler_head", 0.0f, 9.0, GaolerKing.GIANT);
 	}
 

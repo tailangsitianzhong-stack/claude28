@@ -5,13 +5,13 @@ import static com.delversrealm.test.EquipmentTests.floor;
 import static com.delversrealm.test.EquipmentTests.hold;
 import static com.delversrealm.test.EquipmentTests.owner;
 
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.companion.CompanionCommand;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.companion.ModEntities;
-import com.delversrealm.item.ModItems;
 import java.util.Arrays;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -89,11 +89,11 @@ public class KnockOutTests {
 		hold(player, Items.COOKED_BEEF);
 		c.mobInteract(player, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(c.isDowned() && player.getMainHandItem().getCount() == 1, "food does not help");
-		hold(friend, ModItems.EMPTY_CONTRACT);
+		hold(friend, CompanionItems.EMPTY_CONTRACT);
 		c.mobInteract(friend, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(c.isDowned(), "a contract does not help");
 
-		friend.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.REVIVAL_FEATHER, 2));
+		friend.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CompanionItems.REVIVAL_FEATHER, 2));
 		c.mobInteract(friend, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(!c.isDowned() && c.getHealth() == c.getMaxHealth() * CompanionEntity.REVIVE_HEALTH, "back with half her health: " + c.getHealth());
 		ctx.assertTrue(friend.getMainHandItem().getCount() == 1 && !c.hasGlowingTag() && c.getBbHeight() > 1.0f, "one feather used, standing again");
@@ -184,7 +184,7 @@ public class KnockOutTests {
 		copy.load(TagValueInput.create(ProblemReporter.DISCARDING, ctx.getLevel().registryAccess(), out.buildResult()));
 		ctx.assertTrue(copy.isDowned() && copy.downedSeconds() == 62 && copy.getBbHeight() < 0.6f, "still knocked out after loading: " + copy.downedSeconds());
 
-		hold(player, ModItems.EMPTY_CONTRACT);
+		hold(player, CompanionItems.EMPTY_CONTRACT);
 		ctx.assertTrue(!CompanionContracts.seal(player, c, player.getMainHandItem()) && c.isAlive(), "cannot be sealed away");
 		CompanionMode mode = c.getMode();
 		CompanionCommands.execute(player, CompanionCommand.STAY, c.getId());
@@ -202,7 +202,7 @@ public class KnockOutTests {
 		var input = CraftingInput.of(3, 3, Arrays.stream(new net.minecraft.world.item.Item[] {
 				Items.AIR, g, Items.AIR, g, Items.FEATHER, g, Items.AIR, g, Items.AIR}).map(ItemStack::new).toList());
 		ItemStack result = ctx.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, ctx.getLevel()).map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
-		ctx.assertTrue(result.is(ModItems.REVIVAL_FEATHER), "four gold and a feather: " + result);
+		ctx.assertTrue(result.is(CompanionItems.REVIVAL_FEATHER), "four gold and a feather: " + result);
 		ctx.succeed();
 	}
 }

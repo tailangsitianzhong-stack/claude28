@@ -3,7 +3,6 @@ package com.delversrealm.item;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.DelversRealm;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.world.RealmGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderSet;
@@ -51,20 +50,6 @@ public final class ModItems {
 	public static final Item ORE_RADAR_ADVANCED = register("ore_radar_advanced", props -> new OreRadarItem(props.stacksTo(1).rarity(Rarity.RARE), 32));
 	/** Stores mined resources by type; auto-stores drill / vein-miner drops while carried. */
 	public static final Item PORTABLE_STORAGE = register("portable_storage", props -> new PortableStorageItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
-
-	/** Use on a block to recruit a companion. */
-	public static final Item COMPANION_CONTRACT = register("companion_contract", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), null));
-	/** Recruit contracts with a fixed job (crafted from the plain contract plus one ingredient). */
-	public static final Item CONTRACT_WARRIOR = register("contract_warrior", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), CompanionJob.WARRIOR));
-	public static final Item CONTRACT_MINER = register("contract_miner", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), CompanionJob.MINER));
-	public static final Item CONTRACT_PRIEST = register("contract_priest", props -> new CompanionContractItem(props.stacksTo(16).rarity(Rarity.UNCOMMON), CompanionJob.PRIEST));
-	/** Use on one of your companions to seal it into a contract. Returned after recruiting. */
-	public static final Item EMPTY_CONTRACT = register("empty_contract", props -> new Item(props.stacksTo(16)));
-	/** Holds a whole companion. Use on a block to release it. */
-	public static final Item SEALED_CONTRACT = register("sealed_contract", props -> new SealedContractItem(props.stacksTo(1).rarity(Rarity.RARE)));
-
-	/** Use to raise the party size limit by one (2 at the start, 6 at most). Craftable for now; dungeon loot later. */
-	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(fromBosses(props.stacksTo(16).rarity(Rarity.UNCOMMON))));
 
 	/** Opens crystal gates (amethyst-block frames) to the Crystal Caverns. */
 	public static final Item CRYSTAL_KEY = register("crystal_key", props -> new GateKeyItem(props.stacksTo(1).rarity(Rarity.UNCOMMON), () -> RealmGate.CRYSTAL));
@@ -224,9 +209,6 @@ public final class ModItems {
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
 	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
 
-	/** Brings a knocked out companion back to her feet. */
-	public static final Item REVIVAL_FEATHER = register("revival_feather", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.revival_feather.lore")));
-
 	/** What there is to know about the mod, to be read in the game. */
 	public static final Item GUIDE_BOOK = register("guide_book", props -> new GuideBookItem(lore(props.stacksTo(1), "item.delversrealm.guide_book.lore")));
 
@@ -270,12 +252,6 @@ public final class ModItems {
 			output.accept(ORE_RADAR);
 			output.accept(ORE_RADAR_ADVANCED);
 			output.accept(PORTABLE_STORAGE);
-			output.accept(COMPANION_CONTRACT);
-			output.accept(CONTRACT_WARRIOR);
-			output.accept(CONTRACT_MINER);
-			output.accept(CONTRACT_PRIEST);
-			output.accept(EMPTY_CONTRACT);
-			output.accept(PARTY_CHARTER);
 			output.accept(CRYSTAL_KEY);
 			output.accept(DUNGEON_KEY);
 			output.accept(RUINS_DUNGEON_KEY);
@@ -290,7 +266,6 @@ public final class ModItems {
 			output.accept(ABYSS_DUNGEON_KEY);
 			output.accept(RECALL_STONE);
 			output.accept(HEALING_INCENSE);
-			output.accept(REVIVAL_FEATHER);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.accept(DRILL_CORE);

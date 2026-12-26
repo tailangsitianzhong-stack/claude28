@@ -1,7 +1,7 @@
 package com.delversrealm.item;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.DelversRealm;
-import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.enemy.Blood;
 import com.delversrealm.enemy.Immunity;
@@ -293,7 +293,7 @@ public final class ArmorEffects {
 
 	/** Whether somebody stands near one who wears all of the soulfire set, on whose side they are. */
 	private static boolean guarded(LivingEntity entity) {
-		if (!(entity instanceof Player || entity instanceof CompanionEntity) || !(entity.level() instanceof ServerLevel level)) {
+		if (!Allies.isSide(entity) || !(entity.level() instanceof ServerLevel level)) {
 			return false;
 		}
 		for (ServerPlayer wearer : level.players()) {
@@ -526,7 +526,7 @@ public final class ArmorEffects {
 			return;
 		}
 		for (LivingEntity friend : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(SOUL_RANGE),
-				e -> (e instanceof Player && !e.isSpectator() || e instanceof CompanionEntity companion && !companion.isDowned())
+				e -> (e instanceof Player && !e.isSpectator() || Allies.isUp(e))
 						&& e.isAlive() && e.distanceTo(player) <= SOUL_RANGE && e.getHealth() < e.getMaxHealth())) {
 			float before = friend.getHealth();
 			friend.heal(SOUL_HEAL);

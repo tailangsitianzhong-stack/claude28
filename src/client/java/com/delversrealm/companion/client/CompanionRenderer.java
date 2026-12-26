@@ -1,6 +1,6 @@
-package com.delversrealm.client;
+package com.delversrealm.companion.client;
 
-import com.delversrealm.DelversRealm;
+import com.delversrealm.companion.Companions;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.companion.CompanionMotion;
@@ -37,7 +37,7 @@ public class CompanionRenderer extends MobRenderer<CompanionEntity, CompanionRen
 		super(context, load(JOBS[0]), 0.35f);
 		for (CompanionJob job : JOBS) {
 			models[job.ordinal()] = job.ordinal() == 0 ? this.model : load(job);
-			textures[job.ordinal()] = DelversRealm.id("textures/entity/companion/" + fileName(job) + ".png");
+			textures[job.ordinal()] = Companions.id("textures/entity/companion/" + fileName(job) + ".png");
 		}
 		this.addLayer(new ItemInHandLayer<>(this));
 	}

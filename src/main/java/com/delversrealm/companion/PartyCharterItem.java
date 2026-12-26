@@ -1,6 +1,5 @@
-package com.delversrealm.item;
+package com.delversrealm.companion;
 
-import com.delversrealm.companion.PartyLimit;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;

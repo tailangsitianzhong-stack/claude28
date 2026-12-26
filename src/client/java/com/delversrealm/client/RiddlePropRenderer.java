@@ -48,7 +48,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 
 	/** One of the four models. */
 	private static final class Thing extends PropRenderer<RiddleProp, State> {
-		Thing(EntityRendererProvider.Context context, String name, Function<CompanionGeometry, Pose<State>> pose) {
+		Thing(EntityRendererProvider.Context context, String name, Function<RealmGeometry, Pose<State>> pose) {
 			super(context, name, name.equals("order_button"), pose);
 		}
 
@@ -77,7 +77,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 
 	// ---------------------------------------------------------------- what they do
 
-	private static KeyframeAnimation animation(CompanionGeometry geometry, String name) {
+	private static KeyframeAnimation animation(RealmGeometry geometry, String name) {
 		return geometry.animation(name, (part, channel) -> true);
 	}
 
@@ -88,7 +88,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 		animation.apply((long) (ticks * 50.0f), 1.0f);
 	}
 
-	private static PropRenderer.Pose<State> statue(CompanionGeometry geometry) {
+	private static PropRenderer.Pose<State> statue(RealmGeometry geometry) {
 		KeyframeAnimation right = animation(geometry, "right");
 		KeyframeAnimation wrong = animation(geometry, "wrong");
 		ModelPart head = geometry.find("head");
@@ -109,7 +109,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 		};
 	}
 
-	private static PropRenderer.Pose<State> button(CompanionGeometry geometry) {
+	private static PropRenderer.Pose<State> button(RealmGeometry geometry) {
 		KeyframeAnimation light = animation(geometry, "light");
 		// the light is taken from the other one, which hides it
 		KeyframeAnimation press = geometry.animation("press", (part, channel) -> !part.equals("fx_glow"));
@@ -127,7 +127,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 		};
 	}
 
-	private static PropRenderer.Pose<State> door(CompanionGeometry geometry) {
+	private static PropRenderer.Pose<State> door(RealmGeometry geometry) {
 		KeyframeAnimation open = animation(geometry, "open");
 		ModelPart seal = geometry.find("fx_seal");
 		return state -> {
@@ -137,7 +137,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 		};
 	}
 
-	private static PropRenderer.Pose<State> lamp(CompanionGeometry geometry) {
+	private static PropRenderer.Pose<State> lamp(RealmGeometry geometry) {
 		KeyframeAnimation light = animation(geometry, "light");
 		KeyframeAnimation lit = animation(geometry, "lit");
 		KeyframeAnimation douse = animation(geometry, "douse");

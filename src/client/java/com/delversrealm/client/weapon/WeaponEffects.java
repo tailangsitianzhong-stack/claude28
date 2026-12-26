@@ -1,7 +1,7 @@
 package com.delversrealm.client.weapon;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
@@ -32,7 +32,7 @@ public final class WeaponEffects {
 		private final Identifier texture;
 		private final Identifier glow;
 
-		EffectModel(String name, CompanionGeometry geometry, String motion) {
+		EffectModel(String name, RealmGeometry geometry, String motion) {
 			super(geometry.root(), RenderTypes::eyes);
 			this.animation = geometry.animation(motion, (part, channel) -> true);
 			this.length = geometry.length(motion) * 20.0f;
@@ -106,7 +106,7 @@ public final class WeaponEffects {
 		private final Identifier texture;
 		private final Identifier glow;
 
-		LashModel(String name, CompanionGeometry geometry, String motion) {
+		LashModel(String name, RealmGeometry geometry, String motion) {
 			super(geometry.root(), RenderTypes::eyes);
 			this.standing = geometry.animation(motion, (part, channel) -> true);
 			this.swimming = has(geometry, WeaponRig.SWIM + motion) ? geometry.animation(WeaponRig.SWIM + motion, (part, channel) -> true) : standing;
@@ -114,7 +114,7 @@ public final class WeaponEffects {
 			this.glow = DelversRealm.id("textures/effect/" + name + "_glow.png");
 		}
 
-		private static boolean has(CompanionGeometry geometry, String motion) {
+		private static boolean has(RealmGeometry geometry, String motion) {
 			for (String name : geometry.animations()) {
 				if (name.equals(motion)) {
 					return true;
@@ -240,7 +240,7 @@ public final class WeaponEffects {
 	/** The model {@code name} playing {@code motion}, or its only one. */
 	private static EffectModel model(String name, String motion) {
 		return MODELS.computeIfAbsent(name + "/" + motion, key -> {
-			CompanionGeometry geometry = CompanionGeometry.weapon("effect", name);
+			RealmGeometry geometry = RealmGeometry.weapon("effect", name);
 			return new EffectModel(name, geometry, motion != null ? motion : geometry.animations().iterator().next());
 		});
 	}
@@ -256,7 +256,7 @@ public final class WeaponEffects {
 
 	/** The same for the lash of a whip, which is lit like the things around it, but for what {@code _glow.png} shows. */
 	static void submitLash(String name, String motion, float ticks, float swims, boolean glint, PoseStack poseStack, SubmitNodeCollector collector, int light, int outline) {
-		LashModel model = LASHES.computeIfAbsent(name + "/" + motion, key -> new LashModel(name, CompanionGeometry.weapon("effect", name), motion));
+		LashModel model = LASHES.computeIfAbsent(name + "/" + motion, key -> new LashModel(name, RealmGeometry.weapon("effect", name), motion));
 		Lashing time = new Lashing(ticks, swims);
 		poseStack.pushPose();
 		poseStack.translate(0.0f, -1.5f, 0.0f);

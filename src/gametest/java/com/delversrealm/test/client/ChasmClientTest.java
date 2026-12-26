@@ -10,6 +10,7 @@ import static com.delversrealm.test.client.DungeonClientTest.monsters;
 import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionJob;
@@ -393,10 +394,10 @@ public class ChasmClientTest implements FabricClientGameTest {
 		check(Techniques.press(p, WeaponSwings.THIRD), "but what stays where it is may be done");
 		hold(p, new ItemStack(ModItems.THUNDER_SWORD));
 		check(!Techniques.press(p, WeaponSwings.THIRD) && !Techniques.press(p, WeaponSwings.SECOND), "no blinking");
-		hold(p, new ItemStack(ModItems.COMPANION_CONTRACT));
+		hold(p, new ItemStack(CompanionItems.COMPANION_CONTRACT));
 		BlockPos floor = p.blockPosition().below();
 		p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(floor.getCenter(), Direction.UP, floor, false));
-		check(p.getMainHandItem().is(ModItems.COMPANION_CONTRACT) && companions(p.level()).isEmpty(), "no companions from contracts either");
+		check(p.getMainHandItem().is(CompanionItems.COMPANION_CONTRACT) && companions(p.level()).isEmpty(), "no companions from contracts either");
 		hold(p, ItemStack.EMPTY);
 	}
 

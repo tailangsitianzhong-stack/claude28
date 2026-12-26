@@ -1,5 +1,8 @@
 package com.delversrealm.dungeon;
 
+import java.util.Arrays;
+import java.util.stream.Stream;
+import com.delversrealm.ally.Allies;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.enemy.DungeonMonster.Action;
 import com.delversrealm.enemy.ModEnemies;
@@ -63,8 +66,7 @@ public final class Bestiary {
 		ABYSS_ROYAL_GUARD(DungeonTheme.ABYSS, false, () -> ModEnemies.ABYSS_ROYAL_GUARD, 100,
 				() -> List.of(new ItemStack(ModItems.ABYSS_SHARD, 3), new ItemStack(Items.NETHERITE_SCRAP)), Attacks.ROYAL_GUARD),
 		ABYSS_KING(DungeonTheme.ABYSS, true, () -> ModEnemies.ABYSS_KING, 450,
-				() -> List.of(new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(Items.NETHERITE_INGOT), new ItemStack(ModItems.ABYSS_CROWN),
-						new ItemStack(ModItems.PARTY_CHARTER)), Attacks.KING),
+				() -> withCharter(new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(Items.NETHERITE_INGOT), new ItemStack(ModItems.ABYSS_CROWN)), Attacks.KING),
 		// last, as the book has a chapter of its own for them
 		BELL_WARDEN(DungeonTheme.CLOCKTOWER, false, () -> ModEnemies.BELL_WARDEN, 112,
 				Bestiary::forgottenGuardian, Attacks.BELL_WARDEN),
@@ -162,8 +164,12 @@ public final class Bestiary {
 				new Attack("ordeal", Action.GUARD));
 	}
 
+	private static List<ItemStack> withCharter(ItemStack... own) {
+		return Stream.concat(Arrays.stream(own), Stream.of(Allies.charter()).filter(charter -> !charter.isEmpty())).toList();
+	}
+
 	private static List<ItemStack> deepBoss() {
-		return List.of(new ItemStack(ModItems.ABYSS_SOUL, 4), new ItemStack(ModItems.ABYSS_SHARD, 4), new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(ModItems.PARTY_CHARTER));
+		return withCharter(new ItemStack(ModItems.ABYSS_SOUL, 4), new ItemStack(ModItems.ABYSS_SHARD, 4), new ItemStack(ModItems.DRILL_CORE, 2));
 	}
 
 	private static List<ItemStack> guardian(Item soldiers, Item golems) {
@@ -171,7 +177,7 @@ public final class Bestiary {
 	}
 
 	private static List<ItemStack> boss(Item own) {
-		return List.of(new ItemStack(own), new ItemStack(ModItems.DRILL_CORE), new ItemStack(ModItems.FORGOTTEN_TABLET), new ItemStack(ModItems.PARTY_CHARTER));
+		return withCharter(new ItemStack(own), new ItemStack(ModItems.DRILL_CORE), new ItemStack(ModItems.FORGOTTEN_TABLET));
 	}
 
 	private static List<ItemStack> forgottenGuardian() {
@@ -179,8 +185,8 @@ public final class Bestiary {
 	}
 
 	private static List<ItemStack> forgottenBoss() {
-		return List.of(new ItemStack(ModItems.SUN_SHARD, 5), new ItemStack(ModItems.ANCIENT_SHARD, 6), new ItemStack(ModItems.DRILL_CORE),
-				new ItemStack(ModItems.FORGOTTEN_TABLET), new ItemStack(ModItems.PARTY_CHARTER));
+		return withCharter(new ItemStack(ModItems.SUN_SHARD, 5), new ItemStack(ModItems.ANCIENT_SHARD, 6), new ItemStack(ModItems.DRILL_CORE),
+				new ItemStack(ModItems.FORGOTTEN_TABLET));
 	}
 
 	/** Who sees it from no farther away than this has met it. */

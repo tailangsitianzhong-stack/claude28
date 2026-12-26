@@ -1,6 +1,6 @@
 package com.delversrealm.client.monster;
 
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.DungeonMonster;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,11 +55,11 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	private final List<ModelPart> effects = new ArrayList<>();
 	private final Show show;
 
-	public MonsterModel(CompanionGeometry geometry) {
+	public MonsterModel(RealmGeometry geometry) {
 		this(geometry, Show.ALL);
 	}
 
-	public MonsterModel(CompanionGeometry geometry, Show show) {
+	public MonsterModel(RealmGeometry geometry, Show show) {
 		super(geometry.root(), geometry.isTranslucent() ? RenderTypes::entityTranslucent : RenderTypes::entityCutout);
 		this.show = show;
 		for (String name : geometry.animations()) {

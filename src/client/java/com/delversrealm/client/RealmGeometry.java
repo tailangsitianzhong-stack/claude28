@@ -28,11 +28,10 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * A model with its animations, read from {@code assets/delversrealm/companion_models/<job>.json} or
- * {@code monster_models/<name>.json}, which tools/import_bbmodel.py makes from the Blockbench files; those of weapons
+ * A model with its animations, read from {@code assets/delversrealm/monster_models/<name>.json}, which tools/import_bbmodel.py makes from the Blockbench files; those of weapons
  * come from tools/import_weapon_motions.py.
  */
-public final class CompanionGeometry {
+public final class RealmGeometry {
 	/** What tools/import_bbmodel.py puts at the end of the name of a part that only tilts cubes. */
 	private static final String TILTED = "_tilt";
 	public static final String SUNLIT = "sunlit_";
@@ -45,19 +44,15 @@ public final class CompanionGeometry {
 	private final ModelPart root;
 	private final Map<String, ModelPart> parts = new HashMap<>();
 
-	private CompanionGeometry(JsonObject json) {
+	private RealmGeometry(JsonObject json) {
 		this(json, null);
 	}
 
-	private CompanionGeometry(JsonObject json, String only) {
+	private RealmGeometry(JsonObject json, String only) {
 		this.json = json;
 		this.only = only;
 		JsonArray texture = json.getAsJsonArray("texture");
 		this.root = new ModelPart(List.of(), readParts(json.getAsJsonArray("parts"), texture.get(0).getAsInt(), texture.get(1).getAsInt()));
-	}
-
-	public static CompanionGeometry load(String job) {
-		return read("/assets/delversrealm/companion_models/" + job + ".json");
 	}
 
 	/**
@@ -66,23 +61,23 @@ public final class CompanionGeometry {
 	 *
 	 * @param glowing only the faces that glow
 	 */
-	public static CompanionGeometry wildMonster(String name, boolean glowing) {
-		return withMore(new CompanionGeometry(json("/assets/delversrealm/monster_models/" + name + ".json"), glowing ? "glows" : "faces"), name);
+	public static RealmGeometry wildMonster(String name, boolean glowing) {
+		return withMore(new RealmGeometry(json("/assets/delversrealm/monster_models/" + name + ".json"), glowing ? "glows" : "faces"), name);
 	}
 
 	/** The model of a monster: assets/delversrealm/monster_models/<name>.json, and what monster_animations/<name>.json adds to it. */
-	public static CompanionGeometry monster(String name) {
+	public static RealmGeometry monster(String name) {
 		return withMore(read("/assets/delversrealm/monster_models/" + name + ".json"), name);
 	}
 
 	/** Whether that monster has a look of its own for the sunlit dungeons: sunlit_<name>. */
 	public static boolean hasSunlit(String name) {
-		return CompanionGeometry.class.getResource("/assets/delversrealm/monster_models/" + SUNLIT + name + ".json") != null;
+		return RealmGeometry.class.getResource("/assets/delversrealm/monster_models/" + SUNLIT + name + ".json") != null;
 	}
 
-	private static CompanionGeometry withMore(CompanionGeometry geometry, String called) {
+	private static RealmGeometry withMore(RealmGeometry geometry, String called) {
 		String name = called.startsWith(SUNLIT) ? called.substring(SUNLIT.length()) : called; // it appears and dies the same way
-		if (CompanionGeometry.class.getResource("/assets/delversrealm/monster_animations/" + name + ".json") != null) {
+		if (RealmGeometry.class.getResource("/assets/delversrealm/monster_animations/" + name + ".json") != null) {
 			JsonObject more = json("/assets/delversrealm/monster_animations/" + name + ".json").getAsJsonObject("animations");
 			more.entrySet().forEach(e -> geometry.json.getAsJsonObject("animations").add(e.getKey(), e.getValue()));
 			if (called != name) {
@@ -93,7 +88,7 @@ public final class CompanionGeometry {
 	}
 
 	/** The effects that only the sunlit one has are not in the animations made for the other. */
-	private static void hideEffects(CompanionGeometry geometry, JsonObject bones) {
+	private static void hideEffects(RealmGeometry geometry, JsonObject bones) {
 		for (String part : geometry.partNames()) {
 			if (part.startsWith("fx_") && !part.endsWith(TILTED) && !bones.has(part)) {
 				bones.add(part, JsonParser.parseString("{\"scale\":[[0,-1,-1,-1,\"linear\"]]}"));
@@ -107,21 +102,21 @@ public final class CompanionGeometry {
 	 *
 	 * @param glowing only the faces that glow
 	 */
-	public static CompanionGeometry armor(String name, boolean glowing) {
-		return new CompanionGeometry(json("/assets/delversrealm/armor_models/" + name + ".json"), glowing ? "glows" : "faces");
+	public static RealmGeometry armor(String name, boolean glowing) {
+		return new RealmGeometry(json("/assets/delversrealm/armor_models/" + name + ".json"), glowing ? "glows" : "faces");
 	}
 
 	/** The rig of how the player moves with a weapon, or the model of an effect that goes with it: {@code weapon_<kind>s/<name>.json}. */
-	public static CompanionGeometry weapon(String kind, String name) {
+	public static RealmGeometry weapon(String kind, String name) {
 		return read("/assets/delversrealm/weapon_" + kind + "s/" + name + ".json");
 	}
 
-	private static CompanionGeometry read(String resource) {
-		return new CompanionGeometry(json(resource));
+	private static RealmGeometry read(String resource) {
+		return new RealmGeometry(json(resource));
 	}
 
 	private static JsonObject json(String resource) {
-		try (InputStream in = CompanionGeometry.class.getResourceAsStream(resource)) {
+		try (InputStream in = RealmGeometry.class.getResourceAsStream(resource)) {
 			if (in == null) {
 				throw new IllegalStateException("missing model " + resource);
 			}

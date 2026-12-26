@@ -38,7 +38,7 @@ public class FirePlaceRenderer extends PropRenderer<FirePlace, FirePlaceRenderer
 		return HolyFlameRenderer.WARM;
 	}
 
-	private static KeyframeAnimation animation(CompanionGeometry geometry, String name) {
+	private static KeyframeAnimation animation(RealmGeometry geometry, String name) {
 		return geometry.animation(name, (part, channel) -> true);
 	}
 
@@ -47,7 +47,7 @@ public class FirePlaceRenderer extends PropRenderer<FirePlace, FirePlaceRenderer
 		animation.apply((long) (ticks * 50.0f), 1.0f);
 	}
 
-	private static Pose<State> stand(CompanionGeometry geometry) {
+	private static Pose<State> stand(RealmGeometry geometry) {
 		KeyframeAnimation light = animation(geometry, "light");
 		KeyframeAnimation lit = animation(geometry, "lit");
 		KeyframeAnimation douse = animation(geometry, "douse");
@@ -63,7 +63,7 @@ public class FirePlaceRenderer extends PropRenderer<FirePlace, FirePlaceRenderer
 		};
 	}
 
-	private static Pose<State> brazier(CompanionGeometry geometry) {
+	private static Pose<State> brazier(RealmGeometry geometry) {
 		KeyframeAnimation idle = animation(geometry, "idle");
 		KeyframeAnimation take = animation(geometry, "take");
 		float length = geometry.length("take") * 20.0f;

@@ -1,9 +1,8 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
-import com.delversrealm.companion.CompanionEntity;
-import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import java.util.ArrayList;
@@ -358,8 +357,8 @@ public final class DungeonTraps {
 
 	/** Once a second: a miner near its owner makes the traps around the owner glitter (for the owner only). */
 	static void notice(ServerLevel level, ServerPlayer player) {
-		boolean miner = !level.getEntitiesOfClass(CompanionEntity.class, player.getBoundingBox().inflate(MINER_RANGE),
-				c -> c.isAlive() && c.getJob() == CompanionJob.MINER && c.isOwnedBy(player)).isEmpty();
+		boolean miner = !Allies.in(level, player.getBoundingBox().inflate(MINER_RANGE),
+				ally -> Allies.findsTraps(ally) && Allies.isOwnedBy(ally, player)).isEmpty();
 		if (!miner) {
 			return;
 		}

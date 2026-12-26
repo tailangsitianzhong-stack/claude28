@@ -1,6 +1,6 @@
 package com.delversrealm.enemy;
 
-import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.ally.Allies;
 import com.delversrealm.dungeon.Chancel;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -283,7 +282,7 @@ public class JudgmentArchbishop extends Boss {
 	private void lights(ServerLevel level, int others, int falls) {
 		List<Vec3> places = new ArrayList<>();
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(18.0, 6.0, 18.0), this::isFoe)) {
-			if (!(e instanceof CompanionEntity) && (chancel == null ? this.hasLineOfSight(e) : chancel.inside().contains(e.position()))) {
+			if (!Allies.is(e) && (chancel == null ? this.hasLineOfSight(e) : chancel.inside().contains(e.position()))) {
 				places.add(e.position());
 			}
 		}
@@ -493,7 +492,7 @@ public class JudgmentArchbishop extends Boss {
 		for (LivingEntity e : chancel.within()) {
 			Judgment.Hue under = judgment.under(e.position());
 			// companions stay close to somebody who cannot tell them where to go
-			if (isFoe(e) && !(e instanceof CompanionEntity) && under != safe && !isJustBeside(e, safe)) {
+			if (isFoe(e) && !Allies.is(e) && under != safe && !isJustBeside(e, safe)) {
 				flawless = false;
 				e.invulnerableTime = 0;
 				strike(level, e, 1.6f, 0.0);

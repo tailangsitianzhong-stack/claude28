@@ -6,12 +6,11 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.CompoundTag;
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionGear;
-import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.companion.ModEntities;
 import com.delversrealm.companion.PartyLimit;
-import com.delversrealm.item.ModItems;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -20,9 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -97,7 +94,7 @@ public class PartyAndGearTests {
 		floor(ctx);
 		ServerPlayer player = player(ctx, GameType.SURVIVAL);
 		ctx.assertTrue(PartyLimit.limit(player) == 2, "starts at two");
-		ItemStack third = new ItemStack(ModItems.COMPANION_CONTRACT, 3);
+		ItemStack third = new ItemStack(CompanionItems.COMPANION_CONTRACT, 3);
 		useOnGround(ctx, player, third);
 		useOnGround(ctx, player, third);
 		ctx.assertTrue(companions(ctx).size() == 2 && third.getCount() == 1, "two recruited, one contract left");
@@ -111,14 +108,14 @@ public class PartyAndGearTests {
 	public void charterRaisesTheLimitUpToSix(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, GameType.SURVIVAL);
-		ItemStack charters = new ItemStack(ModItems.PARTY_CHARTER, 5);
+		ItemStack charters = new ItemStack(CompanionItems.PARTY_CHARTER, 5);
 		for (int i = 0; i < 4; i++) {
 			useInAir(player, charters);
 		}
 		ctx.assertTrue(PartyLimit.limit(player) == 6 && charters.getCount() == 1, "four charters give six places, count=" + charters.getCount());
 		useInAir(player, charters);
 		ctx.assertTrue(PartyLimit.limit(player) == 6 && charters.getCount() == 1, "a fifth charter is refused and kept");
-		ItemStack contracts = new ItemStack(ModItems.COMPANION_CONTRACT, 8);
+		ItemStack contracts = new ItemStack(CompanionItems.COMPANION_CONTRACT, 8);
 		for (int i = 0; i < 8; i++) {
 			useOnGround(ctx, player, contracts);
 		}
@@ -130,19 +127,19 @@ public class PartyAndGearTests {
 	public void sealedCompanionsFreeAPlaceAndCreativeHasNoLimit(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx, GameType.SURVIVAL);
-		useOnGround(ctx, player, new ItemStack(ModItems.COMPANION_CONTRACT));
-		useOnGround(ctx, player, new ItemStack(ModItems.COMPANION_CONTRACT));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.COMPANION_CONTRACT));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.COMPANION_CONTRACT));
 		// a neighbouring test's companion may have wandered into this one's area
 		CompanionEntity first = companions(ctx).stream().filter(c -> c.isOwnedBy(player)).findFirst().orElseThrow();
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMPTY_CONTRACT));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CompanionItems.EMPTY_CONTRACT));
 		first.mobInteract(player, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(PartyLimit.count(player) == 1, "a sealed companion no longer counts");
-		useOnGround(ctx, player, new ItemStack(ModItems.COMPANION_CONTRACT));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.COMPANION_CONTRACT));
 		ctx.assertTrue(PartyLimit.count(player) == 2, "its place can be used again");
 
 		ServerPlayer creative = player(ctx, GameType.CREATIVE);
 		for (int i = 0; i < 4; i++) {
-			useOnGround(ctx, creative, new ItemStack(ModItems.COMPANION_CONTRACT));
+			useOnGround(ctx, creative, new ItemStack(CompanionItems.COMPANION_CONTRACT));
 		}
 		ctx.assertTrue(PartyLimit.count(creative) == 4, "creative players ignore the limit");
 		ctx.succeed();

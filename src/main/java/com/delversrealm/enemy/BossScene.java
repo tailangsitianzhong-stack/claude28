@@ -1,6 +1,6 @@
 package com.delversrealm.enemy;
 
-import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.ally.Allies;
 import com.delversrealm.sound.ModSounds;
 import java.util.Set;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -736,7 +736,7 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		/** Pushes players and companions away without hurting them, so that nobody stands inside of it. */
 		void shove(double radius, double strength) {
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(boss.position(), boss.position()).inflate(radius, 3.0, radius),
-					e -> e.isAlive() && (e instanceof CompanionEntity || e instanceof Player p && !p.isSpectator() && !p.getAbilities().flying))) {
+					e -> e.isAlive() && (Allies.is(e) || e instanceof Player p && !p.isSpectator() && !p.getAbilities().flying))) {
 				Vec3 way = e.position().subtract(boss.position()).multiply(1.0, 0.0, 1.0);
 				double distance = way.length();
 				if (distance <= radius) {

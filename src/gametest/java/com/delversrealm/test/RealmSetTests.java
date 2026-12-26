@@ -7,7 +7,6 @@ import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.Technique;
 import com.delversrealm.item.Techniques;
-import com.delversrealm.item.WeaponSwings;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;

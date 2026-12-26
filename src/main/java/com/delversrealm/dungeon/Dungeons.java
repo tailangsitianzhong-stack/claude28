@@ -1,9 +1,8 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.ally.Allies;
 import org.jspecify.annotations.Nullable;
 import com.delversrealm.DelversRealm;
-import com.delversrealm.companion.CompanionEntity;
-import com.delversrealm.companion.CompanionExperience;
 import com.delversrealm.dungeon.DungeonData.Altar;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonData.Phase;
@@ -21,7 +20,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -39,7 +37,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -144,7 +141,7 @@ public final class Dungeons {
 		}
 		ServerLevel to = from.getServer().getLevel(DUNGEON);
 		Dungeon dungeon = data.altarNear(from, entry).flatMap(a -> data.fromAltar(from.dimension(), a.base().orElseThrow())).orElse(null);
-		if (to == null || dungeon == null || dungeon.phase != Phase.OPEN || dungeon.layout().theme.isForgotten() && entity instanceof CompanionEntity) {
+		if (to == null || dungeon == null || dungeon.phase != Phase.OPEN || dungeon.layout().theme.isForgotten() && Allies.is(entity)) {
 			return null;
 		}
 		if (dungeon.layout().theme.isForgotten() && entity instanceof ServerPlayer player) { // whoever has been further comes back there
@@ -328,7 +325,7 @@ public final class Dungeons {
 			if (!wasEmpty && dungeon.players.isEmpty()) {
 				dungeon.emptySince = now(server);
 				// Companions of someone who fell do not stay behind among the monsters.
-				for (CompanionEntity c : level.getEntities(EntityTypeTest.forClass(CompanionEntity.class), c -> data.at(c.blockPosition()).orElse(null) == dungeon)) {
+				for (Mob c : Allies.in(level, ally -> data.at(ally.blockPosition()).orElse(null) == dungeon)) {
 					toAltar(realm, dungeon, c);
 				}
 			}
@@ -336,7 +333,7 @@ public final class Dungeons {
 	}
 
 	private static void toAltar(ServerLevel realm, Dungeon dungeon, Entity entity) {
-		if (entity instanceof CompanionEntity c) {
+		if (entity instanceof Mob c) {
 			c.stopRiding();
 			c.getNavigation().stop();
 			c.setTarget(null);
@@ -402,7 +399,7 @@ public final class Dungeons {
 		List<ServerPlayer> players = level.getPlayers(p -> inside.contains(p.position()));
 		if (last) {
 			dungeon.completed = true;
-			CompanionExperience.dungeonCleared(level, players);
+			Allies.dungeonCleared(level, players);
 			DungeonBuilder.reward(level, layout, origin, Math.max(1, players.size()));
 			if (dungeon.castle && !players.isEmpty()) {
 				Component names = ComponentUtils.formatList(players, Component.literal(", "), ServerPlayer::getDisplayName);
@@ -474,7 +471,7 @@ public final class Dungeons {
 		ServerLevel realm = server.getLevel(dungeon.realm());
 		AABB area = new AABB(centre).inflate(half + 1, 40.0, half + 1);
 		for (Entity e : level.getEntities((Entity) null, area, e -> !(e instanceof ServerPlayer))) {
-			if (e instanceof CompanionEntity || e instanceof ItemEntity) {
+			if (Allies.is(e) || e instanceof ItemEntity) {
 				toAltar(realm, dungeon, e);
 			} else {
 				e.discard();

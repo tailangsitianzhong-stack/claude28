@@ -1,5 +1,6 @@
 package com.delversrealm.test;
 
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionContracts;
@@ -136,7 +137,7 @@ public class AbyssTests {
 	public void theFirstVictoryOverTheKingGivesHisCrown(GameTestHelper ctx) {
 		ServerPlayer player = ctx.makeMockServerPlayerInLevel();
 		ctx.assertTrue(DungeonRecord.win(player, DungeonTheme.ABYSS) && !DungeonRecord.win(player, DungeonTheme.ABYSS), "once");
-		ctx.assertTrue(player.getInventory().countItem(ModItems.ABYSS_CROWN) == 1 && player.getInventory().countItem(ModItems.PARTY_CHARTER) == 1, "crown and charter");
+		ctx.assertTrue(player.getInventory().countItem(ModItems.ABYSS_CROWN) == 1 && player.getInventory().countItem(CompanionItems.PARTY_CHARTER) == 1, "crown and charter");
 		SimpleContainer bag = new SimpleContainer(2);
 		bag.setItem(0, new ItemStack(ModItems.ABYSS_CROWN));
 		ctx.assertTrue(DungeonRun.removeLoot(bag, List.of()) == 0, "falling afterwards does not cost it");

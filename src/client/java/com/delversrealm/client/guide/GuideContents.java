@@ -1,5 +1,7 @@
 package com.delversrealm.client.guide;
 
+import com.delversrealm.DelversRealm;
+import com.delversrealm.ally.Allies;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.dungeon.DungeonTheme;
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -67,8 +70,27 @@ public final class GuideContents {
 		}
 	}
 
+	/** A thing of the mod the allies come from. */
+	private static Item ally(String name) {
+		return BuiltInRegistries.ITEM.getValue(DelversRealm.id(name));
+	}
+
+	/** The chapter about allies, if there can be any. */
+	private static Stream<Chapter> allies() {
+		return Allies.exist() ? Stream.of(new Chapter("allies", List.of(
+				new Section("contracts", ally("companion_contract")),
+				new Section("jobs", ally("contract_miner")),
+				new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),
+				new Section("revival", ally("revival_feather"))))) : Stream.empty();
+	}
+
+	private static Stream<Section> allyRecipes() {
+		return Allies.exist() ? Stream.of(Section.recipes("recipes_allies", ally("companion_contract"), ally("companion_contract"), ally("empty_contract"),
+				ally("contract_warrior"), ally("contract_miner"), ally("contract_priest"), ally("revival_feather"), ModItems.HEALING_INCENSE)) : Stream.empty();
+	}
+
 	public static List<Chapter> chapters() {
-		return List.of(
+		return Stream.of(Stream.of(
 				new Chapter("journey", List.of(
 						new Section("start", ModItems.GUIDE_BOOK),
 						new Section("mining", ModItems.DRILL_PICK_MK1, "key.delversrealm.toggle_vein_mine"),
@@ -100,22 +122,15 @@ public final class GuideContents {
 						new Section("sunlit", ModItems.SUN_SHARD, List.of(), null, null, List.of(ModBlocks.SUN_ALTAR.asItem())),
 						new Section("abyss_arms", ModItems.KING_AXE_HEAD),
 						new Section("king_axe", ModItems.WITHERED_KING_AXE, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
-						new Section("soulfire", ModItems.SOULFIRE_STAFF, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"))),
-				new Chapter("allies", List.of(
-						new Section("contracts", ModItems.COMPANION_CONTRACT),
-						new Section("jobs", ModItems.CONTRACT_MINER),
-						new Section("orders", Items.BREAD, "key.delversrealm.companion_wheel"),
-						new Section("revival", ModItems.REVIVAL_FEATHER))),
+						new Section("soulfire", ModItems.SOULFIRE_STAFF, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third")))), allies(), Stream.of(
 				new Chapter("armor", Stream.concat(Stream.of(new Section("armor", Items.DIAMOND_CHESTPLATE)),
 						booked().map(Section::armor)).toList()),
-				new Chapter("recipes", List.of(
+				new Chapter("recipes", Stream.of(Stream.of(
 						Section.recipes("recipes_tools", ModItems.DRILL_PICK_MK2, ModItems.GUIDE_BOOK, ModItems.DRILL_PICK_MK1, ModItems.DRILL_PICK_MK2,
 								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE, ModBlocks.SUN_ALTAR.asItem()),
 						Section.recipes("recipes_keys", ModItems.RUINS_DUNGEON_KEY, ModItems.CRYSTAL_KEY, ModItems.DUNGEON_KEY, ModItems.RUINS_DUNGEON_KEY,
 								ModItems.EMBER_DUNGEON_KEY, ModItems.CRYSTAL_DUNGEON_KEY, ModItems.OCEAN_DUNGEON_KEY, ModItems.STORM_DUNGEON_KEY, ModItems.BLOOD_DUNGEON_KEY,
-								ModItems.FORGOTTEN_KEY, ModItems.FORGOTTEN_DUNGEON_KEY, ModItems.ABYSS_KEY, ModItems.ABYSS_DUNGEON_KEY, ModItems.RECALL_STONE),
-						Section.recipes("recipes_allies", ModItems.COMPANION_CONTRACT, ModItems.COMPANION_CONTRACT, ModItems.EMPTY_CONTRACT, ModItems.CONTRACT_WARRIOR,
-								ModItems.CONTRACT_MINER, ModItems.CONTRACT_PRIEST, ModItems.REVIVAL_FEATHER, ModItems.HEALING_INCENSE),
+								ModItems.FORGOTTEN_KEY, ModItems.FORGOTTEN_DUNGEON_KEY, ModItems.ABYSS_KEY, ModItems.ABYSS_DUNGEON_KEY, ModItems.RECALL_STONE)), allyRecipes(), Stream.of(
 						Section.recipes("recipes_weapons", ModItems.SUN_BLADE, ModItems.THUNDER_BLADE, ModItems.THUNDER_GUARD, ModItems.THUNDER_HILT,
 								ModItems.THUNDER_SWORD, ModItems.SUN_BLADE, ModItems.SUN_GUARD, ModItems.SUN_HILT, ModItems.SUN_GREATSWORD,
 								ModItems.UMBRAL_BLADE, ModItems.UMBRAL_JOINT, ModItems.UMBRAL_SHAFT, ModItems.UMBRAL_SCYTHE,
@@ -128,11 +143,11 @@ public final class GuideContents {
 								ModItems.SOULFIRE_CLAWS, ModItems.SOULFIRE_ORB, ModItems.SOULFIRE_HAFT, ModItems.SOULFIRE_STAFF),
 						Section.recipes("recipes_armor", ArmorSet.VERDANT_KING.get(ArmorType.CHESTPLATE),
 								booked().flatMap(set -> set.items().stream()).toArray(Item[]::new)),
-						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
+						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))).flatMap(part -> part).toList()),
 				// three chapters, as one page of the contents would not hold them all
 				new Chapter("bosses", bosses(theme -> !theme.isForgotten() && !theme.isDeep())),
 				new Chapter("bosses_forgotten", bosses(DungeonTheme::isForgotten)),
-				new Chapter("bosses_deep", bosses(DungeonTheme::isDeep)));
+				new Chapter("bosses_deep", bosses(DungeonTheme::isDeep)))).flatMap(part -> part).toList();
 	}
 
 	private static List<Section> bosses(Predicate<DungeonTheme> where) {

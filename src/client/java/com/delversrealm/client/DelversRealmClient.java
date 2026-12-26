@@ -13,11 +13,7 @@ import com.delversrealm.client.monster.ThrownPartRenderer;
 import com.delversrealm.client.weapon.WeaponEffects;
 import com.delversrealm.client.weapon.WeaponHud;
 import com.delversrealm.client.weapon.WeaponMotions;
-import com.delversrealm.companion.CompanionCommands;
-import com.delversrealm.companion.CompanionEntity;
-import com.delversrealm.companion.CompanionMenu;
 import com.delversrealm.item.SunAltarMenu;
-import com.delversrealm.companion.ModEntities;
 import com.delversrealm.enemy.GaolEye;
 import com.delversrealm.enemy.GaolerHand;
 import com.delversrealm.enemy.GaolerKing;
@@ -36,7 +32,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import org.lwjgl.glfw.GLFW;
 
@@ -44,9 +39,6 @@ public class DelversRealmClient implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(DelversRealm.id("main"));
 	private static final KeyMapping TOGGLE_VEIN_MINE =
 			new KeyMapping("key.delversrealm.toggle_vein_mine", GLFW.GLFW_KEY_V, CATEGORY);
-
-	static final KeyMapping OPEN_COMPANION_WHEEL =
-			new KeyMapping("key.delversrealm.companion_wheel", GLFW.GLFW_KEY_G, CATEGORY);
 
 	/** The second skill of a weapon: the flames of the sun greatsword, the rush of the trident. */
 	public static final KeyMapping WEAPON_SKILL = new KeyMapping("key.delversrealm.weapon_skill", GLFW.GLFW_KEY_R, CATEGORY);
@@ -69,11 +61,9 @@ public class DelversRealmClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		KeyMappingHelper.registerKeyMapping(TOGGLE_VEIN_MINE);
-		KeyMappingHelper.registerKeyMapping(OPEN_COMPANION_WHEEL);
 		KeyMappingHelper.registerKeyMapping(WEAPON_SKILL);
 		KeyMappingHelper.registerKeyMapping(WEAPON_SECOND);
 		KeyMappingHelper.registerKeyMapping(WEAPON_THIRD);
-		EntityRendererRegistry.register(ModEntities.COMPANION, CompanionRenderer::new);
 		monster(ModEnemies.RUIN_SOLDIER, "ruin_soldier", 0.4f, 1.0);
 		monster(ModEnemies.RUIN_ARCHER, "ruin_archer", 0.35f, 1.0);
 		monster(ModEnemies.RUIN_GOLEM, "ruin_golem", 0.6f, 1.0);
@@ -178,7 +168,6 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.BLOOD_ARROW, BloodArrowRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.WATER_BOLT, context -> new ThrownItemRenderer<>(context, 1.2f, true));
 		EntityRendererRegistry.register(ModEnemies.EMBER_SHELL, context -> new ThrownItemRenderer<>(context, 1.8f, true));
-		MenuScreens.register(CompanionMenu.TYPE, CompanionScreen::new);
 		MenuScreens.register(SunAltarMenu.TYPE, SunAltarScreen::new);
 		SunAltarRenderer.init();
 		RealmArmorRenderer.init();
@@ -204,17 +193,6 @@ public class DelversRealmClient implements ClientModInitializer {
 			}
 			WeaponMotions.stroke(client, WEAPON_SECOND, WeaponSwings.SECOND);
 			WeaponMotions.stroke(client, WEAPON_THIRD, WeaponSwings.THIRD);
-			while (OPEN_COMPANION_WHEEL.consumeClick()) {
-				if (client.player != null && client.screen == null) {
-					// Aim at one companion to order just that one; otherwise the order goes to all of them.
-					if (client.crosshairPickEntity instanceof CompanionEntity companion) {
-						client.setScreen(new CompanionWheelScreen(companion.getId(), companion.getDisplayName()));
-					} else {
-						client.setScreen(new CompanionWheelScreen(CompanionCommands.ALL,
-								Component.translatable("companion.delversrealm.wheel.all")));
-					}
-				}
-			}
 		});
 
 		// The server forgets the toggle on disconnect, so start from "off" on every join.

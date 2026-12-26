@@ -1,7 +1,7 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.Boss;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -47,7 +47,7 @@ public class BossSceneClientTest implements FabricClientGameTest {
 				if (System.getenv("DR_SCENE") != null && !name.equals(System.getenv("DR_SCENE"))) {
 					continue;
 				}
-				if (sunlit && !CompanionGeometry.hasSunlit(name)) {
+				if (sunlit && !RealmGeometry.hasSunlit(name)) {
 					continue;
 				}
 				server.runOnServer(s -> {

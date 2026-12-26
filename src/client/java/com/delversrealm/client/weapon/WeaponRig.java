@@ -1,6 +1,6 @@
 package com.delversrealm.client.weapon;
 
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.HashMap;
@@ -64,7 +64,7 @@ public final class WeaponRig {
 		}
 	}
 
-	private final CompanionGeometry geometry;
+	private final RealmGeometry geometry;
 	private final Map<String, KeyframeAnimation> motions = new HashMap<>();
 	private final Set<String> withLegs = new HashSet<>();
 	/** Motions of swimmers whose legs begin or end at rest: what comes before or after leaves them to the game. */
@@ -82,7 +82,7 @@ public final class WeaponRig {
 
 	public WeaponRig(String name, float size, float grip, boolean twoHanded) {
 		this.twoHanded = twoHanded;
-		this.geometry = CompanionGeometry.weapon("motion", name);
+		this.geometry = RealmGeometry.weapon("motion", name);
 		this.size = size;
 		this.grip = grip;
 		this.pair = geometry.find("weapon_left") != null;

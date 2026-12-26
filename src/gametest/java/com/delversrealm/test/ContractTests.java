@@ -1,10 +1,9 @@
 package com.delversrealm.test;
 
-import com.delversrealm.companion.CompanionContracts;
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
 import com.delversrealm.companion.CompanionMode;
-import com.delversrealm.item.ModItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -88,11 +87,11 @@ public class ContractTests {
 	public void recruitContractSpawnsCompanionAndLeavesEmptyContract(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx);
-		useOnGround(ctx, player, new ItemStack(ModItems.COMPANION_CONTRACT, 2));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.COMPANION_CONTRACT, 2));
 		List<CompanionEntity> found = companions(ctx);
 		ctx.assertTrue(found.size() == 1 && found.get(0).isOwnedBy(player), "exactly one companion owned by the player, found " + found.size());
 		ctx.assertTrue(player.getMainHandItem().getCount() == 1, "one contract is consumed");
-		ctx.assertTrue(count(player, ModItems.EMPTY_CONTRACT) == 1, "an empty contract is left behind");
+		ctx.assertTrue(count(player, CompanionItems.EMPTY_CONTRACT) == 1, "an empty contract is left behind");
 		ctx.succeed();
 	}
 
@@ -101,15 +100,15 @@ public class ContractTests {
 		floor(ctx);
 		ServerPlayer player = player(ctx);
 		com.delversrealm.companion.PartyLimit.setExtra(player, 1); // three companions need one Party Charter
-		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_PRIEST));
-		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_MINER));
-		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_WARRIOR));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.CONTRACT_PRIEST));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.CONTRACT_MINER));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.CONTRACT_WARRIOR));
 		List<CompanionEntity> found = companions(ctx);
 		ctx.assertTrue(found.size() == 3, "three companions expected, found " + found.size());
 		for (CompanionJob job : CompanionJob.values()) {
 			ctx.assertTrue(found.stream().filter(c -> c.getJob() == job).count() == 1, "exactly one " + job);
 		}
-		ctx.assertTrue(count(player, ModItems.EMPTY_CONTRACT) == 3, "three empty contracts");
+		ctx.assertTrue(count(player, CompanionItems.EMPTY_CONTRACT) == 3, "three empty contracts");
 		ctx.succeed();
 	}
 
@@ -119,16 +118,16 @@ public class ContractTests {
 	public void emptyContractSealsOwnCompanion(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx);
-		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_WARRIOR));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.CONTRACT_WARRIOR));
 		CompanionEntity c = companions(ctx).get(0);
 		nextSlot(player);
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMPTY_CONTRACT));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CompanionItems.EMPTY_CONTRACT));
 		InteractionResult result = c.mobInteract(player, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(result == InteractionResult.SUCCESS, "sealing succeeds");
 		ctx.assertTrue(!c.isAlive(), "the companion leaves the world");
-		ctx.assertTrue(count(player, ModItems.SEALED_CONTRACT) == 1, "a sealed contract is created");
-		ctx.assertTrue(count(player, ModItems.EMPTY_CONTRACT) == 1, "the empty contract in hand was used up, only the one left from recruiting remains");
-		ItemStack sealed = find(player, ModItems.SEALED_CONTRACT);
+		ctx.assertTrue(count(player, CompanionItems.SEALED_CONTRACT) == 1, "a sealed contract is created");
+		ctx.assertTrue(count(player, CompanionItems.EMPTY_CONTRACT) == 1, "the empty contract in hand was used up, only the one left from recruiting remains");
+		ItemStack sealed = find(player, CompanionItems.SEALED_CONTRACT);
 		ctx.assertTrue(sealed.get(DataComponents.CUSTOM_NAME) != null && sealed.get(DataComponents.LORE) != null, "the sealed contract describes its companion");
 		ctx.succeed();
 	}
@@ -138,12 +137,12 @@ public class ContractTests {
 		floor(ctx);
 		ServerPlayer owner = player(ctx);
 		ServerPlayer stranger = player(ctx);
-		useOnGround(ctx, owner, new ItemStack(ModItems.COMPANION_CONTRACT));
+		useOnGround(ctx, owner, new ItemStack(CompanionItems.COMPANION_CONTRACT));
 		CompanionEntity c = companions(ctx).get(0);
-		stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMPTY_CONTRACT));
+		stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CompanionItems.EMPTY_CONTRACT));
 		InteractionResult result = c.mobInteract(stranger, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(result == InteractionResult.PASS && c.isAlive(), "a stranger cannot seal it");
-		ctx.assertTrue(stranger.getMainHandItem().is(ModItems.EMPTY_CONTRACT), "the stranger keeps the empty contract");
+		ctx.assertTrue(stranger.getMainHandItem().is(CompanionItems.EMPTY_CONTRACT), "the stranger keeps the empty contract");
 		ctx.succeed();
 	}
 
@@ -151,9 +150,9 @@ public class ContractTests {
 	public void contractsAreNeverEquipped(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx);
-		useOnGround(ctx, player, new ItemStack(ModItems.COMPANION_CONTRACT));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.COMPANION_CONTRACT));
 		CompanionEntity c = companions(ctx).get(0);
-		for (Item item : new Item[] {ModItems.COMPANION_CONTRACT, ModItems.CONTRACT_MINER, ModItems.SEALED_CONTRACT}) {
+		for (Item item : new Item[] {CompanionItems.COMPANION_CONTRACT, CompanionItems.CONTRACT_MINER, CompanionItems.SEALED_CONTRACT}) {
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
 			c.mobInteract(player, InteractionHand.MAIN_HAND);
 			ctx.assertTrue(c.getMainHandItem().isEmpty(), item + " must not be equipped by a companion");
@@ -167,7 +166,7 @@ public class ContractTests {
 	public void sealAndReleaseKeepsEverything(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx);
-		useOnGround(ctx, player, new ItemStack(ModItems.CONTRACT_MINER));
+		useOnGround(ctx, player, new ItemStack(CompanionItems.CONTRACT_MINER));
 		CompanionEntity original = companions(ctx).get(0);
 		original.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
 		original.setMode(CompanionMode.MINE);
@@ -180,11 +179,11 @@ public class ContractTests {
 		float health = original.getHealth();
 
 		nextSlot(player);
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMPTY_CONTRACT));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CompanionItems.EMPTY_CONTRACT));
 		original.mobInteract(player, InteractionHand.MAIN_HAND);
 		ctx.assertTrue(companions(ctx).stream().noneMatch(CompanionEntity::isAlive), "nobody left in the world while sealed");
 
-		ItemStack sealed = find(player, ModItems.SEALED_CONTRACT);
+		ItemStack sealed = find(player, CompanionItems.SEALED_CONTRACT);
 		ctx.assertTrue(!sealed.isEmpty(), "have the sealed contract");
 		useOnGround(ctx, player, sealed);
 
@@ -199,7 +198,7 @@ public class ContractTests {
 		ctx.assertTrue(c.getSkin() == skin, "skin kept");
 		ctx.assertTrue(Math.abs(c.getHealth() - health) < 0.01f, "health kept: " + c.getHealth() + " vs " + health);
 		ctx.assertTrue(c.isOwnedBy(player), "owned by the user");
-		ctx.assertTrue(count(player, ModItems.SEALED_CONTRACT) == 0 && count(player, ModItems.EMPTY_CONTRACT) == 2, "the sealed contract turns into an empty one (plus the one left from recruiting)");
+		ctx.assertTrue(count(player, CompanionItems.SEALED_CONTRACT) == 0 && count(player, CompanionItems.EMPTY_CONTRACT) == 2, "the sealed contract turns into an empty one (plus the one left from recruiting)");
 		ctx.succeed();
 	}
 
@@ -208,12 +207,12 @@ public class ContractTests {
 		floor(ctx);
 		ServerPlayer giver = player(ctx);
 		ServerPlayer receiver = player(ctx);
-		useOnGround(ctx, giver, new ItemStack(ModItems.COMPANION_CONTRACT));
+		useOnGround(ctx, giver, new ItemStack(CompanionItems.COMPANION_CONTRACT));
 		CompanionEntity c = companions(ctx).get(0);
-		giver.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMPTY_CONTRACT));
+		giver.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CompanionItems.EMPTY_CONTRACT));
 		c.mobInteract(giver, InteractionHand.MAIN_HAND);
 
-		ItemStack sealed = find(giver, ModItems.SEALED_CONTRACT).copy(); // handed over to the other player
+		ItemStack sealed = find(giver, CompanionItems.SEALED_CONTRACT).copy(); // handed over to the other player
 		useOnGround(ctx, receiver, sealed);
 		CompanionEntity released = companions(ctx).stream().filter(CompanionEntity::isAlive).findFirst().orElse(null);
 		ctx.assertTrue(released != null && released.isOwnedBy(receiver) && !released.isOwnedBy(giver), "the new user owns the companion");
@@ -224,9 +223,9 @@ public class ContractTests {
 	public void damagedContractDoesNothing(GameTestHelper ctx) {
 		floor(ctx);
 		ServerPlayer player = player(ctx);
-		useOnGround(ctx, player, new ItemStack(ModItems.SEALED_CONTRACT)); // no data inside
+		useOnGround(ctx, player, new ItemStack(CompanionItems.SEALED_CONTRACT)); // no data inside
 		ctx.assertTrue(companions(ctx).isEmpty(), "an empty sealed contract summons nothing");
-		ctx.assertTrue(count(player, ModItems.EMPTY_CONTRACT) == 0 && player.getMainHandItem().is(ModItems.SEALED_CONTRACT), "and is not consumed");
+		ctx.assertTrue(count(player, CompanionItems.EMPTY_CONTRACT) == 0 && player.getMainHandItem().is(CompanionItems.SEALED_CONTRACT), "and is not consumed");
 		ctx.succeed();
 	}
 }

@@ -1,18 +1,17 @@
 package com.delversrealm.test;
 
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.companion.CompanionCommand;
 import com.delversrealm.companion.CompanionCommands;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMenu;
 import com.delversrealm.companion.ModEntities;
-import com.delversrealm.item.ModItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -127,7 +126,7 @@ public class EquipmentTests {
 		ctx.assertTrue(menu.getSlot(4).mayPlace(new ItemStack(Items.SHIELD)), "the other hand takes a shield");
 		ctx.assertTrue(!menu.getSlot(4).mayPlace(new ItemStack(Items.DIAMOND_SWORD)), "but no weapon");
 		ctx.assertTrue(!menu.getSlot(CompanionMenu.BACKPACK_START).mayPlace(new ItemStack(Items.DIAMOND_SWORD)), "the bag takes no weapon either");
-		ctx.assertTrue(!menu.getSlot(4).mayPlace(new ItemStack(ModItems.EMPTY_CONTRACT)), "contracts are never equipment");
+		ctx.assertTrue(!menu.getSlot(4).mayPlace(new ItemStack(CompanionItems.EMPTY_CONTRACT)), "contracts are never equipment");
 		ctx.assertTrue(CompanionMenu.MENU_SIZE == 14, "one row for the bag");
 		ctx.succeed();
 	}

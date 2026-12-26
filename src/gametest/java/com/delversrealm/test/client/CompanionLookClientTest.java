@@ -1,6 +1,6 @@
 package com.delversrealm.test.client;
 
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.companion.client.CompanionGeometry;
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMotion;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -284,7 +284,7 @@ public class CompanionLookClientTest implements FabricClientGameTest {
 			context.getInput().holdKey(options -> options.keyShift);
 			context.waitTicks(3);
 			context.getInput().pressKey(options -> options.keyUse);
-			context.waitFor(client -> client.screen instanceof com.delversrealm.client.CompanionScreen, 100);
+			context.waitFor(client -> client.screen instanceof com.delversrealm.companion.client.CompanionScreen, 100);
 			context.getInput().releaseKey(options -> options.keyShift);
 			context.getInput().setCursorPos(360, 160); // near the picture, so that she faces the front
 			context.waitTicks(10);

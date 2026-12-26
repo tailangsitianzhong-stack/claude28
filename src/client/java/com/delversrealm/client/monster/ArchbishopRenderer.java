@@ -1,7 +1,7 @@
 package com.delversrealm.client.monster;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.client.LightQuads;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.DungeonMonster.Action;
@@ -25,7 +25,7 @@ public class ArchbishopRenderer extends MonsterRenderer<Boss> {
 	private static final class Shine extends MonsterModel {
 		private final ModelPart[] wings = new ModelPart[4];
 
-		Shine(CompanionGeometry geometry) {
+		Shine(RealmGeometry geometry) {
 			super(geometry);
 			for (Judgment.Hue hue : Judgment.Hue.values()) {
 				wings[hue.ordinal()] = geometry.find("wing_" + hue.id());
@@ -42,8 +42,8 @@ public class ArchbishopRenderer extends MonsterRenderer<Boss> {
 	}
 
 	public ArchbishopRenderer(EntityRendererProvider.Context context) {
-		super(context, NAME, CompanionGeometry.wildMonster(NAME, false), 1.2f, 18.0, 1.0f);
-		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new Shine(CompanionGeometry.wildMonster(NAME, true)), state -> state.glow);
+		super(context, NAME, RealmGeometry.wildMonster(NAME, false), 1.2f, 18.0, 1.0f);
+		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new Shine(RealmGeometry.wildMonster(NAME, true)), state -> state.glow);
 	}
 
 	@Override

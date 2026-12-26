@@ -12,10 +12,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-import com.delversrealm.dungeon.Dungeons;
-import com.delversrealm.mining.VeinMiner;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,7 +58,7 @@ public class CompanionMineGoal extends Goal {
 		if (companion.getMode() != CompanionMode.MINE || companion.isOrderedToSit() || companion.getTarget() != null) {
 			return false;
 		}
-		if (companion.tool().isEmpty() || !ownerNearby() || companion.level().dimension() == Dungeons.DUNGEON) {
+		if (companion.tool().isEmpty() || !ownerNearby() || Companions.realm().forbidsMining(companion.level())) {
 			return false;
 		}
 		if (--searchCooldown > 0) {
@@ -150,13 +151,47 @@ public class CompanionMineGoal extends Goal {
 		BlockPos first = target;
 		ItemStack tool = CompanionPerks.harvestTool(companion, level);
 		List<BlockPos> vein = companion.has(CompanionPerk.VEIN)
-				? VeinMiner.collectVein(level, first, state.getBlock(), CompanionPerks.VEIN_BLOCKS) : List.of();
+				? collectVein(level, first, state.getBlock(), CompanionPerks.VEIN_BLOCKS) : List.of();
 		level.destroyBlockProgress(companion.getId(), first, -1);
 		harvest(level, first, tool);
 		vein.forEach(pos -> harvest(level, pos, tool));
 		CLAIMED.remove(first);
 		target = null; // the goal ends; canUse searches for the next ore
 		searchCooldown = 0;
+	}
+
+	/** Breadth-first search over the 26 neighbours for up to {@code max} connected blocks of the same type. */
+	private static List<BlockPos> collectVein(ServerLevel level, BlockPos origin, Block block, int max) {
+		List<BlockPos> result = new ArrayList<>();
+		Set<BlockPos> visited = new HashSet<>();
+		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+		visited.add(origin);
+		queue.add(origin);
+
+		while (!queue.isEmpty() && result.size() < max) {
+			BlockPos current = queue.poll();
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					for (int dz = -1; dz <= 1; dz++) {
+						if (dx == 0 && dy == 0 && dz == 0) {
+							continue;
+						}
+						BlockPos next = current.offset(dx, dy, dz);
+						if (!visited.add(next) || !level.isLoaded(next)) {
+							continue;
+						}
+						if (level.getBlockState(next).is(block)) {
+							result.add(next);
+							queue.add(next);
+							if (result.size() >= max) {
+								return result;
+							}
+						}
+					}
+				}
+			}
+		}
+		return result;
 	}
 
 	private void harvest(ServerLevel level, BlockPos pos, ItemStack tool) {

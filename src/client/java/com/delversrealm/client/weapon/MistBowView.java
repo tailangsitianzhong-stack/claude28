@@ -1,6 +1,5 @@
 package com.delversrealm.client.weapon;
 
-import com.delversrealm.DelversRealm;
 import com.delversrealm.item.MistBow;
 import com.delversrealm.item.Swimming;
 import com.delversrealm.item.Swimming.Shift;
@@ -12,7 +11,6 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;

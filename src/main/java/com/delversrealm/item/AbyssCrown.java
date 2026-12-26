@@ -1,7 +1,6 @@
 package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.companion.CompanionEntity;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -34,12 +33,11 @@ public final class AbyssCrown {
 		modifiers.add(attribute, new AttributeModifier(DelversRealm.id("abyss_crown"), amount, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD);
 	}
 
-	/** Called every tick of a companion on the server. */
-	public static void encourage(CompanionEntity companion) {
+	/** Called every tick of a companion on the server; {@code owner} may be null. */
+	public static void encourage(LivingEntity companion, LivingEntity owner) {
 		if (companion.tickCount % REFRESH != 0) {
 			return;
 		}
-		LivingEntity owner = companion.getOwner();
 		if (owner != null && owner.isAlive() && owner.level() == companion.level() && owner.distanceTo(companion) <= RANGE
 				&& owner.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ABYSS_CROWN)) {
 			companion.addEffect(new MobEffectInstance(MobEffects.STRENGTH, REFRESH * 2 + 10, 0, true, false));

@@ -1,8 +1,8 @@
-package com.delversrealm.client;
+package com.delversrealm.companion.client;
 
 import com.delversrealm.companion.CompanionCommand;
 import com.delversrealm.companion.CompanionCommands;
-import com.delversrealm.network.CompanionCommandPayload;
+import com.delversrealm.companion.CompanionCommandPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -61,7 +61,7 @@ public class CompanionWheelScreen extends Screen {
 			send(CompanionCommand.values()[key - GLFW.GLFW_KEY_1]);
 			return true;
 		}
-		if (DelversRealmClient.OPEN_COMPANION_WHEEL.matches(event)) { // the key that opened it, whatever it has been set to
+		if (CompanionsClient.OPEN_WHEEL.matches(event)) { // the key that opened it, whatever it has been set to
 			this.onClose();
 			return true;
 		}

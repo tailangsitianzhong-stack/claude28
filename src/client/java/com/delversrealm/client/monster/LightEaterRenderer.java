@@ -1,7 +1,7 @@
 package com.delversrealm.client.monster;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.DungeonMonster.Action;
 import com.delversrealm.enemy.LightEater;
@@ -18,7 +18,7 @@ public class LightEaterRenderer extends MonsterRenderer<Boss> {
 		private final ModelPart shroud;
 		private final ModelPart belly;
 
-		Body(CompanionGeometry geometry) {
+		Body(RealmGeometry geometry) {
 			super(geometry);
 			shroud = geometry.find("shroud");
 			belly = geometry.find("belly_light");
@@ -35,8 +35,8 @@ public class LightEaterRenderer extends MonsterRenderer<Boss> {
 	}
 
 	public LightEaterRenderer(EntityRendererProvider.Context context) {
-		super(context, NAME, new Body(CompanionGeometry.wildMonster(NAME, false)), 1.3f, 10.0, 1.0f);
-		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new Body(CompanionGeometry.wildMonster(NAME, true)), state -> 1.0f);
+		super(context, NAME, new Body(RealmGeometry.wildMonster(NAME, false)), 1.3f, 10.0, 1.0f);
+		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new Body(RealmGeometry.wildMonster(NAME, true)), state -> 1.0f);
 	}
 
 	@Override

@@ -1,6 +1,6 @@
 package com.delversrealm.item;
 
-import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.ally.Allies;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +13,7 @@ public final class Targets {
 
 	/** Everybody but the player, its mount and companions (anybody's). Other players only where the rules allow it. */
 	public static boolean mayHit(Player player, LivingEntity entity) {
-		return entity.isAlive() && entity.isAttackable() && !entity.isSpectator() && !(entity instanceof CompanionEntity) && !(entity instanceof ArmorStand)
+		return entity.isAlive() && entity.isAttackable() && !entity.isSpectator() && !Allies.is(entity) && !(entity instanceof ArmorStand)
 				&& entity.getRootVehicle() != player.getRootVehicle() && !(entity instanceof Player other && !player.canHarmPlayer(other));
 	}
 

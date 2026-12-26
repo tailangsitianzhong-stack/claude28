@@ -1,6 +1,6 @@
 package com.delversrealm.enemy;
 
-import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.ally.Allies;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -28,7 +28,9 @@ public class Acolyte extends DungeonMonster {
 		this.xpReward = 8;
 		if (level instanceof ServerLevel) {
 			this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 8.0f, 1.0, 1.15));
-			this.goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CompanionEntity.class, 5.0f, 1.0, 1.15));
+			if (Allies.exist()) {
+				this.goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Allies.type(), 5.0f, 1.0, 1.15));
+			}
 		}
 	}
 

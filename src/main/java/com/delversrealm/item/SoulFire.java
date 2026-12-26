@@ -1,7 +1,7 @@
 package com.delversrealm.item;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.DelversRealm;
-import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.enemy.Immunity;
 import com.delversrealm.network.SoulBallPayload;
 import com.delversrealm.network.TechniqueShowPayload;
@@ -262,7 +262,7 @@ public final class SoulFire {
 
 	/** Themselves, other players and all companions, as with the healing incense. */
 	private static boolean friendly(LivingEntity entity) {
-		return entity.isAlive() && !entity.isSpectator() && (entity instanceof Player || entity instanceof CompanionEntity companion && !companion.isDowned());
+		return entity.isAlive() && !entity.isSpectator() && (entity instanceof Player || Allies.isUp(entity));
 	}
 
 	private static boolean heal(Fire fire, int age) {

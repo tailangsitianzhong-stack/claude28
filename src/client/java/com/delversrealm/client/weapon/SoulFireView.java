@@ -2,7 +2,6 @@ package com.delversrealm.client.weapon;
 
 import com.delversrealm.item.SoulBall;
 import com.delversrealm.item.SoulFire;
-import com.delversrealm.item.Swimming;
 import com.delversrealm.item.Swimming.Shift;
 import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.network.SoulBallPayload;
@@ -13,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec2;

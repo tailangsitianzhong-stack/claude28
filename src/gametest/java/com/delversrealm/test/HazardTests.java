@@ -1,5 +1,6 @@
 package com.delversrealm.test;
 
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.block.DungeonTrapBlock;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonRun;
@@ -277,7 +278,7 @@ public class HazardTests {
 		bag.setItem(4, new ItemStack(Items.COOKED_BEEF, 4)); // some eaten
 		bag.setItem(5, new ItemStack(Items.DIAMOND, 7));
 		bag.setItem(6, storage);
-		bag.setItem(7, new ItemStack(ModItems.SEALED_CONTRACT)); // a companion sealed inside the dungeon
+		bag.setItem(7, new ItemStack(CompanionItems.SEALED_CONTRACT)); // a companion sealed inside the dungeon
 		int lost = DungeonRun.removeLoot(bag, brought);
 		ctx.assertTrue(bag.getItem(0).isEmpty(), "the found sword is lost");
 		ctx.assertTrue(bag.getItem(1).getDamageValue() == 300, "the own sword stays, as worn as it is");

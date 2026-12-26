@@ -9,7 +9,7 @@ import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
 import com.delversrealm.block.DungeonTrapBlock;
-import com.delversrealm.client.CompanionGeometry;
+import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.dungeon.DungeonBuilder;
 import com.delversrealm.dungeon.DungeonData;
 import com.delversrealm.dungeon.DungeonLayout;
@@ -551,7 +551,7 @@ public class MonsterClientTest implements FabricClientGameTest {
 	static void dumpVertices(Path file, java.util.List<String> names) {
 		try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(file))) {
 			for (String name : names) {
-				CompanionGeometry geometry = CompanionGeometry.monster(name);
+				RealmGeometry geometry = RealmGeometry.monster(name);
 				for (String animation : geometry.animations()) {
 					if (animation.equals("spawn") || animation.equals("death")) {
 						continue; // made by tools/gen_boss_animations.py, Blockbench does not know them

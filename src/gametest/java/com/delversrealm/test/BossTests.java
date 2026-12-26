@@ -1,5 +1,6 @@
 package com.delversrealm.test;
 
+import com.delversrealm.companion.CompanionItems;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.dungeon.DungeonRecord;
 import com.delversrealm.dungeon.DungeonTheme;
@@ -44,7 +45,7 @@ public class BossTests {
 			two += cores == 2 ? 1 : 0;
 			int crests = loot.stream().filter(s -> s.is(crest)).mapToInt(ItemStack::getCount).sum();
 			ctx.assertTrue(crests == 1, "one crest of the " + theme + " boss, got " + crests);
-			charters += loot.stream().anyMatch(s -> s.is(ModItems.PARTY_CHARTER)) ? 1 : 0;
+			charters += loot.stream().anyMatch(s -> s.is(CompanionItems.PARTY_CHARTER)) ? 1 : 0;
 		}
 		ctx.assertTrue(two > 50 && two < 150, "both happen: " + two);
 		ctx.assertTrue(charters > 15 && charters < 75, "a charter now and then: " + charters);
@@ -55,7 +56,7 @@ public class BossTests {
 		ServerPlayer player = ctx.makeMockServerPlayerInLevel();
 		ctx.assertTrue(DungeonRecord.win(player, DungeonTheme.RUINS) && !DungeonRecord.win(player, DungeonTheme.RUINS), "once per theme");
 		ctx.assertTrue(DungeonRecord.win(player, DungeonTheme.EMBER), "another theme counts again");
-		ctx.assertTrue(player.getInventory().countItem(ModItems.PARTY_CHARTER) == 2 && DungeonRecord.of(player).size() == 2, "two charters");
+		ctx.assertTrue(player.getInventory().countItem(CompanionItems.PARTY_CHARTER) == 2 && DungeonRecord.of(player).size() == 2, "two charters");
 		player.discard();
 		ctx.succeed();
 	}
@@ -63,7 +64,7 @@ public class BossTests {
 	@GameTest
 	public void chartersCannotBeCrafted(GameTestHelper ctx) {
 		ItemStack gold = new ItemStack(Items.GOLD_INGOT);
-		CraftingInput input = CraftingInput.of(2, 2, List.of(new ItemStack(ModItems.EMPTY_CONTRACT), new ItemStack(Items.DIAMOND), gold, gold));
+		CraftingInput input = CraftingInput.of(2, 2, List.of(new ItemStack(CompanionItems.EMPTY_CONTRACT), new ItemStack(Items.DIAMOND), gold, gold));
 		ctx.assertTrue(ctx.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, ctx.getLevel()).isEmpty(), "no recipe");
 		ctx.succeed();
 	}

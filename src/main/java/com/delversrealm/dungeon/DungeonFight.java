@@ -1,8 +1,7 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.DelversRealm;
-import com.delversrealm.companion.CompanionEntity;
-import com.delversrealm.companion.CompanionMode;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.enemy.DungeonMonster;
@@ -93,7 +92,7 @@ public class DungeonFight {
 		BlockPos centre = dungeon.origin().offset(room.floor());
 		Vec3 doorstep = Vec3.atBottomCenterOf(centre.relative(room.fromParent(), 1 - room.reach(room.fromParent())));
 		for (Entity e : level.getEntities((Entity) null, inside.inflate(24.0), e -> !e.isSpectator() && !inside.contains(e.position()))) {
-			boolean follows = e instanceof CompanionEntity c && c.getMode() != CompanionMode.STAY && players.stream().anyMatch(c::isOwnedBy);
+			boolean follows = Allies.follows(e) && players.stream().anyMatch(p -> Allies.isOwnedBy(e, p));
 			boolean inDoorway = e instanceof ServerPlayer && inside.inflate(2.0, 0.0, 2.0).intersects(e.getBoundingBox());
 			if (follows || inDoorway) {
 				e.stopRiding();
@@ -199,7 +198,7 @@ public class DungeonFight {
 	// ---------------------------------------------------------------- monsters
 
 	int companions() {
-		return level.getEntitiesOfClass(CompanionEntity.class, inside, Entity::isAlive).size();
+		return Allies.in(level, inside, ally -> true).size();
 	}
 
 	/** The next wave. */

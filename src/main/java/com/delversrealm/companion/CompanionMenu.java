@@ -1,6 +1,5 @@
 package com.delversrealm.companion;
 
-import com.delversrealm.DelversRealm;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,7 +40,7 @@ public class CompanionMenu extends AbstractContainerMenu {
 	private final CompanionEntity companion;
 
 	public static void init() {
-		Registry.register(BuiltInRegistries.MENU, DelversRealm.id("companion"), TYPE);
+		Registry.register(BuiltInRegistries.MENU, Companions.id("companion"), TYPE);
 	}
 
 	/** The client's copy of the menu, for the companion with this entity id. */

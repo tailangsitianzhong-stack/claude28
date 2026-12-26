@@ -1,6 +1,5 @@
 package com.delversrealm.companion;
 
-import com.delversrealm.item.ModItems;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
@@ -22,7 +21,7 @@ public enum CompanionPerk {
 	PURIFY(CompanionJob.PRIEST, 5, () -> Items.MILK_BUCKET),
 	CIRCLE(CompanionJob.PRIEST, 10, () -> Items.GLISTERING_MELON_SLICE),
 	BLESSING(CompanionJob.PRIEST, 15, () -> Items.GOLDEN_APPLE),
-	RESURRECTION(CompanionJob.PRIEST, 20, () -> ModItems.REVIVAL_FEATHER);
+	RESURRECTION(CompanionJob.PRIEST, 20, () -> CompanionItems.REVIVAL_FEATHER);
 
 	public final CompanionJob job;
 	public final int level;

@@ -1,6 +1,6 @@
 package com.delversrealm.enemy;
 
-import com.delversrealm.companion.CompanionEntity;
+import com.delversrealm.ally.Allies;
 import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.sound.ModSounds;
 import java.util.List;
@@ -314,7 +314,9 @@ public abstract class DungeonMonster extends Monster {
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, CompanionEntity.class, true));
+		if (Allies.exist()) {
+			this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Allies.type(), true));
+		}
 	}
 
 	public boolean busy() {
@@ -413,8 +415,8 @@ public abstract class DungeonMonster extends Monster {
 		if (e instanceof Player player) {
 			return !player.isCreative() && !player.isSpectator();
 		}
-		if (e instanceof CompanionEntity companion) {
-			return !companion.isDowned();
+		if (Allies.is(e)) {
+			return Allies.isUp(e);
 		}
 		return e == this.getTarget();
 	}

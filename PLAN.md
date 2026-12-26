@@ -601,6 +601,25 @@ export JAVA_HOME=/path/to/jdk-25
 - [x] 15-4 敵18体の陽光の姿の組み込み ✅ 0.69.0（依頼書 docs/SUNLIT_DUNGEON_MODELS.md、別のAI）
   - `models/monsters/sunlit_<名前>` があれば、陽光の迷宮の敵（`DungeonMonster.isSunlit`）だけがその姿になる（`MonsterRenderer`）。無ければ元の姿。登場と最期の動き・投げた武器も同じ。取り込みは `tools/import_bbmodel.py` の `WILD` に名前を足すだけ
 
+## Phase 18 仲間を別MODに分ける
+仲間の要素を「**Delvers' Companions**」（mod id `delverscompanions`）として切り離す。決定:
+1. 両方入れれば今までと同じ（同行・敵に狙われる・回復が届く）。片方だけでも遊べる。
+2. 「仲間の証」がボスの報酬になるのは仲間MODがあるときだけ。本体だけなら代わりにドリルコアなど。
+3. 深淵の王冠は本体に残し、仲間を強くする効果は仲間MODがあるときだけ。
+4. 同じリポジトリを2つのプロジェクトに分け、jar も2つ。次の配布 0.72.0 から。
+5. アイテムやエンティティの内部名（`delversrealm:companion` など）は変えない。今のワールドの仲間と契約書は、両方の jar を入れれば残る。本体だけで開くと消えるので、配布のときに必ず伝える。
+
+- [x] 18-1 本体から仲間への直接の参照をなくし、窓口を作る（Opus・高）
+- [ ] 18-2 仲間MODの独立、jar 2つ、今のワールドの引き継ぎの確認（Opus・高）
+- [ ] 18-3 報酬・王冠・攻略本の振り分け（Sonnet・高）
+- [ ] 18-4 「本体だけ」「仲間だけ」「両方」の3通りで全テスト（Sonnet・高）
+
+### 仕組み
+- 依存は一方向。**本体は仲間のクラスを一切知らない**。本体が仲間について尋ねるのは `ally/Allies` だけで、誰も `Allies.join` しなければ答えはすべて「いない」。
+- 仲間のもの（アイテム `CompanionItems`、画面、モデル読み込み `CompanionGeometry`、次元をまたぐ同行 `CompanionTravel` を含む）は `com.delversrealm.companion` にまとめた。
+- 仲間が本体に頼むこと（忘却の迷宮に入れない・迷宮で掘らない・ポータブル倉庫・王冠）は `Realm`。本体がないときの答えがその場に書いてある。両方を知るのは `companion/realm/RealmLink` だけで、本体があるときにだけ読み込む。
+- 迷宮で倒れても失わない物は、タグ `delversrealm:kept_from_dungeons`。
+
 ## Phase 17 深淵の迷宮
 深淵の王国に迷宮を3つ。決定（1B 2A 3A 4A 5C 6A）:
 - 深淵に着いたらすぐ入れる（深淵の王を倒す前でも）。封印の祭壇と「深淵の迷宮の鍵」。
@@ -772,7 +791,7 @@ export JAVA_HOME=/path/to/jdk-25
   - 大番人は印の守り手（出やすさ 4:3:1、不吉な予感では 4:3:2）だけで、入口の見張りには出ない
   - 落とし物: 古代片（大番人は必ず2〜3、ほかは8回に1回）と、銅・矢・糸・樹脂など。`tools/gen_forgotten_ruins.py`
   - モデルは依頼より約1.4倍大きいので、0.8倍で描く（`DelversRealmClient.wildMonster`）。小型は約2マス、大番人は頭まで約3マス。当たる範囲もその大きさで測っている
-  - 部品が多く、野外では同時に何体も見えるので、何も描かれていない面を省く（`CompanionGeometry.wildMonster`、取り込みの `WILD`）
+  - 部品が多く、野外では同時に何体も見えるので、何も描かれていない面を省く（`RealmGeometry.wildMonster`、取り込みの `WILD`）
   - テストは `WildTests` と `DR_CLIENT_TEST=wild`（`wild_vertices.txt` を `tools/check_companion_models.py` に渡すと Blockbench と比べられる）
 - 10-3 王城の5体 ✅、10-4 深淵の王 ✅、10-5 深淵の野外3体 ✅（まとめて 0.57.0）。今ある世界にもそのまま効く
 

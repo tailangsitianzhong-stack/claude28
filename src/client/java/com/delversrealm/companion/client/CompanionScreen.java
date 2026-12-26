@@ -1,4 +1,4 @@
-package com.delversrealm.client;
+package com.delversrealm.companion.client;
 
 import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionJob;
