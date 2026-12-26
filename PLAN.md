@@ -623,6 +623,11 @@ export JAVA_HOME=/path/to/jdk-25
 - [ ] 17-8 深淵魂の強化と難しい版（強化の姿・祭台・難しい版の敵の姿はここで依頼）
 - [ ] 17-9 攻略本・全テスト・配布
 
+**届いたモデル**（`models/monsters/`、組み込みは 17-4 と 17-7）: 地下牢の6体（`gaol_warder` `gaol_arbalist` `gaol_chaplain` `gaol_brute` `gaol_captain` `gaoler_king`）。名前・長さ・当たる瞬間は依頼書どおり。まだ: 巨大化の部品4つと謎解きの置物4つ
+- 飛ぶ物は放つ瞬間に体の側で消える: `gaol_arbalist` の `bolt`（1.00、矢先は x 8 / y 14 / z -19）、`gaol_captain` の `fx_chain`（1.00）、`gaoler_king` の `hang_1`〜`hang_4`（1.235）
+- `gaol_brute` の鉄球と鎖は `root` の子。動きのつなぎが長いと鎖が離れて見えるので短くする
+- `gaoler_king` の `transform` は約1.3倍になった最後の形で止まる。部品と差し替えるまで保つ
+
 ### 17-2 の仕様（`AbyssAltars`、`DungeonLayout.deep`、`DungeonTheme.DEEP`）
 - **祭壇**: 封印の塔1つにつき1つ、塔から22〜32マス。プレイヤーが64マス以内に来た時に建つので、今あるワールドにも出る。1区画の4塔で必ず3つの迷宮が揃う（`AbyssAltars.theme`）。王城の祭壇は今までどおり証3つ
 - **深淵の迷宮の鍵** = 深淵石3＋迷宮の鍵＋王城の魂鉄。1回で1本使う。空中で使うと一番近い祭壇、しゃがむと3つの迷宮の方向
