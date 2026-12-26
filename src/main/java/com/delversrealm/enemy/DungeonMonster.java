@@ -51,7 +51,9 @@ public abstract class DungeonMonster extends Monster {
 		ATTACK, SHOOT, HEAL, SLASH, JUDGMENT, SLAM, SUMMON, GORE, CANNON, STOMP, SPAWN, THRUST, TIDE, BREATH, DASH, FLURRY, REAP, BLOOM, LEAP, CHARGE, CAST, ROOTS, WAVE,
 		DIVE, SWING, TOLL, GEARS, POSE, GUARD, UNLEASH, STAGGER, BIND, BURST, SANDSTORM, FADE, WEAVE, VOLLEY, BLINK, POSE_FAKE, RAM, SPLASH,
 		/** What only the sunlit masters of the Forgotten dungeons do. */
-		DIAL, SUNFALL, SUNFLARE;
+		DIAL, SUNFALL, SUNFLARE,
+		/** Of the gaoler king and what reaches into the room of him. */
+		CHAIN, TRANSFORM, EMERGE, ROAR, SWEEP, GRAB, RETREAT, OPEN, FIRE, CLOSE;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -59,7 +61,12 @@ public abstract class DungeonMonster extends Monster {
 
 		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
 		public boolean goesOn() {
-			return this == GUARD || this == UNLEASH || this == STAGGER;
+			return this == GUARD || this == UNLEASH || this == STAGGER || this == EMERGE || this == OPEN || this == FIRE;
+		}
+
+		/** Whether it is seen in the last pose of its animation until something else follows. */
+		public boolean holds() {
+			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE;
 		}
 	}
 
@@ -309,12 +316,12 @@ public abstract class DungeonMonster extends Monster {
 	}
 
 	/** Whether it is just doing this. */
-	protected boolean isDoing(Action what) {
+	public boolean isDoing(Action what) {
 		return action == what;
 	}
 
 	/** Ticks since the current action started. */
-	protected int actionTicks() {
+	public int actionTicks() {
 		return actionTicks;
 	}
 

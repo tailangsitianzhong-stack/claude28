@@ -58,6 +58,7 @@ WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_s
         "sunlit_mist_dancer", "sunlit_lamp_archer", "sunlit_resin_weaver", "sunlit_strayfire", "sunlit_antler_keeper", "sunlit_mist_sovereign",
         "piston_brute", "coffin_guard", "resin_hulk", "sunlit_piston_brute", "sunlit_coffin_guard", "sunlit_resin_hulk",
         "riddle_statue", "order_button", "fate_door", "riddle_lamp",
+        "gaoler_king", "gaoler_head", "gaoler_hand_right", "gaoler_hand_left", "gaol_eye",
         "sunlight_altar"]  # no monsters but things, imported the same way
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player

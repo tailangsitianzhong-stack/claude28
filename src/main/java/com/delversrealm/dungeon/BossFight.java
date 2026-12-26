@@ -3,6 +3,7 @@ package com.delversrealm.dungeon;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.enemy.Boss;
+import com.delversrealm.enemy.GaolerKing;
 import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.world.ModDimensions;
 import java.util.List;
@@ -40,6 +41,8 @@ final class BossFight extends DungeonFight {
 	/** The last enemy of all: its floor attacks from the start. */
 	private final boolean king;
 	private Mob boss;
+	/** The walls that a boss breaks who outgrows the room, or null. */
+	private Breach breach;
 	private int phase = 1;
 	private int shield;
 	private boolean named;
@@ -81,6 +84,10 @@ final class BossFight extends DungeonFight {
 		if (!(boss instanceof Boss)) {
 			announce(players);
 			players.forEach(player -> level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.5f, 0.8f));
+		}
+		if (boss instanceof GaolerKing gaoler) {
+			breach = new Breach(level, dungeon, room);
+			gaoler.holds(breach);
 		}
 		if (boss instanceof DungeonBoss special) {
 			special.onDungeonPhase(1);
@@ -149,7 +156,7 @@ final class BossFight extends DungeonFight {
 			if (shield <= 0) {
 				boss.setInvulnerable(false);
 			}
-		} else if (phase < PHASES && health <= 1.0f - (float) phase / PHASES) {
+		} else if (phase < PHASES && health <= (boss instanceof DungeonBoss special ? special.phaseEnds(phase) : 1.0f - (float) phase / PHASES) + 0.0001f) {
 			nextPhase(players, monsters.size());
 		}
 		if ((phase > 1 || king) && (!(boss instanceof DungeonBoss special) || special.usesRoomHazards())) {
@@ -242,7 +249,7 @@ final class BossFight extends DungeonFight {
 		boss.setInvulnerable(true);
 		shakeOff(players);
 		for (ServerPlayer player : players) {
-			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.boss.phase" + phase).withStyle(ChatFormatting.RED), true);
+			player.sendSystemMessage(Component.translatable(boss instanceof DungeonBoss special ? special.phaseText(phase) : "dungeon.delversrealm.boss.phase" + phase).withStyle(ChatFormatting.RED), true);
 		}
 		if (boss instanceof DungeonBoss special) {
 			special.onDungeonPhase(phase);
@@ -262,5 +269,8 @@ final class BossFight extends DungeonFight {
 		super.stop();
 		hazards.end();
 		endOrdeal();
+		if (breach != null) {
+			breach.mend();
+		}
 	}
 }

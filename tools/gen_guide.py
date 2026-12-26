@@ -61,6 +61,7 @@ TEXT = {
     "guide.delversrealm.more": ("続き: %s ▶", "More: %s ▶"),
     "guide.delversrealm.chapter.bosses": ("ボス図鑑", "Bestiary"),
     "guide.delversrealm.chapter.bosses_forgotten": ("忘却の主", "Forgotten Bosses"),
+    "guide.delversrealm.chapter.bosses_deep": ("深淵の主", "Bosses of the Deep"),
     "guide.delversrealm.met": ("冒険の手引きの図鑑に「%s」が加わった", "Added to your guide: %s"),
     "guide.delversrealm.beaten": ("冒険の手引きに「%s」の落とし物が加わった", "Your guide now lists what is left by: %s"),
     "guide.delversrealm.boss.unknown": ("？？？", "???"),
@@ -396,7 +397,9 @@ for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き",
                       "floor": ("光る床", "Glowing floor"), "sword": ("王の剣", "The king's sword"), "wave": ("魂の波", "Soul wave"),
                       "strike": ("鐘の棒", "Bell hammer"), "toll": ("大鐘", "The great bell"), "gears": ("歯車投げ", "Thrown gears"), "chop": ("振り下ろし", "Chop"),
                       "axe": ("斧投げ", "Thrown axe"), "sandstorm": ("砂嵐", "Sandstorm"), "charge": ("突進", "Charge"), "volley": ("4つの灯", "Four lights"),
-                      "blink": ("霧渡り", "Mist step"), "ordeal": ("バリア", "Barrier")}.items():
+                      "blink": ("霧渡り", "Mist step"), "ordeal": ("バリア", "Barrier"),
+                      "hammer": ("戦鎚", "War hammer"), "chain": ("引き寄せる鎖", "Dragging chains"), "grow": ("巨大化", "Growing"), "hands": ("巨大な手", "Giant hands"),
+                      "eyes": ("壁の目", "Eyes in the walls")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
 SWEEP = ("前を広く薙ぐ。2回続く。後ろへ回るか、離れる。", "Wide, twice in a row. Get behind it or back off.")
@@ -491,6 +494,13 @@ ATTACKS = {
         "volley": ("4つの灯を放つ。床の炎の線の間に立つ。", "Four lights. Stand between the flames."),
         "blink": ("霧になって背後に現れる。すぐ振り向く。", "Appears behind you. Turn at once."),
         "ordeal": ("75%と40%で姿を消す。大灯籠を右手に持つ影が本物。その前の灯籠を右クリック。偽物の前を灯すと全部消える。", "Hides at 75% and 40%. The real shape holds its lantern in its right hand: light the lantern before it.")},
+    "gaoler_king": {
+        "hammer": ("正面に戦鎚。横か後ろへ。", "Go around him."),
+        "slam": ("床を突く。広がる輪は跳ぶ。", "Jump the ring."),
+        "chain": ("離れると鎖。2本線の外へ。", "Leave its two lines."),
+        "grow": ("半分で巨大化。顔は攻撃が半減、口の火は中央を通る。", "At half. The mask halves blows."),
+        "hands": ("壁から来る手を殴る。床に置いた間が好機。", "Hit them on the floor."),
+        "eyes": ("壁の目の細い線から離れる。撃つと閉じる。", "Leave their lines. Shoot them shut.")},
 }
 for boss, attacks in ATTACKS.items():
     for attack, text in attacks.items():

@@ -1465,6 +1465,83 @@ class Sovereign(Actor):
         return out
 
 
+class Gaoler(Actor):
+    """The master of the abyssal gaol. He falls out of the dark at the ceiling, lands crouching, straightens up and beats the floor with the
+    butt of his hammer. Only away from his dungeon does he die at this size: he sinks, his fire goes out and the iron falls apart."""
+
+    def __init__(self):
+        super().__init__("gaoler_king")
+
+    def shown(self, animation, t):
+        pose = self.rig.played(animation, t)
+        for n in self.rig.effects:
+            if not np.any(pose.get(n, "scale")):
+                pose.set(n, "scale", GONE)
+        return pose
+
+    def crouch(self, pose, deep, lean):
+        self.body(pose, [0, deep, deep * 0.25], [lean, 0, 0])
+        for side in SIDES:
+            self.foot(pose, side, np.zeros(3), 0.0)
+        for side, way in (("right", -1), ("left", 1)):
+            pose.add(f"{side}_arm", "rotation", [-lean * 0.5, 0, -way * lean * 0.6])
+        for n, way in (("cloth_front", -1), ("cloth_back", 1)):
+            pose.add(n, "rotation", [way * lean * 1.2, 0, 0])
+        pose.add("head", "rotation", [-lean * 0.6, 0, 0])
+
+    def spawn(self):
+        lands, up, strikes, end = 1.3, 2.7, 2.9, 5.0
+
+        def at(t):
+            if t < strikes:
+                pose = self.begin()
+                self.crouch(pose, curve(t, (lands - 0.4, 3), (lands + 0.1, 13, "out"), (lands + 0.5, 12), (up, 0)), curve(t, (lands - 0.4, 6), (lands + 0.12, 34, "out"), (lands + 0.5, 30), (up, 0)))
+                pose.add("base", "position", [0, curve(t, (0.6, -290), (lands, 0, "in")), 0])
+                loose = 1 - smooth((t - lands) / 0.3)  # what hangs on him flies up as he falls
+                for i in range(1, 5):
+                    pose.add(f"hang_{i}", "rotation", [loose * 120, 0, 0])
+            else:
+                pose = self.shown("slam", min(1.8, t - strikes)).mixed(self.rest, smooth((t - 4.65) / 0.3))
+            return pose
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 0.5], [lands, 0.6], [2.2, 0.7], [4.0, 1.0], [end, 1.0]]
+        return out
+
+    def death(self):
+        sinks, end = 1.1, 5.0
+        flat = {  # what comes off, when, how fast, how it lies, how long it turns
+            "hammer": (1.3, (-10, -6, -14), rot([88, 30, 0]), 0.6),
+            "right_pauldron": (2.3, (-34, -20, 6), rot([10, 20, -70]), 0.6),
+            "left_pauldron": (2.6, (34, -20, 6), rot([10, -20, 70]), 0.6),
+            "head": (3.1, (4, -26, -30), rot([30, -24, 10]), 0.7),
+        }
+        loose = [Loose(self, n, s, v, lie, d) for n, (s, v, lie, d) in flat.items()]
+        gone = (("right_arm", 2.8, 0.6), ("left_arm", 3.0, 0.6), ("cloth_front", 3.0, 0.6), ("cloth_back", 3.0, 0.6), ("cloth_right", 3.1, 0.6), ("cloth_left", 3.1, 0.6),
+                ("cage", 3.2, 0.6), ("hang_1", 3.1, 0.5), ("hang_2", 3.1, 0.5), ("hang_3", 3.2, 0.5), ("hang_4", 3.2, 0.5), ("right_leg", 3.5, 0.6), ("left_leg", 3.6, 0.6), ("body", 3.8, 0.6))
+
+        def at(t):
+            pose = self.begin()
+            jolts = math.exp(-5 * t) * math.sin(24 * t) * 4
+            self.crouch(pose, curve(t, (0.3, 0), (sinks, 15, "in"), (2.4, 15), (3.6, 17)), curve(t, (0.2, 0), (0.45, -8, "out"), (sinks, 26, "in"), (2.2, 30)) + jolts)
+            for piece in loose:
+                where = piece.step(pose, t)
+                if where is not None:
+                    left = 1 - smooth((t - 4.2) / 0.6)
+                    pose.place(piece.name, where, self.rig.turn[piece.name] + self.last.get(piece.name, "rotation"))
+                    if left < 1:
+                        pose.set(piece.name, "scale", (1 + pose.get(piece.name, "scale")) * max(left, 0.001) - 1)
+            for part, start, lasts in gone:
+                left = 1 - smooth((t - start) / lasts)
+                if left < 1:
+                    pose.set(part, "scale", GONE * (1 - left))
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.4, 0.5], [1.1, 0.8], [2.0, 0.3], [3.0, 0.1], [4.2, 0.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1494,7 +1571,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh, Sovereign):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh, Sovereign, Gaoler):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

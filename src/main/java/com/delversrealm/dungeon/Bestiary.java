@@ -77,7 +77,10 @@ public final class Bestiary {
 		ANTLER_KEEPER(DungeonTheme.MIST, false, () -> ModEnemies.ANTLER_KEEPER, 112,
 				Bestiary::forgottenGuardian, Attacks.KEEPER),
 		MIST_SOVEREIGN(DungeonTheme.MIST, true, () -> ModEnemies.MIST_SOVEREIGN, 476,
-				Bestiary::forgottenBoss, Attacks.SOVEREIGN);
+				Bestiary::forgottenBoss, Attacks.SOVEREIGN),
+		// and another for those below the seal towers
+		GAOLER_KING(DungeonTheme.GAOL, true, () -> ModEnemies.GAOLER_KING, 576,
+				Bestiary::deepBoss, Attacks.GAOLER);
 
 		public final String id = name().toLowerCase(Locale.ROOT);
 		public final DungeonTheme theme;
@@ -144,9 +147,15 @@ public final class Bestiary {
 		static final List<Attack> EXECUTIONER = List.of(new Attack("chop", Action.ATTACK), new Attack("axe", Action.SHOOT));
 		static final List<Attack> PHARAOH = List.of(new Attack("sweep", Action.SLASH), new Attack("slam", Action.SLAM), new Attack("call", Action.SUMMON),
 				new Attack("sandstorm", Action.SANDSTORM), new Attack("ordeal", Action.GUARD));
+		static final List<Attack> GAOLER = List.of(new Attack("hammer", Action.ATTACK), new Attack("slam", Action.SLAM), new Attack("chain", Action.CHAIN),
+				new Attack("grow", Action.TRANSFORM), new Attack("hands", null), new Attack("eyes", null));
 		static final List<Attack> KEEPER = List.of(new Attack("chop", Action.ATTACK), new Attack("charge", Action.CHARGE));
 		static final List<Attack> SOVEREIGN = List.of(new Attack("sweep", Action.SLASH), new Attack("volley", Action.VOLLEY), new Attack("blink", Action.BLINK),
 				new Attack("ordeal", Action.GUARD));
+	}
+
+	private static List<ItemStack> deepBoss() {
+		return List.of(new ItemStack(ModItems.ABYSS_SOUL, 4), new ItemStack(ModItems.ABYSS_SHARD, 4), new ItemStack(ModItems.DRILL_CORE, 2), new ItemStack(ModItems.PARTY_CHARTER));
 	}
 
 	private static List<ItemStack> guardian(Item soldiers, Item golems) {

@@ -49,11 +49,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons at the seal towers: "deep_view" looks at the altars and the rooms of all three, "deep" goes through one with a companion, and "riddles" gets all riddles wrong and right. */
+/** The dungeons at the seal towers: "deep_view" looks at the altars and the rooms of all three, "deep" goes through one with a companion, and "riddles" gets all riddles wrong and right, "gaoler" fights the master of the gaol. */
 public class DeepClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		for (String suite : new String[] {"deep", "deep_view", "riddles"}) {
+		for (String suite : new String[] {"deep", "deep_view", "riddles", "gaoler"}) {
 			if (!CavernsClientTest.enabled(suite)) {
 				continue;
 			}
@@ -64,6 +64,8 @@ public class DeepClientTest implements FabricClientGameTest {
 				}
 				if (suite.equals("deep")) {
 					play(context, server, DungeonTheme.GAOL);
+				} else if (suite.equals("gaoler")) {
+					GaolerClientTest.fight(context, server);
 				} else if (suite.equals("riddles")) {
 					riddles(context, world, server);
 				} else {
@@ -78,7 +80,7 @@ public class DeepClientTest implements FabricClientGameTest {
 	// ---------------------------------------------------------------- the altars
 
 	/** Goes to that tower and waits until its altar stands there. */
-	private static Altar go(ClientGameTestContext context, TestServerContext server, int cellX, int cellZ, int tower) {
+	static Altar go(ClientGameTestContext context, TestServerContext server, int cellX, int cellZ, int tower) {
 		BlockPos target = server.computeOnServer(s -> AbyssSites.around(kingdom(s), cellX * AbyssSites.CELL, cellZ * AbyssSites.CELL).get(1 + tower).centre());
 		server.runOnServer(s -> {
 			player(s).getAbilities().flying = true;

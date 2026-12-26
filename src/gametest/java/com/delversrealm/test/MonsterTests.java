@@ -154,7 +154,7 @@ public class MonsterTests {
 
 	private static final java.util.List<EntityType<Boss>> BOSSES = java.util.List.of(ModEnemies.RUIN_KNIGHT_LORD, ModEnemies.CRYSTAL_COLOSSUS, ModEnemies.EMBER_FORGE_MASTER,
 			ModEnemies.OCEAN_LEVIATHAN, ModEnemies.STORM_SWORDMASTER, ModEnemies.BLOOD_REAPER, ModEnemies.ABYSS_KING, ModEnemies.CLOCKWORK_REGENT,
-			ModEnemies.TRIAL_PHARAOH, ModEnemies.MIST_SOVEREIGN);
+			ModEnemies.TRIAL_PHARAOH, ModEnemies.MIST_SOVEREIGN, ModEnemies.GAOLER_KING);
 
 	@GameTest
 	public void theScenesOfTheBossesLastAsLongAsTheirAnimations(GameTestHelper ctx) {
@@ -190,6 +190,11 @@ public class MonsterTests {
 	@GameTest(maxTicks = 260)
 	public void theSovereignComesOutOfTheMistAndGoesBack(GameTestHelper ctx) {
 		entranceAndEnd(ctx, ModEnemies.MIST_SOVEREIGN);
+	}
+
+	@GameTest(maxTicks = 260)
+	public void theGaolerFallsFromTheCeilingAndFallsApart(GameTestHelper ctx) {
+		entranceAndEnd(ctx, ModEnemies.GAOLER_KING);
 	}
 
 	@GameTest(maxTicks = 260)

@@ -302,6 +302,20 @@ public final class ModEnemies {
 	/** The empty shapes behind the lanterns. */
 	public static final EntityType<MistMirage> MIST_MIRAGE = shape("mist_mirage", (type, level) -> new MistMirage(type, level,
 			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH).of("mist")), 1.9f, 4.4f);
+	// ---------------------------------------------------------------- the abyssal gaol, below a seal tower
+	/** What only he does is in {@link GaolerKing}. */
+	public static final EntityType<Boss> GAOLER_KING = register("gaoler_king", (type, level) -> new GaolerKing(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(26, 14, 3.6, 40),
+					new Boss.Slam(36, 22, 1.4, 2.6, false, SoulFire.BLUE, ParticleTypes.SOUL_FIRE_FLAME, 9.0),
+					null, BossScene.GAOLER, SoundEvents.BEACON_AMBIENT, 0.5f)),
+			2.0f, 4.5f, Boss.attributes().add(Attributes.MAX_HEALTH, 360.0));
+	public static final EntityType<GaolerHand> GAOLER_HAND_RIGHT = part("gaoler_hand_right", (type, level) -> new GaolerHand(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH), true), 5.0f, 1.8f);
+	public static final EntityType<GaolerHand> GAOLER_HAND_LEFT = part("gaoler_hand_left", (type, level) -> new GaolerHand(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH), false), 5.0f, 1.8f);
+	public static final EntityType<GaolEye> GAOL_EYE = part("gaol_eye", (type, level) -> new GaolEye(type, level,
+			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH)), 3.6f, 3.1f);
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
@@ -410,8 +424,15 @@ public final class ModEnemies {
 
 	/** Looks like a monster and is none: nobody can place one, and it is never saved. */
 	private static <T extends DungeonMonster> EntityType<T> shape(String name, EntityType.EntityFactory<T> factory, float width, float height) {
-		EntityType<T> type = register(name, EntityType.Builder.of(factory, MobCategory.MISC).noSave().noSummon().sized(width, height).clientTrackingRange(10));
+		EntityType<T> type = register(name, EntityType.Builder.of(factory, MobCategory.MISC).noSummon().sized(width, height).clientTrackingRange(10));
 		FabricDefaultAttributeRegistry.register(type, stats(1, 0, 0.0, 0));
+		return type;
+	}
+
+	/** What reaches through the walls of a master who has outgrown his room: its place is told every tick, as it moves fast. (Nobody could be held by a type that is not saved, see {@link KingPart#shouldBeSaved}.) */
+	private static <T extends KingPart> EntityType<T> part(String name, EntityType.EntityFactory<T> factory, float width, float height) {
+		EntityType<T> type = register(name, EntityType.Builder.of(factory, MobCategory.MISC).noSummon().sized(width, height).clientTrackingRange(10).updateInterval(1));
+		FabricDefaultAttributeRegistry.register(type, stats(1000, 0, 0.0, 0));
 		return type;
 	}
 

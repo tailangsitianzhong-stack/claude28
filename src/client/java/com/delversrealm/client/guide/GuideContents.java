@@ -2,10 +2,12 @@ package com.delversrealm.client.guide;
 
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.Bestiary;
+import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.locale.Language;
@@ -127,13 +129,14 @@ public final class GuideContents {
 						Section.recipes("recipes_armor", ArmorSet.VERDANT_KING.get(ArmorType.CHESTPLATE),
 								booked().flatMap(set -> set.items().stream()).toArray(Item[]::new)),
 						Section.recipes("recipes_other", ModItems.MANA_CRYSTAL))),
-				// two chapters, as one page of the contents would not hold them all
-				new Chapter("bosses", bosses(false)),
-				new Chapter("bosses_forgotten", bosses(true)));
+				// three chapters, as one page of the contents would not hold them all
+				new Chapter("bosses", bosses(theme -> !theme.isForgotten() && !theme.isDeep())),
+				new Chapter("bosses_forgotten", bosses(DungeonTheme::isForgotten)),
+				new Chapter("bosses_deep", bosses(DungeonTheme::isDeep)));
 	}
 
-	private static List<Section> bosses(boolean forgotten) {
-		return Arrays.stream(Bestiary.Entry.values()).filter(entry -> entry.theme.isForgotten() == forgotten).map(Section::boss).toList();
+	private static List<Section> bosses(Predicate<DungeonTheme> where) {
+		return Arrays.stream(Bestiary.Entry.values()).filter(entry -> where.test(entry.theme)).map(Section::boss).toList();
 	}
 
 	/** The sets the book has words about. */

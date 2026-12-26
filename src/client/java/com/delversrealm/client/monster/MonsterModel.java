@@ -50,6 +50,8 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	private final Motion idle;
 	private final Motion walk;
 	private final ModelPart head;
+	/** Of an eye without a head: it turns, whatever else it does. */
+	private final ModelPart eyeball;
 	private final List<ModelPart> effects = new ArrayList<>();
 	private final Show show;
 
@@ -64,9 +66,11 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 			motions.put(name, new Motion(geometry.animation(name, (part, channel) -> !channel.equals("scale")),
 					geometry.animation(name, (part, channel) -> channel.equals("scale")), geometry.length(name) * 20.0f, geometry.glow(name), geometry.loops(name)));
 		}
-		this.idle = motions.get("idle");
-		this.walk = motions.containsKey("walk") ? motions.get("walk") : motions.get("move");
+		this.idle = motions.containsKey("idle") ? motions.get("idle") : motions.get("rest");
+		Motion moves = motions.containsKey("walk") ? motions.get("walk") : motions.get("move");
+		this.walk = moves == null ? idle : moves; // what never leaves its place
 		this.head = geometry.find("head");
+		this.eyeball = geometry.find("eyeball");
 		for (String name : geometry.partNames()) {
 			if (name.startsWith("fx_")) {
 				effects.add(geometry.find(name));
@@ -114,7 +118,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		Motion action = state.action == null ? null : motions.get(state.action.animation());
 		float acting = 0;
 		// a pose is held until something else follows it
-		boolean stays = action != null && (action.loops() || state.action == DungeonMonster.Action.POSE);
+		boolean stays = action != null && (action.loops() || state.action.holds());
 		if (action != null && (stays || state.actionTime < action.lengthInTicks()) && state.deathTime <= 0) {
 			// what is only just appearing was not standing there before
 			float in = state.action == DungeonMonster.Action.SPAWN || state.action.goesOn() ? 1.0f : state.actionTime / BLEND_IN;
@@ -132,13 +136,17 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 			action.play(state.actionTime, acting);
 		}
 		Motion hurt = motions.get("hurt");
-		if (acting == 0 && state.hurtTime >= 0 && state.hurtTime < hurt.lengthInTicks()) {
+		if (hurt != null && acting == 0 && state.hurtTime >= 0 && state.hurtTime < hurt.lengthInTicks()) {
 			hurt.play(state.hurtTime, 1.0f);
 		}
 
 		Motion shown = acting > 0 ? action : walking > resting ? walk : idle;
 		scale(shown, shown == action ? state.actionTime : state.ageInTicks);
 
+		if (eyeball != null) {
+			eyeball.yRot += state.yRot * Mth.DEG_TO_RAD;
+			eyeball.xRot += state.xRot * Mth.DEG_TO_RAD;
+		}
 		if (head != null && acting == 0) {
 			head.yRot += Mth.clamp(state.yRot, -45, 45) * Mth.DEG_TO_RAD;
 			head.xRot += Mth.clamp(state.xRot, -20, 20) * Mth.DEG_TO_RAD;

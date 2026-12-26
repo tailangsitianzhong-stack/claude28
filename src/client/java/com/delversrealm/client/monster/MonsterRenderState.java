@@ -2,10 +2,18 @@ package com.delversrealm.client.monster;
 
 import com.delversrealm.enemy.DungeonMonster;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.phys.Vec3;
 
 public class MonsterRenderState extends LivingEntityRenderState {
 	/** Whether it is one of a sunlit dungeon that has a look of its own there. */
 	public boolean sunlit;
+	/** Whether it is the gaoler king after he has outgrown his room: only his head is drawn. */
+	public boolean grown;
+	/** Where a line of light or chains end, seen from where they begin; null if there are none. */
+	public Vec3 line;
+	/** How wide that line is, and how clearly it is seen, from 0 to 1. */
+	public float lineWidth;
+	public float lineShines;
 	/** The action last started (null: none) and the ticks since. */
 	public DungeonMonster.Action action;
 	public float actionTime;

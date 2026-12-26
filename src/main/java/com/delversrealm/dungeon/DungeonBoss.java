@@ -8,6 +8,16 @@ public interface DungeonBoss {
 	/** The boss just appeared (phase 1) or fell below two thirds (2) or one third (3) of its health. */
 	default void onDungeonPhase(int phase) {}
 
+	/** The share of its health at which that phase ends. */
+	default float phaseEnds(int phase) {
+		return 1.0f - phase / 3.0f;
+	}
+
+	/** What the players are told when that phase begins. */
+	default String phaseText(int phase) {
+		return "dungeon.delversrealm.boss.phase" + phase;
+	}
+
 	/** False when the boss brings its own attacks on the floor, so that the room does not add any. */
 	default boolean usesRoomHazards() {
 		return true;

@@ -221,8 +221,8 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (!(this.level() instanceof ServerLevel level) || this.isRemoved()) {
 			return;
 		}
-		style.scene().death().at(new BossScene.Stage(level, this), this.deathTime);
-		if (this.deathTime >= style.scene().deathTicks()) {
+		scene().death().at(new BossScene.Stage(level, this), this.deathTime);
+		if (this.deathTime >= scene().deathTicks()) {
 			level.broadcastEntityEvent(this, EntityEvent.POOF);
 			this.remove(RemovalReason.KILLED);
 		}
@@ -281,6 +281,16 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	public void slam() {
 		farSlamIn = FAR_SLAM_EVERY;
 		startAction(Action.SLAM, style.slam().length() - (phase >= 3 ? 4 : 0), style.slam().blow());
+	}
+
+	/** Whether a ring runs outwards from its slam. */
+	protected boolean ripples() {
+		return phase > 1;
+	}
+
+	/** How it comes and goes. */
+	protected BossScene scene() {
+		return style.scene();
 	}
 
 	public void breathe() {
@@ -402,7 +412,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		if (what == Action.SLAM && ticks < slam.blow() && ticks % 4 == 1) {
 			ring(level, slam.mark(), before(slam.ahead(), 0.0), slam.radius());
 		}
-		if (what == Action.SLAM && ticks > slam.blow() && phase > 1) {
+		if (what == Action.SLAM && ticks > slam.blow() && ripples()) {
 			ripple(level, slam, slam.radius() + (ticks - slam.blow()) * RIPPLE_SPEED);
 		}
 		if (what == Action.BREATH) {

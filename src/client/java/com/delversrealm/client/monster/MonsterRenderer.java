@@ -24,6 +24,9 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	private final double overhang;
 	/** How large the model is drawn. */
 	private final float size;
+	/** Where the origin of the model lies: so far behind the middle of the hitbox and above its bottom. */
+	private float back;
+	private float up;
 	/** Draws it in a sunlit dungeon, if it looks different there. */
 	private MonsterRenderer<E> sunlit;
 
@@ -55,20 +58,28 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 		return renderer;
 	}
 
-	private MonsterRenderer(EntityRendererProvider.Context context, String name, CompanionGeometry geometry, float shadow, double overhang, float size) {
+	/** For a part of something larger, whose model does not begin in the middle of its hitbox. */
+	public MonsterRenderer<E> from(double back, double up) {
+		this.back = (float) back;
+		this.up = (float) up;
+		return this;
+	}
+
+	protected MonsterRenderer(EntityRendererProvider.Context context, String name, CompanionGeometry geometry, float shadow, double overhang, float size) {
 		super(context, new MonsterModel(geometry), shadow);
 		this.size = size;
 		this.texture = DelversRealm.id("textures/entity/monster/" + name + ".png");
 		this.overhang = overhang;
 	}
 
-	private void glow(Identifier texture, MonsterModel model, ToDoubleFunction<MonsterRenderState> brightness) {
+	protected void glow(Identifier texture, MonsterModel model, ToDoubleFunction<MonsterRenderState> brightness) {
 		this.addLayer(new LivingEntityEmissiveLayer<>(this, state -> texture, (state, age) -> state.isInvisible ? 0.0f : (float) brightness.applyAsDouble(state), model,
 				RenderTypes::entityTranslucentEmissive, false));
 	}
 
 	@Override
 	protected void scale(MonsterRenderState state, PoseStack poseStack) {
+		poseStack.translate(0.0f, -up, back);
 		poseStack.scale(size, size, size);
 	}
 
@@ -100,6 +111,7 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 		if (entity instanceof WardedBoss boss) {
 			WardView.extract(boss, state);
 		}
+		LineView.extract(entity, state, partialTick);
 	}
 
 	@Override
@@ -111,6 +123,9 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 		super.submit(state, poses, collector, camera);
 		if (state.ward > 0) {
 			WardView.submit(state, poses, collector);
+		}
+		if (state.line != null) {
+			LineView.submit(state, poses, collector);
 		}
 	}
 

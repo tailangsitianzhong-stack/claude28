@@ -498,6 +498,69 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** He falls out of the dark at the ceiling, straightens up and beats the floor with the butt of his hammer. In the end he sinks, his fire leaves him and the iron falls. */
+	static final BossScene GAOLER = new BossScene(100, 100, (stage, t) -> {
+		if (t < 26 && t % 3 == 1) {
+			DungeonMonster.ring(stage.level, ParticleTypes.SOUL_FIRE_FLAME, stage.at(0, 0, 0), 3.0);
+		}
+		switch (t) {
+			case 1 -> stage.sound("monster.abyss_king.rise", 0.8f);
+			case 26 -> {
+				stage.sound("monster.abyss_king.slam.blow", 0.8f);
+				stage.shake(4.0, ParticleTypes.SOUL_FIRE_FLAME);
+				stage.shove(6.0, 1.0);
+			}
+			case 80 -> {
+				stage.sound("monster.abyss_king.wave.blow", 0.9f);
+				stage.sound("monster.abyss_king.roar", 0.85f);
+				stage.shake(5.0, ParticleTypes.SOUL_FIRE_FLAME);
+				stage.shove(7.0, 1.0);
+			}
+			default -> {}
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 22 -> {
+				stage.sound("monster.abyss_king.kneel", 0.9f);
+				stage.dust(2.4, 24);
+			}
+			case 40 -> stage.sound("monster.abyss_king.fade", 0.9f);
+			case 96 -> {
+				stage.sound("monster.boss.passing", 0.8f);
+				stage.sparks(ParticleTypes.SOUL, 1.4, 0.8, 0.8, 40, 0.12);
+			}
+			default -> {
+				if (t > 50 && t % 2 == 0) {
+					stage.sparks(ParticleTypes.SOUL_FIRE_FLAME, 0.6 + (t - 50) * 0.06, 0.8, 0.5, 6, 0.03);
+				}
+			}
+		}
+	});
+
+	/** The end of him as a giant: his eyes go out, the mask breaks and his chin sinks on the edge of the hole. He came long ago. */
+	static final BossScene GAOLER_HEAD = new BossScene(0, 90, (stage, t) -> {}, (stage, t) -> {
+		switch (t) {
+			case 1 -> stage.sound("monster.abyss_king.roar", 0.55f);
+			case 17 -> stage.sound("monster.abyss_king.fade", 0.7f); // his eyes
+			case 30 -> stage.sound("monster.abyss_king.cracks", 0.7f);
+			case 44 -> {
+				stage.sound("monster.abyss_king.kneel", 0.6f);
+				stage.sparks(ParticleTypes.LARGE_SMOKE, 0.4, 3.0, 0.4, 40, 0.03);
+			}
+			case 84 -> {
+				stage.sound("monster.boss.passing", 0.6f);
+				stage.sparks(ParticleTypes.EXPLOSION, 3.0, 3.0, 2.5, 20, 0.0);
+				stage.sparks(ParticleTypes.SOUL, 3.0, 3.0, 2.5, 160, 0.2);
+				stage.sparks(ParticleTypes.LARGE_SMOKE, 3.0, 3.0, 2.5, 120, 0.06);
+			}
+			default -> {
+				if (t > 17 && t % 2 == 0) { // what he had shut away gets free
+					stage.sparks(ParticleTypes.SOUL, 4.0, 2.4, 1.5, 6, 0.08);
+				}
+			}
+		}
+	});
+
 	/** Four lights circle where nothing is; it forms out of the mist between them and raises its lantern. In the end it goes back to mist. */
 	static final BossScene SOVEREIGN = new BossScene(100, 108, (stage, t) -> {
 		if (t < 52 && t % 3 == 0) {

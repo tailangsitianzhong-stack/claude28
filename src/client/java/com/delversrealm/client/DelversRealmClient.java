@@ -2,6 +2,7 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.guide.GuideScreen;
+import com.delversrealm.client.monster.GaolerKingRenderer;
 import com.delversrealm.client.monster.BloodArrowRenderer;
 import com.delversrealm.client.monster.CrystalSpikeRenderer;
 import com.delversrealm.client.monster.GearDiscRenderer;
@@ -15,6 +16,9 @@ import com.delversrealm.companion.CompanionEntity;
 import com.delversrealm.companion.CompanionMenu;
 import com.delversrealm.item.SunAltarMenu;
 import com.delversrealm.companion.ModEntities;
+import com.delversrealm.enemy.GaolEye;
+import com.delversrealm.enemy.GaolerHand;
+import com.delversrealm.enemy.GaolerKing;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.item.GuideBookItem;
@@ -144,6 +148,10 @@ public class DelversRealmClient implements ClientModInitializer {
 		wildMonster(ModEnemies.ANTLER_KEEPER, "antler_keeper", 0.9f, 3.0, 1.0f);
 		wildMonster(ModEnemies.MIST_SOVEREIGN, "mist_sovereign", 1.2f, 9.0, 1.0f);
 		wildMonster(ModEnemies.MIST_MIRAGE, "mist_sovereign", 1.2f, 4.0, 1.0f);
+		EntityRendererRegistry.register(ModEnemies.GAOLER_KING, GaolerKingRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.GAOLER_HAND_RIGHT, context -> MonsterRenderer.<GaolerHand>wild(context, "gaoler_hand_right", 0.0f, 10.0, GaolerKing.GIANT).from(GaolerHand.AHEAD, 0.0));
+		EntityRendererRegistry.register(ModEnemies.GAOLER_HAND_LEFT, context -> MonsterRenderer.<GaolerHand>wild(context, "gaoler_hand_left", 0.0f, 10.0, GaolerKing.GIANT).from(GaolerHand.AHEAD, 0.0));
+		EntityRendererRegistry.register(ModEnemies.GAOL_EYE, context -> MonsterRenderer.<GaolEye>wild(context, "gaol_eye", 0.0f, 40.0, GaolEye.SCALE).from(0.0, ModEnemies.GAOL_EYE.getHeight() / 2.0));
 		EntityRendererRegistry.register(ModEnemies.LAMP_ORB, context -> new ThrownPartRenderer<>(context, "mist_sovereign", "orb_1", 1.0f, -0.25f, 0.0f, ThrownPartRenderer.UPRIGHT));
 		EntityRendererRegistry.register(ModEnemies.SPIRIT_LANTERN, SpiritLanternRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.RIDDLE_PROP, RiddlePropRenderer::new);
