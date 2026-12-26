@@ -55,7 +55,9 @@ public abstract class DungeonMonster extends Monster {
 		/** Of the gaoler king and what reaches into the room of him. */
 		CHAIN, TRANSFORM, EMERGE, ROAR, SWEEP, GRAB, RETREAT, OPEN, FIRE, CLOSE,
 		/** Of the archbishop of judgment. */
-		RAYS, ASCEND, JUDGE_IDLE, JUDGE_CALL, DESCEND;
+		RAYS, ASCEND, JUDGE_IDLE, JUDGE_CALL, DESCEND,
+		/** Of the light eater. */
+		DEVOUR, LUNGE, SNUFF, VANISH, APPEAR, BURNED, EXPOSED, RECOVER;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -64,12 +66,13 @@ public abstract class DungeonMonster extends Monster {
 		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
 		public boolean goesOn() {
 			return this == GUARD || this == UNLEASH || this == STAGGER || this == EMERGE || this == OPEN || this == FIRE
-					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND;
+					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND || this == APPEAR || this == EXPOSED || this == RECOVER;
 		}
 
 		/** Whether it is seen in the last pose of its animation until something else follows. */
 		public boolean holds() {
-			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE || this == ASCEND || this == JUDGE_CALL;
+			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE || this == ASCEND || this == JUDGE_CALL
+					|| this == VANISH || this == BURNED;
 		}
 	}
 

@@ -4,6 +4,8 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.dungeon.CannonBall;
 import com.delversrealm.dungeon.ClockCannon;
 import com.delversrealm.dungeon.CourseDevice;
+import com.delversrealm.dungeon.FirePlace;
+import com.delversrealm.dungeon.HolyFlame;
 import com.delversrealm.dungeon.RiddleProp;
 import com.delversrealm.dungeon.SpiritLantern;
 import com.delversrealm.dungeon.TimeCore;
@@ -323,6 +325,16 @@ public final class ModEnemies {
 			new Boss.Style(new Boss.Sweep(26, 14, 3.7, 36), new Boss.Slam(36, 22, 1.2, 2.4, false, ParticleTypes.END_ROD, ParticleTypes.END_ROD),
 					null, BossScene.ARCHBISHOP, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.5f)),
 			1.8f, 4.3f, Boss.attributes().add(Attributes.MAX_HEALTH, 360.0));
+	// ---------------------------------------------------------------- the palace without lights, below the third
+	/** What only he does is in {@link LightEater}. */
+	public static final EntityType<Boss> LIGHT_EATER = register("light_eater", (type, level) -> new LightEater(type, level,
+			new Look(SoundEvents.WARDEN_HURT, SoundEvents.WITHER_DEATH),
+			new Boss.Style(new Boss.Sweep(24, 13, 3.8, 70), new Boss.Slam(36, 22, 2.4, 2.4, false, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.LARGE_SMOKE, 9.0),
+					null, BossScene.LIGHT_EATER, SoundEvents.BEACON_AMBIENT, 0.4f)),
+			1.9f, 4.1f, Boss.attributes().add(Attributes.MAX_HEALTH, 300.0).add(Attributes.MOVEMENT_SPEED, 0.26));
+	public static final EntityType<ShadeThrall> SHADE_THRALL = register("shade_thrall", (type, level) -> new ShadeThrall(type, level,
+			new Look(SoundEvents.PHANTOM_HURT, SoundEvents.PHANTOM_DEATH).of("mist"),
+			new Brawler.Swing(14, 7, 24, 1.3, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.3f)), 0.8f, 0.8f, stats(14, 4, 0.3, 0));
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
@@ -354,6 +366,13 @@ public final class ModEnemies {
 			EntityType.Builder.<Judgment>of(Judgment::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
 	public static final EntityType<LightPillar> LIGHT_PILLAR = register("light_pillar",
 			EntityType.Builder.<LightPillar>of(LightPillar::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
+	/** The fires in the last hall of the palace, there only while somebody fights for them. */
+	public static final EntityType<FirePlace> HOLY_BRAZIER = register("holy_brazier",
+			EntityType.Builder.<FirePlace>of(FirePlace::new, MobCategory.MISC).noSave().noSummon().sized(1.5f, 2.2f).clientTrackingRange(8).updateInterval(20));
+	public static final EntityType<FirePlace> LIGHT_STAND = register("light_stand",
+			EntityType.Builder.<FirePlace>of(FirePlace::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 2.1f).clientTrackingRange(8).updateInterval(20));
+	public static final EntityType<HolyFlame> HOLY_FLAME = register("holy_flame",
+			EntityType.Builder.<HolyFlame>of(HolyFlame::new, MobCategory.MISC).noSave().noSummon().sized(0.7f, 0.9f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
 	public static final EntityType<GearDisc> GEAR_DISC = missile("gear_disc", GearDisc::new, 0.8f);
 	/** What the players need to break the barrier of the regent, there only while he stands behind it. */
 	public static final EntityType<ClockCannon> CLOCK_CANNON = register("clock_cannon",

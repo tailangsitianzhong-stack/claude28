@@ -82,7 +82,9 @@ public final class Bestiary {
 		GAOLER_KING(DungeonTheme.GAOL, true, () -> ModEnemies.GAOLER_KING, 576,
 				Bestiary::deepBoss, Attacks.GAOLER),
 		JUDGMENT_ARCHBISHOP(DungeonTheme.CATHEDRAL, true, () -> ModEnemies.JUDGMENT_ARCHBISHOP, 576,
-				Bestiary::deepBoss, Attacks.ARCHBISHOP);
+				Bestiary::deepBoss, Attacks.ARCHBISHOP),
+		LIGHT_EATER(DungeonTheme.PALACE, true, () -> ModEnemies.LIGHT_EATER, 480,
+				Bestiary::deepBoss, Attacks.EATER);
 
 		public final String id = name().toLowerCase(Locale.ROOT);
 		public final DungeonTheme theme;
@@ -153,6 +155,8 @@ public final class Bestiary {
 				new Attack("grow", Action.TRANSFORM), new Attack("hands", null), new Attack("eyes", null));
 		static final List<Attack> ARCHBISHOP = List.of(new Attack("crosier", Action.ATTACK), new Attack("pillars", Action.SLAM), new Attack("rays", Action.RAYS),
 				new Attack("colours", Action.JUDGE_CALL));
+		static final List<Attack> EATER = List.of(new Attack("shroud", Action.EXPOSED), new Attack("claws", Action.ATTACK), new Attack("slam", Action.SLAM),
+				new Attack("lunge", Action.LUNGE), new Attack("devour", Action.DEVOUR), new Attack("vanish", Action.APPEAR), new Attack("thralls", null));
 		static final List<Attack> KEEPER = List.of(new Attack("chop", Action.ATTACK), new Attack("charge", Action.CHARGE));
 		static final List<Attack> SOVEREIGN = List.of(new Attack("sweep", Action.SLASH), new Attack("volley", Action.VOLLEY), new Attack("blink", Action.BLINK),
 				new Attack("ordeal", Action.GUARD));

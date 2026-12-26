@@ -62,7 +62,7 @@ abstract class PropRenderer<E extends Entity, S extends EntityRenderState> exten
 	private final PropModel<S> body;
 	private final PropModel<S> glow;
 	private final RenderType solid;
-	private final RenderType shining;
+	private RenderType shining;
 
 	PropRenderer(EntityRendererProvider.Context context, String name, Function<CompanionGeometry, Pose<S>> pose) {
 		this(context, name, false, pose);
@@ -75,6 +75,11 @@ abstract class PropRenderer<E extends Entity, S extends EntityRenderState> exten
 		this.glow = new PropModel<>(CompanionGeometry.wildMonster(name, true), false, pose);
 		this.solid = RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + name + ".png"));
 		this.shining = RenderTypes.entityTranslucentEmissive(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"));
+	}
+
+	/** What glows is a fire: as bright from every side, even in the dark. */
+	protected void burns(String name) {
+		this.shining = RenderTypes.eyes(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"));
 	}
 
 	/** From here on the space of models: its feet at 24, upside down. */

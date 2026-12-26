@@ -66,7 +66,11 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	}
 
 	protected MonsterRenderer(EntityRendererProvider.Context context, String name, CompanionGeometry geometry, float shadow, double overhang, float size) {
-		super(context, new MonsterModel(geometry), shadow);
+		this(context, name, new MonsterModel(geometry), shadow, overhang, size);
+	}
+
+	protected MonsterRenderer(EntityRendererProvider.Context context, String name, MonsterModel model, float shadow, double overhang, float size) {
+		super(context, model, shadow);
 		this.size = size;
 		this.texture = DelversRealm.id("textures/entity/monster/" + name + ".png");
 		this.overhang = overhang;

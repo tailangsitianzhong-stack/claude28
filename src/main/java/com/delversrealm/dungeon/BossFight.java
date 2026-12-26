@@ -5,6 +5,7 @@ import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.GaolerKing;
 import com.delversrealm.enemy.JudgmentArchbishop;
+import com.delversrealm.enemy.LightEater;
 import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.world.ModDimensions;
 import java.util.List;
@@ -44,6 +45,8 @@ final class BossFight extends DungeonFight {
 	private Mob boss;
 	/** The walls that a boss breaks who outgrows the room, or null. */
 	private Breach breach;
+	/** What burns in the hall of the light eater, or null. */
+	private final HolyFires fires;
 	private int phase = 1;
 	private int shield;
 	private boolean named;
@@ -55,6 +58,7 @@ final class BossFight extends DungeonFight {
 		this.hazards = new BossHazards(level, dungeon, room);
 		this.ordeal = Ordeal.of(this);
 		this.king = dungeon.layout().theme == DungeonTheme.ABYSS;
+		this.fires = dungeon.layout().theme == DungeonTheme.PALACE ? new HolyFires(level, dungeon.origin().offset(room.floor()), room) : null;
 		this.delay = 60;
 		bar.setColor(BossEvent.BossBarColor.PURPLE);
 	}
@@ -93,6 +97,9 @@ final class BossFight extends DungeonFight {
 		if (boss instanceof JudgmentArchbishop archbishop) {
 			archbishop.serves(new Chancel(level, dungeon.origin().offset(room.floor()), room));
 		}
+		if (boss instanceof LightEater eater && fires != null) {
+			eater.haunts(fires);
+		}
 		if (boss instanceof DungeonBoss special) {
 			special.onDungeonPhase(1);
 		}
@@ -118,6 +125,9 @@ final class BossFight extends DungeonFight {
 	private Result falling() {
 		if (fallen == 0) {
 			hazards.end();
+			if (fires != null) {
+				fires.won();
+			}
 			endOrdeal();
 			bar.setProgress(0.0f);
 			for (Mob helper : monsters()) {
@@ -241,7 +251,7 @@ final class BossFight extends DungeonFight {
 	private void shakeOff(List<ServerPlayer> players) {
 		phase++;
 		colour();
-		level.sendParticles(ParticleTypes.EXPLOSION, boss.getX(), boss.getY() + 1.0, boss.getZ(), 10, 1.5, 0.8, 1.5, 0.0);
+		level.sendParticles(fires == null ? ParticleTypes.EXPLOSION : ParticleTypes.LARGE_SMOKE, boss.getX(), boss.getY() + 1.0, boss.getZ(), 10, 1.5, 0.8, 1.5, 0.0);
 		for (ServerPlayer player : players) {
 			Vec3 away = player.position().subtract(boss.position()).multiply(1.0, 0.0, 1.0);
 			if (away.lengthSqr() < 64.0) {
@@ -282,6 +292,9 @@ final class BossFight extends DungeonFight {
 		endOrdeal();
 		if (breach != null) {
 			breach.mend();
+		}
+		if (fires != null) {
+			fires.end();
 		}
 	}
 }

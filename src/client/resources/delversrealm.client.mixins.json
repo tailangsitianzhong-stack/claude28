@@ -10,6 +10,7 @@
 		"ItemInHandLayerMixin",
 		"ItemInHandRendererMixin",
 		"KeyboardInputMixin",
+		"LightmapMixin",
 		"MouseHandlerMixin"
 	],
 	"injectors": {

@@ -552,7 +552,7 @@ ENEMIES = {
              "guardian": ["delversrealm:antler_keeper"], "boss": ["delversrealm:mist_sovereign"]},
     # until those of docs/ABYSS_DUNGEON_MODELS.md are there, the monsters of the castle stand in for them
     **{theme: {role: [f"delversrealm:{name}"] for role, name in (("front", "abyss_soldier"), ("ranged", "soulfire_archer"), ("heavy", "abyss_knight"),
-       ("support", "abyss_priest"), ("guardian", "abyss_royal_guard"), ("boss", {"gaol": "gaoler_king", "cathedral": "judgment_archbishop"}.get(theme, "abyss_king")))} for theme in ("gaol", "cathedral", "palace")},
+       ("support", "abyss_priest"), ("guardian", "abyss_royal_guard"), ("boss", {"gaol": "gaoler_king", "cathedral": "judgment_archbishop", "palace": "light_eater"}.get(theme, "abyss_king")))} for theme in ("gaol", "cathedral", "palace")},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():

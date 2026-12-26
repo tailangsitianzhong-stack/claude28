@@ -469,7 +469,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	}
 
 	/** How far it can go straight ahead before something is in its way. */
-	private double wayAhead(ServerLevel level, double furthest) {
+	protected double wayAhead(ServerLevel level, double furthest) {
 		Vec3 facing = Vec3.directionFromRotation(0.0f, this.yBodyRot);
 		AABB body = this.getBoundingBox().deflate(0.05, 0.05, 0.05);
 		for (double away = 0.5; away <= furthest; away += 0.5) {
@@ -659,7 +659,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 				}
 			}
 		}
-		level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 0.3, centre.z, 12, slam.radius() / 2.0, 0.1, slam.radius() / 2.0, 0.0);
+		if (slam.burst() != ParticleTypes.LARGE_SMOKE) { // white clouds do not go with darkness
+			level.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y + 0.3, centre.z, 12, slam.radius() / 2.0, 0.1, slam.radius() / 2.0, 0.0);
+		}
 		level.sendParticles(slam.burst(), centre.x, centre.y + 0.3, centre.z, 40, slam.radius() / 2.0, 0.5, slam.radius() / 2.0, 0.02);
 		soundsLike(Action.SLAM, SoundEvents.GENERIC_EXPLODE.value(), 1.0f, 0.6f);
 	}

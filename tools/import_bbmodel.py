@@ -60,6 +60,7 @@ WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_s
         "riddle_statue", "order_button", "fate_door", "riddle_lamp",
         "gaoler_king", "gaoler_head", "gaoler_hand_right", "gaoler_hand_left", "gaol_eye",
         "judgment_archbishop", "judgment_sigil",
+        "light_eater", "shade_thrall", "holy_brazier", "light_stand", "holy_flame",
         "sunlight_altar"]  # no monsters but things, imported the same way
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player

@@ -561,6 +561,62 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** He rises out of a pool of darkness and swallows the last light of the hall. In the end all he ate bursts out of him, and his mouth swallows him. */
+	static final BossScene LIGHT_EATER = new BossScene(100, 108, (stage, t) -> {
+		if (t < 40 && t % 4 == 1) {
+			DungeonMonster.ring(stage.level, ParticleTypes.SOUL_FIRE_FLAME, stage.at(0, 0, 0), 3.0 - t * 0.03);
+			stage.sparks(ParticleTypes.LARGE_SMOKE, 0.1, 1.4, 0.05, 12, 0.01);
+		}
+		if (t > 68 && t < 92 && t % 2 == 0) { // from everywhere into his mouth
+			for (int i = 0; i < 8; i++) {
+				double angle = Math.PI * 2.0 * (i + t * 0.13) / 8.0;
+				stage.level.sendParticles(ParticleTypes.FLAME, stage.at(0, 2.0, 0).x + Math.cos(angle) * 6.0, stage.at(0, 2.0, 0).y + Math.sin(i * 2.0), stage.at(0, 2.0, 0).z + Math.sin(angle) * 6.0,
+						0, -Math.cos(angle), 0.0, -Math.sin(angle), 0.35);
+			}
+		}
+		switch (t) {
+			case 1 -> stage.sound("monster.abyss_king.fade", 0.6f);
+			case 32 -> stage.sound("monster.abyss_king.rise", 0.7f);
+			case 46 -> {
+				stage.sound("monster.abyss_king.slam.blow", 0.8f);
+				stage.sparks(ParticleTypes.LARGE_SMOKE, 0.3, 1.7, 0.4, 60, 0.05);
+				stage.rubble(3.5, 60);
+				stage.shove(6.0, 0.9);
+			}
+			case 66 -> stage.sound("monster.abyss_king.wave.tell", 0.6f);
+			case 92 -> {
+				stage.sound("monster.abyss_king.wave.blow", 0.7f);
+				stage.sound("monster.abyss_king.roar", 0.6f);
+				stage.shove(7.0, 0.8);
+			}
+			default -> {}
+		}
+	}, (stage, t) -> {
+		if (t > 28 && t < 62 && t % 2 == 0) { // the lights he ate fly home
+			for (int i = 0; i < 6; i++) {
+				double angle = t * 0.7 + i * Math.PI / 3.0;
+				stage.level.sendParticles(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME, stage.at(0, 2.0, 0.6).x, stage.at(0, 2.0, 0.6).y, stage.at(0, 2.0, 0.6).z,
+						0, Math.cos(angle), 0.5 + 0.2 * i, Math.sin(angle), 0.4);
+			}
+		}
+		switch (t) {
+			case 1 -> stage.sound("monster.abyss_king.cracks", 0.8f);
+			case 12, 20 -> stage.sound("monster.abyss_king.beat", 0.8f + t * 0.01f);
+			case 28 -> {
+				stage.sound("monster.abyss_king.wave.blow", 1.2f);
+				stage.sound("monster.abyss_king.roar", 0.6f);
+				stage.sparks(ParticleTypes.FLAME, 2.0, 0.8, 0.8, 70, 0.3);
+			}
+			case 62 -> stage.sound("monster.abyss_king.wave.tell", 0.9f);
+			case 80 -> stage.sound("monster.abyss_king.crown", 0.9f);
+			case 98 -> {
+				stage.sound("monster.boss.passing", 0.9f);
+				stage.sparks(ParticleTypes.END_ROD, 0.4, 0.6, 0.3, 30, 0.06);
+			}
+			default -> {}
+		}
+	});
+
 	/** He comes down from the height of the nave and beats the floor with his crosier. In the end his wings break one by one and his robes fall in. */
 	static final BossScene ARCHBISHOP = new BossScene(100, 108, (stage, t) -> {
 		if (t < 54 && t % 3 == 1) {

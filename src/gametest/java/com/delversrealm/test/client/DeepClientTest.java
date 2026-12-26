@@ -49,11 +49,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons at the seal towers: "deep_view" looks at the altars and the rooms of all three, "deep" goes through one with a companion, and "riddles" gets all riddles wrong and right, "gaoler" and "archbishop" fight the masters of the gaol and of the cathedral. */
+/** The dungeons at the seal towers: "deep_view" looks at the altars and the rooms of all three, "deep" goes through one with a companion, and "riddles" gets all riddles wrong and right, "gaoler", "archbishop" and "light_eater" fight the masters of the three. */
 public class DeepClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		for (String suite : new String[] {"deep", "deep_view", "riddles", "gaoler", "archbishop"}) {
+		for (String suite : new String[] {"deep", "deep_view", "riddles", "gaoler", "archbishop", "light_eater"}) {
 			if (!CavernsClientTest.enabled(suite)) {
 				continue;
 			}
@@ -68,6 +68,8 @@ public class DeepClientTest implements FabricClientGameTest {
 					GaolerClientTest.fight(context, server);
 				} else if (suite.equals("archbishop")) {
 					ArchbishopClientTest.fight(context, server);
+				} else if (suite.equals("light_eater")) {
+					LightEaterClientTest.fight(context, server);
 				} else if (suite.equals("riddles")) {
 					riddles(context, world, server);
 				} else {

@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.client.guide.GuideScreen;
 import com.delversrealm.client.monster.ArchbishopRenderer;
 import com.delversrealm.client.monster.GaolerKingRenderer;
+import com.delversrealm.client.monster.LightEaterRenderer;
 import com.delversrealm.client.monster.BloodArrowRenderer;
 import com.delversrealm.client.monster.CrystalSpikeRenderer;
 import com.delversrealm.client.monster.GearDiscRenderer;
@@ -156,6 +157,11 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.JUDGMENT_ARCHBISHOP, ArchbishopRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.JUDGMENT, JudgmentRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.LIGHT_PILLAR, LightPillarRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.LIGHT_EATER, LightEaterRenderer::new);
+		wildMonster(ModEnemies.SHADE_THRALL, "shade_thrall", 0.3f, 1.5, 1.0f);
+		EntityRendererRegistry.register(ModEnemies.HOLY_BRAZIER, context -> new FirePlaceRenderer(context, "holy_brazier"));
+		EntityRendererRegistry.register(ModEnemies.LIGHT_STAND, context -> new FirePlaceRenderer(context, "light_stand"));
+		EntityRendererRegistry.register(ModEnemies.HOLY_FLAME, HolyFlameRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.LAMP_ORB, context -> new ThrownPartRenderer<>(context, "mist_sovereign", "orb_1", 1.0f, -0.25f, 0.0f, ThrownPartRenderer.UPRIGHT));
 		EntityRendererRegistry.register(ModEnemies.SPIRIT_LANTERN, SpiritLanternRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.RIDDLE_PROP, RiddlePropRenderer::new);
@@ -177,6 +183,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		SunAltarRenderer.init();
 		RealmArmorRenderer.init();
 		ArmorTooltip.init();
+		DarkHall.init();
 		SkyView.init(); // before everything else that is done with the attack key
 		CannonControl.init(); // before the weapons: whoever sits on a cannon does not swing one
 		WeaponMotions.init();

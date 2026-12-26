@@ -1624,6 +1624,72 @@ class Archbishop(Actor):
         return out
 
 
+class LightEater(Actor):
+    """The master of the palace without lights. He rises out of a pool of darkness and draws the last light of the hall into the mouth in his
+    belly. In the end, still on his knees, he cannot hold what he has eaten: it bursts out of him, and his own mouth draws him in. Only the
+    crowned mask is left lying there."""
+
+    def __init__(self):
+        super().__init__("light_eater")
+
+    def shown(self, animation, t):
+        pose = self.rig.played(animation, t)
+        for n in self.rig.effects:
+            if not np.any(pose.get(n, "scale")):
+                pose.set(n, "scale", GONE)
+        return pose
+
+    def spawn(self):
+        rises, eats, end = 1.6, 2.6, 5.0  # his own two motions, one after the other
+
+        def at(t):
+            if t < rises:  # only the pool he will rise from, which grows
+                pose = self.shown("vanish", 1.0)
+                pose.set("base", "scale", GONE)
+                return pose
+            return self.shown("appear", t - rises) if t < eats else self.shown("devour", t - eats)
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 1.0], [end, 1.0]]
+        return out
+
+    def death(self):
+        rears, empties, eaten, end = 1.4, 2.0, 3.1, 5.4
+        mask = Loose(self, "head", eaten + 0.25, (3, -30, -34), rot([-70, 18, 10]), 0.7, solid=["head"])
+
+        def at(t):
+            pose = self.shown("exposed", t)
+            shakes = curve(t, (0, 0), (1.2, 1), (rears + 0.2, 0))
+            pose.add("chest", "rotation", [shakes * 3 * math.sin(31 * t), shakes * 2 * math.sin(23 * t), 0])
+            if t > rears:  # thrown back, everything he ate leaves him
+                pose = pose.mixed(self.shown("burned", 0.24 + min(t - rears, 0.45) * 0.8), smooth((t - rears) / 0.22))
+                pose.add("chest", "rotation", [2.5 * math.sin(29 * t) * (1 - smooth((t - empties) / 1.0)), 0, 0])
+            if t > empties + 0.6:
+                pose = pose.mixed(self.shown("devour", 1.2 + (t - empties - 0.6) * 0.45), smooth((t - empties - 0.6) / 0.5))
+                if t < eaten - 0.1:
+                    for i in (1, 2, 3):
+                        pose.set(f"fx_pull_{i}", "scale", GONE)
+            light = curve(t, (0, 0), (0.9, 0.25), (rears, 0.55, "in"), (rears + 0.25, 0.8, "out"), (eaten, -0.97))
+            pose.set("belly_light", "scale", np.ones(3) * light)
+            left = max(1 - smooth((t - eaten - 0.2) / 0.95), 0.02)
+            pose.set("base", "scale", np.ones(3) * (left - 1))
+            pose.add("base", "position", [0, -20 * (1 - left), 0])  # into the mouth, not into the floor
+            where = mask.step(pose, t)
+            if where is not None:
+                stays = max(1 - smooth((t - 4.75) / 0.5), 0.001)
+                size = np.linalg.norm(np.linalg.inv(pose.world(self.rig.parent["head"]))[:3, 0])  # whatever it hung on is gone, it is not
+                pose.place("head", where, self.rig.turn["head"] + self.last.get("head", "rotation"))
+                pose.set("head", "scale", np.ones(3) * (size * stays - 1))
+            if t > eaten + 1.15:  # nothing is left of the rest
+                for n in self.rig.effects:
+                    pose.set(n, "scale", GONE)
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [end, 1.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1653,7 +1719,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh, Sovereign, Gaoler, Archbishop):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh, Sovereign, Gaoler, Archbishop, LightEater):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

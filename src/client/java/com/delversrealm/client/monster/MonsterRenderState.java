@@ -17,6 +17,9 @@ public class MonsterRenderState extends LivingEntityRenderState {
 	/** Which wing of the archbishop shines: 0 to 3, 4 for none, -1 for all; and the way of the light from each of them, or null. */
 	public int wing = -1;
 	public Vec3[][] rays;
+	/** How much of the shroud of the light eater is there, and how large the light in his belly is, both from 0 to 1. */
+	public float shroud = 1;
+	public float belly = 1;
 	/** The action last started (null: none) and the ticks since. */
 	public DungeonMonster.Action action;
 	public float actionTime;
