@@ -120,9 +120,9 @@ def section_with_allies(name, title, allies, *cuts):
 
 section_with_allies("start", ("はじめに", "Start Here"), (
     "掘るのは楽に、迷宮は手ごわく。道具と仲間をそろえて、奥へ進もう。\n\n"
-    "大まかな道のり:\n1. 掘る道具と仲間をそろえる\n2. 水晶の洞窟界へ\n3. 迷宮でボスを倒す\n4. 忘却の遺跡界へ\n5. 深淵の王国で王に挑む\n\n青い字とレシピの絵はクリックできる。ページは←→キーかホイールでめくる。",
+    "大まかな道のり:\n1. 掘る道具と仲間をそろえる\n2. 水晶の洞窟界へ\n3. 迷宮でボスを倒す\n4. 忘却の遺跡界へ\n5. 深淵の王国で王に挑む\n6. 塔の下の迷宮で武具を冥魂に\n\n青い字とレシピの絵はクリックできる。ページは←→キーかホイールでめくる。",
     "Mining is easy here; dungeons are not.\n\n"
-    "The road:\n1. Tools and companions\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel."),
+    "The road:\n1. Tools and companions\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n6. The depths under the towers\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel."),
     (("道具と仲間をそろえて", "道具をそろえて"), None),
     (("掘る道具と仲間をそろえる", "掘る道具をそろえる"), ("Tools and companions", "Good tools")))
 section("mining", ("掘る道具", "Mining Tools"), (
@@ -220,6 +220,30 @@ section("sunlit", ("陽光の強化", "Sunlit Gear"), (
     "Pour Sun Shards on a Sun Altar into the Sand King's blades, the Mist Longbow and their sets. The altar takes 3 ancient shards, a gold block and a sun shard.\n\n"
     "Place a piece and pour; hold the button to go on. What is poured stays in it.\n\n"
     "Each shard helps a little, the last a lot, and it changes its look.\n- Weapon: 8 (+20% damage)\n- Chestplate: 6\n- Leggings: 4\n- Helmet, boots: 3\n(+1 armor, +1 toughness each)"))
+section_with_allies("deep", ("封印の下の迷宮", "Depths of the Seals"), (
+    "深淵の王国の封印の塔のそばに「封印の祭壇」が建つ(近くを歩くと現れる)。深淵の迷宮の鍵(深淵石3+迷宮の鍵+王城の魂鉄)を使う。行き先は塔で決まる:\n・深淵の地下牢\n・彩光の大聖堂\n・灯の無い宮殿\n\n"
+    "鍵を空中で使うと一番近い祭壇、しゃがむと3つの方向がわかる。1回で1本使う。\n\n"
+    "道には謎解きが3つ。間違えると炎か敵の波が来る(三つの扉は別)。仲間は連れて行ける。回復は合計50まで。敵はとても手強い。\n\n"
+    "主を倒すと宝箱に深淵魂。",
+    "Sealed Altars rise by the seal towers of the Abyssal Kingdom. Use an Abyss Dungeon Key (3 abyss shards, a Dungeon Key, castle soul iron). The tower picks the dungeon:\n- Abyssal Gaol\n- Cathedral of Coloured Light\n- Lightless Palace\n\n"
+    "Use the key in the air for the nearest altar, sneaking for all three. One key per run.\n\n"
+    "Three riddles wait; a wrong answer brings fire or foes (not at the three doors). Companions may come. Healing: 50. Foes are fierce.\n\n"
+    "Abyss Souls lie in the reward chest."),
+    (("仲間は連れて行ける。", ""), ("Companions may come. ", "")))
+section("abyssal_dungeons", ("冥魂の迷宮", "Abyssal Trials"), (
+    "深淵の祭台で、深淵の迷宮の鍵に深淵魂を5個注ぐと「冥魂の鍵」になる。同じ祭壇で使うと、より険しい迷宮が開く。\n\n"
+    "・鍵は失敗しても残り、制した迷宮を覚える\n・敵は体力1.4倍・攻撃1.25倍。回復は30まで。謎は1段難しい\n・宝箱の深淵魂が増える\n・3つ制すと鍵が「封印の玉座の鍵」になる(使い道はまだわからない)\n\n"
+    "主の新しい攻撃:\n・看守の巨王: 床の鎖の線の間に立つ。2度目はずれる\n・裁きの大司教: 回る聖十字と一緒に走る\n・灯喰らい: 影の手は動き続けるか、灯の中へ",
+    "Pour 5 Abyss Souls into an Abyss Dungeon Key on an Abyss Altar. At the same altars this Abyssal Key opens harder dungeons.\n\n"
+    "- It stays until all three are conquered\n- Foes: 1.4x health, 1.25x damage. Healing: 30. Harder riddles\n- More souls in the chest\n- After all three it becomes the Key of the Sealed Throne\n\n"
+    "New attacks:\n- Gaoler King: stand between the chains; they shift\n- Archbishop: run with the turning cross\n- Eater of Lights: keep moving from the hands, or stay in the light"))
+section("abyssal", ("冥魂の強化", "Abyssal Gear"), (
+    "深淵の祭台で、枯王の大斧・魂火の杖とその装束に深淵魂を注ぐ。台は深淵石3+泣く黒曜石+深淵魂1で作る。\n\n"
+    "品物を置いて「魂を注ぐ」。押し続けると続けて注ぐ。途中で取り出しても、注いだ分は残る。\n\n"
+    "1個ごとに少し強くなり、満タンで一気に強くなり、見た目も変わる。\n・武器: 8個(攻撃力+20%)\n・鎧: 6個\n・脚甲: 4個\n・兜と靴: 3個\n(防具は1つごとに防御力+1・強度+1)",
+    "Pour Abyss Souls on an Abyss Altar into the Withered King's Axe, the Soulfire Staff and their sets. The altar takes 3 abyss shards, crying obsidian and a soul.\n\n"
+    "Place a piece and pour; hold the button to go on. What is poured stays in it.\n\n"
+    "Each soul helps a little, the last a lot, and it changes its look.\n- Weapon: 8 (+20% damage)\n- Chestplate: 6\n- Leggings: 4\n- Helmet, boots: 3\n(+1 armor, +1 toughness each)"))
 section("abyss_foes", ("深淵の敵", "Foes of the Abyss"), (
     "王城の者は塔も守り、外も見回る。床の青い印が次に来る場所。\n\n"
     "・魂火の射手: 火の玉は初めだけ曲がる。近くまで引きつけて横へ\n・重騎士: 離れると青い2本線を突進する。線の外へ\n"

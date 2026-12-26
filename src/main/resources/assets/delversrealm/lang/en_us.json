@@ -296,7 +296,7 @@
 	"guide.delversrealm.chapter.journey": "The Journey",
 	"guide.delversrealm.chapter.arms": "Weapons",
 	"guide.delversrealm.start.title": "Start Here",
-	"guide.delversrealm.start.body": "Mining is easy here; dungeons are not.\n\nThe road:\n1. Good tools\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel.",
+	"guide.delversrealm.start.body": "Mining is easy here; dungeons are not.\n\nThe road:\n1. Good tools\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n6. The depths under the towers\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel.",
 	"guide.delversrealm.mining.title": "Mining Tools",
 	"guide.delversrealm.mining.body": "%1$s: vein miner on/off (breaks connected ores and logs).\n\nDrill pick: Mk.I digs 3x3 and is pickaxe, axe, shovel and hoe in one. Mk.II (5x5) and Mk.III (7x7) need drill cores.\n\nOre radar: right-click; ores glow.\n\nPortable storage: right-click; sneak to stow materials.",
 	"guide.delversrealm.caverns.title": "Crystal Caverns",
@@ -1858,5 +1858,11 @@
 	"subtitles.delversrealm.weapon.withered_king_axe.spin": "The great axe spins",
 	"subtitles.delversrealm.weapon.withered_king_axe.swing": "Great axe heaves",
 	"subtitles.delversrealm.weapon.withered_king_axe.through": "A blow with all its weight",
-	"subtitles.delversrealm.weapon.withered_king_axe.throw": "Great axe thrown"
+	"subtitles.delversrealm.weapon.withered_king_axe.throw": "Great axe thrown",
+	"guide.delversrealm.deep.title": "Depths of the Seals",
+	"guide.delversrealm.deep.body": "Sealed Altars rise by the seal towers of the Abyssal Kingdom. Use an Abyss Dungeon Key (3 abyss shards, a Dungeon Key, castle soul iron). The tower picks the dungeon:\n- Abyssal Gaol\n- Cathedral of Coloured Light\n- Lightless Palace\n\nUse the key in the air for the nearest altar, sneaking for all three. One key per run.\n\nThree riddles wait; a wrong answer brings fire or foes (not at the three doors). Healing: 50. Foes are fierce.\n\nAbyss Souls lie in the reward chest.",
+	"guide.delversrealm.abyssal_dungeons.title": "Abyssal Trials",
+	"guide.delversrealm.abyssal_dungeons.body": "Pour 5 Abyss Souls into an Abyss Dungeon Key on an Abyss Altar. At the same altars this Abyssal Key opens harder dungeons.\n\n- It stays until all three are conquered\n- Foes: 1.4x health, 1.25x damage. Healing: 30. Harder riddles\n- More souls in the chest\n- After all three it becomes the Key of the Sealed Throne\n\nNew attacks:\n- Gaoler King: stand between the chains; they shift\n- Archbishop: run with the turning cross\n- Eater of Lights: keep moving from the hands, or stay in the light",
+	"guide.delversrealm.abyssal.title": "Abyssal Gear",
+	"guide.delversrealm.abyssal.body": "Pour Abyss Souls on an Abyss Altar into the Withered King's Axe, the Soulfire Staff and their sets. The altar takes 3 abyss shards, crying obsidian and a soul.\n\nPlace a piece and pour; hold the button to go on. What is poured stays in it.\n\nEach soul helps a little, the last a lot, and it changes its look.\n- Weapon: 8 (+20% damage)\n- Chestplate: 6\n- Leggings: 4\n- Helmet, boots: 3\n(+1 armor, +1 toughness each)"
 }

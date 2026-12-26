@@ -110,7 +110,9 @@ public final class GuideContents {
 						new Section("forgotten", ModItems.FORGOTTEN_DUNGEON_KEY),
 						new Section("sun_dungeons", ModItems.SUN_CORE),
 						new Section("abyss", ModItems.ABYSS_KEY),
-						new Section("abyss_foes", ModItems.ABYSS_SIGIL))),
+						new Section("abyss_foes", ModItems.ABYSS_SIGIL),
+						new Section("deep", ModItems.ABYSS_DUNGEON_KEY),
+						new Section("abyssal_dungeons", ModItems.SEALED_KEY))),
 				new Chapter("arms", List.of(
 						new Section("parts", ModItems.THUNDER_BLADE),
 						new Section("thunder", ModItems.THUNDER_SWORD, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
@@ -125,12 +127,13 @@ public final class GuideContents {
 						new Section("sunlit", ModItems.SUN_SHARD, List.of(), null, null, List.of(ModBlocks.SUN_ALTAR.asItem())),
 						new Section("abyss_arms", ModItems.KING_AXE_HEAD),
 						new Section("king_axe", ModItems.WITHERED_KING_AXE, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
-						new Section("soulfire", ModItems.SOULFIRE_STAFF, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third")))), allies(), Stream.of(
+						new Section("soulfire", ModItems.SOULFIRE_STAFF, "key.delversrealm.weapon_skill", "key.delversrealm.weapon_second", "key.delversrealm.weapon_third"),
+						new Section("abyssal", ModItems.ABYSS_SOUL, List.of(), null, null, List.of(ModBlocks.ABYSS_ALTAR.asItem()))))), allies(), Stream.of(
 				new Chapter("armor", Stream.concat(Stream.of(new Section("armor", Items.DIAMOND_CHESTPLATE)),
 						booked().map(Section::armor)).toList()),
 				new Chapter("recipes", Stream.of(Stream.of(
 						Section.recipes("recipes_tools", ModItems.DRILL_PICK_MK2, ModItems.GUIDE_BOOK, ModItems.DRILL_PICK_MK1, ModItems.DRILL_PICK_MK2,
-								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE, ModBlocks.SUN_ALTAR.asItem()),
+								ModItems.DRILL_PICK_MK3, ModItems.ORE_RADAR, ModItems.ORE_RADAR_ADVANCED, ModItems.PORTABLE_STORAGE, ModBlocks.SUN_ALTAR.asItem(), ModBlocks.ABYSS_ALTAR.asItem()),
 						Section.recipes("recipes_keys", ModItems.RUINS_DUNGEON_KEY, ModItems.CRYSTAL_KEY, ModItems.DUNGEON_KEY, ModItems.RUINS_DUNGEON_KEY,
 								ModItems.EMBER_DUNGEON_KEY, ModItems.CRYSTAL_DUNGEON_KEY, ModItems.OCEAN_DUNGEON_KEY, ModItems.STORM_DUNGEON_KEY, ModItems.BLOOD_DUNGEON_KEY,
 								ModItems.FORGOTTEN_KEY, ModItems.FORGOTTEN_DUNGEON_KEY, ModItems.ABYSS_KEY, ModItems.ABYSS_DUNGEON_KEY, ModItems.RECALL_STONE)), allyRecipes(), Stream.of(
