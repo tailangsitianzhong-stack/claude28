@@ -964,17 +964,24 @@ public class ChasmClientTest implements FabricClientGameTest {
 			return lanterns(s).stream().min(Comparator.comparingDouble(l -> l.distanceTo(shape))).orElseThrow().position();
 		});
 		Vec3 out = lantern.subtract(middle).multiply(1.0, 0.0, 1.0).normalize();
-		for (int time = 1; time <= 4; time++) {
+		List<Integer> before = server.computeOnServer(s -> shapes(s).stream().map(Entity::getId).toList());
+		for (int time = 1; time <= 6; time++) {
 			watch(context, server, lantern.subtract(out.scale(2.0)), lantern.add(0.0, 0.8, 0.0));
 			context.waitTicks(4);
-			if (context.computeOnClient(client -> client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof SpiritLantern)) {
-				break;
+			if (!context.computeOnClient(client -> client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof SpiritLantern)) {
+				System.out.println("[chasm] thrown aside before the lantern, time " + time); // a missile of the sovereign: a player would step up again, too
+				context.waitTicks(15);
+				continue;
 			}
-			System.out.println("[chasm] thrown aside before the lantern, time " + time); // a missile of the sovereign: a player would step up again, too
-			context.waitTicks(15);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(12);
+			// whether it was right or wrong, there are new shapes now, or none
+			if (!server.computeOnServer(s -> shapes(s).stream().map(Entity::getId).toList()).equals(before)) {
+				return;
+			}
+			String now = context.computeOnClient(client -> client.player.position().distanceTo(lantern) + " blocks away, looks at " + client.hitResult + ", screen " + client.screen + ", hand " + client.player.getMainHandItem());
+			System.out.println("[chasm] nothing came of the click, time " + time + ": " + now + ", server: " + server.computeOnServer(s -> player(s).position().distanceTo(lantern) + ", lit " + lit(s)));
 		}
-		context.getInput().pressKey(options -> options.keyUse);
-		context.waitTicks(12);
 	}
 
 	/** Strikes it down to the barrier, fails once, finds it twice behind the lanterns, and beats it. */
