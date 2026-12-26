@@ -1,8 +1,7 @@
 package com.delversrealm.client;
 
-import com.delversrealm.item.ModItems;
-import com.delversrealm.item.SunAltarMenu;
-import com.delversrealm.item.SunUpgrade;
+import com.delversrealm.item.InfusionMenu;
+import com.delversrealm.item.Infusion;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -15,10 +14,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The sun altar: the piece on the left, the bar of its sun power on the right, and the button that pours a shard into it;
+ * An altar: the piece on the left, the bar of its power on the right, and the button that pours a shard or a soul into it;
  * held down, it goes on pouring.
  */
-public class SunAltarScreen extends AbstractContainerScreen<SunAltarMenu> {
+public class InfusionScreen extends AbstractContainerScreen<InfusionMenu> {
 	private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
 	/** Ticks the button is held before it repeats, and between one shard and the next. */
 	private static final int HOLD = 8;
@@ -32,14 +31,14 @@ public class SunAltarScreen extends AbstractContainerScreen<SunAltarMenu> {
 	/** Ticks the button has been held down, or -1. */
 	private int held = -1;
 
-	public SunAltarScreen(SunAltarMenu menu, Inventory inventory, Component title) {
-		super(menu, inventory, title, SunAltarMenu.WIDTH, SunAltarMenu.HEIGHT);
+	public InfusionScreen(InfusionMenu menu, Inventory inventory, Component title) {
+		super(menu, inventory, title, InfusionMenu.WIDTH, InfusionMenu.HEIGHT);
 	}
 
 	@Override
 	protected void init() {
 		super.init();
-		this.pour = this.addRenderableWidget(Button.builder(Component.translatable("sun_altar.delversrealm.pour"), b -> {
+		this.pour = this.addRenderableWidget(Button.builder(Component.translatable(words("pour")), b -> {
 			send();
 			held = 0;
 		}).bounds(this.leftPos + 30, this.topPos + 40, 82, 20).build());
@@ -53,13 +52,17 @@ public class SunAltarScreen extends AbstractContainerScreen<SunAltarMenu> {
 		return super.mouseReleased(event);
 	}
 
+	private String words(String what) {
+		return this.menu.infusion.words + "_altar.delversrealm." + what;
+	}
+
 	private void send() {
-		this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, SunAltarMenu.POUR);
+		this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, InfusionMenu.POUR);
 	}
 
 	private void update() {
-		pour.active = SunUpgrade.takesShards(this.menu.piece())
-				&& (SunAltarMenu.shards(this.minecraft.player) > 0 || this.minecraft.player.hasInfiniteMaterials());
+		pour.active = Infusion.takesShards(this.menu.piece())
+				&& (this.menu.infusion.carried(this.minecraft.player) > 0 || this.minecraft.player.hasInfiniteMaterials());
 	}
 
 	@Override
@@ -90,7 +93,7 @@ public class SunAltarScreen extends AbstractContainerScreen<SunAltarMenu> {
 		}
 		ItemStack piece = this.menu.piece();
 		if (!piece.isEmpty()) {
-			bar(graphics, x + BAR_X, y + BAR_Y, SunUpgrade.power(piece), SunUpgrade.cost(piece));
+			bar(graphics, x + BAR_X, y + BAR_Y, Infusion.power(piece), Infusion.cost(piece));
 		}
 	}
 
@@ -104,9 +107,10 @@ public class SunAltarScreen extends AbstractContainerScreen<SunAltarMenu> {
 		int inside = BAR_HEIGHT - 2;
 		int filled = inside * power / cost;
 		boolean full = power >= cost;
+		boolean sun = this.menu.infusion == Infusion.SUN;
 		int bottom = y + BAR_HEIGHT - 1;
-		graphics.fill(x + 1, bottom - filled, x + BAR_WIDTH - 1, bottom, full ? 0xFFFFE070 : 0xFFF09A20);
-		graphics.fill(x + 2, bottom - filled, x + 4, bottom, full ? 0xFFFFFAD0 : 0xFFFFC850);
+		graphics.fill(x + 1, bottom - filled, x + BAR_WIDTH - 1, bottom, sun ? full ? 0xFFFFE070 : 0xFFF09A20 : full ? 0xFFD9A8FF : 0xFF8A3FE0);
+		graphics.fill(x + 2, bottom - filled, x + 4, bottom, sun ? full ? 0xFFFFFAD0 : 0xFFFFC850 : full ? 0xFFFBEEFF : 0xFFC07BFF);
 		for (int i = 1; i < cost; i++) {
 			graphics.fill(x + 1, bottom - inside * i / cost, x + BAR_WIDTH - 1, bottom - inside * i / cost + 1, 0x80000000);
 		}
@@ -118,22 +122,22 @@ public class SunAltarScreen extends AbstractContainerScreen<SunAltarMenu> {
 		graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0xFF404040, false);
 		ItemStack piece = this.menu.piece();
 		if (piece.isEmpty()) {
-			Component hint = Component.translatable("sun_altar.delversrealm.place");
+			Component hint = Component.translatable(words("place"));
 			graphics.text(this.font, hint, 71 - this.font.width(hint) / 2, 62, 0xFF606060, false);
 			return;
 		}
-		int cost = SunUpgrade.cost(piece);
-		int power = SunUpgrade.power(piece);
-		Component name = Component.translatable("sun_altar.delversrealm.power");
+		int cost = Infusion.cost(piece);
+		int power = Infusion.power(piece);
+		Component name = Component.translatable(words("power"));
 		int middle = BAR_X + BAR_WIDTH / 2;
 		graphics.text(this.font, name, middle - this.font.width(name) / 2, BAR_Y - 11, 0xFF404040, false);
 		String count = power + "/" + cost;
 		graphics.text(this.font, count, middle - this.font.width(count) / 2, BAR_Y + BAR_HEIGHT + 3, 0xFF404040, false);
-		graphics.item(new ItemStack(ModItems.SUN_SHARD), 92, SunAltarMenu.SLOT_Y);
-		graphics.text(this.font, "×" + SunAltarMenu.shards(this.minecraft.player), 109, SunAltarMenu.SLOT_Y + 5, 0xFF404040, false);
+		graphics.item(new ItemStack(this.menu.infusion.shard()), 92, InfusionMenu.SLOT_Y);
+		graphics.text(this.font, "×" + this.menu.infusion.carried(this.minecraft.player), 109, InfusionMenu.SLOT_Y + 5, 0xFF404040, false);
 		if (power >= cost) {
-			Component done = Component.translatable("sun_altar.delversrealm.full");
-			graphics.text(this.font, done, 71 - this.font.width(done) / 2, 62, 0xFF9A5A00, false);
+			Component done = Component.translatable(words("full"));
+			graphics.text(this.font, done, 71 - this.font.width(done) / 2, 62, this.menu.infusion == Infusion.SUN ? 0xFF9A5A00 : 0xFF6A1FB0, false);
 		}
 	}
 }

@@ -1,5 +1,6 @@
 package com.delversrealm.test.client;
 
+import com.delversrealm.item.Infusion;
 import static com.delversrealm.test.client.MonsterClientTest.act;
 import static com.delversrealm.test.client.MonsterClientTest.clear;
 
@@ -56,7 +57,7 @@ public class WildClientTest implements FabricClientGameTest {
 	private static void summon(TestServerContext server, String name, double x, double z, int yaw) {
 		MonsterClientTest.summon(server, name, x, z, yaw);
 		if (sunlit) {
-			server.runOnServer(s -> s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(DungeonMonster::setSunlit));
+			server.runOnServer(s -> s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(monster -> monster.infuse(Infusion.SUN)));
 		}
 	}
 
@@ -217,7 +218,7 @@ public class WildClientTest implements FabricClientGameTest {
 					shape.setYHeadRot(180.0f);
 					shape.show(i == 0);
 					if (sunlit) {
-						shape.setSunlit();
+						shape.infuse(Infusion.SUN);
 					}
 					s.overworld().addFreshEntity(shape);
 				}
@@ -325,7 +326,7 @@ public class WildClientTest implements FabricClientGameTest {
 				context.waitTicks(3);
 				motion(context, server, name, "sandstorm", m -> ((TrialPharaoh) m).sandstorm(), 14, 24, 30);
 				if (sunlit) {
-					motion(context, server, name, "sunfall", m -> ((TrialPharaoh) m).sunAttack(), 16, 26, 33, 45, 49);
+					motion(context, server, name, "sunfall", m -> ((TrialPharaoh) m).infusedAttack(), 16, 26, 33, 45, 49);
 				}
 				motion(context, server, name, "summon", m -> ((TrialPharaoh) m).call(), 22);
 			}
@@ -349,7 +350,7 @@ public class WildClientTest implements FabricClientGameTest {
 				motion(context, server, name, "volley", m -> ((MistSovereign) m).volley(), 14, 23, 28);
 				motion(context, server, name, "blink", m -> ((MistSovereign) m).blink(), 6, 12, 19);
 				if (sunlit) {
-					motion(context, server, name, "sunflare", m -> ((MistSovereign) m).sunAttack(), 12, 24, 30, 36);
+					motion(context, server, name, "sunflare", m -> ((MistSovereign) m).infusedAttack(), 12, 24, 30, 36);
 				}
 			}
 			case "clockwork_regent" -> {
@@ -362,7 +363,7 @@ public class WildClientTest implements FabricClientGameTest {
 					((ClockworkRegent) m).gears();
 				}, 12, 22, 25, 28, 32);
 				if (sunlit) {
-					motion(context, server, name, "dial", m -> ((ClockworkRegent) m).sunAttack(), 16, 25, 45, 70, 76);
+					motion(context, server, name, "dial", m -> ((ClockworkRegent) m).infusedAttack(), 16, 25, 45, 70, 76);
 				}
 			}
 			case "ruin_colossus" -> {

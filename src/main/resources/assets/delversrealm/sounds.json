@@ -320,6 +320,20 @@
 			"delversrealm:monster/abyss_royal_guard/thrust/tell"
 		]
 	},
+	"monster.abyssal.blow": {
+		"subtitle": "subtitles.delversrealm.monster.abyssal.blow",
+		"sounds": [
+			"delversrealm:monster/abyssal/blow_1",
+			"delversrealm:monster/abyssal/blow_2"
+		]
+	},
+	"monster.abyssal.tell": {
+		"subtitle": "subtitles.delversrealm.monster.abyssal.tell",
+		"sounds": [
+			"delversrealm:monster/abyssal/tell_1",
+			"delversrealm:monster/abyssal/tell_2"
+		]
+	},
 	"monster.acolyte.heal.blow": {
 		"subtitle": "subtitles.delversrealm.monster.acolyte.heal.blow",
 		"sounds": [
@@ -1665,6 +1679,19 @@
 			"delversrealm:monster/gaoler_king/idle_3"
 		]
 	},
+	"monster.gaoler_king.lattice.blow": {
+		"subtitle": "subtitles.delversrealm.monster.gaoler_king.lattice.blow",
+		"sounds": [
+			"delversrealm:monster/gaoler_king/lattice/blow_1",
+			"delversrealm:monster/gaoler_king/lattice/blow_2"
+		]
+	},
+	"monster.gaoler_king.lattice.tell": {
+		"subtitle": "subtitles.delversrealm.monster.gaoler_king.lattice.tell",
+		"sounds": [
+			"delversrealm:monster/gaoler_king/lattice/tell"
+		]
+	},
 	"monster.gaoler_king.roar": {
 		"subtitle": "subtitles.delversrealm.monster.gaoler_king.roar",
 		"sounds": [
@@ -1985,6 +2012,25 @@
 			"delversrealm:monster/judgment_archbishop/attack/tell"
 		]
 	},
+	"monster.judgment_archbishop.cross.blow": {
+		"subtitle": "subtitles.delversrealm.monster.judgment_archbishop.cross.blow",
+		"sounds": [
+			"delversrealm:monster/judgment_archbishop/cross/blow"
+		]
+	},
+	"monster.judgment_archbishop.cross.tell": {
+		"subtitle": "subtitles.delversrealm.monster.judgment_archbishop.cross.tell",
+		"sounds": [
+			"delversrealm:monster/judgment_archbishop/cross/tell"
+		]
+	},
+	"monster.judgment_archbishop.cross.turn": {
+		"subtitle": "subtitles.delversrealm.monster.judgment_archbishop.cross.turn",
+		"sounds": [
+			"delversrealm:monster/judgment_archbishop/cross/turn_1",
+			"delversrealm:monster/judgment_archbishop/cross/turn_2"
+		]
+	},
 	"monster.judgment_archbishop.death": {
 		"subtitle": "subtitles.delversrealm.monster.judgment_archbishop.death",
 		"sounds": [
@@ -2158,6 +2204,26 @@
 		"subtitle": "subtitles.delversrealm.monster.light_eater.fade",
 		"sounds": [
 			"delversrealm:monster/light_eater/fade"
+		]
+	},
+	"monster.light_eater.grasp.blow": {
+		"subtitle": "subtitles.delversrealm.monster.light_eater.grasp.blow",
+		"sounds": [
+			"delversrealm:monster/light_eater/grasp/blow"
+		]
+	},
+	"monster.light_eater.grasp.close": {
+		"subtitle": "subtitles.delversrealm.monster.light_eater.grasp.close",
+		"sounds": [
+			"delversrealm:monster/light_eater/grasp/close_1",
+			"delversrealm:monster/light_eater/grasp/close_2",
+			"delversrealm:monster/light_eater/grasp/close_3"
+		]
+	},
+	"monster.light_eater.grasp.tell": {
+		"subtitle": "subtitles.delversrealm.monster.light_eater.grasp.tell",
+		"sounds": [
+			"delversrealm:monster/light_eater/grasp/tell"
 		]
 	},
 	"monster.light_eater.hurt": {

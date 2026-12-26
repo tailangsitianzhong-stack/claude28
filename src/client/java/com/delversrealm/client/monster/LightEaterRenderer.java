@@ -35,8 +35,14 @@ public class LightEaterRenderer extends MonsterRenderer<Boss> {
 	}
 
 	public LightEaterRenderer(EntityRendererProvider.Context context) {
-		super(context, NAME, new Body(RealmGeometry.wildMonster(NAME, false)), 1.3f, 10.0, 1.0f);
-		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new Body(RealmGeometry.wildMonster(NAME, true)), state -> 1.0f);
+		this(context, NAME);
+		String infused = RealmGeometry.infused(NAME);
+		this.infused(infused == null ? null : new LightEaterRenderer(context, infused));
+	}
+
+	private LightEaterRenderer(EntityRendererProvider.Context context, String name) {
+		super(context, name, new Body(RealmGeometry.wildMonster(name, false)), 1.3f, 10.0, 1.0f);
+		this.glow(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"), new Body(RealmGeometry.wildMonster(name, true)), state -> 1.0f);
 	}
 
 	@Override

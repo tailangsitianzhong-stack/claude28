@@ -1,10 +1,10 @@
 package com.delversrealm.block;
 
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.delversrealm.DelversRealm;
+import com.delversrealm.item.Infusion;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -53,10 +54,13 @@ public final class ModBlocks {
 			.mapColor(MapColor.COLOR_CYAN).requiresCorrectToolForDrops().strength(5.0f, 6.0f).sound(SoundType.AMETHYST).lightLevel(s -> 14), true);
 
 	/** Where sun shards strengthen arms and armour; data and textures come from tools/gen_sun.py. */
-	public static final Block SUN_ALTAR = register("sun_altar", SunAltarBlock::new, BlockBehaviour.Properties.of()
-			.mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(4.0f, 9.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(SunAltarBlock.LIT) ? 14 : 8), true);
-	public static final BlockEntityType<SunAltarBlockEntity> SUN_ALTAR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
-			DelversRealm.id("sun_altar"), FabricBlockEntityTypeBuilder.create(SunAltarBlockEntity::new, SUN_ALTAR).build());
+	public static final Block SUN_ALTAR = register("sun_altar", props -> new InfusionAltarBlock(Infusion.SUN, props), BlockBehaviour.Properties.of()
+			.mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(4.0f, 9.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(InfusionAltarBlock.LIT) ? 14 : 8), true);
+	/** The same with the souls of the abyss; from tools/gen_abyssal.py. */
+	public static final Block ABYSS_ALTAR = register("abyss_altar", props -> new InfusionAltarBlock(Infusion.ABYSS, props), BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(4.0f, 9.0f).sound(SoundType.DEEPSLATE).noOcclusion().lightLevel(s -> s.getValue(InfusionAltarBlock.LIT) ? 14 : 8), true);
+	public static final BlockEntityType<InfusionAltarBlockEntity> INFUSION_ALTAR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			DelversRealm.id("sun_altar"), FabricBlockEntityTypeBuilder.create(InfusionAltarBlockEntity::new, SUN_ALTAR, ABYSS_ALTAR).build());
 
 	/** Ores of the new weapons, one in each dimension. Data and textures come from tools/gen_weapon_ores.py. */
 	public static final Block THUNDER_CRYSTAL_ORE = register("thunder_crystal_ore", p -> new DropExperienceBlock(UniformInt.of(3, 7), p),
@@ -141,6 +145,7 @@ public final class ModBlocks {
 			output.accept(MANA_CRYSTAL_ORE);
 			output.accept(MANA_CRYSTAL_BLOCK);
 			output.accept(SUN_ALTAR);
+			output.accept(ABYSS_ALTAR);
 			output.accept(ANCIENT_ORE);
 			output.accept(ABYSS_CRYSTAL);
 			output.accept(ABYSS_CLUSTER);

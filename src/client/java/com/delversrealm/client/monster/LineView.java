@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 final class LineView {
 	/** Adds to what is behind it, so that it shines where its layers lie over each other. */
 	private static final RenderType LIGHT = RenderTypes.lightning();
-	private static final RenderType IRON = RenderTypes.entityCutout(Identifier.withDefaultNamespace("textures/block/iron_chain.png"));
+	static final RenderType IRON = RenderTypes.entityCutout(Identifier.withDefaultNamespace("textures/block/iron_chain.png"));
 	private static final float THIN = 0.03f;
 	private static final float WIDE = 0.24f;
 	/** When his chains leave his back, and how long they are on their way. */
@@ -117,7 +117,7 @@ final class LineView {
 	}
 
 	/** Links one after the other, each turned against the one before, as the chain of the game has them. */
-	private static void chain(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, int light) {
+	static void chain(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, int light) {
 		Vec3 way = to.subtract(from);
 		double length = way.length();
 		if (length < 0.05) {

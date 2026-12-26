@@ -65,6 +65,12 @@ public class GaolerKing extends Boss {
 	private static final double BREATH_WIDE = 3.6;
 	/** Blocks a tick. */
 	private static final double BREATH_SPEED = 1.7;
+	private static final int LATTICE = 72;
+	/** When the chains come out of the floor. */
+	public static final int LATTICE_FIRST = 32;
+	public static final int LATTICE_SECOND = 56;
+	/** Away from his gaol: how far they reach. */
+	private static final float LATTICE_FAR = 10.0f;
 	/** The iron mask lets through so much of a blow. */
 	private static final float MASK = 0.5f;
 
@@ -201,6 +207,26 @@ public class GaolerKing extends Boss {
 		startAction(Action.CHAIN, CHAIN, THROWS);
 	}
 
+	/** Chains come up through the floor in a grid, and then once more where it was safe. */
+	@Override
+	public void infusedAttack() {
+		follows = false;
+		startAction(Action.LATTICE, LATTICE, LATTICE_FIRST);
+		if (breach != null) {
+			tell("lattice");
+		}
+	}
+
+	private void lattice(ServerLevel level, int ticks) {
+		if (ticks == 2 || ticks == LATTICE_FIRST + 2) {
+			boolean second = ticks > LATTICE_FIRST;
+			Vec3 middle = breach == null ? this.position() : breach.at(breach.forward(), 0.0, 0.0, 0.0);
+			ChainLattice.mark(level, this, middle, breach == null ? LATTICE_FAR : (float) breach.wall(breach.forward()), second, (second ? LATTICE_SECOND : LATTICE_FIRST) - ticks);
+		} else if (ticks == LATTICE_SECOND) { // the first time it is the blow of the action, and sounds by itself
+			sounds("lattice.blow", 0.9f);
+		}
+	}
+
 	@Override
 	protected int committed(Action what) {
 		return isGrown() ? Integer.MAX_VALUE / 2 : what == Action.CHAIN ? 7 : super.committed(what);
@@ -283,6 +309,8 @@ public class GaolerKing extends Boss {
 		super.windUp(level, what, ticks);
 		if (what == Action.CHAIN) {
 			chains(level, ticks);
+		} else if (what == Action.LATTICE) {
+			lattice(level, ticks);
 		} else if (what == Action.ROAR && stage == Stage.GIANT) {
 			breathe(level, ticks);
 		} else if (what == Action.TRANSFORM) {
@@ -369,6 +397,9 @@ public class GaolerKing extends Boss {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		if (this.level() instanceof ServerLevel && this.isAlive() && (stage == Stage.SMALL || stage == Stage.GIANT && breathWarns <= 0) && infusedTurn()) {
+			infusedAttack();
+		}
 		if (!(this.level() instanceof ServerLevel level) || !this.isAlive() || stage == Stage.SMALL) {
 			return;
 		}
@@ -450,6 +481,7 @@ public class GaolerKing extends Boss {
 			for (EntityType<GaolerHand> type : List.of(ModEnemies.GAOLER_HAND_RIGHT, ModEnemies.GAOLER_HAND_LEFT)) {
 				GaolerHand part = type.create(level, EntitySpawnReason.MOB_SUMMONED);
 				part.serve(this, breach);
+				part.infuse(this.infusion());
 				level.addFreshEntity(part);
 				hands.add(part);
 			}
@@ -528,12 +560,13 @@ public class GaolerKing extends Boss {
 		eyesIn = isFurious() ? 150 : 200;
 		List<Breach.Spot> spots = new ArrayList<>(breach.spots());
 		Collections.shuffle(spots, new java.util.Random(this.random.nextLong()));
-		for (int i = 0; i < (isFurious() ? 4 : 2); i++) {
+		for (int i = 0; i < (isFurious() ? 4 : 2) + (isInfused() ? 1 : 0); i++) {
 			LivingEntity foe = prey();
 			if (foe == null) {
 				return;
 			}
 			GaolEye eye = ModEnemies.GAOL_EYE.create(level, EntitySpawnReason.MOB_SUMMONED);
+			eye.infuse(this.infusion());
 			eye.open(this, breach, spots.get(i), foe);
 			level.addFreshEntity(eye);
 		}

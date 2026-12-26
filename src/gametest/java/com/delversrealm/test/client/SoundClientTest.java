@@ -1,34 +1,35 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.enemy.WrapPriest;
-import com.delversrealm.enemy.WitheredWalker;
-import com.delversrealm.enemy.TombScarab;
-import com.delversrealm.enemy.Strayfire;
-import com.delversrealm.enemy.SiegeBeast;
-import com.delversrealm.enemy.Seraph;
-import com.delversrealm.enemy.RoyalGuard;
-import com.delversrealm.enemy.ResinWeaver;
-import com.delversrealm.enemy.MistDancer;
-import com.delversrealm.enemy.Leaper;
-import com.delversrealm.enemy.Executioner;
-import com.delversrealm.enemy.CogMoth;
-import com.delversrealm.enemy.BloodSeraph;
-import com.delversrealm.enemy.BellWarden;
-import com.delversrealm.enemy.AntlerKeeper;
-import com.delversrealm.enemy.AbyssPriest;
-import com.delversrealm.enemy.AbyssKnight;
 import com.delversrealm.enemy.AbyssKing;
-import com.delversrealm.enemy.Boss;
-import com.delversrealm.enemy.MistSovereign;
-import com.delversrealm.enemy.TrialPharaoh;
-import com.delversrealm.enemy.WardedBoss;
+import com.delversrealm.enemy.AbyssKnight;
+import com.delversrealm.enemy.AbyssPriest;
+import com.delversrealm.enemy.AntlerKeeper;
 import com.delversrealm.enemy.Archer;
+import com.delversrealm.enemy.BellWarden;
+import com.delversrealm.enemy.BloodSeraph;
+import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.Bulwark;
 import com.delversrealm.enemy.ClockworkRegent;
+import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.Executioner;
+import com.delversrealm.enemy.Leaper;
+import com.delversrealm.enemy.MistDancer;
+import com.delversrealm.enemy.MistSovereign;
+import com.delversrealm.enemy.ResinWeaver;
+import com.delversrealm.enemy.RoyalGuard;
 import com.delversrealm.enemy.RuinColossus;
+import com.delversrealm.enemy.Seraph;
+import com.delversrealm.enemy.SiegeBeast;
+import com.delversrealm.enemy.Strayfire;
+import com.delversrealm.enemy.TombScarab;
+import com.delversrealm.enemy.TrialPharaoh;
+import com.delversrealm.enemy.WardedBoss;
+import com.delversrealm.enemy.WitheredWalker;
+import com.delversrealm.enemy.WrapPriest;
+import com.delversrealm.item.Infusion;
 import com.delversrealm.item.ThunderStorm;
 import com.delversrealm.sound.ModSounds;
 import java.io.IOException;
@@ -169,7 +170,7 @@ public class SoundClientTest implements FabricClientGameTest {
 		for (Object[] move : new Object[][] {{"regent_slash", 50, (Consumer<ClockworkRegent>) ClockworkRegent::sweep, "slash.tell", "slash.blow"},
 				{"regent_thrust", 50, (Consumer<ClockworkRegent>) ClockworkRegent::thrust, "thrust.tell", "thrust.blow"},
 				{"regent_gears", 70, (Consumer<ClockworkRegent>) ClockworkRegent::gears, "gears.tell", "gears.blow"},
-				{"regent_dial", 100, (Consumer<ClockworkRegent>) ClockworkRegent::sunAttack, "dial.tell", "dial.blow", "dial.turn"},
+				{"regent_dial", 100, (Consumer<ClockworkRegent>) ClockworkRegent::infusedAttack, "dial.tell", "dial.blow", "dial.turn"},
 				{"regent_hurt", 40, (Consumer<ClockworkRegent>) b -> b.hurtServer((net.minecraft.server.level.ServerLevel) b.level(), b.damageSources().magic(), 5.0f), "hurt"}}) {
 			begin();
 			@SuppressWarnings("unchecked") Consumer<ClockworkRegent> does = (Consumer<ClockworkRegent>) move[2];
@@ -207,7 +208,7 @@ public class SoundClientTest implements FabricClientGameTest {
 		// the same blow in the light of the sun
 		server.runOnServer(s -> {
 			boss[0].shatter();
-			boss[0].setSunlit();
+			boss[0].infuse(Infusion.SUN);
 		});
 		context.waitTicks(90);
 		begin();
@@ -276,12 +277,12 @@ public class SoundClientTest implements FabricClientGameTest {
 			}
 			case "trial_pharaoh" -> {
 				moves.add(new Move("sandstorm", 60, b -> ((TrialPharaoh) b).sandstorm(), "sandstorm.tell", "sandstorm.blow"));
-				moves.add(new Move("sunfall", 90, b -> ((TrialPharaoh) b).sunAttack(), "sunfall.tell", "sunfall.blow"));
+				moves.add(new Move("sunfall", 90, b -> ((TrialPharaoh) b).infusedAttack(), "sunfall.tell", "sunfall.blow"));
 			}
 			case "mist_sovereign" -> {
 				moves.add(new Move("volley", 70, b -> ((MistSovereign) b).volley(), "volley.tell", "volley.blow"));
 				moves.add(new Move("blink", 45, b -> ((MistSovereign) b).blink(), "blink.tell", "blink.blow"));
-				moves.add(new Move("sunflare", 80, b -> ((MistSovereign) b).sunAttack(), "sunflare.tell", "sunflare.blow"));
+				moves.add(new Move("sunflare", 80, b -> ((MistSovereign) b).infusedAttack(), "sunflare.tell", "sunflare.blow"));
 			}
 			default -> {}
 		}

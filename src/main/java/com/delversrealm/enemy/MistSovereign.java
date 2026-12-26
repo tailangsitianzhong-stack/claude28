@@ -68,7 +68,7 @@ public class MistSovereign extends WardedBoss {
 
 	/** Holds back the light in its lantern until it can no more. */
 	@Override
-	public void sunAttack() {
+	public void infusedAttack() {
 		startAction(Action.SUNFLARE, FLARE, FLARES);
 		if (this.level() instanceof ServerLevel level) {
 			for (ServerPlayer player : level.getPlayers(p -> p.distanceTo(this) < FLARE_REACH)) {

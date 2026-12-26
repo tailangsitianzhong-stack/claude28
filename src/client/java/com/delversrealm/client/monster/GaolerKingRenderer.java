@@ -17,6 +17,8 @@ public class GaolerKingRenderer extends MonsterRenderer<Boss> {
 	public GaolerKingRenderer(EntityRendererProvider.Context context) {
 		super(context, NAME, RealmGeometry.wildMonster(NAME, false), 1.3f, 16.0, 1.0f);
 		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new MonsterModel(RealmGeometry.wildMonster(NAME, true)), state -> 1.0f);
+		String infused = RealmGeometry.infused(NAME);
+		this.infused(infused == null ? null : MonsterRenderer.wild(context, infused, 1.3f, 16.0, 1.0f));
 		this.head = MonsterRenderer.wild(context, "gaoler_head", 0.0f, 9.0, GaolerKing.GIANT);
 	}
 

@@ -277,8 +277,8 @@ public class DungeonFight {
 		mob.snapTo(spot.x, spot.y, spot.z, level.getRandom().nextFloat() * 360.0f, 0.0f);
 		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.TRIGGERED, null);
 		mob.addTag(role.entityTag());
-		if (mob instanceof DungeonMonster own && dungeon.layout().sunlit) {
-			own.setSunlit();
+		if (mob instanceof DungeonMonster own) {
+			own.infuse(dungeon.layout().infusion);
 		}
 		set(mob, Attributes.FOLLOW_RANGE, 40.0);
 		return mob;

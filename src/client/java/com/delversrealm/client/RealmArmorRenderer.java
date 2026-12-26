@@ -2,9 +2,10 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.item.ArmorSet;
-import com.delversrealm.storage.ModComponents;
+import com.delversrealm.item.Infusion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,10 +87,11 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 	private final RenderType solid;
 	private final RenderType glow;
 	/** Draws the piece once it is full of sun power, where sun shards are anything to it; else null. */
-	private final RealmArmorRenderer sunlit;
+	/** Draws it once it is full of what it takes ({@link Infusion}), if it looks different then. */
+	private final RealmArmorRenderer infused;
 
-	private RealmArmorRenderer(String name, RealmArmorRenderer sunlit) {
-		this.sunlit = sunlit;
+	private RealmArmorRenderer(String name, RealmArmorRenderer infused) {
+		this.infused = infused;
 		this.model = new PieceModel(name, RealmGeometry.armor(name, false));
 		this.glowing = new PieceModel(name, RealmGeometry.armor(name, true));
 		Identifier texture = DelversRealm.id("textures/entity/armor/" + name + ".png");
@@ -102,8 +104,8 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 		for (ArmorSet set : ArmorSet.values()) {
 			for (ArmorType piece : set.pieces()) {
 				String name = set.id + "_" + piece.getName();
-				boolean takesShards = set == ArmorSet.SAND_KING || set == ArmorSet.MIST;
-				ArmorRenderer.register(context -> new RealmArmorRenderer(name, takesShards ? new RealmArmorRenderer("sunlit_" + name, null) : null), set.get(piece));
+				String infused = Arrays.stream(Infusion.values()).filter(infusion -> infusion.fits(set)).map(infusion -> infusion.id + "_" + name).filter(RealmGeometry::hasArmor).findFirst().orElse(null);
+				ArmorRenderer.register(context -> new RealmArmorRenderer(name, infused == null ? null : new RealmArmorRenderer(infused, null)), set.get(piece));
 			}
 		}
 	}
@@ -114,8 +116,8 @@ public final class RealmArmorRenderer implements ArmorRenderer {
 		if (state.isBaby) {
 			return;
 		}
-		if (sunlit != null && stack.has(ModComponents.SUNLIT)) {
-			sunlit.render(pose, collector, stack, state, slot, light, wearer);
+		if (infused != null && Infusion.isFull(stack)) {
+			infused.render(pose, collector, stack, state, slot, light, wearer);
 			return;
 		}
 		submit(wearer, state, model, collector, 1, pose, solid, light, state.outlineColor);

@@ -5,6 +5,7 @@ import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.DungeonMonster;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.Objects;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -23,14 +24,14 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 	public static class State extends EntityRenderState {
 		float yaw;
 		float pitch;
-		boolean sunlit;
+		boolean infused;
 	}
 
 	private final ModelPart part;
 	private final RenderType look;
-	/** Out of the hand of a sunlit one. */
-	private final ModelPart sunlitPart;
-	private final RenderType sunlitLook;
+	/** Out of the hand of one from the harder form of its dungeon. */
+	private final ModelPart infusedPart;
+	private final RenderType infusedLook;
 	private final float size;
 	/** How far above the hand that holds it its middle lies, and how far to the side, in blocks. */
 	private final float up;
@@ -45,9 +46,9 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 		super(context);
 		this.part = part(monster, bone);
 		this.look = look(monster);
-		String sunlit = RealmGeometry.hasSunlit(monster) ? RealmGeometry.SUNLIT + monster : monster;
-		this.sunlitPart = part(sunlit, bone);
-		this.sunlitLook = look(sunlit);
+		String infused = Objects.requireNonNullElse(RealmGeometry.infused(monster), monster);
+		this.infusedPart = part(infused, bone);
+		this.infusedLook = look(infused);
 		this.size = size;
 		this.up = up;
 		this.aside = aside;
@@ -66,8 +67,8 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 		return RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + monster + ".png"));
 	}
 
-	static boolean isSunlit(Entity thrown) {
-		return thrown instanceof Projectile projectile && projectile.getOwner() instanceof DungeonMonster owner && owner.isSunlit();
+	static boolean isInfused(Entity thrown) {
+		return thrown instanceof Projectile projectile && projectile.getOwner() instanceof DungeonMonster owner && owner.isInfused();
 	}
 
 	@Override
@@ -78,7 +79,7 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 	@Override
 	public void extractRenderState(E thrown, State state, float partialTick) {
 		super.extractRenderState(thrown, state, partialTick);
-		state.sunlit = isSunlit(thrown);
+		state.infused = isInfused(thrown);
 		Vec3 way = thrown.getDeltaMovement();
 		state.yaw = (float) Math.toDegrees(Math.atan2(-way.z, way.x));
 		state.pitch = (float) Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()));
@@ -93,7 +94,7 @@ public class ThrownPartRenderer<E extends Entity> extends EntityRenderer<E, Thro
 		poses.mulPose(Axis.ZP.rotationDegrees(spins == 0.0f ? 90.0f + state.pitch : spins == UPRIGHT ? 180.0f : -state.ageInTicks * spins));
 		poses.scale(size, size, size);
 		poses.translate(-aside, up, 0.0f);
-		collector.submitModelPart(state.sunlit ? sunlitPart : part, poses, state.sunlit ? sunlitLook : look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
+		collector.submitModelPart(state.infused ? infusedPart : part, poses, state.infused ? infusedLook : look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
 		poses.popPose();
 		super.submit(state, poses, collector, camera);
 	}

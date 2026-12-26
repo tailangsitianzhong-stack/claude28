@@ -44,6 +44,9 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		}
 	}
 
+	/** What only those of the harder form do, and what they are seen doing until they have a model with that motion: the first of these that there is. */
+	private static final Map<String, List<String>> INSTEAD = Map.of("lattice", List.of("roar", "slam"), "cross", List.of("rays"), "grasp", List.of("devour"));
+
 	private final Map<String, Motion> motions = new HashMap<>();
 	private final Motion idle;
 	private final Motion walk;
@@ -64,6 +67,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 			motions.put(name, new Motion(geometry.animation(name, (part, channel) -> !channel.equals("scale")),
 					geometry.animation(name, (part, channel) -> channel.equals("scale")), geometry.length(name) * 20.0f, geometry.glow(name), geometry.loops(name)));
 		}
+		INSTEAD.forEach((name, others) -> others.stream().filter(motions::containsKey).findFirst().ifPresent(other -> motions.putIfAbsent(name, motions.get(other))));
 		this.idle = motions.containsKey("idle") ? motions.get("idle") : motions.get("rest");
 		Motion moves = motions.containsKey("walk") ? motions.get("walk") : motions.get("move");
 		this.walk = moves == null ? idle : moves; // what never leaves its place

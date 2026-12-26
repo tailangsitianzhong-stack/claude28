@@ -20,7 +20,7 @@ public class GearDiscRenderer extends EntityRenderer<GearDisc, GearDiscRenderer.
 
 	public static class State extends EntityRenderState {
 		float yaw;
-		boolean sunlit;
+		boolean infused;
 	}
 
 	private final ModelPart wheel = ThrownPartRenderer.part("clockwork_regent", "gear_2");
@@ -41,7 +41,7 @@ public class GearDiscRenderer extends EntityRenderer<GearDisc, GearDiscRenderer.
 	@Override
 	public void extractRenderState(GearDisc disc, State state, float partialTick) {
 		super.extractRenderState(disc, state, partialTick);
-		state.sunlit = ThrownPartRenderer.isSunlit(disc);
+		state.infused = ThrownPartRenderer.isInfused(disc);
 		Vec3 way = disc.getDeltaMovement();
 		state.yaw = (float) Math.toDegrees(Math.atan2(-way.z, way.x));
 	}
@@ -52,7 +52,7 @@ public class GearDiscRenderer extends EntityRenderer<GearDisc, GearDiscRenderer.
 		poses.mulPose(Axis.YP.rotationDegrees(state.yaw)); // it rolls towards positive x
 		poses.mulPose(Axis.ZP.rotationDegrees(-state.ageInTicks * 55.0f));
 		poses.scale(SIZE, SIZE, SIZE);
-		collector.submitModelPart(state.sunlit ? sunlitWheel : wheel, poses, state.sunlit ? sunlitLook : look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
+		collector.submitModelPart(state.infused ? sunlitWheel : wheel, poses, state.infused ? sunlitLook : look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
 		poses.popPose();
 		super.submit(state, poses, collector, camera);
 	}

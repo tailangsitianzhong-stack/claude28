@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		" S ",
+		"AGA",
+		" A "
+	],
+	"key": {
+		"S": "delversrealm:abyss_soul",
+		"A": "delversrealm:abyss_shard",
+		"G": "minecraft:crying_obsidian"
+	},
+	"result": {
+		"id": "delversrealm:abyss_altar"
+	}
+}

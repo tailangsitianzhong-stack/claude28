@@ -1,12 +1,12 @@
 package com.delversrealm.test.client;
 
 import com.delversrealm.block.ModBlocks;
-import com.delversrealm.client.SunAltarScreen;
+import com.delversrealm.client.InfusionScreen;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.ModItems;
-import com.delversrealm.item.SunAltarMenu;
-import com.delversrealm.item.SunKey;
-import com.delversrealm.item.SunUpgrade;
+import com.delversrealm.item.InfusionMenu;
+import com.delversrealm.item.InfusedKey;
+import com.delversrealm.item.Infusion;
 import com.delversrealm.storage.ModComponents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -62,33 +62,33 @@ public class SunAltarClientTest implements FabricClientGameTest {
 			context.takeScreenshot("altar_block");
 
 			context.getInput().pressKey(options -> options.keyUse);
-			context.waitFor(client -> client.screen instanceof SunAltarScreen);
+			context.waitFor(client -> client.screen instanceof InfusionScreen);
 			context.waitTicks(3);
 			context.takeScreenshot("altar_empty");
 
 			// the blades on it, then one click for one shard
 			put(context, 1);
 			click(context);
-			context.waitFor(client -> SunUpgrade.power(piece(client.player.containerMenu)) == 1);
+			context.waitFor(client -> Infusion.power(piece(client.player.containerMenu)) == 1);
 			context.waitTicks(15);
-			check(context.computeOnClient(client -> SunUpgrade.power(piece(client.player.containerMenu))) == 1, "one click, one shard");
+			check(context.computeOnClient(client -> Infusion.power(piece(client.player.containerMenu))) == 1, "one click, one shard");
 			context.takeScreenshot("altar_one");
 
 			// held down it goes on until the thing is full, and no further
 			press(context);
 			context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-			context.waitFor(client -> SunUpgrade.power(piece(client.player.containerMenu)) >= 5, 100);
+			context.waitFor(client -> Infusion.power(piece(client.player.containerMenu)) >= 5, 100);
 			context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 			context.waitTicks(10);
-			int stopped = context.computeOnClient(client -> SunUpgrade.power(piece(client.player.containerMenu)));
+			int stopped = context.computeOnClient(client -> Infusion.power(piece(client.player.containerMenu)));
 			context.waitTicks(15);
-			check(context.computeOnClient(client -> SunUpgrade.power(piece(client.player.containerMenu))) == stopped && stopped < 8, "let go, it stops: " + stopped);
+			check(context.computeOnClient(client -> Infusion.power(piece(client.player.containerMenu))) == stopped && stopped < 8, "let go, it stops: " + stopped);
 			context.takeScreenshot("altar_part");
 			context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 			context.waitFor(client -> piece(client.player.containerMenu).has(ModComponents.SUNLIT), 100);
 			context.waitTicks(10);
 			context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-			check(context.computeOnClient(client -> SunAltarMenu.shards(client.player)) == 12, "eight shards were taken");
+			check(context.computeOnClient(client -> Infusion.SUN.carried(client.player)) == 12, "eight shards were taken");
 			context.takeScreenshot("altar_full");
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitFor(client -> client.screen == null);
@@ -105,17 +105,17 @@ public class SunAltarClientTest implements FabricClientGameTest {
 			world.getServer().runOnServer(s -> s.getPlayerList().getPlayers().get(0).getInventory().setItem(4, new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY, 3)));
 			context.waitTicks(3);
 			context.getInput().pressKey(options -> options.keyUse);
-			context.waitFor(client -> client.screen instanceof SunAltarScreen);
+			context.waitFor(client -> client.screen instanceof InfusionScreen);
 			put(context, 4);
 			click(context);
-			context.waitFor(client -> SunUpgrade.power(piece(client.player.containerMenu)) == 1);
+			context.waitFor(client -> Infusion.power(piece(client.player.containerMenu)) == 1);
 			context.takeScreenshot("altar_key_one");
 			press(context);
 			context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-			context.waitFor(client -> SunKey.is(piece(client.player.containerMenu)), 100);
+			context.waitFor(client -> InfusedKey.is(piece(client.player.containerMenu)), 100);
 			context.waitTicks(10);
 			context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-			check(context.computeOnClient(client -> SunAltarMenu.shards(client.player)) == 7, "five shards were taken");
+			check(context.computeOnClient(client -> Infusion.SUN.carried(client.player)) == 7, "five shards were taken");
 			context.takeScreenshot("altar_key_full");
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitFor(client -> client.screen == null);
@@ -127,8 +127,8 @@ public class SunAltarClientTest implements FabricClientGameTest {
 				for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
 					ItemStack stack = player.getInventory().getItem(i);
 					if (stack.is(ModItems.FORGOTTEN_DUNGEON_KEY)) {
-						plain += SunKey.is(stack) ? 0 : stack.getCount();
-						sunlit += SunKey.is(stack) ? stack.getCount() : 0;
+						plain += InfusedKey.is(stack) ? 0 : stack.getCount();
+						sunlit += InfusedKey.is(stack) ? stack.getCount() : 0;
 						player.getInventory().setItem(i, ItemStack.EMPTY);
 					}
 				}
@@ -139,7 +139,7 @@ public class SunAltarClientTest implements FabricClientGameTest {
 			world.getServer().runOnServer(s -> {
 				ServerPlayer player = s.getPlayerList().getPlayers().get(0);
 				ItemStack bow = player.getInventory().getItem(2);
-				while (SunUpgrade.pour(bow)) {
+				while (Infusion.pour(bow)) {
 				}
 				int blades = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.SAND_KING_TWINBLADES));
 				for (int i = 0; i < 9; i++) {
@@ -249,7 +249,7 @@ public class SunAltarClientTest implements FabricClientGameTest {
 
 	private static ItemStack piece(ArmorSet set, ArmorType type, boolean full) {
 		ItemStack stack = new ItemStack(set.get(type));
-		while (full && SunUpgrade.pour(stack)) {
+		while (full && Infusion.pour(stack)) {
 		}
 		return stack;
 	}
@@ -264,7 +264,7 @@ public class SunAltarClientTest implements FabricClientGameTest {
 	}
 
 	private static ItemStack piece(net.minecraft.world.inventory.AbstractContainerMenu menu) {
-		return ((SunAltarMenu) menu).piece();
+		return ((InfusionMenu) menu).piece();
 	}
 
 	/** Shift-clicks the hotbar slot onto the altar. */
@@ -278,8 +278,8 @@ public class SunAltarClientTest implements FabricClientGameTest {
 	/** Moves the mouse onto the button. */
 	private static void press(ClientGameTestContext context) {
 		double[] at = context.computeOnClient(client -> new double[] {
-				((client.getWindow().getGuiScaledWidth() - SunAltarMenu.WIDTH) / 2 + 71) * (double) client.getWindow().getGuiScale(),
-				((client.getWindow().getGuiScaledHeight() - SunAltarMenu.HEIGHT) / 2 + 50) * (double) client.getWindow().getGuiScale()});
+				((client.getWindow().getGuiScaledWidth() - InfusionMenu.WIDTH) / 2 + 71) * (double) client.getWindow().getGuiScale(),
+				((client.getWindow().getGuiScaledHeight() - InfusionMenu.HEIGHT) / 2 + 50) * (double) client.getWindow().getGuiScale()});
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.waitTicks(2);
 	}

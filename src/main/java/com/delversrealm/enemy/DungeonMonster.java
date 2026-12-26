@@ -2,9 +2,11 @@ package com.delversrealm.enemy;
 
 import com.delversrealm.ally.Allies;
 import com.delversrealm.dungeon.Bestiary;
+import com.delversrealm.item.Infusion;
 import com.delversrealm.sound.ModSounds;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,6 +41,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A monster of one of the dungeons or of the realms beyond them. Its attacks are actions with a wind-up: the animation starts, and only when the blow
@@ -52,6 +55,8 @@ public abstract class DungeonMonster extends Monster {
 		DIVE, SWING, TOLL, GEARS, POSE, GUARD, UNLEASH, STAGGER, BIND, BURST, SANDSTORM, FADE, WEAVE, VOLLEY, BLINK, POSE_FAKE, RAM, SPLASH,
 		/** What only the sunlit masters of the Forgotten dungeons do. */
 		DIAL, SUNFALL, SUNFLARE,
+		/** What only the abyssal masters of the dungeons of the Abyssal Kingdom do. */
+		LATTICE, CROSS, GRASP,
 		/** Of the gaoler king and what reaches into the room of him. */
 		CHAIN, TRANSFORM, EMERGE, ROAR, SWEEP, GRAB, RETREAT, OPEN, FIRE, CLOSE,
 		/** Of the archbishop of judgment. */
@@ -82,8 +87,10 @@ public abstract class DungeonMonster extends Monster {
 	private static final int MOST = 128;
 	/** Which action started last: a running number times {@link #MOST}, plus the action. */
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
-	/** Whether it belongs to a dungeon that was opened with a sunlit key. */
-	private static final EntityDataAccessor<Boolean> SUNLIT = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.BOOLEAN);
+	/** What the key was full of that opened its dungeon: 0 for nothing, else one more than the number of the {@link Infusion}. */
+	private static final EntityDataAccessor<Integer> INFUSION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
+	/** What rises from one of the abyssal form. */
+	public static final DustParticleOptions SOUL_LIGHT = new DustParticleOptions(0xC07BFF, 1.2f);
 	/** Ticks before the blow during which the monster no longer turns after its target. */
 	private static final int COMMITTED = 4;
 
@@ -250,8 +257,8 @@ public abstract class DungeonMonster extends Monster {
 		if (sound != null) {
 			this.playSound(sound.event(), loudness(), pace(sound, blow));
 		}
-		if (blow > 0 && isSunlit()) {
-			ModSounds.Entry light = ModSounds.find("monster.sunlit.tell");
+		if (blow > 0 && isInfused()) {
+			ModSounds.Entry light = ModSounds.find("monster." + infusion().id + ".tell");
 			this.playSound(light.event(), loudness(), pace(light, blow));
 		}
 	}
@@ -264,29 +271,39 @@ public abstract class DungeonMonster extends Monster {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(ACTION, 0);
-		builder.define(SUNLIT, false);
+		builder.define(INFUSION, 0);
 	}
 
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
-		if (isSunlit()) {
-			output.putBoolean("sunlit", true);
+		if (isInfused()) {
+			output.putBoolean(infusion().id, true);
 		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
-		this.entityData.set(SUNLIT, input.getBooleanOr("sunlit", false));
+		for (Infusion infusion : Infusion.values()) {
+			if (input.getBooleanOr(infusion.id, false)) {
+				infuse(infusion);
+			}
+		}
 	}
 
-	public void setSunlit() {
-		this.entityData.set(SUNLIT, true);
+	/** Makes it one of the harder form of a dungeon; with null nothing. */
+	public void infuse(@Nullable Infusion infusion) {
+		this.entityData.set(INFUSION, infusion == null ? 0 : infusion.ordinal() + 1);
 	}
 
-	public boolean isSunlit() {
-		return this.entityData.get(SUNLIT);
+	public @Nullable Infusion infusion() {
+		int number = this.entityData.get(INFUSION);
+		return number == 0 ? null : Infusion.values()[number - 1];
+	}
+
+	public boolean isInfused() {
+		return this.entityData.get(INFUSION) != 0;
 	}
 
 	@Override
@@ -363,8 +380,8 @@ public abstract class DungeonMonster extends Monster {
 			this.level().addParticle(ParticleTypes.SMOKE, this.getX() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5,
 					this.getY() + look.smoke(), this.getZ() + (this.random.nextDouble() - 0.5) * this.getBbWidth() * 0.5, 0.0, 0.03, 0.0);
 		}
-		if (isSunlit() && this.level().isClientSide() && this.isAlive() && !this.isInvisible() && this.random.nextInt(this.getBbWidth() > 1.2f ? 3 : 7) == 0) {
-			this.level().addParticle(ParticleTypes.WAX_ON, this.getRandomX(0.7), this.getRandomY(), this.getRandomZ(0.7), 0.0, 0.6, 0.0);
+		if (isInfused() && this.level().isClientSide() && this.isAlive() && !this.isInvisible() && this.random.nextInt(this.getBbWidth() > 1.2f ? 3 : 7) == 0) {
+			this.level().addParticle(infusion() == Infusion.SUN ? ParticleTypes.WAX_ON : SOUL_LIGHT, this.getRandomX(0.7), this.getRandomY(), this.getRandomZ(0.7), 0.0, 0.6, 0.0);
 		}
 		if (this.isAlive() && this.tickCount % 20 == 0) {
 			Bestiary.show(this);
@@ -385,8 +402,8 @@ public abstract class DungeonMonster extends Monster {
 		windUp(level, action, actionTicks);
 		if (actionTicks == blowAt) {
 			sounds(action.animation() + ".blow", 0.96f + this.random.nextFloat() * 0.08f);
-			if (isSunlit()) {
-				this.playSound(ModSounds.get("monster.sunlit.blow"), loudness(), 1.0f);
+			if (isInfused()) {
+				this.playSound(ModSounds.get("monster." + infusion().id + ".blow"), loudness(), 1.0f);
 			}
 			blow(level, action);
 		}

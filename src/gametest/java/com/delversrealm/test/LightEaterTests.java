@@ -42,7 +42,7 @@ public class LightEaterTests {
 	}
 
 	/** Braziers in the corners, two blocks from the middle, and stands two blocks before each wall. */
-	private static HolyFires fires(GameTestHelper ctx) {
+	static HolyFires fires(GameTestHelper ctx) {
 		walls(ctx);
 		Room room = new Room(0, -1, Direction.NORTH, BlockPos.ZERO, DungeonLayout.Type.FINAL, DungeonLayout.Shape.RECTANGLE, DungeonLayout.Feature.PILLARS, 3, 3, 6, 0);
 		return new HolyFires(ctx.getLevel(), ctx.absolutePos(new BlockPos(3, 1, 3)), room, 2, 2);
@@ -59,7 +59,7 @@ public class LightEaterTests {
 		place.interact(player, InteractionHand.MAIN_HAND, Vec3.ZERO);
 	}
 
-	private static void end(GameTestHelper ctx, HolyFires fires, LightEater eater) {
+	static void end(GameTestHelper ctx, HolyFires fires, LightEater eater) {
 		if (eater != null) {
 			eater.discard();
 		}

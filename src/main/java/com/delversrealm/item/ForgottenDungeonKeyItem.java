@@ -42,9 +42,9 @@ public class ForgottenDungeonKeyItem extends Item {
 		return ModDimensions.FORGOTTEN_RUINS;
 	}
 
-	/** The altars it still opens, the nearest first. */
-	protected List<RuinAltars.Found> altars(ServerLevel level, BlockPos from, ItemStack key) {
-		return RuinAltars.nearest(level, from).stream().filter(found -> !SunKey.conquered(key).contains(found.theme().id)).toList(); // a sunlit key has no more to do there
+	/** Those altars, the nearest first. */
+	protected List<RuinAltars.Found> altars(ServerLevel level, BlockPos from) {
+		return RuinAltars.nearest(level, from);
 	}
 
 	private Component point(ServerLevel level, ServerPlayer player, ItemStack key) {
@@ -52,7 +52,8 @@ public class ForgottenDungeonKeyItem extends Item {
 			return Component.translatable(getDescriptionId() + ".elsewhere");
 		}
 		BlockPos from = player.blockPosition();
-		List<RuinAltars.Found> altars = altars(level, from, key);
+		List<RuinAltars.Found> altars = altars(level, from).stream()
+				.filter(found -> !InfusedKey.conquered(key).contains(found.theme().id)).toList(); // it has no more to do there
 		return altars.isEmpty() ? Component.translatable("item.delversrealm.forgotten_dungeon_key.none")
 				: ComponentUtils.formatList(player.isShiftKeyDown() ? altars : altars.subList(0, 1), Component.literal("  "), found ->
 						Component.translatable("item.delversrealm.forgotten_dungeon_key.points", DungeonKeyItem.arrow(from, found.pos(), player.getYRot()), found.theme().title(),

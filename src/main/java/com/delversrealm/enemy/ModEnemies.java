@@ -394,6 +394,11 @@ public final class ModEnemies {
 			EntityType.Builder.<Judgment>of(Judgment::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
 	public static final EntityType<LightPillar> LIGHT_PILLAR = register("light_pillar",
 			EntityType.Builder.<LightPillar>of(LightPillar::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
+	/** What only the abyssal gaoler king and light eater bring up through the floor. */
+	public static final EntityType<ChainLattice> CHAIN_LATTICE = register("chain_lattice",
+			EntityType.Builder.<ChainLattice>of(ChainLattice::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
+	public static final EntityType<ShadowHand> SHADOW_HAND = register("shadow_hand",
+			EntityType.Builder.<ShadowHand>of(ShadowHand::new, MobCategory.MISC).noSave().noSummon().sized(1.4f, 1.8f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
 	/** The fires in the last hall of the palace, there only while somebody fights for them. */
 	public static final EntityType<FirePlace> HOLY_BRAZIER = register("holy_brazier",
 			EntityType.Builder.<FirePlace>of(FirePlace::new, MobCategory.MISC).noSave().noSummon().sized(1.5f, 2.2f).clientTrackingRange(8).updateInterval(20));

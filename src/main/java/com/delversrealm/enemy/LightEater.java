@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -76,6 +77,15 @@ public class LightEater extends Boss {
 	/** How long nothing but a mark on the floor is to be seen of him. */
 	private static final int AWAY = 22;
 	private static final double APPEARS_WIDE = 2.4;
+
+	private static final int GRASP = 68;
+	/** His arms are in the floor from then on, and every so often hands come out of it elsewhere. */
+	private static final int GRASPS = 16;
+	private static final int GRASP_EVERY = 10;
+	private static final int GRASP_TO = 48;
+	private static final double GRASP_FAR = 24.0;
+	/** The harder form leaves less time for everything. */
+	private static final float HASTE = 0.8f;
 
 	private static final int BURNED = 24;
 	/** When the shroud is gone, and when it is back. */
@@ -166,7 +176,7 @@ public class LightEater extends Boss {
 	/** This is his hall, and these are the fires in it. */
 	public void haunts(HolyFires hall) {
 		fires = hall;
-		fires.dim(SHINES[0], LASTS[0]);
+		fires.dim(SHINES[0], hurried(LASTS[0]));
 	}
 
 	@Override
@@ -186,7 +196,7 @@ public class LightEater extends Boss {
 			return;
 		}
 		if (fires != null) {
-			fires.dim(SHINES[newPhase - 1], LASTS[newPhase - 1]);
+			fires.dim(SHINES[newPhase - 1], hurried(LASTS[newPhase - 1]));
 			fires.douseAll();
 			this.entityData.set(DARK, newPhase);
 			sounds("wave.blow", 0.7f);
@@ -282,6 +292,41 @@ public class LightEater extends Boss {
 		sounds("wave.tell", 0.7f);
 	}
 
+	private int hurried(int ticks) {
+		return isInfused() ? Math.round(ticks * HASTE) : ticks;
+	}
+
+	/** Hands of shadow come after everybody through the floor, wherever no stand gives light. */
+	@Override
+	public void infusedAttack() {
+		lungesAgain = false;
+		startAction(Action.GRASP, GRASP, GRASPS);
+		if (fires != null) {
+			tell("grasp", ChatFormatting.LIGHT_PURPLE);
+		}
+	}
+
+	private void grasp(ServerLevel level, int ticks) {
+		if (ticks < GRASPS || ticks > GRASP_TO || (ticks - GRASPS) % GRASP_EVERY != 2) {
+			return;
+		}
+		for (LivingEntity e : foesAround(level, this.position(), GRASP_FAR)) {
+			hand(level, e.position());
+		}
+		for (int i = 0; i < phase(); i++) { // and some for those who run without looking
+			double angle = this.random.nextDouble() * Math.PI * 2.0;
+			double away = 3.0 + this.random.nextDouble() * 6.0;
+			hand(level, this.position().add(Math.cos(angle) * away, 0.0, Math.sin(angle) * away));
+		}
+	}
+
+	private void hand(ServerLevel level, Vec3 at) {
+		Vec3 floor = new Vec3(at.x, this.getY(), at.z);
+		if (fires == null ? level.getBlockState(BlockPos.containing(floor)).getCollisionShape(level, BlockPos.containing(floor)).isEmpty() : fires.isFloor(floor) && !fires.lights(floor)) {
+			ShadowHand.reach(level, this, floor);
+		}
+	}
+
 	@Override
 	protected int committed(Action what) {
 		return switch (what) {
@@ -351,6 +396,7 @@ public class LightEater extends Boss {
 			}
 			case LUNGE -> throwHimself(level, ticks);
 			case DEVOUR -> draw(level, ticks);
+			case GRASP -> grasp(level, ticks);
 			case SNUFF -> {
 				if (ticks == SNUFFS && snuffed != null) {
 					fires.douse(snuffed);
@@ -496,7 +542,7 @@ public class LightEater extends Boss {
 		if (fires == null || stage != Stage.FREE || !isShrouded() || !fires.carriers().isEmpty()) {
 			return null;
 		}
-		return fires.lit().stream().filter(stand -> stand.ticks(0.0f) > PATIENCE[phase() - 1]).min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+		return fires.lit().stream().filter(stand -> stand.ticks(0.0f) > hurried(PATIENCE[phase() - 1])).min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
 	}
 
 	private final class SnuffGoal extends Goal {
@@ -635,6 +681,9 @@ public class LightEater extends Boss {
 				kneel(level);
 			}
 		}
+		if (stage == Stage.FREE && toSnuff() == null && infusedTurn()) {
+			infusedAttack();
+		}
 		if (thrallsIn > 0 && !isBurnt() && --thrallsIn == 0) {
 			raiseThralls(level);
 		}
@@ -736,6 +785,7 @@ public class LightEater extends Boss {
 				thrall.addTag(EnemyRole.FRONT.entityTag());
 				thrall.setPersistenceRequired();
 			}
+			thrall.infuse(this.infusion());
 			thrall.fears(fires);
 			thrall.setTarget(this.getTarget());
 			level.addFreshEntity(thrall);

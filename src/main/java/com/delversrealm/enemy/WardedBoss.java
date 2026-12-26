@@ -36,8 +36,6 @@ public abstract class WardedBoss extends Boss {
 	/** Its health, as a share, at the end of its first and second phase. */
 	private static final float[] ENDS = {0.75f, 0.4f, 0.0f};
 	private static final double STRIDE = 0.45;
-	/** By phase: ticks until a sunlit one does again what only a sunlit one does. */
-	private static final int[] SUN_EVERY = {0, 280, 230, 180};
 	/** If something is in its way for so long, it is simply there. */
 	private static final int LONGEST_WAY = 60;
 	private static final int FOR_EVER = Integer.MAX_VALUE;
@@ -48,7 +46,6 @@ public abstract class WardedBoss extends Boss {
 	private Vec3 centre;
 	private AABB room;
 	private int walked;
-	private int sunIn = 140;
 	/** Its health cannot fall below this share before the barrier that belongs there was broken. */
 	private float least;
 
@@ -60,8 +57,8 @@ public abstract class WardedBoss extends Boss {
 	/** The colour of its barrier. */
 	public abstract int wardColour();
 
-	/** The attack that only a sunlit one has. */
-	public abstract void sunAttack();
+	@Override
+	public abstract void infusedAttack();
 
 	private ParticleOptions glimmer() {
 		return new DustParticleOptions(wardColour(), 1.4f);
@@ -147,9 +144,8 @@ public abstract class WardedBoss extends Boss {
 		}
 		if (isWarded()) {
 			this.getNavigation().stop();
-		} else if (isSunlit() && this.getTarget() != null && !isAppearing() && !isKneeling() && --sunIn <= 0 && !busy()) {
-			sunIn = SUN_EVERY[phase()]; // counted while it swings as well, or it would never come beside somebody who stays there
-			sunAttack();
+		} else if (!isKneeling() && infusedTurn()) {
+			infusedAttack();
 		}
 		if (stage == Stage.WITHDRAWING) {
 			walk(level);

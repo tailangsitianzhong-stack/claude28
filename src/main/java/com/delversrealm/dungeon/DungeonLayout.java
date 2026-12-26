@@ -1,5 +1,6 @@
 package com.delversrealm.dungeon;
 
+import com.delversrealm.item.Infusion;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -11,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The plan of one dungeon, fully determined by its seed: a winding main path from the entrance down to the final
@@ -98,17 +100,17 @@ public final class DungeonLayout {
 	public final long seed;
 	public final DungeonTheme theme;
 	public final List<Room> rooms;
-	/** Opened with a sunlit key: the same dungeon of the Forgotten Ruins, but harder in every way. */
-	public final boolean sunlit;
+	/** What its key was full of, or null: then it is the same dungeon, but harder in every way. */
+	public final @Nullable Infusion infusion;
 
 	private DungeonLayout(long seed, DungeonTheme theme, List<Room> rooms) {
-		this(seed, theme, rooms, false);
+		this(seed, theme, rooms, null);
 	}
 
-	private DungeonLayout(long seed, DungeonTheme theme, List<Room> rooms, boolean sunlit) {
+	private DungeonLayout(long seed, DungeonTheme theme, List<Room> rooms, @Nullable Infusion infusion) {
 		this.seed = seed;
 		this.theme = theme;
-		this.sunlit = sunlit;
+		this.infusion = infusion;
 		this.rooms = List.copyOf(rooms);
 	}
 
@@ -177,13 +179,13 @@ public final class DungeonLayout {
 		return forgotten(seed, theme, false);
 	}
 
-	public static DungeonLayout forgotten(long seed, DungeonTheme theme, boolean sunlit) {
+	public static DungeonLayout forgotten(long seed, DungeonTheme theme, boolean infused) {
 		Random random = new Random(seed);
 		random.nextInt(); // the first value of similar seeds is similar
 		while (true) {
 			List<Room> rooms = planForgotten(random);
 			if (rooms != null) {
-				return new DungeonLayout(seed, theme, rooms, sunlit);
+				return new DungeonLayout(seed, theme, rooms, infused ? Infusion.SUN : null);
 			}
 		}
 	}
@@ -210,12 +212,16 @@ public final class DungeonLayout {
 
 	/** A dungeon of the Abyssal Kingdom: riddle and fight by turns, treasure beside the way, and a wide chamber at the end. */
 	public static DungeonLayout deep(long seed, DungeonTheme theme) {
+		return deep(seed, theme, false);
+	}
+
+	public static DungeonLayout deep(long seed, DungeonTheme theme, boolean infused) {
 		Random random = new Random(seed);
 		random.nextInt(); // the first value of similar seeds is similar
 		while (true) {
 			List<Room> rooms = planDeep(random, theme);
 			if (rooms != null) {
-				return new DungeonLayout(seed, theme, rooms);
+				return new DungeonLayout(seed, theme, rooms, infused ? Infusion.ABYSS : null);
 			}
 		}
 	}
@@ -253,9 +259,9 @@ public final class DungeonLayout {
 		return rooms;
 	}
 
-	/** How hard the riddle in that room is: 1 for the first, 2 for the second, 3 for the third. */
+	/** How hard the riddle in that room is: 1 for the first, 2 for the second, 3 for the third; one more with an abyssal key. */
 	public int riddleTier(Room room) {
-		return 1 + (int) rooms.stream().filter(r -> r.type() == Type.RIDDLE && r.index() < room.index()).count();
+		return Math.min(3, 1 + (int) rooms.stream().filter(r -> r.type() == Type.RIDDLE && r.index() < room.index()).count() + (infusion != null ? 1 : 0));
 	}
 
 	/** What is to be found out in that room. No riddle comes twice in a dungeon, and the doors are always among them. */
@@ -273,25 +279,25 @@ public final class DungeonLayout {
 		return all.get(asking.indexOf(room));
 	}
 
-	/** How hard the way over a chasm is, from 1 to 3: each fight before it makes it harder, and so does the sun. */
+	/** How hard the way over a chasm is, from 1 to 3: each fight before it makes it harder, and so does a sunlit key. */
 	public int tier(Room course) {
 		int fights = (int) rooms.stream().filter(r -> r.type() == Type.COMBAT && r.index() < course.index()).count();
-		return Math.min(3, 1 + fights + (sunlit ? 1 : 0));
+		return Math.min(3, 1 + fights + (infusion != null ? 1 : 0));
 	}
 
 	/** How many times as much its monsters can take as those of the first dungeons. */
 	public double toughness() {
-		return theme.toughness() * (sunlit ? 1.4 : 1.0);
+		return theme.toughness() * (infusion != null ? 1.4 : 1.0);
 	}
 
 	/** How many times as hard its monsters hit. */
 	public double force() {
-		return theme.force() * (sunlit ? 1.25 : 1.0);
+		return theme.force() * (infusion != null ? 1.25 : 1.0);
 	}
 
 	/** Its name, as on the screen of whoever comes in. */
 	public Component title() {
-		return sunlit ? Component.translatable("dungeon.delversrealm.sunlit", theme.title()).withStyle(ChatFormatting.YELLOW) : theme.title();
+		return infusion == null ? theme.title() : Component.translatable("dungeon.delversrealm." + infusion.id, theme.title()).withStyle(infusion == Infusion.SUN ? ChatFormatting.YELLOW : infusion.colour);
 	}
 
 	/** Whether falling anywhere behind it leads back to the start of this room. The one in the middle of three has no such place. */

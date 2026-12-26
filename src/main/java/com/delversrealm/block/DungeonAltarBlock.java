@@ -1,9 +1,10 @@
 package com.delversrealm.block;
 
-import com.delversrealm.item.DungeonKeyItem;
 import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.item.DungeonKeyItem;
+import com.delversrealm.item.InfusedKey;
+import com.delversrealm.item.Infusion;
 import com.delversrealm.item.ModItems;
-import com.delversrealm.item.SunKey;
 import com.delversrealm.world.ModDimensions;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
@@ -62,13 +63,13 @@ public class DungeonAltarBlock extends Block {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (level instanceof ServerLevel serverLevel) {
-			boolean sunlit = SunKey.is(stack);
-			Optional<String> problem = sunlit ? Dungeons.openSunlit(serverLevel, pos, stack) : Dungeons.open(serverLevel, pos, stack.getItem() instanceof DungeonKeyItem key ? key.theme : null);
-			tell(player, problem.orElse(castle ? "opening_castle" : sunlit ? "opening_sunlit" : "opening"));
+			boolean infused = InfusedKey.is(stack);
+			Optional<String> problem = infused ? Dungeons.openInfused(serverLevel, pos, stack) : Dungeons.open(serverLevel, pos, stack.getItem() instanceof DungeonKeyItem key ? key.theme : null);
+			tell(player, problem.orElse(castle ? "opening_castle" : infused ? "opening_" + Infusion.of(stack).id : "opening"));
 			if (problem.isPresent()) {
 				return InteractionResult.FAIL;
 			}
-			if (!sunlit) { // that one is used up only when all three are conquered
+			if (!infused) { // that one is used up only when all three are conquered
 				stack.consume(price, player);
 			}
 		}

@@ -8,7 +8,7 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonData.Phase;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
-import com.delversrealm.item.SunKey;
+import com.delversrealm.item.InfusedKey;
 import com.delversrealm.world.ModDimensions;
 import java.util.HashMap;
 import java.util.List;
@@ -101,12 +101,12 @@ public final class Dungeons {
 		return open(level, altarBlock, seed, null);
 	}
 
-	/** With that sunlit key at an altar of the Forgotten Ruins: the key says where it has been already. */
-	public static Optional<String> openSunlit(ServerLevel level, BlockPos altarBlock, ItemStack key) {
+	/** With that sunlit or abyssal key at an altar of its realm: the key says where it has been already. */
+	public static Optional<String> openInfused(ServerLevel level, BlockPos altarBlock, ItemStack key) {
 		return open(level, altarBlock, level.getRandom().nextLong(), key);
 	}
 
-	private static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed, @Nullable ItemStack sunlit) {
+	private static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed, @Nullable ItemStack infused) {
 		DungeonData data = DungeonData.get(level.getServer());
 		Optional<Altar> altar = data.altarNear(level, altarBlock);
 		if (altar.isEmpty() || level.getServer().getLevel(DUNGEON) == null) {
@@ -119,10 +119,10 @@ public final class Dungeons {
 		boolean castle = AbyssAltars.isCastle(level, base);
 		DungeonTheme fixed = level.dimension() == ModDimensions.FORGOTTEN_RUINS ? RuinAltars.theme(level, altar.get())
 				: level.dimension() == ModDimensions.ABYSSAL_KINGDOM && !castle ? AbyssAltars.theme(altar.get()) : null;
-		if (sunlit != null && fixed != null && SunKey.conquered(sunlit).contains(fixed.id)) {
+		if (infused != null && fixed != null && InfusedKey.conquered(infused).contains(fixed.id)) {
 			return Optional.of("already_conquered");
 		}
-		data.create(seed, base, altar.get().facing(), now(level.getServer()), castle, fixed, sunlit != null);
+		data.create(seed, base, altar.get().facing(), now(level.getServer()), castle, fixed, infused != null);
 		level.playSound(null, altarBlock, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.7f);
 		return Optional.empty();
 	}
@@ -412,8 +412,8 @@ public final class Dungeons {
 			if (last) {
 				if (player.isAlive() && !player.isSpectator()) {
 					DungeonRecord.win(player, layout.theme);
-					if (layout.sunlit) {
-						SunKey.conquer(player, layout.theme);
+					if (layout.infusion != null) {
+						InfusedKey.conquer(player, layout.theme);
 					}
 				}
 				String title = dungeon.castle ? "dungeon.delversrealm.castle_completed" : "dungeon.delversrealm.completed";

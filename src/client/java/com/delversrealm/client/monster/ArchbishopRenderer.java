@@ -42,8 +42,14 @@ public class ArchbishopRenderer extends MonsterRenderer<Boss> {
 	}
 
 	public ArchbishopRenderer(EntityRendererProvider.Context context) {
-		super(context, NAME, RealmGeometry.wildMonster(NAME, false), 1.2f, 18.0, 1.0f);
-		this.glow(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"), new Shine(RealmGeometry.wildMonster(NAME, true)), state -> state.glow);
+		this(context, NAME);
+		String infused = RealmGeometry.infused(NAME);
+		this.infused(infused == null ? null : new ArchbishopRenderer(context, infused));
+	}
+
+	private ArchbishopRenderer(EntityRendererProvider.Context context, String name) {
+		super(context, name, RealmGeometry.wildMonster(name, false), 1.2f, 18.0, 1.0f);
+		this.glow(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"), new Shine(RealmGeometry.wildMonster(name, true)), state -> state.glow);
 	}
 
 	@Override
@@ -52,13 +58,16 @@ public class ArchbishopRenderer extends MonsterRenderer<Boss> {
 		JudgmentArchbishop archbishop = (JudgmentArchbishop) boss;
 		state.wing = archbishop.wing();
 		state.rays = null;
-		if (state.action == Action.RAYS && state.deathTime <= 0 && state.dyingTime < 0 && state.actionTime > 8.0f && state.actionTime < JudgmentArchbishop.RAYS_TO + 4.0f) {
+		boolean cross = state.action == Action.CROSS;
+		state.raysFrom = cross ? JudgmentArchbishop.CROSS_FROM : JudgmentArchbishop.RAYS_FROM;
+		state.raysTo = cross ? JudgmentArchbishop.CROSS_TO : JudgmentArchbishop.RAYS_TO;
+		if ((cross || state.action == Action.RAYS) && state.deathTime <= 0 && state.dyingTime < 0 && state.actionTime > 8.0f && state.actionTime < state.raysTo + 4.0f) {
 			state.rays = new Vec3[JudgmentArchbishop.FAN_HUES.length][];
 			double yaw = Math.toRadians(archbishop.yBodyRot);
 			Vec3 facing = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
 			Vec3 right = new Vec3(-facing.z, 0.0, facing.x);
 			for (int i = 0; i < state.rays.length; i++) {
-				Vec3[] ray = archbishop.ray(i);
+				Vec3[] ray = cross ? archbishop.cross(i, state.actionTime) : archbishop.ray(i);
 				double[] root = ROOTS[i];
 				state.rays[i] = new Vec3[] {right.scale(root[0]).add(0.0, root[1], 0.0).add(facing.scale(root[2])), ray[0].subtract(archbishop.position()), ray[1].subtract(archbishop.position())};
 			}
@@ -68,12 +77,12 @@ public class ArchbishopRenderer extends MonsterRenderer<Boss> {
 	@Override
 	public void submit(MonsterRenderState state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		super.submit(state, poses, collector, camera);
-		if (state.rays == null) {
+		if (state.rays == null || isInfused(state)) {
 			return;
 		}
-		float t = state.actionTime - JudgmentArchbishop.RAYS_FROM;
+		float t = state.actionTime - state.raysFrom;
 		boolean burns = t >= 0.0f;
-		float width = burns ? 0.34f * Mth.clamp(Math.min((t + 1.0f) / 2.0f, (JudgmentArchbishop.RAYS_TO + 4.0f - state.actionTime) / 4.0f), 0.05f, 1.0f) * (1.0f + 0.1f * Mth.sin(t * 2.7f)) : 0.05f;
+		float width = burns ? 0.34f * Mth.clamp(Math.min((t + 1.0f) / 2.0f, (state.raysTo + 4.0f - state.actionTime) / 4.0f), 0.05f, 1.0f) * (1.0f + 0.1f * Mth.sin(t * 2.7f)) : 0.05f;
 		collector.submitCustomGeometry(poses, LightQuads.TYPE, (pose, buffer) -> {
 			for (int i = 0; i < state.rays.length; i++) {
 				int colour = JudgmentArchbishop.FAN_HUES[i].colour;

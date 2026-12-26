@@ -1,14 +1,15 @@
 package com.delversrealm.test;
 
-import com.delversrealm.dungeon.Course;
 import com.delversrealm.dungeon.Course.Stone;
-import com.delversrealm.dungeon.CourseWork;
+import com.delversrealm.dungeon.Course;
 import com.delversrealm.dungeon.CourseWork.Kind;
+import com.delversrealm.dungeon.CourseWork;
 import com.delversrealm.dungeon.Crossing;
-import com.delversrealm.dungeon.DungeonLayout;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.dungeon.DungeonLayout;
 import com.delversrealm.dungeon.DungeonTheme;
+import com.delversrealm.item.Infusion;
 import com.delversrealm.item.ModItems;
 import java.util.HashSet;
 import java.util.List;
@@ -82,7 +83,7 @@ public class CourseTests {
 	public void theSunMakesEveryWayHarderAndLeavesItPassable(GameTestHelper ctx) {
 		DungeonLayout plain = DungeonLayout.forgotten(42, DungeonTheme.MIST);
 		DungeonLayout sunlit = DungeonLayout.forgotten(42, DungeonTheme.MIST, true);
-		ctx.assertTrue(sunlit.rooms.equals(plain.rooms) && !plain.sunlit && sunlit.sunlit, "the same rooms");
+		ctx.assertTrue(sunlit.rooms.equals(plain.rooms) && plain.infusion == null && sunlit.infusion == Infusion.SUN, "the same rooms");
 		ctx.assertTrue(sunlit.tier(sunlit.rooms.get(1)) == 2 && sunlit.tier(sunlit.rooms.get(4)) == 3 && sunlit.tier(sunlit.rooms.get(10)) == 3, "harder from the start");
 		ctx.assertTrue(sunlit.toughness() > plain.toughness() * 1.3 && sunlit.force() > plain.force() * 1.2, "and so are the monsters");
 		ctx.assertTrue(Course.of(sunlit, sunlit.rooms.get(1)) != Course.of(plain, plain.rooms.get(1)), "a way of its own");

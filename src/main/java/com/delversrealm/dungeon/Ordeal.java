@@ -34,7 +34,7 @@ abstract class Ordeal {
 
 	/** In ticks; the sun leaves less time. */
 	final int limit() {
-		return (fight.dungeon.layout().sunlit ? 35 : 45) * 20;
+		return (fight.dungeon.layout().infusion != null ? 35 : 45) * 20;
 	}
 
 	/** @param time 1 for the first barrier, 2 for the second, which asks for more */

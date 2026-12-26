@@ -2,7 +2,7 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.block.ModBlocks;
-import com.delversrealm.block.SunAltarBlockEntity;
+import com.delversrealm.block.InfusionAltarBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * Draws the sun altar from its model in Blockbench, standing in the world and as an item: "idle" round and round, "light"
  * when shards are poured and "lit" for as long as it shines.
  */
-public class SunAltarRenderer implements BlockEntityRenderer<SunAltarBlockEntity, SunAltarRenderer.State> {
+public class InfusionAltarRenderer implements BlockEntityRenderer<InfusionAltarBlockEntity, InfusionAltarRenderer.State> {
 	private static final String NAME = "sunlight_altar";
 	/** Ticks over which it settles back to idle. */
 	private static final float SETTLE = 10.0f;
@@ -41,6 +41,7 @@ public class SunAltarRenderer implements BlockEntityRenderer<SunAltarBlockEntity
 	public static class State extends BlockEntityRenderState {
 		/** Ticks of the world, for what goes round and round. */
 		float time;
+		boolean abyss;
 		boolean shining;
 		/** Ticks since it began or stopped shining. */
 		float since = 1000.0f;
@@ -162,7 +163,7 @@ public class SunAltarRenderer implements BlockEntityRenderer<SunAltarBlockEntity
 
 	static void init() {
 		SpecialModelRenderers.ID_MAPPER.put(DelversRealm.id("sun_altar"), Unbaked.MAP_CODEC);
-		BlockEntityRenderers.register(ModBlocks.SUN_ALTAR_ENTITY, context -> new SunAltarRenderer());
+		BlockEntityRenderers.register(ModBlocks.INFUSION_ALTAR_ENTITY, context -> new InfusionAltarRenderer());
 	}
 
 	@Override
@@ -171,16 +172,20 @@ public class SunAltarRenderer implements BlockEntityRenderer<SunAltarBlockEntity
 	}
 
 	@Override
-	public void extractRenderState(SunAltarBlockEntity altar, State state, float partialTick, Vec3 camera,
+	public void extractRenderState(InfusionAltarBlockEntity altar, State state, float partialTick, Vec3 camera,
 			ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderer.super.extractRenderState(altar, state, partialTick, camera, crumbling);
 		state.time = altar.getLevel() == null ? 0.0f : altar.getLevel().getGameTime() % 24000 + partialTick;
+		state.abyss = altar.getBlockState().is(ModBlocks.ABYSS_ALTAR);
 		state.shining = altar.shining();
 		state.since = altar.since() + partialTick;
 	}
 
 	@Override
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+		if (state.abyss) {
+			return; // a model of its own is still to come: until then it is a block like others
+		}
 		layers.submit(state, poses, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
 	}
 }

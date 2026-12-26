@@ -61,7 +61,7 @@ public final class DungeonData extends SavedData {
 				Codec.BOOL.fieldOf("completed").forGetter(d -> d.completed),
 				Codec.BOOL.optionalFieldOf("castle", false).forGetter(d -> d.castle),
 				Codec.STRING.optionalFieldOf("forgotten").forGetter(d -> Optional.ofNullable(d.fixed).map(theme -> theme.id)),
-				Codec.BOOL.optionalFieldOf("sunlit", false).forGetter(d -> d.sunlit)
+				Codec.BOOL.optionalFieldOf("sunlit", false).forGetter(d -> d.infused)
 		).apply(i, Dungeon::new));
 
 		final int id;
@@ -84,12 +84,12 @@ public final class DungeonData extends SavedData {
 		/** What it is if the place of its altar says so: at a great ruin of the Forgotten Ruins or a seal tower of the Abyssal Kingdom. */
 		@Nullable
 		final DungeonTheme fixed;
-		/** Opened with a sunlit key. */
-		final boolean sunlit;
+		/** Opened with a sunlit or an abyssal key. */
+		final boolean infused;
 		private DungeonLayout layout;
 
 		private Dungeon(int id, long seed, int version, BlockPos altar, Direction facing, Phase phase, int progress, List<Integer> states,
-				List<UUID> players, long emptySince, boolean completed, boolean castle, Optional<String> fixed, boolean sunlit) {
+				List<UUID> players, long emptySince, boolean completed, boolean castle, Optional<String> fixed, boolean infused) {
 			this.id = id;
 			this.seed = seed;
 			this.version = version;
@@ -103,7 +103,7 @@ public final class DungeonData extends SavedData {
 			this.completed = completed;
 			this.castle = castle;
 			this.fixed = fixed.flatMap(DungeonTheme::byId).filter(theme -> theme.isForgotten() || theme.isDeep()).orElse(null);
-			this.sunlit = sunlit && this.fixed != null && this.fixed.isForgotten();
+			this.infused = infused && this.fixed != null;
 		}
 
 		public int id() {
@@ -120,7 +120,7 @@ public final class DungeonData extends SavedData {
 
 		public DungeonLayout layout() {
 			if (layout == null) {
-				layout = fixed != null ? fixed.isDeep() ? DungeonLayout.deep(seed, fixed) : DungeonLayout.forgotten(seed, fixed, sunlit) : castle ? DungeonLayout.castle(seed) : DungeonLayout.generate(seed);
+				layout = fixed != null ? fixed.isDeep() ? DungeonLayout.deep(seed, fixed, infused) : DungeonLayout.forgotten(seed, fixed, infused) : castle ? DungeonLayout.castle(seed) : DungeonLayout.generate(seed);
 			}
 			return layout;
 		}
@@ -205,9 +205,9 @@ public final class DungeonData extends SavedData {
 		return List.copyOf(altars);
 	}
 
-	Dungeon create(long seed, BlockPos altar, Direction facing, long now, boolean castle, @Nullable DungeonTheme fixed, boolean sunlit) {
+	Dungeon create(long seed, BlockPos altar, Direction facing, long now, boolean castle, @Nullable DungeonTheme fixed, boolean infused) {
 		Dungeon d = new Dungeon(nextId++, seed, DungeonLayout.VERSION, altar, facing, Phase.BUILDING, 0, List.of(), List.of(), now, false, castle,
-				Optional.ofNullable(fixed).map(theme -> theme.id), sunlit);
+				Optional.ofNullable(fixed).map(theme -> theme.id), infused);
 		dungeons.add(d);
 		setDirty();
 		return d;

@@ -28,20 +28,26 @@ public final class ModComponents {
 			DelversRealm.id("sun_ignited"),
 			DataComponentType.<Long>builder().persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG).ignoreSwapAnimation().build());
 
-	/** Arms and armour that sun shards have made stronger ({@code item/SunUpgrade}). */
+	/** Arms and armour that sun shards have made stronger ({@code item/Infusion}). */
 	public static final DataComponentType<Unit> SUNLIT = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			DelversRealm.id("sunlit"),
 			DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
 
-	/** The sun shards poured into a thing that is not full yet. */
-	public static final DataComponentType<Integer> SUN_POWER = Registry.register(
+	/** The same with the souls of the abyss. */
+	public static final DataComponentType<Unit> ABYSSAL = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			DelversRealm.id("abyssal"),
+			DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
+
+	/** How many sun shards or souls were poured into a thing that is not full yet. */
+	public static final DataComponentType<Integer> INFUSED_POWER = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			DelversRealm.id("sun_power"),
 			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
-	/** On a sunlit key: the ids of the dungeons it was carried through ({@code item/SunKey}). */
-	public static final DataComponentType<List<String>> SUN_CONQUERED = Registry.register(
+	/** On a sunlit or an abyssal key: the ids of the dungeons it was carried through ({@code item/InfusedKey}). */
+	public static final DataComponentType<List<String>> CONQUERED = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			DelversRealm.id("sun_conquered"),
 			DataComponentType.<List<String>>builder().persistent(Codec.STRING.listOf()).networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())).build());

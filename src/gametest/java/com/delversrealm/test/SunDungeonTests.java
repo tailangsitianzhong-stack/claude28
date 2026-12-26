@@ -12,8 +12,8 @@ import com.delversrealm.enemy.DungeonMonster.Action;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.item.ModItems;
-import com.delversrealm.item.SunKey;
-import com.delversrealm.item.SunUpgrade;
+import com.delversrealm.item.InfusedKey;
+import com.delversrealm.item.Infusion;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.component.DataComponents;
@@ -30,7 +30,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 public class SunDungeonTests {
 	private static ItemStack sunlitKey() {
 		ItemStack key = new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY);
-		while (SunUpgrade.pour(key)) {
+		while (Infusion.pour(key)) {
 		}
 		return key;
 	}
@@ -43,13 +43,13 @@ public class SunDungeonTests {
 	public void fiveShardsMakeAKeySunlit(GameTestHelper ctx) {
 		ItemStack key = new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY);
 		for (int i = 1; i <= 5; i++) {
-			ctx.assertTrue(SunUpgrade.takesShards(key) && !SunKey.is(key) && SunUpgrade.pour(key), "shard " + i);
-			ctx.assertTrue(SunUpgrade.power(key) == i, "holds " + SunUpgrade.power(key));
+			ctx.assertTrue(Infusion.takesShards(key) && !InfusedKey.is(key) && Infusion.pour(key), "shard " + i);
+			ctx.assertTrue(Infusion.power(key) == i, "holds " + Infusion.power(key));
 		}
-		ctx.assertTrue(SunKey.is(key) && !SunUpgrade.pour(key) && key.getMaxStackSize() == 1, "sunlit, and one at a time");
+		ctx.assertTrue(InfusedKey.is(key) && !Infusion.pour(key) && key.getMaxStackSize() == 1, "sunlit, and one at a time");
 		ctx.assertTrue(key.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().isEmpty(), "it is no weapon");
 		ctx.assertTrue(key.get(DataComponents.LORE).lines().size() == 4, "says what it is for and names the three");
-		ctx.assertTrue(!SunKey.is(new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY)), "an ordinary one is not");
+		ctx.assertTrue(!InfusedKey.is(new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY)), "an ordinary one is not");
 		ctx.succeed();
 	}
 
@@ -59,13 +59,13 @@ public class SunDungeonTests {
 		ServerPlayer player = player(ctx, 3.5, 3.5);
 		player.getInventory().setItem(3, new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY, 2));
 		player.getInventory().setItem(4, sunlitKey());
-		SunKey.conquer(player, DungeonTheme.TOMB);
-		SunKey.conquer(player, DungeonTheme.TOMB);
-		ctx.assertTrue(SunKey.conquered(player.getInventory().getItem(4)).equals(List.of("tomb")), "once: " + SunKey.conquered(player.getInventory().getItem(4)));
+		InfusedKey.conquer(player, DungeonTheme.TOMB);
+		InfusedKey.conquer(player, DungeonTheme.TOMB);
+		ctx.assertTrue(InfusedKey.conquered(player.getInventory().getItem(4)).equals(List.of("tomb")), "once: " + InfusedKey.conquered(player.getInventory().getItem(4)));
 		player.getInventory().setItem(5, sunlitKey());
-		SunKey.conquer(player, DungeonTheme.MIST);
-		ctx.assertTrue(SunKey.conquered(player.getInventory().getItem(4)).size() == 2 && SunKey.conquered(player.getInventory().getItem(5)).isEmpty(), "one key only");
-		SunKey.conquer(player, DungeonTheme.CLOCKTOWER);
+		InfusedKey.conquer(player, DungeonTheme.MIST);
+		ctx.assertTrue(InfusedKey.conquered(player.getInventory().getItem(4)).size() == 2 && InfusedKey.conquered(player.getInventory().getItem(5)).isEmpty(), "one key only");
+		InfusedKey.conquer(player, DungeonTheme.CLOCKTOWER);
 		ctx.assertTrue(player.getInventory().getItem(4).isEmpty() && keys(player) == 3, "gone with the third, and nothing else");
 		player.discard();
 		ctx.succeed();
@@ -83,7 +83,7 @@ public class SunDungeonTests {
 
 	private static WardedBoss master(GameTestHelper ctx, EntityType<? extends Boss> type, double x, double z, boolean ai) {
 		WardedBoss boss = (WardedBoss) monster(ctx, type, x, z, ai);
-		boss.setSunlit();
+		boss.infuse(Infusion.SUN);
 		return boss;
 	}
 
@@ -94,7 +94,7 @@ public class SunDungeonTests {
 		ServerPlayer stands = player(ctx, 2.0, 6.5);
 		ServerPlayer jumps = player(ctx, 5.0, 6.5);
 		WardedBoss regent = master(ctx, ModEnemies.CLOCKWORK_REGENT, 3.5, 2.5, false);
-		regent.sunAttack();
+		regent.infusedAttack();
 		ctx.runAfterDelay(23, () -> ctx.assertTrue(!hurt(stands), "only shown so far"));
 		for (int t = 1; t < 80; t++) {
 			ctx.runAfterDelay(t, () -> {
@@ -117,7 +117,7 @@ public class SunDungeonTests {
 		floor(ctx);
 		ServerPlayer player = player(ctx, 3.5, 6.5);
 		WardedBoss pharaoh = master(ctx, ModEnemies.TRIAL_PHARAOH, 3.5, 1.5, false);
-		pharaoh.sunAttack();
+		pharaoh.infusedAttack();
 		ctx.runAfterDelay(30, () -> ctx.assertTrue(!hurt(player), "only marked so far"));
 		ctx.runAfterDelay(33, () -> {
 			ctx.assertTrue(hurt(player), "the first");
@@ -140,7 +140,7 @@ public class SunDungeonTests {
 		ServerPlayer near = player(ctx, 3.5, 3.8);
 		ServerPlayer far = player(ctx, 3.5, 7.4);
 		WardedBoss sovereign = master(ctx, ModEnemies.MIST_SOVEREIGN, 3.5, 1.0, false);
-		sovereign.sunAttack();
+		sovereign.infusedAttack();
 		ctx.runAfterDelay(28, () -> ctx.assertTrue(!hurt(far), "held back so far"));
 		ctx.runAfterDelay(33, () -> {
 			ctx.assertTrue(hurt(far) && far.hasEffect(MobEffects.BLINDNESS) && !hurt(near), "beside it or away from it: " + near.getHealth() + ", " + far.getHealth());
@@ -167,7 +167,7 @@ public class SunDungeonTests {
 			player.setHealth(player.getMaxHealth());
 			boss.setTarget(player);
 			if (ctx.getTick() == 300) {
-				boss.setSunlit();
+				boss.infuse(Infusion.SUN);
 			}
 			if (boss.busy() && boss.shownAction() == Action.DIAL) {
 				seen[ctx.getTick() > 300 ? 1 : 0]++;

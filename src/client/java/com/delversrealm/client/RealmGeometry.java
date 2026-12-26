@@ -1,5 +1,6 @@
 package com.delversrealm.client;
 
+import com.delversrealm.item.Infusion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -10,6 +11,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -26,6 +28,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.core.Direction;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A model with its animations, read from {@code assets/delversrealm/monster_models/<name>.json}, which tools/import_bbmodel.py makes from the Blockbench files; those of weapons
@@ -34,7 +37,6 @@ import org.joml.Vector3f;
 public final class RealmGeometry {
 	/** What tools/import_bbmodel.py puts at the end of the name of a part that only tilts cubes. */
 	private static final String TILTED = "_tilt";
-	public static final String SUNLIT = "sunlit_";
 	/** In the order of the bits that tell which faces of a cube are to be drawn. */
 	private static final Direction[] FACES = {Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH};
 
@@ -70,24 +72,38 @@ public final class RealmGeometry {
 		return withMore(read("/assets/delversrealm/monster_models/" + name + ".json"), name);
 	}
 
-	/** Whether that monster has a look of its own for the sunlit dungeons: sunlit_<name>. */
-	public static boolean hasSunlit(String name) {
-		return RealmGeometry.class.getResource("/assets/delversrealm/monster_models/" + SUNLIT + name + ".json") != null;
+	/** The name of the model that a monster has in the harder form of its dungeon, such as sunlit_<name>, or null if it looks the same there. */
+	public static @Nullable String infused(String name) {
+		return Arrays.stream(Infusion.values()).map(infusion -> infusion.id + "_" + name)
+				.filter(called -> RealmGeometry.class.getResource("/assets/delversrealm/monster_models/" + called + ".json") != null).findFirst().orElse(null);
+	}
+
+	private static String plain(String called) {
+		for (Infusion infusion : Infusion.values()) {
+			if (called.startsWith(infusion.id + "_")) {
+				return called.substring(infusion.id.length() + 1);
+			}
+		}
+		return called;
+	}
+
+	public static boolean hasArmor(String name) {
+		return RealmGeometry.class.getResource("/assets/delversrealm/armor_models/" + name + ".json") != null;
 	}
 
 	private static RealmGeometry withMore(RealmGeometry geometry, String called) {
-		String name = called.startsWith(SUNLIT) ? called.substring(SUNLIT.length()) : called; // it appears and dies the same way
+		String name = plain(called); // it appears and dies the same way
 		if (RealmGeometry.class.getResource("/assets/delversrealm/monster_animations/" + name + ".json") != null) {
 			JsonObject more = json("/assets/delversrealm/monster_animations/" + name + ".json").getAsJsonObject("animations");
 			more.entrySet().forEach(e -> geometry.json.getAsJsonObject("animations").add(e.getKey(), e.getValue()));
-			if (called != name) {
+			if (!called.equals(name)) {
 				more.entrySet().forEach(e -> hideEffects(geometry, e.getValue().getAsJsonObject().getAsJsonObject("bones")));
 			}
 		}
 		return geometry;
 	}
 
-	/** The effects that only the sunlit one has are not in the animations made for the other. */
+	/** The effects that only the one of the harder form has are not in the animations made for the other. */
 	private static void hideEffects(RealmGeometry geometry, JsonObject bones) {
 		for (String part : geometry.partNames()) {
 			if (part.startsWith("fx_") && !part.endsWith(TILTED) && !bones.has(part)) {

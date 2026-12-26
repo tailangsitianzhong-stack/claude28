@@ -46,8 +46,8 @@ import com.delversrealm.enemy.TombScarab;
 import com.delversrealm.enemy.TrialPharaoh;
 import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.item.ModItems;
-import com.delversrealm.item.SunKey;
-import com.delversrealm.item.SunUpgrade;
+import com.delversrealm.item.InfusedKey;
+import com.delversrealm.item.Infusion;
 import com.delversrealm.item.Techniques;
 import com.delversrealm.item.TridentRush;
 import com.delversrealm.item.WeaponSwings;
@@ -810,7 +810,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 	/** The nearest sunlit key of the player. */
 	private static ItemStack key(MinecraftServer s) {
 		for (int slot = 0; slot < player(s).getInventory().getContainerSize(); slot++) {
-			if (SunKey.is(player(s).getInventory().getItem(slot))) {
+			if (InfusedKey.is(player(s).getInventory().getItem(slot))) {
 				return player(s).getInventory().getItem(slot);
 			}
 		}
@@ -830,25 +830,25 @@ public class ChasmClientTest implements FabricClientGameTest {
 			BlockPos spot = base.relative(facing, 2);
 			p.teleportTo(ruins(s), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), facing.getOpposite().toYRot(), 0.0f, true);
 			ItemStack key = new ItemStack(ModItems.FORGOTTEN_DUNGEON_KEY);
-			for (int i = 0; i < SunKey.COST; i++) {
-				check(!SunKey.is(key) && SunUpgrade.pour(key), "takes a shard");
+			for (int i = 0; i < InfusedKey.COST; i++) {
+				check(!InfusedKey.is(key) && Infusion.pour(key), "takes a shard");
 			}
-			check(SunKey.is(key) && !SunUpgrade.takesShards(key), "sunlit");
+			check(InfusedKey.is(key) && !Infusion.takesShards(key), "sunlit");
 			hold(p, key);
 			for (DungeonTheme other : DungeonTheme.FORGOTTEN) {
 				if (third && other != theme) {
-					SunKey.conquer(p, other);
+					InfusedKey.conquer(p, other);
 				}
 			}
 			ItemStack spent = key.copy();
-			spent.set(ModComponents.SUN_CONQUERED, List.of(theme.id));
+			spent.set(ModComponents.CONQUERED, List.of(theme.id));
 			hold(p, spent);
 			use(s, block);
 			check(dungeon(s) == null, "not where that key has been already");
 			hold(p, key);
 			use(s, block);
-			check(dungeon(s) != null && dungeon(s).layout().sunlit && dungeon(s).layout().theme == theme, "the sunlit dungeon of this part of the realm");
-			check(SunKey.is(p.getMainHandItem()), "the key stays");
+			check(dungeon(s) != null && dungeon(s).layout().infusion == Infusion.SUN && dungeon(s).layout().theme == theme, "the sunlit dungeon of this part of the realm");
+			check(InfusedKey.is(p.getMainHandItem()), "the key stays");
 			System.out.println("[sunlit] " + theme + " seed " + dungeon(s).layout().seed);
 		});
 		context.waitTicks(3);
@@ -858,7 +858,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 		enter(context, server, base, facing);
 		context.waitTicks(30);
 		context.takeScreenshot("sunlit_2_inside");
-		server.runOnServer(s -> check(left(player(s)) == DungeonRun.SUNLIT_HEALING, "less healing: " + left(player(s))));
+		server.runOnServer(s -> check(left(player(s)) == DungeonRun.INFUSED_HEALING, "less healing: " + left(player(s))));
 		List<Room> rooms = server.computeOnServer(s -> dungeon(s).layout().rooms);
 		int falls = 0;
 		for (int i : new int[] {1, 9, 10}) {
@@ -875,7 +875,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 		Vec3 middle = server.computeOnServer(s -> Vec3.atBottomCenterOf(dungeon(s).origin().offset(last.floor())));
 		watch(context, server, middle.add(0.0, 0.0, -5.0), middle.add(0.0, 2.0, 0.0));
 		server.runOnServer(s -> {
-			check(boss(s).isSunlit(), "sunlit");
+			check(boss(s).isInfused(), "sunlit");
 			System.out.println("[sunlit] master: " + boss(s).getMaxHealth());
 			player(s).setInvulnerable(false); // he does not see who cannot be hurt
 			player(s).addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 4));
@@ -933,7 +933,7 @@ public class ChasmClientTest implements FabricClientGameTest {
 			if (third) {
 				check(key(s).isEmpty(), "with the third the key is gone");
 			} else {
-				check(SunKey.conquered(key(s)).equals(List.of(theme.id)), "the key remembers it: " + SunKey.conquered(key(s)));
+				check(InfusedKey.conquered(key(s)).equals(List.of(theme.id)), "the key remembers it: " + InfusedKey.conquered(key(s)));
 			}
 		});
 	}

@@ -38,7 +38,7 @@ public enum ArmorSet {
 	/*
 	 * Those of the four weapons of the realms, a step above: netherite's toughness and hold against knockback for the two of
 	 * the Forgotten Ruins, more of everything for the two of the Abyssal Kingdom, also than sun shards make of the former
-	 * (item/SunUpgrade). None of them burns.
+	 * (item/Infusion). None of them burns.
 	 */
 	SAND_KING(40, 3.0f, 0.1f, false, Item.Properties::fireResistant),
 	MIST(40, 3.0f, 0.1f, false, Item.Properties::fireResistant),

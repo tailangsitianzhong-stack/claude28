@@ -104,9 +104,7 @@ final class MistHunt extends Ordeal {
 			shape.yBodyRot = yaw(i);
 			shape.yHeadRot = yaw(i);
 			shape.show(i == real);
-			if (fight.dungeon.layout().sunlit) {
-				shape.setSunlit();
-			}
+			shape.infuse(fight.dungeon.layout().infusion);
 			level.addFreshEntity(shape);
 			shapes[i] = shape;
 			puff(at);

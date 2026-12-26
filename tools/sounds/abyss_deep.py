@@ -710,3 +710,59 @@ def eater_cracks(v):
 @eater.other("summon.blow", -7.0, 1, "影の手下が這い出る", "Thralls crawl out of the shadow")
 def eater_summon(v):
     return room(mix((0.0, 1.0, souls(1.4, (103.8, 155.6, 207.7), swell(1.4, 0.3, 0.8), 0.9)), (0.0, 0.7, silk(1.1, 0.6) * bump(1.1, 0.3, 0.8)), (0.1, 0.6, maw(1.0, (0, 62), (1.0, 93), shape=bump(1.0, 0.4, 0.8)))), 0.9, 0.28)
+
+
+# ================================================================== their abyssal forms: what the soul of the abyss lets them do
+
+@sound("monster.abyssal.tell", "shimmer", 2, ticks=14, ja="無数の魂がざわめく", en="Countless souls stir")
+def abyssal_tell(v):
+    sec = 14 * T
+    return mix((0.0, 1.0, souls(sec, (185, 277.2, 370), rise(sec, 1.4), 0.9)), (0.0, 0.5, gathering(sec, 120, 700)))
+
+
+@sound("monster.abyssal.blow", "shimmer", 2, ja="魂の炎が吹き上がる", en="Soulfire flares")
+def abyssal_blow(v):
+    return mix((0.0, 1.0, flame(0.7, 260, 1500, 70.0) * fall(0.7, 0.01, 0.18)), (0.0, 0.7, souls(0.9, (370 + 25 * v, 277.2, 185), fall(0.9, 0.02, 0.25), 0.8)))
+
+
+@king.tell("lattice", 32, "床の下を鎖が走る", "Chains run below the floor")
+def king_lattice_tell(v):
+    sec = 32 * T
+    return mix((0.0, 1.0, chain(sec, 70, 0.7) * rise(sec, 1.3)), (0.0, 0.7, grind(sec) * rise(sec, 1.6)), (0.0, 0.6, gathering(sec, 45, 220)))
+
+
+@king.blow("lattice", 2, "鎖が床から突き上がる", "Chains burst out of the floor", -5.0)
+def king_lattice(v):
+    return room(mix((0.0, 0.8, snap(1.4)), (0.0, 1.0, iron_hit(v, 0.8, 170.0)), (0.0, 0.9, chain(0.7, 40, 1.05) * fall(0.7, 0.004, 0.2)), (0.0, 0.7, kit.boom(1.2, 120, 34, 0.35)), (0.02, 0.6, kit.rubble(0.9, 26, 0.8))), 0.8, 0.22)
+
+
+@bishop.tell("cross", 24, "聖十字に光が満ちる", "Light fills the cross")
+def bishop_cross_tell(v):
+    sec = 24 * T
+    return mix((0.0, 0.9, organ(sec, (73.4, 110, 146.8), rise(sec, 1.5))), (0.0, 0.8, kit.choir(sec, (220, 293.7, 349.2), rise(sec, 1.8), 6.0)), (sec - 0.45, 0.6, kit.bell(0.45, 587.0, 0.16)))
+
+
+@bishop.blow("cross", 1, "聖十字が焼き払う", "The cross burns all around", -6.0)
+def bishop_cross(v):
+    return room(mix((0.0, 0.7, snap(1.2)), (0.0, 1.0, organ(1.8, (73.4, 110, 146.8, 220), fall(1.8, 0.01, 0.8))), (0.0, 0.8, kit.boom(1.2, 150, 40, 0.3)), (0.0, 0.7, shing(1.6, 1200, 8000, 0.5)), (0.0, 0.6, flame(1.6, 300, 1900, 90.0) * fall(1.6, 0.02, 0.6))), 1.0, 0.26)
+
+
+@bishop.other("cross.turn", -11.0, 2, "光の十字が回る", "The cross of light turns")
+def bishop_cross_turn(v):
+    return room(mix((0.0, 1.0, kit.whoosh(0.8, 0.35, 260, 1100 + 120 * v, 0.6)), (0.0, 0.7, organ(0.8, (146.8, 220), bump(0.8, 0.35, 0.8))), (0.0, 0.5, flame(0.8, 300, 1500, 90.0) * bump(0.8, 0.35, 0.8))), 0.6, 0.2)
+
+
+@eater.tell("grasp", 16, "影の腕が床に沈む", "Arms of shadow sink into the floor")
+def eater_grasp_tell(v):
+    sec = 16 * T
+    return mix((0.0, 1.0, swallow(sec, rise(sec, 1.2))), (0.0, 0.8, maw(sec, (0, 73), (sec, 46), shape=rise(sec, 1.2))), (0.0, 0.5, creak(sec, 40, 120) * rise(sec, 1.5)))
+
+
+@eater.blow("grasp", 1, "影が床を這っていく", "Shadow crawls over the floor", -7.0)
+def eater_grasp(v):
+    return room(mix((0.0, 1.0, thud(0.7, 0.8)), (0.0, 0.8, swallow(1.1, fall(1.1, 0.02, 0.35))), (0.0, 0.5, silk(1.0, 0.6) * fall(1.0, 0.05, 0.3))), 0.7, 0.22)
+
+
+@eater.other("grasp.close", -8.5, 3, "影の手が掴みかかる", "A hand of shadow closes")
+def eater_grasp_close(v):
+    return room(mix((0.0, 0.8, snap(1.0)), (0.0, 1.0, kit.blow(0.6, 1.0)), (0.0, 0.7, kit.stone(0.25, 0.55 + 0.07 * v, 1.3)), (0.0, 0.7, swallow(0.4, fall(0.4, 0.004, 0.1)))), 0.35, 0.18)

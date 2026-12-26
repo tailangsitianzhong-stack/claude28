@@ -9,7 +9,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.item.ModItems;
-import com.delversrealm.item.SunKey;
+import com.delversrealm.item.InfusedKey;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -56,8 +56,8 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 	public static final float HEALING = 60.0f;
 	/** In the dungeons of the Forgotten Ruins and below the seal towers of the Abyssal Kingdom. */
 	public static final float FORGOTTEN_HEALING = 50.0f;
-	/** In those opened with a sunlit key. */
-	public static final float SUNLIT_HEALING = 30.0f;
+	/** In those opened with a sunlit or an abyssal key. */
+	public static final float INFUSED_HEALING = 30.0f;
 	/** No checkpoint reached yet; otherwise the index of its room. */
 	public static final int NOWHERE = -1;
 
@@ -116,7 +116,7 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 
 	/** How much healing a dungeon allows at first, and again after every rest. */
 	private static float healingIn(Dungeon dungeon) {
-		return dungeon.layout().sunlit ? SUNLIT_HEALING : dungeon.layout().theme.isForgotten() || dungeon.layout().theme.isDeep() ? FORGOTTEN_HEALING : HEALING;
+		return dungeon.layout().infusion != null ? INFUSED_HEALING : dungeon.layout().theme.isForgotten() || dungeon.layout().theme.isDeep() ? FORGOTTEN_HEALING : HEALING;
 	}
 
 	/** Notes the last place the player comes back to after a fall. */
@@ -235,8 +235,8 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		int lost = 0;
 		for (int slot = 0; slot < keep.length; slot++) {
 			ItemStack stack = inventory.getItem(slot);
-			// The crown is earned only once; a sunlit key is no longer the one brought in when it has learned a dungeon.
-			if (stack.isEmpty() || stack.is(KEPT) || SunKey.is(stack) || keep[slot] == stack.getCount()) {
+			// The crown is earned only once; a sunlit or abyssal key is no longer the one brought in when it has learned a dungeon.
+			if (stack.isEmpty() || stack.is(KEPT) || InfusedKey.is(stack) || keep[slot] == stack.getCount()) {
 				continue;
 			}
 			lost += stack.getCount() - keep[slot];

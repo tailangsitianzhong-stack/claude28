@@ -825,7 +825,7 @@ public final class DungeonBuilder {
 		for (int i = 0; i < Math.min(chests, places.length); i++) {
 			container(level, gateBase(origin, room).relative(d.getClockWise(), places[i]).relative(d, -1),
 					Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d.getOpposite()),
-					layout.theme == DungeonTheme.ABYSS ? "abyss_reward" : "dungeon_reward_" + layout.theme.id + (layout.sunlit ? "_sunlit" : ""), layout.seed + i);
+					layout.theme == DungeonTheme.ABYSS ? "abyss_reward" : "dungeon_reward_" + layout.theme.id + (layout.infusion == null ? "" : "_" + layout.infusion.id), layout.seed + i);
 		}
 	}
 

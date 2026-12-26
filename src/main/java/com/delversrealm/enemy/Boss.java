@@ -109,6 +109,9 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 		}
 	}
 
+	/** By phase: ticks until one from the harder form of its dungeon does again what only such a one does. */
+	private static final int[] INFUSED_EVERY = {0, 280, 230, 180};
+
 	private final Style style;
 	/** The helpers it called who may still be standing. */
 	private final List<UUID> soldiers = new ArrayList<>();
@@ -126,6 +129,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	/** Whether a wave crosses the room: it neither slams nor breathes then. */
 	private boolean wave;
 	private int swings;
+	private int infusedIn = 140;
 	private int flashIn = 60;
 	/** How many more rushes follow the present one. */
 	private int flashes;
@@ -281,6 +285,18 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 	public void slam() {
 		farSlamIn = FAR_SLAM_EVERY;
 		startAction(Action.SLAM, style.slam().length() - (phase >= 3 ? 4 : 0), style.slam().blow());
+	}
+
+	/** What only one from the harder form of its dungeon does. */
+	public void infusedAttack() {}
+
+	/** To be asked once a tick: whether it is time for that. Counted while it swings as well, or it would never come beside somebody who stays there. */
+	protected final boolean infusedTurn() {
+		if (!isInfused() || this.getTarget() == null || isAppearing() || --infusedIn > 0 || busy()) {
+			return false;
+		}
+		infusedIn = INFUSED_EVERY[phase()];
+		return true;
 	}
 
 	/** Whether a ring runs outwards from its slam. */
@@ -694,9 +710,7 @@ public class Boss extends DungeonMonster implements DungeonBoss {
 			helper.addTag(role.entityTag());
 			helper.setPersistenceRequired();
 		}
-		if (this.isSunlit()) {
-			helper.setSunlit();
-		}
+		helper.infuse(this.infusion());
 		helper.setTarget(this.getTarget());
 		level.addFreshEntity(helper);
 		level.sendParticles(style.call().sparks(), helper.getX(), helper.getY() + 0.6, helper.getZ(), 16, 0.3, 0.5, 0.3, 0.02);

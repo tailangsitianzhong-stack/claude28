@@ -3,6 +3,7 @@ package com.delversrealm.test.client;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.Boss;
+import com.delversrealm.item.Infusion;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -47,7 +48,7 @@ public class BossSceneClientTest implements FabricClientGameTest {
 				if (System.getenv("DR_SCENE") != null && !name.equals(System.getenv("DR_SCENE"))) {
 					continue;
 				}
-				if (sunlit && !RealmGeometry.hasSunlit(name)) {
+				if (sunlit && RealmGeometry.infused(name) == null) {
 					continue;
 				}
 				server.runOnServer(s -> {
@@ -57,7 +58,7 @@ public class BossSceneClientTest implements FabricClientGameTest {
 					boss.setPersistenceRequired();
 					boss.setNoAi(true);
 					if (sunlit) {
-						boss.setSunlit();
+						boss.infuse(Infusion.SUN);
 					}
 					s.overworld().addFreshEntity(boss);
 				});

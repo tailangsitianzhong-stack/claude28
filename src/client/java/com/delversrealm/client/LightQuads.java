@@ -29,7 +29,7 @@ public final class LightQuads {
 	}
 
 	/** Four corners of plain light, seen from both sides. */
-	static void light(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int near, int far) {
+	public static void light(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int near, int far) {
 		white(pose, buffer, a, near);
 		white(pose, buffer, b, far);
 		white(pose, buffer, c, far);
@@ -45,7 +45,7 @@ public final class LightQuads {
 	}
 
 	/** A ring lying on the floor. */
-	static void ring(PoseStack.Pose pose, VertexConsumer buffer, Vec3 centre, float inner, float outer, int colour) {
+	public static void ring(PoseStack.Pose pose, VertexConsumer buffer, Vec3 centre, float inner, float outer, int colour) {
 		int pieces = 28;
 		for (int i = 0; i < pieces; i++) {
 			double one = Math.PI * 2.0 * i / pieces;

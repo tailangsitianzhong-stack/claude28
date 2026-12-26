@@ -101,7 +101,7 @@ public final class Course {
 	});
 
 	public static Course of(DungeonLayout layout, Room room) {
-		Key key = new Key(layout.seed, layout.theme, room.index(), layout.sunlit);
+		Key key = new Key(layout.seed, layout.theme, room.index(), layout.infusion != null);
 		Course known = PLANNED.get(key);
 		if (known == null) {
 			known = plan(layout, room);
@@ -152,7 +152,7 @@ public final class Course {
 		Stone exit = ledge(out);
 		while (true) {
 			List<CourseWork> built = new ArrayList<>();
-			List<Stone> stones = plan(random, entry, exit, in, out, tier, layout.sunlit, kinds, built);
+			List<Stone> stones = plan(random, entry, exit, in, out, tier, layout.infusion != null, kinds, built);
 			if (stones == null) {
 				continue;
 			}
@@ -162,7 +162,7 @@ public final class Course {
 			}
 			for (int tries = 0; tries < 12; tries++) {
 				List<CourseWork> works = new ArrayList<>(built);
-				if (!fit(random, entry, exit, stones, tier, layout.sunlit, kinds, works)) {
+				if (!fit(random, entry, exit, stones, tier, layout.infusion != null, kinds, works)) {
 					continue;
 				}
 				Course course = new Course(entry, exit, stones, works);

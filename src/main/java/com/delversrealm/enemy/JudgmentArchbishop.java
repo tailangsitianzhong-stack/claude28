@@ -3,8 +3,10 @@ package com.delversrealm.enemy;
 import com.delversrealm.ally.Allies;
 import com.delversrealm.dungeon.Chancel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -55,6 +57,18 @@ public class JudgmentArchbishop extends Boss {
 	public static final Judgment.Hue[] FAN_HUES = {Judgment.Hue.RED, Judgment.Hue.VIOLET, Judgment.Hue.YELLOW, Judgment.Hue.BLUE};
 	private static final double SHIFT = 11.0;
 
+	private static final int CROSS = 100;
+	/** From when to when the four rays around him burn, and when they turn back in the last phase. */
+	public static final int CROSS_FROM = 24;
+	public static final int CROSS_TO = 88;
+	private static final int TURNS_BACK = 58;
+	private static final int HALTS = 8;
+	/** Degrees a tick, and how long it takes them to get so fast. */
+	private static final double TURNS = 1.2;
+	private static final double STARTS = 10.0;
+	/** Nobody is burnt again so soon. */
+	private static final int SPARES = 12;
+
 	private static final int ASCEND = 32;
 	private static final int DESCEND = 24;
 	/** The ticks of those during which he is in the air. */
@@ -84,6 +98,8 @@ public class JudgmentArchbishop extends Boss {
 	/** Which of his wings shines: 0 to 3, 4 for none and -1 for all. */
 	private static final EntityDataAccessor<Integer> WING = SynchedEntityData.defineId(JudgmentArchbishop.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> SHIFTED = SynchedEntityData.defineId(JudgmentArchbishop.class, EntityDataSerializers.BOOLEAN);
+	/** How the cross turns: 1 to his right, -1 to his left; 2 and -2 if it also turns back. */
+	private static final EntityDataAccessor<Integer> TURN = SynchedEntityData.defineId(JudgmentArchbishop.class, EntityDataSerializers.INT);
 
 	private Stage stage = Stage.FREE;
 	private Chancel chancel;
@@ -100,6 +116,8 @@ public class JudgmentArchbishop extends Boss {
 	private int raysIn = 110;
 	private boolean raysAgain;
 	private final Set<UUID> pierced = new HashSet<>();
+	/** When the cross last burnt them. */
+	private final Map<UUID, Integer> crossed = new HashMap<>();
 
 	public JudgmentArchbishop(EntityType<? extends Boss> type, Level level, Look look, Style style) {
 		super(type, level, look, style);
@@ -111,6 +129,7 @@ public class JudgmentArchbishop extends Boss {
 		super.defineSynchedData(builder);
 		builder.define(WING, -1);
 		builder.define(SHIFTED, false);
+		builder.define(TURN, 1);
 	}
 
 	/** Whether he is on his way to the pulpit, stands there or comes back; nothing hurts him then. */
@@ -238,9 +257,52 @@ public class JudgmentArchbishop extends Boss {
 		startAction(Action.RAYS, RAYS, RAYS_FROM);
 	}
 
+	/** Four rays, one to each side, that turn around him for a while. */
+	@Override
+	public void infusedAttack() {
+		raysAgain = false;
+		crossed.clear();
+		this.entityData.set(TURN, (this.random.nextBoolean() ? 1 : -1) * (phase() >= 3 ? 2 : 1));
+		startAction(Action.CROSS, CROSS, CROSS_FROM);
+		if (chancel != null) {
+			tell(Component.translatable("dungeon.delversrealm.archbishop.cross").withStyle(ChatFormatting.LIGHT_PURPLE));
+		}
+	}
+
+	/** How far something has turned that slowly gets faster. */
+	private static double turned(double ticks) {
+		double t = Math.max(0.0, ticks);
+		return TURNS * (t < STARTS ? t * t / (2.0 * STARTS) : t - STARTS / 2.0);
+	}
+
+	/** One of the four rays of the cross, that many ticks after it began. Known on both sides. */
+	public Vec3[] cross(int which, double ticks) {
+		int turn = this.entityData.get(TURN);
+		double t = Math.min(ticks, CROSS_TO);
+		double angle = turned((Math.abs(turn) == 2 ? Math.min(t, TURNS_BACK) : t) - CROSS_FROM) - (Math.abs(turn) == 2 ? turned(t - TURNS_BACK - HALTS) : 0.0);
+		return beam(this.yBodyRot + 90.0 * which + Math.signum(turn) * angle);
+	}
+
+	private void turnCross(ServerLevel level, int ticks) {
+		for (int i = 0; i < 4; i++) {
+			Vec3[] ray = cross(i, ticks);
+			for (LivingEntity e : along(level, ray)) {
+				if (ticks - crossed.getOrDefault(e.getUUID(), -SPARES) >= SPARES && strike(level, e, 0.8f, 0.2)) {
+					crossed.put(e.getUUID(), ticks);
+				}
+			}
+			if (this.tickCount % 3 == 0) {
+				level.sendParticles(new DustParticleOptions(FAN_HUES[i].colour, 1.4f), ray[1].x, ray[1].y, ray[1].z, 3, 0.2, 0.3, 0.2, 0.0);
+			}
+		}
+		if ((ticks - CROSS_FROM) % 16 == 8) {
+			sounds("cross.turn", 1.0f);
+		}
+	}
+
 	@Override
 	protected int committed(Action what) {
-		return isJudging() || what == Action.STAGGER ? Integer.MAX_VALUE / 2 : what == Action.RAYS ? RAYS_LOCKED : super.committed(what);
+		return isJudging() || what == Action.STAGGER || what == Action.CROSS ? Integer.MAX_VALUE / 2 : what == Action.RAYS ? RAYS_LOCKED : super.committed(what);
 	}
 
 	@Override
@@ -254,21 +316,33 @@ public class JudgmentArchbishop extends Boss {
 
 	/** Where a ray goes: from before him to the next wall. Known on both sides. */
 	public Vec3[] ray(int which) {
+		return beam(this.yBodyRot + FAN[which] + (this.entityData.get(SHIFTED) ? SHIFT : 0.0));
+	}
+
+	/** In that direction, in degrees. */
+	private Vec3[] beam(double degrees) {
 		Vec3 begin = this.position().add(0.0, 1.0, 0.0);
-		double yaw = Math.toRadians(this.yBodyRot + FAN[which] + (this.entityData.get(SHIFTED) ? SHIFT : 0.0));
+		double yaw = Math.toRadians(degrees);
 		Vec3 way = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
 		HitResult wall = this.level().clip(new ClipContext(begin, begin.add(way.scale(RAY_FAR)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
 		return new Vec3[] {begin.add(way.scale(this.getBbWidth() / 2.0 + 0.6)), wall.getLocation()};
 	}
 
+	/** Whoever stands in that ray. */
+	private List<LivingEntity> along(ServerLevel level, Vec3[] ray) {
+		Vec3 way = ray[1].subtract(ray[0]);
+		return level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(ray[0], ray[1]).inflate(1.5), e -> {
+			Vec3 there = e.position().subtract(ray[0]).multiply(1.0, 0.0, 1.0);
+			double along = Math.clamp(there.dot(way) / way.lengthSqr(), 0.0, 1.0);
+			return isFoe(e) && there.subtract(way.scale(along)).horizontalDistance() < RAY_WIDE + e.getBbWidth() / 2.0 && Math.abs(e.getY() + 1.0 - ray[0].y) < 1.6;
+		});
+	}
+
 	private void burnAlong(ServerLevel level) {
 		for (int i = 0; i < FAN.length; i++) {
 			Vec3[] ray = ray(i);
-			Vec3 way = ray[1].subtract(ray[0]);
-			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(ray[0], ray[1]).inflate(1.5), this::isFoe)) {
-				Vec3 there = e.position().subtract(ray[0]).multiply(1.0, 0.0, 1.0);
-				double along = Math.clamp(there.dot(way) / way.lengthSqr(), 0.0, 1.0);
-				if (there.subtract(way.scale(along)).horizontalDistance() < RAY_WIDE + e.getBbWidth() / 2.0 && Math.abs(e.getY() + 1.0 - ray[0].y) < 1.6 && pierced.add(e.getUUID())) {
+			for (LivingEntity e : along(level, ray)) {
+				if (pierced.add(e.getUUID())) {
 					strike(level, e, 1.0f, 0.3);
 				}
 			}
@@ -317,6 +391,8 @@ public class JudgmentArchbishop extends Boss {
 			lights(level, 2, 18);
 		} else if (what == Action.RAYS && ticks >= RAYS_FROM && ticks <= RAYS_TO) {
 			burnAlong(level);
+		} else if (what == Action.CROSS && ticks >= CROSS_FROM && ticks <= CROSS_TO) {
+			turnCross(level, ticks);
 		} else if (what == Action.STAGGER && ticks % 5 == 0) {
 			level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY() + 4.2, this.getZ(), 6, 0.5, 0.2, 0.5, 0.05);
 		}
@@ -387,6 +463,9 @@ public class JudgmentArchbishop extends Boss {
 	@Override
 	public void aiStep() {
 		super.aiStep();
+		if (this.level() instanceof ServerLevel && this.isAlive() && infusedTurn()) {
+			infusedAttack();
+		}
 		if (!(this.level() instanceof ServerLevel level) || !this.isAlive() || stage == Stage.FREE) {
 			return;
 		}

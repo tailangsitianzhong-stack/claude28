@@ -56,6 +56,7 @@
 			"com.delversrealm.test.TrialCorridorTests",
 			"com.delversrealm.test.MistCorridorTests",
 			"com.delversrealm.test.SunUpgradeTests",
+			"com.delversrealm.test.AbyssalTests",
 			"com.delversrealm.test.SunDungeonTests"
 		],
 		"fabric-client-gametest": [

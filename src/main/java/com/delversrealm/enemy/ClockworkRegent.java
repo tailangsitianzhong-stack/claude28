@@ -87,7 +87,7 @@ public class ClockworkRegent extends WardedBoss {
 
 	/** Runs both swords into the floor, and the hands of a sundial turn around him. */
 	@Override
-	public void sunAttack() {
+	public void infusedAttack() {
 		thrusts = 0;
 		touched.clear();
 		dialStarts = this.random.nextBoolean() ? 90.0 : 180.0;

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 
 /** Draws a monster with the model and texture of its name. */
 public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, MonsterRenderState, MonsterModel> {
@@ -32,8 +33,8 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	/** Where the origin of the model lies: so far behind the middle of the hitbox and above its bottom. */
 	private float back;
 	private float up;
-	/** Draws it in a sunlit dungeon, if it looks different there. */
-	private MonsterRenderer<E> sunlit;
+	/** Draws it in the harder form of its dungeon, if it looks different there. */
+	private MonsterRenderer<E> infused;
 
 	public MonsterRenderer(EntityRendererProvider.Context context, String name, float shadow, double overhang) {
 		this(context, name, shadow, overhang, 1.0f);
@@ -57,16 +58,30 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	public static <E extends DungeonMonster> MonsterRenderer<E> wild(EntityRendererProvider.Context context, String name, float shadow, double overhang, float size) {
 		MonsterRenderer<E> renderer = new MonsterRenderer<>(context, name, RealmGeometry.wildMonster(name, false), shadow, overhang, size);
 		renderer.glow(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"), new MonsterModel(RealmGeometry.wildMonster(name, true)), state -> 1.0f);
-		if (RealmGeometry.hasSunlit(name)) {
-			renderer.sunlit = wild(context, RealmGeometry.SUNLIT + name, shadow, overhang, size);
+		String infused = RealmGeometry.infused(name);
+		if (infused != null) {
+			renderer.infused = wild(context, infused, shadow, overhang, size);
 		}
 		return renderer;
+	}
+
+	/** What draws it in the harder form of its dungeon; null if it looks the same there. */
+	protected void infused(@Nullable MonsterRenderer<E> renderer) {
+		infused = renderer;
+	}
+
+	/** Whether another renderer has drawn all of this already. */
+	protected boolean isInfused(MonsterRenderState state) {
+		return infused != null && state.infused;
 	}
 
 	/** For a part of something larger, whose model does not begin in the middle of its hitbox. */
 	public MonsterRenderer<E> from(double back, double up) {
 		this.back = (float) back;
 		this.up = (float) up;
+		if (infused != null) {
+			infused.from(back, up);
+		}
 		return this;
 	}
 
@@ -100,12 +115,12 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 
 	@Override
 	public void extractRenderState(E entity, MonsterRenderState state, float partialTick) {
-		if (sunlit != null && entity.isSunlit()) {
-			sunlit.extractRenderState(entity, state, partialTick);
-			state.sunlit = true;
+		if (infused != null && entity.isInfused()) {
+			infused.extractRenderState(entity, state, partialTick);
+			state.infused = true;
 			return;
 		}
-		state.sunlit = false;
+		state.infused = false;
 		super.extractRenderState(entity, state, partialTick);
 		state.action = entity.shownAction();
 		state.actionTime = entity.shownActionTicks(partialTick);
@@ -130,8 +145,8 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 
 	@Override
 	public void submit(MonsterRenderState state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
-		if (sunlit != null && state.sunlit) {
-			sunlit.submit(state, poses, collector, camera);
+		if (isInfused(state)) {
+			infused.submit(state, poses, collector, camera);
 			return;
 		}
 		super.submit(state, poses, collector, camera);

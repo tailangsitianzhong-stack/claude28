@@ -147,8 +147,8 @@ final class CourseWorks {
 
 	private static void release(ServerLevel level, Dungeon dungeon, Mob mob) {
 		DungeonFight.scale(mob, Attributes.ATTACK_DAMAGE, dungeon.layout().force());
-		if (mob instanceof DungeonMonster own && dungeon.layout().sunlit) {
-			own.setSunlit();
+		if (mob instanceof DungeonMonster own) {
+			own.infuse(dungeon.layout().infusion);
 		}
 		mob.setPersistenceRequired();
 		mob.addTag(DungeonFight.TAG);

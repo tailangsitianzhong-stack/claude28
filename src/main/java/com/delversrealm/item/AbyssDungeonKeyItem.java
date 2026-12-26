@@ -7,7 +7,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** The same for the altars beside the seal towers of the Abyssal Kingdom. */
@@ -22,7 +21,7 @@ public class AbyssDungeonKeyItem extends ForgottenDungeonKeyItem {
 	}
 
 	@Override
-	protected List<RuinAltars.Found> altars(ServerLevel level, BlockPos from, ItemStack key) {
+	protected List<RuinAltars.Found> altars(ServerLevel level, BlockPos from) {
 		return AbyssAltars.nearest(level, from);
 	}
 }

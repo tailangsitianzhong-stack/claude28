@@ -66,7 +66,7 @@ public class TrialPharaoh extends WardedBoss {
 
 	/** Calls the sun down on everybody, and on places all around. */
 	@Override
-	public void sunAttack() {
+	public void infusedAttack() {
 		marks.clear();
 		startAction(Action.SUNFALL, SUNFALL, FALLS);
 	}

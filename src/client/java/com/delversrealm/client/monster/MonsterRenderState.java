@@ -5,8 +5,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
 
 public class MonsterRenderState extends LivingEntityRenderState {
-	/** Whether it is one of a sunlit dungeon that has a look of its own there. */
-	public boolean sunlit;
+	/** Whether it is one from the harder form of its dungeon that has a look of its own there. */
+	public boolean infused;
 	/** Whether it is the gaoler king after he has outgrown his room: only his head is drawn. */
 	public boolean grown;
 	/** Where a line of light or chains end, seen from where they begin; null if there are none. */
@@ -19,6 +19,9 @@ public class MonsterRenderState extends LivingEntityRenderState {
 	/** Which wing of the archbishop shines: 0 to 3, 4 for none, -1 for all; and the way of the light from each of them, or null. */
 	public int wing = -1;
 	public Vec3[][] rays;
+	/** From when to when they burn, in ticks of his action. */
+	public float raysFrom;
+	public float raysTo;
 	/** How much of the shroud of the light eater is there, and how large the light in his belly is, both from 0 to 1. */
 	public float shroud = 1;
 	public float belly = 1;

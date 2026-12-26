@@ -1,9 +1,9 @@
 package com.delversrealm.item;
 
 import com.delversrealm.DelversRealm;
-import com.delversrealm.block.ModBlocks;
-import com.delversrealm.block.SunAltarBlock;
+import com.delversrealm.block.InfusionAltarBlock;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -21,10 +21,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The sun altar: one place for a piece of arms or armour, and a button that pours one shard of the player's own into it. The
+ * An altar: one place for a piece of arms or armour, and a button that pours one shard or soul of the player's own into it. The
  * piece keeps what it was given; it goes back to the player when the screen is shut.
  */
-public class SunAltarMenu extends AbstractContainerMenu {
+public class InfusionMenu extends AbstractContainerMenu {
 	/** The button of {@link #clickMenuButton}: one shard. */
 	public static final int POUR = 0;
 	/** Ticks the altar goes on shining after a shard, and after the one that filled the piece. */
@@ -36,27 +36,33 @@ public class SunAltarMenu extends AbstractContainerMenu {
 	public static final int SLOT_Y = 19;
 	private static final int INVENTORY_Y = 84;
 
-	public static final MenuType<SunAltarMenu> TYPE = new MenuType<>(SunAltarMenu::new, FeatureFlags.VANILLA_SET);
+	public static final MenuType<InfusionMenu> SUN = type(Infusion.SUN);
+	public static final MenuType<InfusionMenu> ABYSS = type(Infusion.ABYSS);
+
+	/** What this altar pours. */
+	public final Infusion infusion;
 
 	private final ContainerLevelAccess access;
 	private final Container table = new SimpleContainer(1);
 
 	static void init() {
-		Registry.register(BuiltInRegistries.MENU, DelversRealm.id("sun_altar"), TYPE);
+		Registry.register(BuiltInRegistries.MENU, DelversRealm.id("sun_altar"), SUN);
+		Registry.register(BuiltInRegistries.MENU, DelversRealm.id("abyss_altar"), ABYSS);
 	}
 
-	/** The client's copy. */
-	private SunAltarMenu(int id, Inventory inventory) {
-		this(id, inventory, ContainerLevelAccess.NULL);
+	/** With what makes the client's copy. */
+	private static MenuType<InfusionMenu> type(Infusion infusion) {
+		return new MenuType<>((id, inventory) -> new InfusionMenu(id, inventory, ContainerLevelAccess.NULL, infusion), FeatureFlags.VANILLA_SET);
 	}
 
-	public SunAltarMenu(int id, Inventory inventory, ContainerLevelAccess access) {
-		super(TYPE, id);
+	public InfusionMenu(int id, Inventory inventory, ContainerLevelAccess access, Infusion infusion) {
+		super(infusion == Infusion.SUN ? SUN : ABYSS, id);
+		this.infusion = infusion;
 		this.access = access;
 		this.addSlot(new Slot(table, 0, SLOT_X, SLOT_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return SunUpgrade.cost(stack) > 0;
+				return Infusion.of(stack) == infusion;
 			}
 
 			@Override
@@ -71,40 +77,38 @@ public class SunAltarMenu extends AbstractContainerMenu {
 		return table.getItem(0);
 	}
 
-	/** The shards the player carries: those in the places the screen shows. */
-	public static int shards(Player player) {
-		return player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(ModItems.SUN_SHARD)).mapToInt(ItemStack::getCount).sum();
-	}
-
 	@Override
 	public boolean clickMenuButton(Player player, int button) {
 		ItemStack piece = piece();
-		if (button != POUR || !SunUpgrade.takesShards(piece) || !player.hasInfiniteMaterials() && !take(player.getInventory())) {
+		if (button != POUR || !Infusion.takesShards(piece) || !player.hasInfiniteMaterials() && !take(player.getInventory())) {
 			return false;
 		}
-		SunUpgrade.pour(piece);
+		Infusion.pour(piece);
 		table.setChanged();
 		broadcastChanges();
 		access.execute((level, pos) -> {
 			ServerLevel server = (ServerLevel) level;
-			SunAltarBlock.shine(server, pos, piece.has(com.delversrealm.storage.ModComponents.SUNLIT) ? SHINES_FULL : SHINES);
-			if (piece.has(com.delversrealm.storage.ModComponents.SUNLIT)) {
+			boolean full = Infusion.isFull(piece);
+			ParticleOptions sparks = infusion == Infusion.SUN ? ParticleTypes.WAX_ON : ParticleTypes.SOUL_FIRE_FLAME;
+			double fast = infusion == Infusion.SUN ? 1.0 : 0.02; // the sparks of wax hardly move otherwise
+			InfusionAltarBlock.shine(server, pos, full ? SHINES_FULL : SHINES);
+			if (full) {
 				server.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1.0f, 0.8f);
 				server.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.2f, 1.4f);
 				server.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 40, 0.1, 0.2, 0.1, 0.12);
-				server.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 30, 0.5, 0.4, 0.5, 2.0);
+				server.sendParticles(sparks, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 30, 0.5, 0.4, 0.5, 2.0 * fast);
 			} else {
-				float higher = 0.8f + 0.8f * SunUpgrade.power(piece) / SunUpgrade.cost(piece);
-				server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5f, higher);
-				server.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 8, 0.3, 0.2, 0.3, 1.0);
+				float higher = 0.8f + 0.8f * Infusion.power(piece) / Infusion.cost(piece);
+				server.playSound(null, pos, infusion == Infusion.SUN ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.5f, higher);
+				server.sendParticles(sparks, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 8, 0.3, 0.2, 0.3, fast);
 			}
 		});
 		return true;
 	}
 
-	private static boolean take(Inventory inventory) {
+	private boolean take(Inventory inventory) {
 		for (ItemStack stack : inventory.getNonEquipmentItems()) {
-			if (stack.is(ModItems.SUN_SHARD)) {
+			if (stack.is(infusion.shard())) {
 				stack.shrink(1);
 				inventory.setChanged();
 				return true;
@@ -143,6 +147,6 @@ public class SunAltarMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return stillValid(access, player, ModBlocks.SUN_ALTAR);
+		return stillValid(access, player, infusion.altar());
 	}
 }
