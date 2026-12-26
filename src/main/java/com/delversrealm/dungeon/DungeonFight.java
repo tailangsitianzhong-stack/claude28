@@ -68,12 +68,16 @@ public class DungeonFight {
 	enum Result { RUNNING, WON, ABANDONED }
 
 	DungeonFight(ServerLevel level, Dungeon dungeon, Room room, List<ServerPlayer> players) {
+		this(level, dungeon, room, players, room.depth() <= 2 ? 1 : 2, dungeon.layout().isGuarded(room));
+	}
+
+	DungeonFight(ServerLevel level, Dungeon dungeon, Room room, List<ServerPlayer> players, int waves, boolean guarded) {
 		this.level = level;
 		this.dungeon = dungeon;
 		this.room = room;
 		this.inside = room.inside(dungeon.origin());
-		this.waves = room.depth() <= 2 ? 1 : 2;
-		this.guarded = dungeon.layout().isGuarded(room);
+		this.waves = waves;
+		this.guarded = guarded;
 		this.tide = Tide.comesTo(dungeon.layout(), room) ? new Tide(level, room, dungeon.origin().offset(room.floor())) : null;
 		this.bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("dungeon.delversrealm.sealed"),
 				BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
@@ -201,6 +205,17 @@ public class DungeonFight {
 	/** The next wave. */
 	void begin(List<ServerPlayer> players) {
 		wave++;
+		boolean last = guarded && wave == waves;
+		summon(players);
+		waveSize = monsters().size();
+		for (ServerPlayer player : players) {
+			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.wave_start", wave, waves).withStyle(ChatFormatting.RED), true);
+			level.playSound(null, player.blockPosition(), last ? SoundEvents.WITHER_SPAWN : SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, last ? 0.4f : 0.8f, 0.8f);
+		}
+	}
+
+	/** Those the wave consists of. */
+	void summon(List<ServerPlayer> players) {
 		RandomSource random = level.getRandom();
 		int count = Math.min(MAX_MOBS, 3 + room.depth() / 2 + (players.size() - 1) * 2 + companions() / 2);
 		boolean last = guarded && wave == waves;
@@ -215,14 +230,9 @@ public class DungeonFight {
 		for (int i = 0; i < count; i++) {
 			spawn(i < support ? EnemyRole.SUPPORT : i < support + heavy ? EnemyRole.HEAVY : i < support + heavy + ranged ? EnemyRole.RANGED : EnemyRole.FRONT, players);
 		}
-		waveSize = monsters().size();
-		for (ServerPlayer player : players) {
-			player.sendSystemMessage(Component.translatable("dungeon.delversrealm.wave_start", wave, waves).withStyle(ChatFormatting.RED), true);
-			level.playSound(null, player.blockPosition(), last ? SoundEvents.WITHER_SPAWN : SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, last ? 0.4f : 0.8f, 0.8f);
-		}
 	}
 
-	private void spawnGuardian(List<ServerPlayer> players) {
+	void spawnGuardian(List<ServerPlayer> players) {
 		Mob mob = spawn(EnemyRole.GUARDIAN, players);
 		if (mob == null) {
 			return;
@@ -306,7 +316,7 @@ public class DungeonFight {
 	}
 
 	/** A free place on the floor, away from the players if possible. */
-	private Vec3 spot(EntityType<?> type, List<ServerPlayer> players, double distance) {
+	Vec3 spot(EntityType<?> type, List<ServerPlayer> players, double distance) {
 		RandomSource random = level.getRandom();
 		Vec3 fallback = null;
 		for (int i = 0; i < 80; i++) {
@@ -329,7 +339,7 @@ public class DungeonFight {
 	}
 
 	/** Where a monster of that type can stand at these coordinates of the room, or null. */
-	private Vec3 free(EntityType<?> type, int x, int z) {
+	Vec3 free(EntityType<?> type, int x, int z) {
 		BlockPos pos = dungeon.origin().offset(room.floor()).offset(x, 0, z);
 		Vec3 at = Vec3.atBottomCenterOf(pos);
 		return room.contains(x, z) && (level.getBlockState(pos).isAir() || Tide.isTide(level.getBlockState(pos))) && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)

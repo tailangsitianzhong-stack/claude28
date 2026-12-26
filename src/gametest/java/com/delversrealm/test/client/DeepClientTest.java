@@ -24,10 +24,14 @@ import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
+import com.delversrealm.dungeon.RiddleProp;
+import com.delversrealm.dungeon.Riddles;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.ruins.AbyssSites;
 import com.delversrealm.ruins.GreatRuins;
 import com.delversrealm.world.ModDimensions;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -41,14 +45,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons at the seal towers: "deep_view" looks at the altars and the rooms of all three, "deep" goes through one with a companion. */
+/** The dungeons at the seal towers: "deep_view" looks at the altars and the rooms of all three, "deep" goes through one with a companion, and "riddles" gets all riddles wrong and right. */
 public class DeepClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		for (String suite : new String[] {"deep", "deep_view"}) {
+		for (String suite : new String[] {"deep", "deep_view", "riddles"}) {
 			if (!CavernsClientTest.enabled(suite)) {
 				continue;
 			}
@@ -59,6 +64,8 @@ public class DeepClientTest implements FabricClientGameTest {
 				}
 				if (suite.equals("deep")) {
 					play(context, server, DungeonTheme.GAOL);
+				} else if (suite.equals("riddles")) {
+					riddles(context, world, server);
 				} else {
 					server.runOnServer(DeepClientTest::plans);
 					altars(context, world, server);
@@ -136,8 +143,8 @@ public class DeepClientTest implements FabricClientGameTest {
 				DungeonBuilder.build(level, plan, far(i), room);
 			}
 			System.out.println("[deep] plan " + i + " " + plan.theme + ": built in " + (System.nanoTime() - start) / 1_000_000 + " ms");
-			for (Room room : plan.rooms) { // as if every fight were won
-				if (room.parent() >= 0 && plan.rooms.get(room.parent()).isFight()) {
+			for (Room room : plan.rooms) { // as if every fight were won and every riddle solved
+				if (room.parent() >= 0 && plan.rooms.get(room.parent()).locks()) {
 					DungeonBuilder.door(level, far(i), plan.rooms.get(room.parent()), room.fromParent(), false);
 				}
 			}
@@ -233,7 +240,11 @@ public class DeepClientTest implements FabricClientGameTest {
 			check(companions(s.getLevel(Dungeons.DUNGEON)).size() == 1, "the companion came along");
 			check(DungeonClientTest.left(player(s)) == DungeonRun.FORGOTTEN_HEALING, "how much healing there is");
 		});
-		for (int index : new int[] {2, 4, 7, 8}) {
+		for (int index : new int[] {1, 2, 3, 4, 6, 7, 8}) {
+			if (server.computeOnServer(s -> dungeon(s).layout().rooms.get(index).type() == DungeonLayout.Type.RIDDLE)) {
+				solve(context, server, index);
+				continue;
+			}
 			server.runOnServer(s -> enterRoom(s, dungeon(s).layout().rooms.get(index)));
 			waitUntil(context, server, 300, "monsters in room " + index, s -> !monsters(s).isEmpty());
 			for (int i = 0; !server.computeOnServer(s -> dungeon(s).cleared(index)); i++) {
@@ -263,5 +274,205 @@ public class DeepClientTest implements FabricClientGameTest {
 		waitUntil(context, server, 1500, "the dungeon is taken down", s -> dungeon(s) == null);
 		server.runOnServer(s -> check(!kingdom(s).getBlockState(block).getValue(DungeonAltarBlock.LIT) && kingdom(s).getBlockState(base.relative(facing, -2)).isAir(), "the altar waits for a new key"));
 		System.out.println("[deep] done");
+	}
+
+	// ---------------------------------------------------------------- riddles
+
+	private static boolean onwardSealed(MinecraftServer s, int index) {
+		Room room = dungeon(s).layout().rooms.get(index);
+		return dungeon(s).layout().childrenOf(room).stream().allMatch(child -> DungeonClientTest.sealed(s, room, child.fromParent()));
+	}
+
+	/** Goes there and touches what is right until it is solved, as a player would: with the hand, one thing after the other. */
+	private static void solve(ClientGameTestContext context, TestServerContext server, int index) {
+		server.runOnServer(s -> {
+			enterRoom(s, dungeon(s).layout().rooms.get(index));
+			check(onwardSealed(s, index), "the way on is sealed before riddle " + index + " is solved");
+		});
+		for (int i = 0; !server.computeOnServer(s -> dungeon(s).cleared(index)); i++) {
+			check(i < 250, "riddle " + index + " can be solved");
+			server.runOnServer(s -> {
+				List<RiddleProp> next = Riddles.solution(dungeon(s), dungeon(s).layout().rooms.get(index));
+				if (!next.isEmpty()) {
+					next.getFirst().interact(player(s), InteractionHand.MAIN_HAND, Vec3.ZERO);
+				}
+			});
+			context.waitTicks(8);
+		}
+		server.runOnServer(s -> check(!onwardSealed(s, index), "the way on is open after riddle " + index));
+	}
+
+	/** Stands where one sees all of it. */
+	private static void look(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, int index, String name) {
+		server.runOnServer(s -> {
+			Room room = dungeon(s).layout().rooms.get(index);
+			BlockPos spot = dungeon(s).origin().offset(room.floor()).relative(room.fromParent(), -8);
+			player(s).teleportTo(player(s).level(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), room.fromParent().toYRot(), -4.0f, true);
+		});
+		context.waitTicks(15);
+		world.getClientLevel().waitForChunksRender();
+		context.waitTicks(3);
+		context.takeScreenshot("riddles_" + name);
+	}
+
+	/** Touches something that is wrong, or uses the touches of the lamps up; then waits until it begins again. */
+	private static void fail(ClientGameTestContext context, TestServerContext server, int index, String name) {
+		boolean burnt = false;
+		boolean fought = false;
+		for (int round = 0; !(burnt && fought); round++) {
+			check(round < 14, "both things happen to those who are wrong: burnt " + burnt + ", attacked " + fought);
+			server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
+			List<RiddleProp> before = server.computeOnServer(s -> Riddles.props(dungeon(s), dungeon(s).layout().rooms.get(index)));
+			for (int i = 0; server.computeOnServer(s -> Riddles.props(dungeon(s), dungeon(s).layout().rooms.get(index)).stream().noneMatch(p -> p.act() == RiddleProp.Act.NO)); i++) {
+				check(i < 60, "it can be got wrong");
+				server.runOnServer(s -> {
+					Room room = dungeon(s).layout().rooms.get(index);
+					List<RiddleProp> right = Riddles.solution(dungeon(s), room);
+					if (!right.isEmpty()) {
+						Riddles.props(dungeon(s), room).stream().filter(p -> !right.contains(p)).findFirst().orElseThrow().interact(player(s), InteractionHand.MAIN_HAND, Vec3.ZERO);
+					}
+				});
+				context.waitTicks(8);
+			}
+			for (int i = 0; server.computeOnServer(s -> Riddles.props(dungeon(s), dungeon(s).layout().rooms.get(index)).equals(before)); i++) {
+				check(i < 60, "it begins again");
+				if (server.computeOnServer(s -> player(s).getHealth() < player(s).getMaxHealth() && monsters(s).isEmpty()) && !burnt) {
+					burnt = true;
+					context.takeScreenshot("riddles_" + name + "_burnt");
+				}
+				if (server.computeOnServer(s -> !monsters(s).isEmpty())) {
+					if (!fought) {
+						fought = true;
+						context.waitTicks(10);
+						context.takeScreenshot("riddles_" + name + "_attacked");
+						server.runOnServer(s -> check(DungeonClientTest.sealed(s, dungeon(s).layout().rooms.get(index), dungeon(s).layout().rooms.get(index).fromParent().getOpposite()), "no way out of it"));
+					}
+					server.runOnServer(DeepClientTest::strikeDown);
+				}
+				context.waitTicks(10);
+			}
+			server.runOnServer(s -> {
+				check(!dungeon(s).cleared(index) && onwardSealed(s, index), "a wrong answer opens nothing");
+				check(!DungeonClientTest.sealed(s, dungeon(s).layout().rooms.get(index), dungeon(s).layout().rooms.get(index).fromParent().getOpposite()), "but one can go back");
+			});
+		}
+	}
+
+	private static void strikeDown(MinecraftServer s) {
+		monsters(s).forEach(m -> {
+			m.setInvulnerable(false);
+			m.kill(s.getLevel(Dungeons.DUNGEON));
+		});
+	}
+
+	private static long chests(MinecraftServer s, Room room) {
+		return BlockPos.betweenClosedStream(room.inside(dungeon(s).origin())).filter(p -> s.getLevel(Dungeons.DUNGEON).getBlockState(p).is(Blocks.CHEST)).count();
+	}
+
+	/** Three dungeons, so that all four riddles come up and each of the three doors is opened once. */
+	private static void riddles(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
+		Set<DungeonLayout.Riddle> seen = EnumSet.noneOf(DungeonLayout.Riddle.class);
+		for (int fate = 0; fate < 3; fate++) {
+			DungeonTheme theme = DungeonTheme.DEEP.get(fate);
+			Altar altar = null;
+			for (int tower = 0; tower < 2 * AbyssSites.TOWERS && altar == null; tower++) {
+				int cell = tower / AbyssSites.TOWERS;
+				altar = AbyssAltars.theme(cell, 0, tower % AbyssSites.TOWERS) == theme ? go(context, server, cell, 0, tower % AbyssSites.TOWERS) : null;
+				altar = altar == null || altar.base().isEmpty() ? null : altar;
+			}
+			BlockPos base = altar.base().orElseThrow();
+			Direction facing = altar.facing();
+			long seed = 0; // the lamps and the statues in the first, the lights in the second
+			DungeonLayout.Riddle wanted = fate == 0 ? DungeonLayout.Riddle.LAMPS : DungeonLayout.Riddle.ORDER;
+			DungeonLayout.Riddle other = fate == 1 ? DungeonLayout.Riddle.LAMPS : DungeonLayout.Riddle.TRUE_ONE;
+			while (true) {
+				DungeonLayout plan = DungeonLayout.deep(seed, theme);
+				List<DungeonLayout.Riddle> kinds = plan.rooms.stream().filter(r -> r.type() == DungeonLayout.Type.RIDDLE).map(plan::riddle).toList();
+				if (kinds.contains(wanted) && kinds.contains(other)) {
+					break;
+				}
+				seed++;
+			}
+			long chosen = seed;
+			server.runCommand("gamemode survival @p");
+			server.runCommand("effect give @p minecraft:regeneration 1 0 true");
+			server.runOnServer(s -> {
+				player(s).teleportTo(kingdom(s), base.relative(facing, 2).getX() + 0.5, base.getY(), base.relative(facing, 2).getZ() + 0.5, Set.of(), facing.getOpposite().toYRot(), 0.0f, true);
+				var failed = Dungeons.open(kingdom(s), DungeonAltars.altarBlock(base, facing), chosen);
+				check(failed.isEmpty() && dungeon(s).layout().theme == theme, "open: " + failed);
+			});
+			waitUntil(context, server, 400, "the gate opens", s -> dungeon(s).phase() == DungeonData.Phase.OPEN);
+			enter(context, server, base, facing);
+			for (int index : new int[] {1, 3, 6}) {
+				DungeonLayout.Riddle riddle = server.computeOnServer(s -> dungeon(s).layout().riddle(dungeon(s).layout().rooms.get(index)));
+				String name = theme.id + "_" + index + "_" + riddle.name().toLowerCase(Locale.ROOT);
+				look(context, world, server, index, name);
+				if (riddle == DungeonLayout.Riddle.DOORS) {
+					doors(context, server, index, fate, name);
+				} else {
+					if (riddle == DungeonLayout.Riddle.ORDER) {
+						waitUntil(context, server, 300, "a light", s -> Riddles.props(dungeon(s), dungeon(s).layout().rooms.get(index)).stream().anyMatch(p -> p.act() == RiddleProp.Act.SHINE));
+						context.waitTicks(4);
+						context.takeScreenshot("riddles_" + name + "_shines");
+					}
+					if (seen.add(riddle)) {
+						fail(context, server, index, name);
+					}
+					solve(context, server, index);
+				}
+				context.waitTicks(20);
+				look(context, world, server, index, name + "_solved");
+			}
+			// going out and coming back
+			server.runOnServer(s -> enterRoom(s, dungeon(s).layout().rooms.get(0)));
+			context.waitTicks(20);
+			server.runOnServer(s -> {
+				for (int index : new int[] {1, 3, 6}) {
+					Room room = dungeon(s).layout().rooms.get(index);
+					check(index == 1 || Riddles.props(dungeon(s), room).isEmpty(), "nothing stands in riddle room " + index + " while nobody is near");
+				}
+				Dungeons.startClosing(kingdom(s), DungeonData.get(s), dungeon(s));
+			});
+			waitUntil(context, server, 1500, "the dungeon is taken down", s -> dungeon(s) == null);
+			server.runOnServer(s -> {
+				int left = 0;
+				for (var entity : s.getLevel(Dungeons.DUNGEON).getAllEntities()) {
+					left += entity instanceof RiddleProp ? 1 : 0;
+				}
+				check(left == 0, left + " things left behind");
+			});
+			context.waitFor(client -> client.level != null && client.level.dimension() == ModDimensions.ABYSSAL_KINGDOM && client.screen == null, 1200);
+		}
+		check(seen.size() == 3, "all riddles: " + seen);
+		System.out.println("[deep] riddles done");
+	}
+
+	/** Opens the good (0), bad (1) or very bad one (2). */
+	private static void doors(ClientGameTestContext context, TestServerContext server, int index, int fate, String name) {
+		server.runOnServer(s -> {
+			Room room = dungeon(s).layout().rooms.get(index);
+			check(onwardSealed(s, index) && chests(s, room) == 0, "nothing is given away");
+			Riddles.behindDoors(dungeon(s), room).get(fate).interact(player(s), InteractionHand.MAIN_HAND, Vec3.ZERO);
+		});
+		context.waitTicks(20);
+		context.takeScreenshot("riddles_" + name + "_opens");
+		if (fate > 0) {
+			waitUntil(context, server, 300, "monsters come out", s -> !monsters(s).isEmpty());
+			context.waitTicks(10);
+			context.takeScreenshot("riddles_" + name + "_monsters");
+			server.runOnServer(s -> {
+				check(monsters(s).size() >= 3, "a whole band: " + monsters(s).size());
+				check(!dungeon(s).cleared(index) && chests(s, dungeon(s).layout().rooms.get(index)) == 0, "not before they are beaten");
+			});
+		}
+		for (int i = 0; !server.computeOnServer(s -> dungeon(s).cleared(index)); i++) {
+			check(i < 60, "the doors can be got past");
+			server.runOnServer(DeepClientTest::strikeDown);
+			context.waitTicks(10);
+		}
+		server.runOnServer(s -> {
+			check(chests(s, dungeon(s).layout().rooms.get(index)) == (fate == 1 ? 0 : 1), "treasure behind the good one, and left by the guardian");
+			check(!onwardSealed(s, index), "the way on is open");
+		});
 	}
 }

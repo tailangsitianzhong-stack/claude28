@@ -52,8 +52,8 @@ public final class DungeonBuilder {
 		if (room.parent() >= 0) {
 			Room parent = layout.rooms.get(room.parent());
 			b.corridor(parent);
-			// The way onward opens once the parent's fight is won. Sealed last, as the corridor cuts through the wall.
-			if (parent.isFight()) {
+			// The way onward opens once the parent's fight is won, or its riddle solved. Sealed last, as the corridor cuts through the wall.
+			if (parent.locks()) {
 				door(level, origin, parent, room.fromParent(), true);
 			}
 		}
@@ -217,7 +217,12 @@ public final class DungeonBuilder {
 			case TREASURE -> treasure();
 			case REST -> rest();
 			case COURSE -> course();
-			case RIDDLE -> corners(room.hx() - 2, room.height());
+			case RIDDLE -> {
+				corners(room.hx() - 2, room.height());
+				if (layout.riddle(room) == DungeonLayout.Riddle.DOORS) {
+					booths();
+				}
+			}
 			case FINAL -> {
 				arena();
 				if (layout.theme == DungeonTheme.ABYSS) {
@@ -308,6 +313,23 @@ public final class DungeonBuilder {
 					for (int y = 1; y <= top; y++) {
 						set(pane.above(y), colour);
 						set(pane.relative(side).above(y), y % 3 == 0 ? layout.theme.light.get() : layout.theme.wall(random));
+					}
+				}
+			}
+		}
+	}
+
+	/** The house of the three doors across the middle of the room, with a way around it on either side (see {@link FateDoors}). */
+	private void booths() {
+		for (int right = FateDoors.LEFT; right <= FateDoors.LEFT + 15; right++) {
+			for (int f = FateDoors.FRONT; f <= FateDoors.FRONT + 4; f++) {
+				boolean between = Math.floorMod(right - FateDoors.LEFT, 5) == 0;
+				boolean opening = f == FateDoors.FRONT && (Math.floorMod(right - FateDoors.LEFT, 5) == 2 || Math.floorMod(right - FateDoors.LEFT, 5) == 3);
+				boolean inside = !between && f > FateDoors.FRONT && f < FateDoors.FRONT + 4;
+				for (int y = 0; y <= 4; y++) {
+					if (y == 4 || !inside && !(opening && y < 3)) {
+						set(centre.relative(room.fromParent().getClockWise(), right).relative(room.fromParent(), f).above(y),
+								between && (y == 0 || y == 4) ? layout.theme.accent.get() : layout.theme.wall(random));
 					}
 				}
 			}
@@ -676,7 +698,7 @@ public final class DungeonBuilder {
 		container(level, pos, state, table, random.nextLong());
 	}
 
-	private static void container(LevelAccessor level, BlockPos pos, BlockState state, String table, long seed) {
+	static void container(LevelAccessor level, BlockPos pos, BlockState state, String table, long seed) {
 		level.setBlock(pos, state, FLAGS);
 		if (level.getBlockEntity(pos) instanceof RandomizableContainer box) {
 			box.setLootTable(loot(table), seed);

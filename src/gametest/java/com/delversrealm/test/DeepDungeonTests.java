@@ -2,18 +2,23 @@ package com.delversrealm.test;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.dungeon.AbyssAltars;
+import com.delversrealm.dungeon.ButtonOrder;
 import com.delversrealm.dungeon.DungeonData.Altar;
 import com.delversrealm.dungeon.DungeonLayout;
 import com.delversrealm.dungeon.DungeonLayout.Riddle;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.dungeon.DungeonTheme;
+import com.delversrealm.dungeon.LampRing;
+import com.delversrealm.dungeon.StatueClues;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.ruins.AbyssSites;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -104,6 +109,65 @@ public class DeepDungeonTests {
 				ctx.assertTrue(souls >= 4 && souls <= 6, "souls in " + theme + ": " + souls);
 				ctx.assertTrue(loot.stream().noneMatch(s -> s.is(Items.AIR)), "every item exists");
 			}
+		}
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void theTrueStatueCanBeToldAndEveryHintIsNeeded(GameTestHelper ctx) {
+		Set<Integer> answers = new HashSet<>();
+		Set<StatueClues.About> about = EnumSet.noneOf(StatueClues.About.class);
+		for (int i = 0; i < 1500; i++) {
+			int tier = 1 + i % 3;
+			StatueClues riddle = StatueClues.create(new Random(i), 3 + tier, 1 + tier);
+			ctx.assertTrue(riddle.statues().size() == 3 + tier && riddle.clues().size() == 1 + tier, "size of " + riddle);
+			ctx.assertTrue(StatueClues.fitting(riddle.statues(), riddle.clues()).equals(List.of(riddle.answer())), "one answer: " + riddle);
+			for (StatueClues.Clue clue : riddle.clues()) {
+				ctx.assertTrue(StatueClues.fitting(riddle.statues(), riddle.clues().stream().filter(c -> c != clue).toList()).size() > 1, "needed: " + clue + " of " + riddle);
+				about.add(clue.about());
+			}
+			answers.add(riddle.answer());
+		}
+		ctx.assertTrue(answers.size() == 6 && about.size() == StatueClues.About.values().length, "variety: " + answers + about);
+		ctx.succeed();
+	}
+
+	@GameTest
+	public void lampsAndLightsCanBeSolved(GameTestHelper ctx) {
+		for (int i = 0; i < 1500; i++) {
+			int tier = 1 + i % 3;
+			boolean[] lit = new boolean[LampRing.lamps(tier)];
+			Arrays.fill(lit, true);
+			List<Integer> way = LampRing.way(new Random(i), tier);
+			way.forEach(at -> LampRing.turn(lit, at));
+			ctx.assertTrue(way.size() == 1 + tier && new HashSet<>(way).size() == way.size(), "so many touches: " + way);
+			int fewest = Integer.MAX_VALUE; // over all ways there are
+			for (int touches = 0; touches < 1 << lit.length; touches++) {
+				boolean[] now = lit.clone();
+				for (int at = 0; at < now.length; at++) {
+					if ((touches >> at & 1) != 0) {
+						LampRing.turn(now, at);
+					}
+				}
+				boolean all = true;
+				for (boolean lamp : now) {
+					all &= lamp;
+				}
+				fewest = all ? Math.min(fewest, Integer.bitCount(touches)) : fewest;
+			}
+			ctx.assertTrue(fewest == way.size(), "no shorter way than " + way + ": " + fewest);
+			for (int length : ButtonOrder.rounds(tier)) {
+				List<Integer> order = ButtonOrder.order(new Random(i), length);
+				ctx.assertTrue(order.size() == length && order.stream().allMatch(b -> b >= 0 && b < ButtonOrder.BUTTONS), "lights: " + order);
+				for (int at = 1; at < length; at++) {
+					ctx.assertTrue(!order.get(at).equals(order.get(at - 1)), "never the same twice in a row: " + order);
+				}
+			}
+		}
+		var table = ctx.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DelversRealm.id("chests/dungeon_fate")));
+		for (long seed = 1; seed <= 60; seed++) {
+			List<ItemStack> loot = table.getRandomItems(new LootParams.Builder(ctx.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST), seed);
+			ctx.assertTrue(loot.size() >= 5 && loot.stream().noneMatch(ItemStack::isEmpty), "behind the good door: " + loot);
 		}
 		ctx.succeed();
 	}

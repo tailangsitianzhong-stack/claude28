@@ -146,6 +146,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		wildMonster(ModEnemies.MIST_MIRAGE, "mist_sovereign", 1.2f, 4.0, 1.0f);
 		EntityRendererRegistry.register(ModEnemies.LAMP_ORB, context -> new ThrownPartRenderer<>(context, "mist_sovereign", "orb_1", 1.0f, -0.25f, 0.0f, ThrownPartRenderer.UPRIGHT));
 		EntityRendererRegistry.register(ModEnemies.SPIRIT_LANTERN, SpiritLanternRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.RIDDLE_PROP, RiddlePropRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.GEAR_DISC, GearDiscRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.CLOCK_CANNON, ClockCannonRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.TIME_CORE, TimeCoreRenderer::new);

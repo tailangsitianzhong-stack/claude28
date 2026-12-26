@@ -87,6 +87,11 @@ chest("dungeon_treasure",
       (1, 1, [item("book", 12, enchant=(12, 26)), item("diamond_pickaxe", 3, enchant=(10, 22)), item("diamond_sword", 4, enchant=(10, 22)),
               item("bow", 5, enchant=(10, 22)), item("diamond_chestplate", 3, enchant=(8, 20)), item("diamond_helmet", 4, enchant=(8, 20)),
               item(mod("companion_contract"), 6), item(mod("empty_contract"), 6)]))
+# behind the good one of three doors
+chest("dungeon_fate",
+      (3, 4, [item("diamond", 16, 2, 4), item("emerald", 12, 4, 9), item(mod("abyss_shard"), 16, 2, 5), item(mod("mana_crystal"), 14, 4, 8), item("experience_bottle", 14, 5, 12)]),
+      (1, 2, [item(mod("soul_iron"), 10), item("netherite_scrap", 6), item("book", 8, enchant=(22, 34)), item(mod("companion_contract"), 4), item(mod("empty_contract"), 4)]),
+      (1, 1, [item("golden_apple", 1, 2, 3)]))
 # one table for each theme: what every boss gives, and the crest of this one for its weapon
 REWARD = [(4, 6, [item("diamond", 20, 2, 5), item("emerald", 14, 4, 10), item("gold_ingot", 12, 6, 14), item(mod("mana_crystal"), 18, 4, 9),
               item("golden_apple", 12, 1, 2), item("netherite_scrap", 5), item("experience_bottle", 12, 4, 10)]),

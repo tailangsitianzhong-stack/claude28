@@ -72,6 +72,7 @@ public final class Dungeons {
 				&& entity.entityTags().contains(DungeonFight.TAG) && source.getEntity().entityTags().contains(DungeonFight.TAG)));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			FIGHTS.clear();
+			Riddles.forget();
 			CourseWorks.forget();
 			closingWait = 0;
 		});
@@ -257,6 +258,7 @@ public final class Dungeons {
 					fight(level, data, dungeon, room);
 				}
 			}
+			Riddles.close(dungeon);
 			return;
 		}
 		boolean sweep = server.getTickCount() % 20 == 0;
@@ -269,6 +271,9 @@ public final class Dungeons {
 			}
 		}
 		for (Room room : dungeon.layout().rooms) {
+			if (room.type() == Type.RIDDLE && Riddles.tick(level, dungeon, room)) {
+				solved(level, data, dungeon, room);
+			}
 			if (!room.isFight() || dungeon.cleared(room.index())) {
 				continue;
 			}
@@ -366,6 +371,21 @@ public final class Dungeons {
 		data.setDirty();
 	}
 
+	/** The riddle of that room is solved: the ways onward open. */
+	private static void solved(ServerLevel level, DungeonData data, Dungeon dungeon, Room room) {
+		dungeon.setState(room.index(), Dungeon.CLEARED);
+		data.setDirty();
+		for (Room child : dungeon.layout().childrenOf(room)) {
+			DungeonBuilder.door(level, dungeon.origin(), room, child.fromParent(), false);
+		}
+		AABB inside = room.inside(dungeon.origin());
+		for (ServerPlayer player : level.getPlayers(p -> inside.contains(p.position()))) {
+			player.giveExperiencePoints(15 + room.depth() * 5);
+			level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
+			player.sendSystemMessage(Component.translatable("riddle.delversrealm.solved").withStyle(ChatFormatting.AQUA), true);
+		}
+	}
+
 	private static void win(ServerLevel level, DungeonData data, Dungeon dungeon, Room room) {
 		FIGHTS.remove(key(dungeon, room)).stop();
 		dungeon.setState(room.index(), Dungeon.CLEARED);
@@ -416,6 +436,7 @@ public final class Dungeons {
 				fight.stop();
 			}
 		}
+		Riddles.close(dungeon);
 		dungeon.phase = Phase.CLOSING;
 		dungeon.progress = dungeon.layout().rooms.size();
 		closingWait = 0;

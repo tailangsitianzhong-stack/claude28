@@ -60,6 +60,11 @@ public final class DungeonLayout {
 			return type == Type.COMBAT || type == Type.FINAL;
 		}
 
+		/** Whether the ways onward are sealed until something is done here. */
+		public boolean locks() {
+			return isFight() || type == Type.RIDDLE;
+		}
+
 		/** How far it is from the floor down to the bottom of the chasm; 0 where there is none. */
 		public int pit() {
 			return type == Type.COURSE ? 12 : 0;
@@ -246,6 +251,11 @@ public final class DungeonLayout {
 			}
 		}
 		return rooms;
+	}
+
+	/** How hard the riddle in that room is: 1 for the first, 2 for the second, 3 for the third. */
+	public int riddleTier(Room room) {
+		return 1 + (int) rooms.stream().filter(r -> r.type() == Type.RIDDLE && r.index() < room.index()).count();
 	}
 
 	/** What is to be found out in that room. No riddle comes twice in a dungeon, and the doors are always among them. */

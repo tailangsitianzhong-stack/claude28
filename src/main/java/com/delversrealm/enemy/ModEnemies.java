@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.dungeon.CannonBall;
 import com.delversrealm.dungeon.ClockCannon;
 import com.delversrealm.dungeon.CourseDevice;
+import com.delversrealm.dungeon.RiddleProp;
 import com.delversrealm.dungeon.SpiritLantern;
 import com.delversrealm.dungeon.TimeCore;
 import com.delversrealm.dungeon.WaypointStele;
@@ -324,6 +325,9 @@ public final class ModEnemies {
 	public static final EntityType<LampOrb> LAMP_ORB = missile("lamp_orb", LampOrb::new, 0.5f);
 	public static final EntityType<SpiritLantern> SPIRIT_LANTERN = register("spirit_lantern",
 			EntityType.Builder.<SpiritLantern>of(SpiritLantern::new, MobCategory.MISC).noSave().noSummon().sized(0.9f, 1.5f).clientTrackingRange(8));
+	/** The things in the riddle rooms below the seal towers. */
+	public static final EntityType<RiddleProp> RIDDLE_PROP = register("riddle_prop",
+			EntityType.Builder.<RiddleProp>of(RiddleProp::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 2.5f).clientTrackingRange(8).updateInterval(20));
 	public static final EntityType<GearDisc> GEAR_DISC = missile("gear_disc", GearDisc::new, 0.8f);
 	/** What the players need to break the barrier of the regent, there only while he stands behind it. */
 	public static final EntityType<ClockCannon> CLOCK_CANNON = register("clock_cannon",
