@@ -308,7 +308,7 @@ public class CavernsClientTest implements FabricClientGameTest {
 	}
 
 	/** A spot in open air, a little above the floor, looking the way with the longest free view. */
-	private static String viewpoint(ServerLevel level, String biome, int skip) {
+	static String viewpoint(ServerLevel level, String biome, int skip) {
 		var source = level.getChunkSource().getGenerator().getBiomeSource();
 		var sampler = level.getChunkSource().randomState().sampler();
 		int found = 0;

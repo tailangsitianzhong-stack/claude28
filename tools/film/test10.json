@@ -1,0 +1,42 @@
+{
+ "start": 35.54,
+ "end": 46.44,
+ "fade": 0.35,
+ "fade_sound": 0.5,
+ "shots": [
+  {
+   "take": "castle",
+   "in": 36.04,
+   "light": 1.18
+  },
+  {
+   "take": "caverns",
+   "in": 37.52,
+   "light": 1.12
+  },
+  {
+   "take": "company",
+   "in": 38.96,
+   "light": 1.05
+  },
+  {
+   "take": "pendulum",
+   "in": 40.48,
+   "light": 1.35
+  },
+  {
+   "take": "storm",
+   "in": 41.9
+  },
+  {
+   "take": "sun",
+   "in": 43.32,
+   "flash": 0.15,
+   "punch": 0.0,
+   "hits": [
+    1.28
+   ],
+   "light": 1.08
+  }
+ ]
+}

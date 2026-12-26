@@ -952,6 +952,6 @@ export JAVA_HOME=/path/to/jdk-25
 ボスをはっきり見せるのは2体だけ。深淵の王と灯喰らいは影や目だけ。残りと隠しボスは出さない。
 
 - [x] 1 ロゴ(A 石と水晶)とアイコン → `tools/gen_logo.py`, `docs/logo/`
-- [ ] 2 10秒の試し撮り(画質と速さ)
+- [x] 2 10秒の試し撮り → 1920×1080・毎秒60コマで撮れる(1コマ0.1〜0.4秒)。撮影は `FilmClientTest`(`DR_CLIENT_TEST=film DR_FILM=場面名 DR_FILM_OUT=フォルダ DR_FILM_WIDTH=1920 DR_FILM_FPS=60`)、編集は `tools/film/edit.py`(切り替わりの表は json)
 - [ ] 3 本撮影と編集
 - [ ] 4 直し
