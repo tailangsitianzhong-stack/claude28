@@ -212,7 +212,7 @@ public class FilmClientTest implements FabricClientGameTest {
 		Vec3 front = Vec3.atLowerCornerOf(site.facing().getUnitVec3i());
 		Vec3 side = Vec3.atLowerCornerOf(site.facing().getClockWise().getUnitVec3i());
 		float yaw = site.facing().getOpposite().toYRot();
-		go(ModDimensions.ABYSSAL_KINGDOM, c.add(front.scale(44.0)).add(0.0, 40.0, 0.0), yaw, 8);
+		go(ModDimensions.ABYSSAL_KINGDOM, c.add(front.scale(48.0)).add(0.0, 40.0, 0.0), yaw, 8);
 		dress("thunder_sword", "thunder", null);
 		server.runOnServer(s -> {
 			ServerLevel level = s.getLevel(ModDimensions.ABYSSAL_KINGDOM);
@@ -220,12 +220,12 @@ public class FilmClientTest implements FabricClientGameTest {
 			Vec3 at = c;
 			int y = 0;
 			int best = Integer.MAX_VALUE;
-			for (int far = 30; far <= 46; far++) {
+			for (int far = 41; far <= 56; far++) {
 				for (int aside = -8; aside <= 8; aside++) {
 					int own = height(level, c.add(front.scale(far)).add(side.scale(aside)));
 					int rough = Math.abs(aside) / 4;
-					for (int f = -5; f <= 7; f++) {
-						for (int a = -2; a <= 2; a++) {
+					for (int f = -8; f <= 7; f++) {
+						for (int a = -3; a <= 3; a++) {
 							int other = height(level, c.add(front.scale(far + f)).add(side.scale(aside + a)));
 							rough += f > 0 ? Math.max(0, other - own) * 4 : Math.abs(other - own) * (a == 0 ? 3 : 1);
 						}
@@ -849,12 +849,12 @@ public class FilmClientTest implements FabricClientGameTest {
 		Hall hall = fight(3, DungeonTheme.EMBER, "sun_greatsword", "sun_iron", new String[] {"ember_soldier", "ember_archer", "ember_golem", "ember_soldier", "ember_archer"}, -34.0, 34.0);
 		Film.look(context, View.at(hall.at(-2.4, 2.4, 0.4), hall.at(0.0, 0.0, 1.6), 0.0, 58.0));
 		press(GLFW.GLFW_KEY_B, true);
-		Film.shoot(context, "sun", 7.7, Film.through(0.0, 0.0, 2.99, 47.0, 4.4, 51.0, 6.2, 57.0, 7.7, 64.0), t -> {
+		Film.shoot(context, "sun", 7.7, Film.through(0.0, 0.0, 2.99, 47.0, 4.4, 50.0, 6.2, 53.2, 7.7, 56.5), t -> {
 			double x = Film.ease(t / 2.9);
 			double y = Film.out((t - 2.94) / 4.2);
 			double z = Film.ease((t - 3.6) / 4.1); // after what flies away
-			Vec3 eye = hall.at(-0.6 - 1.7 * x - 0.5 * y + 3.6 * z, 2.7 - 0.5 * x + 0.2 * y - 0.6 * z, 0.3 + 0.35 * x + 0.7 * y);
-			return View.at(eye, hall.at(0.4 * x + 3.0 * y + 4.0 * z, 0.0, 1.8 - 0.4 * y + 0.4 * z), -6.0 + 6.0 * x, 56.0 + 10.0 * y).shaken(t, t > 2.99 ? 1.1 * Math.exp(-(t - 2.99) * 1.2) + 0.05 : 0.03 + 0.14 * x);
+			Vec3 eye = hall.at(-0.6 - 1.7 * x - 0.5 * y + 1.7 * z, 2.7 - 0.5 * x + 0.2 * y + 0.4 * z, 0.3 + 0.35 * x + 0.7 * y);
+			return View.at(eye, hall.at(0.4 * x + 3.0 * y + 2.0 * z, 0.0, 1.8 - 0.4 * y + 0.3 * z), -6.0 + 6.0 * x, 56.0 + 10.0 * y).shaken(t, t > 2.99 ? 1.1 * Math.exp(-(t - 2.99) * 1.2) + 0.05 : 0.03 + 0.14 * x);
 		}, t -> {
 			if (t == 39) {
 				press(GLFW.GLFW_KEY_B, false);
