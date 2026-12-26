@@ -659,7 +659,9 @@ public class FilmClientTest implements FabricClientGameTest {
 						}
 						case RAM, SPEARS, PENDULUM, BOULDER -> {
 							good &= work.hits(body.inflate(0.08), t) == null;
-							close += good && work.hits(body.inflate(work.kind() == Kind.BOULDER ? 1.7 : 1.1), t) != null ? work.kind() == Kind.BOULDER ? 0.3 : 0.5 : 0.0;
+							boolean chased = Arrays.asList(kinds).contains(Kind.BOULDER); // then only that counts
+							boolean boulder = work.kind() == Kind.BOULDER;
+							close += good && chased == boulder && work.hits(body.inflate(boulder ? 2.0 : 1.1), t) != null ? 0.5 : good && boulder && work.hits(body.inflate(3.6), t) != null ? 0.2 : 0.0;
 						}
 						default -> {
 						}
@@ -722,7 +724,7 @@ public class FilmClientTest implements FabricClientGameTest {
 				Vec3 hero = run.path.get(k).add(0.0, 1.1, 0.0);
 				List<AABB> things = new ArrayList<>(run.course.works.stream().filter(CourseWork::hasPillar).map(w -> w.pillar().inflate(0.2)).toList());
 				way.forEach(s -> things.add(new AABB(s.x(), s.y() - 9, s.z(), s.x() + s.wx(), s.y(), s.z() + s.wz()).inflate(0.1)));
-				hidden += Math.max(Math.abs(eye.x - 0.5), Math.abs(eye.z - 0.5)) > 10.6 || things.stream().anyMatch(box -> box.contains(eye) || box.clip(eye, hero).isPresent()) ? 6.0 : 0.0;
+				hidden += Math.max(Math.abs(eye.x - 0.5), Math.abs(eye.z - 0.5)) > 10.6 || things.stream().anyMatch(box -> box.inflate(0.6, 0.0, 0.6).contains(eye) || box.clip(eye, hero).isPresent()) ? 6.0 : 0.0;
 			}
 			for (int time = 0; time < ALL; time++) {
 				double score = -off - hidden;
@@ -746,7 +748,8 @@ public class FilmClientTest implements FabricClientGameTest {
 		long since = System.currentTimeMillis();
 		Window best = null;
 		int seen = 0;
-		for (long seed = 1; seed <= 40 && System.currentTimeMillis() - since < 60_000; seed++) {
+		long first = name.equals("swing") ? 41 : 1; // not where "blink" is
+		for (long seed = first; seed < first + 40 && System.currentTimeMillis() - since < 60_000; seed++) {
 			DungeonLayout plan = DungeonLayout.forgotten(seed, theme);
 			for (Room room : plan.rooms) {
 				if (room.type() != Type.COURSE || Arrays.stream(kinds).anyMatch(k -> Course.of(plan, room).works.stream().noneMatch(w -> w.kind() == k))) {
