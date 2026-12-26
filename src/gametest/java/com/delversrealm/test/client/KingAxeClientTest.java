@@ -251,7 +251,7 @@ public class KingAxeClientTest implements FabricClientGameTest {
 			context.getInput().pressKey(GLFW.GLFW_KEY_B);
 			shots(context, name + "_throw", 5, 9, 11, 13, 16, 20, 25, 30, 35, 40, 45, 47, 48, 49, 50, 51, 53, 57, 62);
 			context.waitTicks(10);
-			hits = (before - health(server)) / (18.0f * 0.8f);
+			hits = (before - health(server)) / (attack() * 0.8f);
 			check(Math.abs(hits - 2.0f) < 0.05f, "out and back: " + hits);
 			context.waitTicks(60);
 		}

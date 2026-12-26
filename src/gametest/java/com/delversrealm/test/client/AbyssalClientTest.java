@@ -24,6 +24,8 @@ import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.DungeonMonster.Action;
 import com.delversrealm.enemy.GaolerKing;
+import com.delversrealm.enemy.ModEnemies;
+import com.delversrealm.enemy.ShadowHand;
 import com.delversrealm.item.ArmorSet;
 import com.delversrealm.item.InfusedKey;
 import com.delversrealm.item.Infusion;
@@ -44,6 +46,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -191,6 +195,26 @@ public class AbyssalClientTest implements FabricClientGameTest {
 		context.takeScreenshot("abyssal_armour_night");
 		server.runCommand("time set noon");
 		server.runCommand("kill @e[type=armor_stand]");
+		// the hand of shadow by itself, from its palm, from the side and from behind
+		context.runOnClient(client -> {
+			for (int i = 0; i < 3; i++) {
+				ShadowHand shadow = ModEnemies.SHADOW_HAND.create(client.level, EntitySpawnReason.TRIGGERED);
+				shadow.setId(950_000 + i);
+				shadow.snapTo(3.0 - i * 3.0, -60.0, 5.0, 180.0f + i * 90.0f, 0.0f);
+				client.level.addEntity(shadow);
+			}
+		});
+		int waited = 0;
+		for (int at : new int[] {10, 16, 19, 22, 28, 35}) {
+			context.waitTicks(at - waited);
+			waited = at;
+			context.takeScreenshot("abyssal_hand_" + at);
+		}
+		context.runOnClient(client -> {
+			for (int i = 0; i < 3; i++) {
+				client.level.removeEntity(950_000 + i, Entity.RemovalReason.DISCARDED);
+			}
+		});
 		for (ArmorSet set : new ArmorSet[] {ArmorSet.WITHERED_KING, ArmorSet.SOULFIRE}) {
 			server.runOnServer(s -> {
 				set.pieces().forEach(piece -> player(s).setItemSlot(piece.getSlot(), piece(set, piece, true)));
