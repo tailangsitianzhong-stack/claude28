@@ -519,11 +519,11 @@ ENEMIES = {
     "blood": {role: [f"delversrealm:blood_{name}"] for role, name in (("front", "soldier"), ("ranged", "archer"), ("heavy", "golem"),
               ("support", "acolyte"), ("guardian", "seraph"), ("boss", "reaper"))},
     # as far as those of docs/FORGOTTEN_DUNGEON_MONSTERS.md are not there yet, others stand in for them
-    "clocktower": {"front": ["delversrealm:gear_footman"], "ranged": ["delversrealm:clock_gunner"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:winding_mender"],
+    "clocktower": {"front": ["delversrealm:gear_footman"], "ranged": ["delversrealm:clock_gunner"], "heavy": ["delversrealm:piston_brute"], "support": ["delversrealm:winding_mender"],
                    "guardian": ["delversrealm:bell_warden"], "boss": ["delversrealm:clockwork_regent"]},
-    "tomb": {"front": ["delversrealm:tomb_blade"], "ranged": ["delversrealm:spear_warden"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:wrap_priest"],
+    "tomb": {"front": ["delversrealm:tomb_blade"], "ranged": ["delversrealm:spear_warden"], "heavy": ["delversrealm:coffin_guard"], "support": ["delversrealm:wrap_priest"],
              "guardian": ["delversrealm:jackal_executioner"], "boss": ["delversrealm:trial_pharaoh"]},
-    "mist": {"front": ["delversrealm:mist_dancer"], "ranged": ["delversrealm:lamp_archer"], "heavy": ["delversrealm:ruin_golem"], "support": ["delversrealm:resin_weaver"],
+    "mist": {"front": ["delversrealm:mist_dancer"], "ranged": ["delversrealm:lamp_archer"], "heavy": ["delversrealm:resin_hulk"], "support": ["delversrealm:resin_weaver"],
              "guardian": ["delversrealm:antler_keeper"], "boss": ["delversrealm:mist_sovereign"]},
 }
 for theme, roles in ENEMIES.items():

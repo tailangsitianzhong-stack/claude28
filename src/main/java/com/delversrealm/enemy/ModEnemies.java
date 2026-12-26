@@ -18,6 +18,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -230,6 +231,14 @@ public final class ModEnemies {
 			new Brawler.Swing(12, 6, 22, 1.4, 60, 0.3, 0.0, false, SoundEvents.SPIDER_HURT, 0.8f, 0.6f),
 			new Leaper.Pounce(MobEffects.POISON, 80)), 1.5f, 1.2f, stats(30, 6, 0.3, 4));
 
+	// ---- the heavy ones of the three dungeons under the Forgotten Ruins ----
+	public static final EntityType<Bulwark> PISTON_BRUTE = bulwark("piston_brute", SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK, "machine_big",
+			20, 11, Bulwark.Art.RAM);
+	public static final EntityType<Bulwark> COFFIN_GUARD = bulwark("coffin_guard", SoundEvents.HUSK_HURT, SoundEvents.HUSK_DEATH, "sand_big",
+			20, 11, Bulwark.Art.SLAM);
+	public static final EntityType<Bulwark> RESIN_HULK = bulwark("resin_hulk", SoundEvents.CREAKING_HEART_HURT, SoundEvents.CREAKING_DEATH, "plant_big",
+			22, 12, Bulwark.Art.SPLASH);
+
 	// ---- the clock tower under the Forgotten Ruins ----
 	public static final EntityType<Brawler> GEAR_FOOTMAN = brawler("gear_footman", 0.8f, 1.7f, stats(28, 6, 0.25, 7).add(Attributes.KNOCKBACK_RESISTANCE, 0.3),
 			new Look(SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK).of("machine"),
@@ -333,6 +342,13 @@ public final class ModEnemies {
 	private static EntityType<Brawler> brawler(String name, float width, float height, AttributeSupplier.Builder attributes, Look look,
 			Brawler.Swing swing) {
 		return register(name, (type, level) -> new Brawler(type, level, look, swing), width, height, attributes);
+	}
+
+	private static EntityType<Bulwark> bulwark(String name, SoundEvent hurt, SoundEvent death, String family, int length, int blow, Bulwark.Art art) {
+		Brawler.Swing swing = new Brawler.Swing(length, blow, 38, art == Bulwark.Art.SPLASH ? 2.4 : 2.2, 55, 0.9, 0.25, true,
+				SoundEvents.ANVIL_LAND, 0.5f, 0.6f);
+		return register(name, (type, level) -> new Bulwark(type, level, new Look(hurt, death).of(family), swing, art), 1.1f, 2.1f,
+				stats(38, 8, 0.22, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.7));
 	}
 
 	private static EntityType<Archer> archer(String name, float width, float height, Look look, Archer.Bow bow) {

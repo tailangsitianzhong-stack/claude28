@@ -601,8 +601,11 @@ export JAVA_HOME=/path/to/jdk-25
 - [x] 15-4 敵18体の陽光の姿の組み込み ✅ 0.69.0（依頼書 docs/SUNLIT_DUNGEON_MODELS.md、別のAI）
   - `models/monsters/sunlit_<名前>` があれば、陽光の迷宮の敵（`DungeonMonster.isSunlit`）だけがその姿になる（`MonsterRenderer`）。無ければ元の姿。登場と最期の動き・投げた武器も同じ。取り込みは `tools/import_bbmodel.py` の `WILD` に名前を足すだけ
 
-## 忘却の迷宮の重装（依頼中）
-忘却の迷宮3つの重装の枠は、依頼に入れ忘れて苔石のゴーレムで代用している。専用の3体と陽光の姿を別のAIに依頼（`docs/FORGOTTEN_HEAVY_MODELS.md`）。届いたら組み込む（効果音も）。
+## 忘却の迷宮の重装 ✅ 0.71.0
+忘却の迷宮3つの重装の枠は、依頼に入れ忘れて苔石のゴーレムで代用していた。専用の3体と陽光の姿を組み込んだ（依頼書 `docs/FORGOTTEN_HEAVY_MODELS.md`、モデルは別のAI）。動きは `enemy/Bulwark`。
+- 発条の撞き手（時計塔）: 拳と、前へ4マスの撞き出し（横へ避ける）
+- 石棺の番人（王の試練回廊）: 盾打ちと、周り3マスの叩き伏せ（ジャンプで避けられる）
+- 樹脂の大甲（霧幻の回廊）: 両腕の叩きつけと、周り3.5マスの樹脂撒き（当たると鈍足3秒）
 
 ## Phase 16 効果音
 武器の全動作とMOD限定の敵の動作に独自の効果音（決定 1A 2A 3B 4A）。基準と段階は [docs/SOUND_DESIGN.md](docs/SOUND_DESIGN.md)。0.69.0 の配布の後に作る。

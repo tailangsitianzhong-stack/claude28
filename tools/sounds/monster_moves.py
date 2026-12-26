@@ -612,3 +612,37 @@ def seraph_thrust_tell(v):
 @blow("seraph.thrust", "熾天使が突き抜ける", "A seraph thrusts", -8.5)
 def seraph_thrust_blow(v):
     return hit_((0.0, 0.5, snap()), (0.0, 1.0, swing(v, 400, 2400, 0.35)), (0.04, 0.85, kit.blow(0.75, 1.2)), (0.05, 0.3, shing(0.6, 2200 + 150 * v, 9000, 0.16)))
+
+
+@tell("piston_brute.ram", 24, "撞き手がぜんまいを巻き上げる", "A piston brute winds its spring", "big_tell")
+def ram_tell(v):
+    sec = 24 * T
+    return mix((0.0, 1.0, gears(sec, 16, 0.8 + 0.1 * v) * rise(sec, 1.6)), (0.0, 0.6, kit.grind(sec, 0.8, 30) * rise(sec, 1.8)), (0.0, 0.45, gathering(sec, 70, 340) * rise(sec, 1.4)))
+
+
+@blow("piston_brute.ram", "撞き出しの杭が打ち出される", "A piston slams out", -6.5)
+def ram_blow(v):
+    return hit_((0.0, 0.6, snap()), (0.0, 1.0, kit.blow(0.95, 1.3)), (0.02, 0.6, plates(0.6, 6)), (0.08, 0.5, air(0.7, curve(0.7, (0, 5200), (0.7, 1800), log=True), 0.7) * fall(0.7, 0.02, 0.22)))
+
+
+@tell("coffin_guard.slam", 22, "番人が棺の蓋を担ぎ上げる", "A coffin guard heaves up the lid", "big_tell")
+def slam_tell(v):
+    sec = 22 * T
+    return mix((0.0, 1.0, kit.grind(sec, 0.9, 18) * rise(sec, 1.5)), (0.0, 0.6, sand(sec, rise(sec, 1.0), 420.0) * rise(sec, 2.0)), (0.0, 0.4, gathering(sec, 55, 200) * rise(sec, 1.3)))
+
+
+@blow("coffin_guard.slam", "石棺の蓋が床を打つ", "A coffin lid strikes the floor", -6.5)
+def slam_blow(v):
+    return hit_((0.0, 0.6, snap()), (0.0, 1.0, kit.blow(1.0, 1.6)), (0.03, 0.8, kit.rubble(1.0, 26, 0.9)), (0.06, 0.45, sand(0.8, fall(0.8, 0.01, 0.25), 700.0)))
+
+
+@tell("resin_hulk.splash", 24, "大甲が樹脂をこね集める", "A resin hulk gathers its resin", "big_tell")
+def splash_tell(v):
+    sec = 24 * T
+    return mix((0.0, 1.0, wet(sec, 22, 0.6) * rise(sec, 1.5)), (0.0, 0.55, bubbles(sec, 26, 0.6) * rise(sec, 1.6)), (0.0, 0.45, gathering(sec, 80, 260) * rise(sec, 1.3)))
+
+
+@blow("resin_hulk.splash", "樹脂が飛び散る", "Resin bursts all about", -7.0)
+def splash_blow(v):
+    return hit_((0.0, 0.5, snap()), (0.0, 0.9, kit.blow(0.8, 0.9)), (0.01, 1.0, wet(0.7, 18, 0.7 + 0.1 * v) * fall(0.7, 0.01, 0.2)),
+                (0.05, 0.5, bubbles(0.6, 30, 1.0) * fall(0.6, 0.01, 0.22)))

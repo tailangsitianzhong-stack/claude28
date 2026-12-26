@@ -90,6 +90,20 @@ public class MonsterTests {
 		ctx.succeed();
 	}
 
+	/** The heavy one of each Forgotten dungeon is its own, not the golem of the ruins. */
+	@GameTest
+	public void theForgottenDungeonsHaveHeavyOnesOfTheirOwn(GameTestHelper ctx) {
+		EntityType<?>[] own = {ModEnemies.PISTON_BRUTE, ModEnemies.COFFIN_GUARD, ModEnemies.RESIN_HULK};
+		DungeonTheme[] themes = {DungeonTheme.CLOCKTOWER, DungeonTheme.TOMB, DungeonTheme.MIST};
+		for (int t = 0; t < themes.length; t++) {
+			for (int n = 0; n < 8; n++) {
+				EntityType<?> picked = EnemyRole.HEAVY.pick(themes[t], ctx.getLevel().getRandom());
+				ctx.assertTrue(picked == own[t], themes[t] + " heavy is " + picked);
+			}
+		}
+		ctx.succeed();
+	}
+
 	/** Each soldier and golem, one after the other: nothing before its blow, a hit at it. */
 	@GameTest(maxTicks = 330)
 	public void everySoldierAndGolemHitsAtItsOwnMoment(GameTestHelper ctx) {

@@ -25,6 +25,7 @@ import com.delversrealm.enemy.TrialPharaoh;
 import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.Bulwark;
 import com.delversrealm.enemy.ClockworkRegent;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.RuinColossus;
@@ -106,8 +107,8 @@ public class SoundClientTest implements FabricClientGameTest {
 		scene(context, "sounds_bosses_c", (c, server) -> bosses(c, server, "abyss_king", "trial_pharaoh", "mist_sovereign"), "monster.abyss_king.", "monster.trial_pharaoh.", "monster.mist_sovereign.", "monster.lamp_orb.", "monster.soul_fire.");
 		scene(context, "sounds_stone", SoundClientTest::stone, "monster.stone", "monster.bow.", "monster.moss_arbalist.", "monster.ruin_colossus.");
 		scene(context, "sounds_monsters_a", (c, server) -> mobs(c, server, mobsA()), "monster.crystal", "monster.flame", "monster.water", "monster.acolyte.", "monster.seraph.slash", "monster.seraph.judgment.tell", "monster.seraph.judgment.blow", "monster.crystal_big.judgment.", "monster.ember_siege_beast.", "monster.ocean_seraph.", "monster.ocean_archer.", "monster.ember_archer.");
-		scene(context, "sounds_monsters_b", (c, server) -> mobs(c, server, mobsB()), "monster.storm.", "monster.storm_big.", "monster.storm_soldier.", "monster.storm_golem.", "monster.storm_archer.", "monster.seraph.thrust.", "monster.blood.", "monster.blood_big.", "monster.blood_soldier.", "monster.blood_golem.", "monster.blood_seraph.", "monster.blood_archer.", "monster.machine", "monster.winding_mender.", "monster.cog_moth.", "monster.bell_warden.", "monster.clock_gunner.shoot.");
-		scene(context, "sounds_monsters_c", (c, server) -> mobs(c, server, mobsC()), "monster.sand", "monster.mist.", "monster.mist_dancer.", "monster.mist_stalker.", "monster.mist_caller.shoot.", "monster.lamp_archer.", "monster.plant", "monster.insect", "monster.mire_crawler.", "monster.armour", "monster.abyss.", "monster.abyss_knight.", "monster.abyss_priest.", "monster.abyss_royal_guard.", "monster.antler_keeper.", "monster.resin_weaver.", "monster.withered_walker.", "monster.wrap_priest.", "monster.tomb_", "monster.strayfire.", "monster.jackal_executioner.", "monster.spear_warden.", "monster.soulfire_archer.");
+		scene(context, "sounds_monsters_b", (c, server) -> mobs(c, server, mobsB()), "monster.storm.", "monster.storm_big.", "monster.storm_soldier.", "monster.storm_golem.", "monster.storm_archer.", "monster.seraph.thrust.", "monster.blood.", "monster.blood_big.", "monster.blood_soldier.", "monster.blood_golem.", "monster.blood_seraph.", "monster.blood_archer.", "monster.machine", "monster.winding_mender.", "monster.cog_moth.", "monster.bell_warden.", "monster.clock_gunner.shoot.", "monster.piston_brute.");
+		scene(context, "sounds_monsters_c", (c, server) -> mobs(c, server, mobsC()), "monster.sand", "monster.mist.", "monster.mist_dancer.", "monster.mist_stalker.", "monster.mist_caller.shoot.", "monster.lamp_archer.", "monster.plant", "monster.insect", "monster.mire_crawler.", "monster.armour", "monster.abyss.", "monster.abyss_knight.", "monster.abyss_priest.", "monster.abyss_royal_guard.", "monster.antler_keeper.", "monster.resin_weaver.", "monster.withered_walker.", "monster.wrap_priest.", "monster.tomb_", "monster.strayfire.", "monster.jackal_executioner.", "monster.spear_warden.", "monster.coffin_guard.", "monster.resin_hulk.", "monster.soulfire_archer.");
 		scene(context, "sounds_thunder", SoundClientTest::thunder, "weapon.thunder_sword.");
 		scene(context, "sounds_skills_a", SoundClientTest::skillsA, "weapon.sun_greatsword.", "weapon.umbral_scythe.", "weapon.poseidon_trident.");
 		scene(context, "sounds_skills_b", SoundClientTest::skillsB, "weapon.verdant_whip.", "weapon.prism_hammer.", "weapon.sand_king_twinblades.");
@@ -425,6 +426,7 @@ public class SoundClientTest implements FabricClientGameTest {
 				new Mob_("blood_seraph", "blood_big", true, SoundClientTest.<BloodSeraph>does(BloodSeraph::reap, BloodSeraph::bloom), "blood_seraph.reap.tell", "blood_seraph.reap.blow", "blood_seraph.bloom.tell", "blood_seraph.bloom.blow"),
 				brawler("gear_footman", "machine", false), archer("clock_gunner", "machine", "clock_gunner"), healer("winding_mender", "machine", "winding_mender"),
 				new Mob_("cog_moth", "machine", false, SoundClientTest.<CogMoth>does(CogMoth::dive), "cog_moth.dive.tell", "cog_moth.dive.blow"),
+				new Mob_("piston_brute", "machine_big", true, SoundClientTest.<Bulwark>does(Brawler::attack, Bulwark::brace), "machine_big.attack.tell", "machine_big.attack.blow", "piston_brute.ram.tell", "piston_brute.ram.blow"),
 				new Mob_("bell_warden", "machine_big", true, SoundClientTest.<BellWarden>does(BellWarden::attack, BellWarden::toll), "bell_warden.swing.tell", "bell_warden.swing.blow", "bell_warden.toll.tell", "bell_warden.toll.blow", "bell_warden.toll.set"));
 	}
 
@@ -445,7 +447,9 @@ public class SoundClientTest implements FabricClientGameTest {
 				new Mob_("abyss_knight", "armour_big", true, SoundClientTest.<AbyssKnight>does(Brawler::attack, AbyssKnight::charge), "armour_big.attack.blow", "abyss_knight.charge.tell", "abyss_knight.charge.blow"),
 				new Mob_("abyss_royal_guard", "armour_big", true, SoundClientTest.<RoyalGuard>does(RoyalGuard::slash, RoyalGuard::thrust), "abyss_royal_guard.slash.tell", "abyss_royal_guard.slash.blow", "abyss_royal_guard.thrust.tell", "abyss_royal_guard.thrust.blow"),
 				new Mob_("abyss_priest", "abyss", false, SoundClientTest.<AbyssPriest>does(m -> m.cast(m.getTarget())), "abyss_priest.cast.tell", "abyss_priest.cast.blow"),
-				brawler("ash_revenant", "abyss", false));
+				brawler("ash_revenant", "abyss", false),
+				new Mob_("coffin_guard", "sand_big", true, SoundClientTest.<Bulwark>does(Brawler::attack, Bulwark::brace), "sand_big.attack.tell", "sand_big.attack.blow", "coffin_guard.slam.tell", "coffin_guard.slam.blow"),
+				new Mob_("resin_hulk", "plant_big", true, SoundClientTest.<Bulwark>does(Brawler::attack, Bulwark::brace), "plant_big.attack.tell", "plant_big.attack.blow", "resin_hulk.splash.tell", "resin_hulk.splash.blow"));
 	}
 
 	/** Each is heard idle, at what it does, walking if it is big, wounded and falling. */

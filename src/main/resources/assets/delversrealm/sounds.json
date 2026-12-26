@@ -980,6 +980,19 @@
 			"delversrealm:monster/clockwork_regent/unfold"
 		]
 	},
+	"monster.coffin_guard.slam.blow": {
+		"subtitle": "subtitles.delversrealm.monster.coffin_guard.slam.blow",
+		"sounds": [
+			"delversrealm:monster/coffin_guard/slam/blow_1",
+			"delversrealm:monster/coffin_guard/slam/blow_2"
+		]
+	},
+	"monster.coffin_guard.slam.tell": {
+		"subtitle": "subtitles.delversrealm.monster.coffin_guard.slam.tell",
+		"sounds": [
+			"delversrealm:monster/coffin_guard/slam/tell"
+		]
+	},
 	"monster.cog_moth.dive.blow": {
 		"subtitle": "subtitles.delversrealm.monster.cog_moth.dive.blow",
 		"sounds": [
@@ -1471,6 +1484,20 @@
 			"delversrealm:monster/machine/idle_1",
 			"delversrealm:monster/machine/idle_2",
 			"delversrealm:monster/machine/idle_3"
+		]
+	},
+	"monster.machine_big.attack.blow": {
+		"subtitle": "subtitles.delversrealm.monster.machine_big.attack.blow",
+		"sounds": [
+			"delversrealm:monster/machine_big/attack/blow_1",
+			"delversrealm:monster/machine_big/attack/blow_2",
+			"delversrealm:monster/machine_big/attack/blow_3"
+		]
+	},
+	"monster.machine_big.attack.tell": {
+		"subtitle": "subtitles.delversrealm.monster.machine_big.attack.tell",
+		"sounds": [
+			"delversrealm:monster/machine_big/attack/tell"
 		]
 	},
 	"monster.machine_big.death": {
@@ -2014,6 +2041,19 @@
 			"delversrealm:monster/ocean_seraph/tide/tell"
 		]
 	},
+	"monster.piston_brute.ram.blow": {
+		"subtitle": "subtitles.delversrealm.monster.piston_brute.ram.blow",
+		"sounds": [
+			"delversrealm:monster/piston_brute/ram/blow_1",
+			"delversrealm:monster/piston_brute/ram/blow_2"
+		]
+	},
+	"monster.piston_brute.ram.tell": {
+		"subtitle": "subtitles.delversrealm.monster.piston_brute.ram.tell",
+		"sounds": [
+			"delversrealm:monster/piston_brute/ram/tell"
+		]
+	},
 	"monster.plant_big.attack.blow": {
 		"subtitle": "subtitles.delversrealm.monster.plant_big.attack.blow",
 		"sounds": [
@@ -2056,6 +2096,19 @@
 			"delversrealm:monster/plant_big/step_1",
 			"delversrealm:monster/plant_big/step_2",
 			"delversrealm:monster/plant_big/step_3"
+		]
+	},
+	"monster.resin_hulk.splash.blow": {
+		"subtitle": "subtitles.delversrealm.monster.resin_hulk.splash.blow",
+		"sounds": [
+			"delversrealm:monster/resin_hulk/splash/blow_1",
+			"delversrealm:monster/resin_hulk/splash/blow_2"
+		]
+	},
+	"monster.resin_hulk.splash.tell": {
+		"subtitle": "subtitles.delversrealm.monster.resin_hulk.splash.tell",
+		"sounds": [
+			"delversrealm:monster/resin_hulk/splash/tell"
 		]
 	},
 	"monster.resin_weaver.weave.blow": {

@@ -10,6 +10,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.BellWarden;
 import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.Bulwark;
 import com.delversrealm.enemy.CogMoth;
 import com.delversrealm.enemy.Leaper;
 import com.delversrealm.enemy.MistOrb;
@@ -73,7 +74,8 @@ public class WildTests {
 				ModEnemies.SAND_ARCHER, ModEnemies.MIST_STALKER, ModEnemies.MIST_CALLER, ModEnemies.RUIN_COLOSSUS,
 				ModEnemies.ABYSS_SOLDIER, ModEnemies.SOULFIRE_ARCHER, ModEnemies.ABYSS_KNIGHT, ModEnemies.ABYSS_PRIEST, ModEnemies.ABYSS_ROYAL_GUARD,
 				ModEnemies.ASH_REVENANT, ModEnemies.WITHERED_WALKER, ModEnemies.MIRE_CRAWLER, ModEnemies.GEAR_FOOTMAN, ModEnemies.CLOCK_GUNNER,
-				ModEnemies.WINDING_MENDER, ModEnemies.BELL_WARDEN)) {
+				ModEnemies.WINDING_MENDER, ModEnemies.BELL_WARDEN,
+				ModEnemies.PISTON_BRUTE, ModEnemies.COFFIN_GUARD, ModEnemies.RESIN_HULK)) {
 			LootTable table = ctx.getLevel().getServer().reloadableRegistries().getLootTable(type.getDefaultLootTable().orElseThrow());
 			var mob = type.create(ctx.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
 			int shards = 0;
@@ -115,6 +117,56 @@ public class WildTests {
 			});
 		}
 		ctx.runAfterDelay(315, ctx::succeed);
+	}
+
+	/** The heavy ones of the Forgotten dungeons: the fist, then what each braces for, and whom that spares. */
+	@GameTest(maxTicks = 330)
+	public void theHeavyOnesStrikeAndBrace(GameTestHelper ctx) {
+		floor(ctx);
+		ServerPlayer player = player(ctx, 3.5, 4.0);
+		Bulwark[] mob = new Bulwark[1];
+		record Try(EntityType<Bulwark> type, boolean brace, int blow, double ahead, double aside, boolean hits) {}
+		List<Try> tries = List.of(new Try(ModEnemies.PISTON_BRUTE, false, 11, 2.3, 0.0, true), new Try(ModEnemies.PISTON_BRUTE, true, 24, 3.8, 0.0, true),
+				new Try(ModEnemies.PISTON_BRUTE, true, 24, 2.6, 1.9, false), new Try(ModEnemies.COFFIN_GUARD, false, 11, 2.3, 0.0, true),
+				new Try(ModEnemies.COFFIN_GUARD, true, 22, -2.6, 0.0, true), new Try(ModEnemies.RESIN_HULK, false, 12, 2.5, 0.0, true),
+				new Try(ModEnemies.RESIN_HULK, true, 24, -3.2, 0.0, true), new Try(ModEnemies.RESIN_HULK, true, 24, -4.6, 0.0, false));
+		for (int i = 0; i < tries.size(); i++) {
+			Try one = tries.get(i);
+			int n = i;
+			int start = 1 + i * 38;
+			ctx.runAfterDelay(start, () -> {
+				player.setHealth(player.getMaxHealth());
+				player.removeAllEffects();
+				player.invulnerableTime = 0;
+				// it looks towards +z, so that the player is so far ahead of it, or behind: both have to stay inside the room
+				double z = one.ahead() > 0 ? 6.0 : 1.5;
+				place(ctx, player, 3.5, z);
+				player.setOnGround(true);
+				mob[0] = monster(ctx, one.type(), 3.5 + one.aside(), z - one.ahead(), false);
+				mob[0].setYRot(0.0f);
+				mob[0].yBodyRot = 0.0f;
+				if (one.brace()) {
+					mob[0].brace();
+				} else {
+					mob[0].attack();
+				}
+			});
+			// no client moves this player, which therefore has to be told that it stands on the floor
+			ctx.runAfterDelay(start + one.blow() - 2, () -> {
+				ctx.assertTrue(!hurt(player), n + ": too early");
+				player.setOnGround(true);
+			});
+			ctx.runAfterDelay(start + one.blow() - 1, () -> player.setOnGround(true));
+			ctx.runAfterDelay(start + one.blow(), () -> player.setOnGround(true));
+			ctx.runAfterDelay(start + one.blow() + 2, () -> {
+				ctx.assertTrue(hurt(player) == one.hits(), n + (one.hits() ? ": no hit" : ": hits where it should not") + "");
+				if (one.type() == ModEnemies.RESIN_HULK && one.brace() && one.hits()) {
+					ctx.assertTrue(player.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "held by the resin");
+				}
+				mob[0].discard();
+			});
+		}
+		ctx.runAfterDelay(310, ctx::succeed);
 	}
 
 	@GameTest(maxTicks = 80)

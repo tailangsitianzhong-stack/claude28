@@ -9,6 +9,7 @@ import com.delversrealm.enemy.AbyssPriest;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.BellWarden;
 import com.delversrealm.enemy.Brawler;
+import com.delversrealm.enemy.Bulwark;
 import com.delversrealm.enemy.ClockworkRegent;
 import com.delversrealm.enemy.Strayfire;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -168,6 +169,7 @@ public class WildClientTest implements FabricClientGameTest {
 				alone(context, server, name);
 			}
 			missile(context, server, "spear_warden", 19);
+			alone(context, server, "coffin_guard");
 			alone(context, server, "trial_pharaoh");
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
@@ -226,6 +228,7 @@ public class WildClientTest implements FabricClientGameTest {
 			context.takeScreenshot("mist_shapes_true_and_false");
 			context.runOnClient(client -> client.options.fov().set(40));
 			clear(context, server);
+			alone(context, server, "resin_hulk");
 			alone(context, server, "mist_sovereign");
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
@@ -264,14 +267,23 @@ public class WildClientTest implements FabricClientGameTest {
 				alone(context, server, name);
 			}
 			missile(context, server, "clock_gunner", 22);
+			alone(context, server, "piston_brute");
 			alone(context, server, "clockwork_regent");
 			context.runOnClient(client -> client.options.hideGui = false);
 		}
 	}
 
+	/** A heavy one: its blow from the front, and what it braces for from further off and from the side. */
+	private static void heavy(ClientGameTestContext context, TestServerContext server, String name, String art, int blow, int held, int done) {
+		motion(context, server, name, "attack", m -> ((Brawler) m).attack(), blow - 3, blow + 1);
+		server.runCommand("tp @p 6.0 -58.6 0.0 52 6");
+		context.waitTicks(3);
+		motion(context, server, name, art, m -> ((Bulwark) m).brace(), held, done);
+	}
+
 	/** One of them from close by: standing, walking, in the middle of its attacks and hurt. */
 	private static void alone(ClientGameTestContext context, TestServerContext server, String name) {
-		double back = name.equals("abyss_king") || name.equals("clockwork_regent") || name.equals("trial_pharaoh") || name.equals("mist_sovereign") ? -9.0 : name.equals("ruin_colossus") || name.equals("bell_warden") || name.equals("jackal_executioner") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
+		double back = name.equals("abyss_king") || name.equals("clockwork_regent") || name.equals("trial_pharaoh") || name.equals("mist_sovereign") ? -9.0 : name.equals("piston_brute") || name.equals("coffin_guard") || name.equals("resin_hulk") ? -2.0 : name.equals("ruin_colossus") || name.equals("bell_warden") || name.equals("jackal_executioner") || name.equals("abyss_royal_guard") ? -4.5 : name.equals("mire_crawler") ? -2.5 : name.equals("mist_stalker") ? -1.5 : 0.0; // the stalker leaps closer
 		summon(server, name, 0.0, 6, name.equals("mist_stalker") || name.equals("mire_crawler") ? 100 : 150);
 		server.runCommand("tp @p 0.0 -59.6 " + back + " 0 2");
 		context.waitTicks(name.equals("abyss_king") || name.equals("clockwork_regent") || name.equals("trial_pharaoh") || name.equals("mist_sovereign") ? 120 : 20);
@@ -290,6 +302,9 @@ public class WildClientTest implements FabricClientGameTest {
 				motion(context, server, name, "swing", m -> ((Brawler) m).attack(), 9, 13);
 				motion(context, server, name, "toll", m -> ((BellWarden) m).toll(), 10, 18, 27, 34);
 			}
+			case "piston_brute" -> heavy(context, server, name, "ram", 11, 22, 25);
+			case "coffin_guard" -> heavy(context, server, name, "slam", 11, 19, 23);
+			case "resin_hulk" -> heavy(context, server, name, "splash", 12, 20, 25);
 			case "tomb_blade" -> motion(context, server, name, "attack", m -> ((Brawler) m).attack(), 7, 13);
 			case "spear_warden" -> motion(context, server, name, "throw", m -> ((Archer) m).draw(), 8, 17);
 			case "wrap_priest" -> motion(context, server, name, "bind", m -> ((WrapPriest) m).bind(), 10, 19);

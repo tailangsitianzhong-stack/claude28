@@ -282,6 +282,9 @@ table("entities/mist_stalker", "entity", SHARD, PART("mist_thread"), some("strin
 table("entities/mist_caller", "entity", SHARD, PART("mist_thread"), some("resin_clump", 3), (1, 1, [item("glowstone_dust", 1, 1, 2), EMPTY(2)]))
 table("entities/ruin_colossus", "entity", (1, 1, [item(mod("ancient_shard"), 1, 2, 3)]), (1, 1, [item(mod("warden_core"), 1)]), (1, 1, [item("iron_ingot", 2, 2, 4), item("gold_ingot", 2, 2, 4), item("diamond", 1)]))
 # those of the clock tower, a dungeon under the city, leave the same as the guards of the city itself
+table("entities/piston_brute", "entity", SHARD, PART("sentinel_gear"), PART("sentinel_gear"), some("copper_ingot", 3))
+table("entities/coffin_guard", "entity", SHARD, PART("tomb_steel"), PART("tomb_steel"), some("gold_ingot", 2))
+table("entities/resin_hulk", "entity", SHARD, PART("mist_thread"), PART("mist_thread"), some("resin_clump", 4))
 table("entities/gear_footman", "entity", SHARD, PART("sentinel_gear"), some("copper_ingot", 2))
 table("entities/clock_gunner", "entity", SHARD, PART("sentinel_gear"), some("gunpowder", 2), (1, 1, [item("copper_ingot", 1), EMPTY(2)]))
 table("entities/winding_mender", "entity", SHARD, PART("sentinel_gear"), some("redstone", 3))

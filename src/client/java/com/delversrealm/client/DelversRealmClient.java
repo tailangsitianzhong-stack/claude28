@@ -120,6 +120,9 @@ public class DelversRealmClient implements ClientModInitializer {
 		wildMonster(ModEnemies.ASH_REVENANT, "ash_revenant", 0.7f, 2.5, 0.65f);
 		wildMonster(ModEnemies.WITHERED_WALKER, "withered_walker", 0.8f, 2.5, 0.8f);
 		wildMonster(ModEnemies.MIRE_CRAWLER, "mire_crawler", 0.9f, 2.5, 0.65f);
+		wildMonster(ModEnemies.PISTON_BRUTE, "piston_brute", 0.8f, 4.5, 1.0f);
+		wildMonster(ModEnemies.COFFIN_GUARD, "coffin_guard", 0.8f, 2.0, 1.0f);
+		wildMonster(ModEnemies.RESIN_HULK, "resin_hulk", 0.8f, 2.5, 1.0f);
 		wildMonster(ModEnemies.GEAR_FOOTMAN, "gear_footman", 0.45f, 1.5, 1.0f);
 		wildMonster(ModEnemies.CLOCK_GUNNER, "clock_gunner", 0.45f, 1.2, 1.0f);
 		wildMonster(ModEnemies.WINDING_MENDER, "winding_mender", 0.4f, 1.5, 1.0f);
