@@ -648,7 +648,7 @@ export JAVA_HOME=/path/to/jdk-25
 - [x] 17-6 灯喰らい（下の仕様。専用の音は 17-7）
 - [x] 17-7 敵の組み込みと効果音（下の仕様）
 - [x] 17-8 深淵魂の強化と難しい版（下の仕様。姿のモデルは `docs/ABYSSAL_MODELS.md` の依頼どおり届き、すべて組み込んだ）
-- [ ] 17-9 攻略本・全テスト・配布
+- [x] 17-9 攻略本・全テスト・配布 ✅ 0.72.0
 
 **届いたモデル**（`models/monsters/`、組み込みは 17-4 と 17-7）: 地下牢の6体（`gaol_warder` `gaol_arbalist` `gaol_chaplain` `gaol_brute` `gaol_captain` `gaoler_king`）。名前・長さ・当たる瞬間は依頼書どおり。巨大化の部品4つ（`gaoler_head` `gaoler_hand_right` `gaoler_hand_left` `gaol_eye`）も届いた。謎解きの置物4つは 17-3 で組み込んだ
 - 飛ぶ物は放つ瞬間に体の側で消える: `gaol_arbalist` の `bolt`（1.00、矢先は x 8 / y 14 / z -19）、`gaol_captain` の `fx_chain`（1.00）、`gaoler_king` の `hang_1`〜`hang_4`（1.235）
