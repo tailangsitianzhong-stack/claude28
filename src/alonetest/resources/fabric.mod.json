@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "delversrealm-test",
+	"version": "1.0.0",
+	"name": "Delvers' Realm tests without the companions",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.delversrealm.alonetest.RealmAloneClientTest"
+		]
+	},
+	"depends": {
+		"delversrealm": "*"
+	},
+	"breaks": {
+		"delverscompanions": "*"
+	}
+}

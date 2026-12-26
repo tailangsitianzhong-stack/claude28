@@ -3,6 +3,8 @@ plugins {
 	id 'maven-publish'
 }
 
+def alone = providers.gradleProperty('alone').present
+
 version = project.mod_version
 group = project.maven_group
 
@@ -37,10 +39,20 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	// the tests play with both mods; the jar, as that holds the client's classes as well
-	gametestImplementation(project(':companions')) {
-		attributes {
-			attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+	if (!alone) {
+		gametestImplementation(project(':companions')) {
+			attributes {
+				attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+			}
 		}
+	}
+}
+
+// ./gradlew runClientGameTest -Palone: this mod without the companions, with the tests in src/alonetest
+if (alone) {
+	sourceSets.gametest {
+		java.srcDirs = ['src/alonetest/java']
+		resources.srcDirs = ['src/alonetest/resources']
 	}
 }
 

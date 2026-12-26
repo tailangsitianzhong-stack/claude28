@@ -3,6 +3,7 @@ package com.delversrealm.ally;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Predicate;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -56,6 +57,14 @@ public final class Allies {
 			throw new IllegalStateException("there is a party already: " + Allies.party);
 		}
 		Allies.party = party;
+	}
+
+	/**
+	 * The key of the words to show: {@code key} + ".allies", which the companions' mod brings along, when that mod is there.
+	 * Asks the mod loader, as words are chosen for items before anybody has joined.
+	 */
+	public static String words(String key) {
+		return FabricLoader.getInstance().isModLoaded("delverscompanions") ? key + ".allies" : key;
 	}
 
 	/** Whether there can be any. */

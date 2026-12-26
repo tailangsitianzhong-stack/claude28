@@ -7,6 +7,8 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources")
 ASSETS = os.path.join(ROOT, "assets", "delversrealm")
 DATA = os.path.join(ROOT, "data", "delversrealm")
+# what is said about companions is in their own mod, so that nothing speaks of them without it
+COMPANION_ASSETS = os.path.join(ROOT, "..", "..", "..", "companions", "src", "main", "resources", "assets", "delversrealm")
 
 
 def write(path, obj):
@@ -55,7 +57,6 @@ TEXT = {
     "guide.delversrealm.next": ("次へ", "Next"),
     "guide.delversrealm.chapter.journey": ("進め方", "The Journey"),
     "guide.delversrealm.chapter.arms": ("武器", "Weapons"),
-    "guide.delversrealm.chapter.allies": ("仲間", "Allies"),
     "guide.delversrealm.chapter.armor": ("防具", "Armour"),
     "guide.delversrealm.chapter.recipes": ("レシピ", "Recipes"),
     "guide.delversrealm.more": ("続き: %s ▶", "More: %s ▶"),
@@ -74,7 +75,6 @@ TEXT = {
     "guide.delversrealm.boss.not_beaten": ("倒すとわかる", "Beat it to find out"),
     "guide.delversrealm.recipes_tools.title": ("道具", "Tools"),
     "guide.delversrealm.recipes_keys.title": ("鍵と移動", "Keys & Travel"),
-    "guide.delversrealm.recipes_allies.title": ("仲間の品", "For Companions"),
     "guide.delversrealm.recipes_weapons.title": ("武器とパーツ", "Weapons & Parts"),
     "guide.delversrealm.recipes_armor.title": ("防具", "Armour"),
     "guide.delversrealm.recipes_other.title": ("素材と建材", "Materials"),
@@ -85,16 +85,46 @@ TEXT = {
 }
 
 
-def section(name, title, body):
+# key -> (Japanese, English), for the language files of Delvers' Companions. "<key>.allies" is shown in place of <key> when that mod is there.
+COMPANION = {
+    "guide.delversrealm.chapter.allies": ("仲間", "Allies"),
+    "guide.delversrealm.recipes_allies.title": ("仲間の品", "For Companions"),
+}
+
+
+def section(name, title, body, allies=None):
     TEXT[f"guide.delversrealm.{name}.title"] = (title[0], title[1])
     TEXT[f"guide.delversrealm.{name}.body"] = (body[0], body[1])
+    if allies:
+        COMPANION[f"guide.delversrealm.{name}.body.allies"] = (allies[0], allies[1])
 
 
-section("start", ("はじめに", "Start Here"), (
+def companion_section(name, title, body):
+    COMPANION[f"guide.delversrealm.{name}.title"] = (title[0], title[1])
+    COMPANION[f"guide.delversrealm.{name}.body"] = (body[0], body[1])
+
+
+def without(text, *cuts):
+    """The text as it is without companions: each cut says what to replace in Japanese, and in English unless that is None."""
+    ja, en = text
+    for (ja_old, ja_new), english in cuts:
+        assert ja_old in ja and (english is None or english[0] in en), (ja_old, english)
+        ja = ja.replace(ja_old, ja_new)
+        en = en.replace(*english) if english else en
+    return ja, en
+
+
+def section_with_allies(name, title, allies, *cuts):
+    section(name, title, without(allies, *cuts), allies)
+
+
+section_with_allies("start", ("はじめに", "Start Here"), (
     "掘るのは楽に、迷宮は手ごわく。道具と仲間をそろえて、奥へ進もう。\n\n"
     "大まかな道のり:\n1. 掘る道具と仲間をそろえる\n2. 水晶の洞窟界へ\n3. 迷宮でボスを倒す\n4. 忘却の遺跡界へ\n5. 深淵の王国で王に挑む\n\n青い字とレシピの絵はクリックできる。ページは←→キーかホイールでめくる。",
     "Mining is easy here; dungeons are not.\n\n"
-    "The road:\n1. Tools and companions\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel."))
+    "The road:\n1. Tools and companions\n2. The Crystal Caverns\n3. The dungeon bosses\n4. The Forgotten Ruins\n5. The Abyssal King\n\nClick blue words and the pictures of recipes. Turn pages with the arrow keys or the wheel."),
+    (("道具と仲間をそろえて", "道具をそろえて"), None),
+    (("掘る道具と仲間をそろえる", "掘る道具をそろえる"), ("Tools and companions", "Good tools")))
 section("mining", ("掘る道具", "Mining Tools"), (
     "%1$sキー: ベインマイナー入切。鉱石や原木をまとめて壊す。\n\n"
     "ドリルピック: Mk.Iは3x3。ツルハシ・斧・シャベル・クワを兼ねる。Mk.II(5x5)とMk.III(7x7)には迷宮のドリルコアが要る。\n\n"
@@ -111,10 +141,11 @@ section("dungeons", ("迷宮への入り方", "Entering Dungeons"), (
     "鍵を空中で使うと、近くの祭壇の方向と距離がわかる。\n\n"
     "次を足すと行き先を選べる:\n・丸石: 苔むした遺跡(鞭)\n・石炭: 熾火の砦(大剣)\n・アメジスト: 晶石の霊廟(金槌)\n・ラピスラズリ: 大海の雫(槍)\n・銅: 紫電の一閃(雷晶の剣)\n・レッドストーン: 血晶の魂(大鎌)",
     "Use a Dungeon Key on a Sealed Altar in the caverns. Key: 5 mana crystals, amethyst shard, iron ingot.\n\nUsed in the air, it points to an altar.\n\nTo choose, add to the key:\n- Cobblestone: Mossy Ruins\n- Coal: Ember Fortress\n- Amethyst: Mausoleum\n- Lapis: Ocean Droplet\n- Copper: Violet Flash\n- Redstone: Crimson Soul"))
-section("rules", ("迷宮のきまり", "Dungeon Rules"), (
+section_with_allies("rules", ("迷宮のきまり", "Dungeon Rules"), (
     "・ブロックは壊せず、置けない(壺は壊せる)\n・満腹でも自然に回復しない\n・回復は合計60まで(緑のゲージ)\n・休憩部屋の焚き火で全回復(1人1回)\n"
     "・倒れると、中で手に入れた物は消える。持ち込んだ物は残る。門から出れば確定\n・罠はしゃがめば作動しない。鉱夫がそばにいると罠が光る",
-    "- No breaking or placing blocks (pots break)\n- A full stomach does not heal\n- Healing: 60 in all (green gauge)\n- Rest campfire: full heal, once each\n- Fall and you lose what you found inside. Leave by the gate to keep it\n- Sneak past traps. A miner makes them glow"))
+    "- No breaking or placing blocks (pots break)\n- A full stomach does not heal\n- Healing: 60 in all (green gauge)\n- Rest campfire: full heal, once each\n- Fall and you lose what you found inside. Leave by the gate to keep it\n- Sneak past traps. A miner makes them glow"),
+    (("。鉱夫がそばにいると罠が光る", ""), (". A miner makes them glow", "")))
 section("foes", ("迷宮の敵の耐性", "What Foes Resist"), (
     "迷宮の敵とボスは、罠もボスの床の攻撃も受けない。自分の迷宮にちなむ効果も効かない(攻撃のダメージは通る)。\n\n"
     "・苔むした遺跡: 拘束・鈍足・引き寄せ(鞭は自分が飛びつく)\n・熾火の砦: 炎と溶岩\n・晶石の霊廟: 吹き飛ばし・打ち上げ\n・大海の雫: 溺れ・水流\n・紫電の一閃: 雷(剣の連鎖雷・装束の雷)",
@@ -143,10 +174,11 @@ section("blood", ("血晶の魂の結晶", "Crimson Soul"), (
     "Catacombs where red crystal drinks life. As hard as the Violet Flash, and foes heal by hitting you.\n\n"
     "- Spikes rise row by row. Cross while they are down\n- Leech crystals drain whoever they see within 7 blocks. Break them or hide\n\n"
     "Soldiers burst 1 s after they fall. Back off."))
-section("rewards", ("ボスと報酬", "Bosses & Rewards"), (
+section_with_allies("rewards", ("ボスと報酬", "Bosses & Rewards"), (
     "一番奥でボスが待つ。体力が減ると3段階に変わり、光った床は少し後に攻撃される。\n\n"
     "勝つと宝箱が人数分出る:\n・ドリルコア(必ず)\n・忘却の石板(次の世界の鍵の材料)\n・仲間の証(たまに。種類ごとの初勝利では必ず)\n・武器と防具の素材",
-    "A boss waits at the end. It has three phases; glowing floor is struck soon after.\n\nOne chest each:\n- Drill cores (always)\n- Forgotten tablets\n- A Party Charter (sometimes; surely on a first win)\n- A material for weapons and armour"))
+    "A boss waits at the end. It has three phases; glowing floor is struck soon after.\n\nOne chest each:\n- Drill cores (always)\n- Forgotten tablets\n- A Party Charter (sometimes; surely on a first win)\n- A material for weapons and armour"),
+    (("\n・仲間の証(たまに。種類ごとの初勝利では必ず)", ""), ("\n- A Party Charter (sometimes; surely on a first win)", "")))
 section("ruins", ("忘却の遺跡界", "Forgotten Ruins"), (
     "忘却の鍵(忘却の石板2+魔水晶4+ダイヤ)を作る。水晶の洞窟界に模様入りの凝灰岩レンガの枠(内側2×3)を作って使う。\n\n"
     "大遺跡で印の守り手を倒して「遺跡の印」を取り、宝物庫を開けると「王の印章」と古代片が手に入る。\n\n"
@@ -165,13 +197,14 @@ section("abyss", ("深淵の王国", "Abyssal Kingdom"), (
     "明けない夜の世界。封印の塔の守り手を全滅させると「深淵の証」。3つまとめて王城の祭壇に捧げると、城の迷宮が開く。\n\n"
     "最後に深淵の王が待つ。鍵を空中で使うと城と塔の方向がわかる。冥晶はここで採れる。",
     "Abyss Key: the 3 treasures of the sunlit dungeons, 2 Royal Seals, a tablet. Frame of chiseled deepslate in the Forgotten Ruins.\n\nEndless night. Clear seal towers for Abyss Sigils; offer three at the castle altar.\n\nThe Abyssal King waits. The key points the way. Umbral crystals are here."))
-section("forgotten", ("忘却の迷宮", "Forgotten Dungeons"), (
+section_with_allies("forgotten", ("忘却の迷宮", "Forgotten Dungeons"), (
     "大遺跡の近くに封印の祭壇が建つ。鍵(迷宮の鍵+忘却の石板+古代片3)を使う。行き先は地域で決まる:\n・苔むした都: 歯車の時計塔\n・砂塵の王墓: 王の試練回廊\n・静寂の霧森: 霧幻の回廊\n\n"
     "裂け目を跳んで渡る。落ちると中継の碑に戻り、ハート2個。仲間は入れない。回復は合計50まで。\n\n"
     "ボスは途中で2回バリアを張る。45秒で解けないと全体攻撃を受け、体力が15%戻る。宝箱に太陽の欠片。",
     "Sealed altars stand by the great ruins. Key: a Dungeon Key, a tablet and 3 ancient shards. The region picks the dungeon:\n- City: Clocktower\n- Tomb: Trial Corridor\n- Mistwood: Mist Corridor\n\n"
     "Leap the chasms; a fall costs 2 hearts and sends you to the last stele. No companions. Healing: 50.\n\n"
-    "Twice a boss raises a barrier; break it in 45 s or it heals. Chests hold Sun Shards."))
+    "Twice a boss raises a barrier; break it in 45 s or it heals. Chests hold Sun Shards."),
+    (("仲間は入れない。", ""), ("No companions. ", "")))
 section("sun_dungeons", ("陽光の迷宮", "Sunlit Dungeons"), (
     "陽光の祭台で、忘却の迷宮の鍵に太陽の欠片を5個注ぐと「陽光の鍵」になる。同じ祭壇で使うと、より険しい迷宮が開く。\n\n"
     "・鍵は制した迷宮を覚える。失敗しても無くならず、3つ制すと消える\n・敵は強く、仕掛けは速い。バリアは35秒、回復は30まで\n"
@@ -269,36 +302,36 @@ section("king_axe", ("枯王の大斧", "Withered King's Axe"), (
     "%1$s: a root runs 5 blocks ahead and holds foes for 3 s (big ones are slowed). Every 10 s.\n"
     "%2$s: takes shields for 5 s and the use of armour for 8 s (half of it from bosses). Every 8 s.\n%3$s: throw it out and back. Every 8 s."))
 section("soulfire", ("魂火の杖", "Soulfire Staff"), (
-    "仲間を助ける杖。離れた敵を火で攻める。両手がふさがる。\n\n左クリック: 敵を少し追いかける火の玉(24マス)\n右クリック: 狙った所に火柱。約3秒燃える。6秒ごと。\n\n"
-    "%1$sキー: 自分と4マス以内の仲間を回復。20秒ごと。\n%2$sキー: 自分と8マス以内の仲間の攻撃力を11秒間3割上げる。25秒ごと。\n%3$sキー: 炎の輪が5マス広がり、敵を焼いて遠ざける。12秒ごと。\n\n"
+    "味方を助ける杖。離れた敵を火で攻める。両手がふさがる。\n\n左クリック: 敵を少し追いかける火の玉(24マス)\n右クリック: 狙った所に火柱。約3秒燃える。6秒ごと。\n\n"
+    "%1$sキー: 自分と4マス以内の味方を回復。20秒ごと。\n%2$sキー: 自分と8マス以内の味方の攻撃力を11秒間3割上げる。25秒ごと。\n%3$sキー: 炎の輪が5マス広がり、敵を焼いて遠ざける。12秒ごと。\n\n"
     "迷宮では、杖の回復も回復の上限に数える。",
     "Helps your allies, and strikes with fire from afar. Takes both hands.\n\nLeft click: a ball of fire that seeks foes a little (24 blocks)\nRight click: a pillar of fire where you aim, for 3 s. Every 6 s.\n\n"
     "%1$s: heals you and allies within 4 blocks. Every 20 s.\n%2$s: you and allies within 8 blocks hit 30 percent harder for 11 s. Every 25 s.\n%3$s: a ring of fire spreads 5 blocks and pushes foes away. Every 12 s.\n\n"
     "In dungeons its healing counts towards the limit."))
-section("contracts", ("仲間を迎える", "Companions"), (
+companion_section("contracts", ("仲間を迎える", "Companions"), (
     "仲間の契約書をブロックに使うと仲間が加わる。剣・鉄のツルハシ・金のリンゴと合わせて作ると、職業を指定できる。\n\n"
     "空の契約書を自分の仲間に使うと、そのまま封印して持ち運べる。\n\n"
     "最初は2人まで。仲間の証(空中で使う)で最大6人。",
     "Use a Companion Contract on a block and someone joins you. Craft it with an iron sword, iron pickaxe or golden apple to choose the job.\n\n"
     "Use an Empty Contract on your companion to seal them inside and carry them.\n\n"
     "Two at first; each Party Charter (use it in the air) adds one, up to six."))
-section("jobs", ("仲間の職業", "Jobs"), (
+companion_section("jobs", ("仲間の職業", "Jobs"), (
     "戦士: 打たれ強い前衛。主人を守って戦う。\n\n鉱夫: ただ一人、鉱石を掘れる。迷宮の罠を光らせる。掘れる新しい鉱石は雷晶だけ。\n\n"
     "僧侶: 一番傷ついた人を回復する。\n\n敵を倒したりして経験値が入り、最大Lv20。Lv5・10・15・20で新しい力を覚える。",
     "Warrior: a sturdy fighter who guards you.\n\nMiner: the only one who mines ores, and shows dungeon traps. Of the new ores, only thunder crystal.\n\n"
     "Priest: heals whoever is hurt the most.\n\nThey gain experience up to Lv 20, learning something new at 5, 10, 15 and 20."))
-section("orders", ("指示と世話", "Orders & Care"), (
+companion_section("orders", ("指示と世話", "Orders & Care"), (
     "%1$sキー: 指示の輪。追従・待機・採掘・集合・装備を返す。仲間を狙って開くと、その一人だけに命じる。\n\n"
     "右クリック:\n・食べ物: 傷を治す\n・防具や盾: 身につける\n・その他の物: 持たせる\n・素手(押し続ける): 撫でる\n・しゃがんで素手: 装備の画面",
     "%1$s: the order wheel (follow, wait, mine, gather, return gear). Aim at one companion to order only them.\n\n"
     "Right click with:\n- Food: heals them\n- Armour or shield: they wear it\n- Other things: they carry it\n- Empty hand (hold): pat them\n- Sneaking, empty hand: their gear"))
-section("revival", ("気絶と蘇生", "Knocked Out"), (
+companion_section("revival", ("気絶と蘇生", "Knocked Out"), (
     "仲間は倒されると気絶する。5分以内に「蘇生の羽」(金インゴット4+羽)を使えば、体力半分で起き上がる。\n\n"
     "間に合わないと失う(装備と持ち物はその場に落ちる)。\n\nあなたがゲームにいて、仲間のいる場所が読み込まれている間だけ時間が進む。",
     "A felled companion is only knocked out. Use a Revival Feather (4 gold ingots and a feather) within 5 minutes and they rise at half health.\n\n"
     "Too late and they are lost, leaving their gear behind.\n\nThe clock runs only while you are in the game and their surroundings are loaded."))
 
-section("armor", ("迷宮と異界の防具", "Special Armour"), (
+section_with_allies("armor", ("迷宮と異界の防具", "Special Armour"), (
     "迷宮ごとの6セットと、武器に合わせた4セット。兜・鎧・脚甲・靴の4点。\n\n"
     "作り方: 作業台の真ん中にダイヤの防具を置き、そのセットの素材で囲む。1セットで主な素材16・副素材4・貴重な素材1。\n\n"
     "エンチャント・名前・傷みは引き継ぎ、装飾は消える。エンチャント済みの物はレシピ本では並ばないので手で置く。修理は主な素材で。\n\n"
@@ -310,7 +343,8 @@ section("armor", ("迷宮と異界の防具", "Special Armour"), (
     "Enchantments, name and wear stay; a trim is lost. Put enchanted pieces in by hand. Repair with the first.\n\n"
     "Armour of diamond but tougher; the Sand King's and the Mist Hunter's are as netherite, the last two better, even than those sunlit.\n\n"
     "Wear 2 or 4 of a set for its effects; a green line means it works.\n\n"
-    "Companions can wear them, for defence only, and look the same."))
+    "Companions can wear them, for defence only, and look the same."),
+    (("\n\n仲間も着られるが、守りだけで、見た目は変わらない。", ""), ("\n\nCompanions can wear them, for defence only, and look the same.", "")))
 section("set_verdant_king", ("緑王の装束", "Verdant King"), (
     "素材(苔むした遺跡): 苔むした石片・苔石の動力核・城塞の王の紋章\n\n"
     "2部位: 罠のダメージが4分の1(ボスの床は別)。毒を受けない。\n\n"
@@ -383,7 +417,7 @@ section("set_withered_king", ("枯王の甲冑", "Withered King"), (
 section("set_soulfire", ("魂火の法衣", "Soulfire"), (
     "素材: 王城の魂鉄(王城の深淵)・沼の毒牙(蠢く沼原)・近衛の紋章(王城の深淵)\n\n"
     "2部位: 毒・衰弱・弱体化を受けない。\n\n"
-    "4部位: 周り10マスの自分と仲間を3秒ごとにハート1個回復(迷宮では回復の上限に数える)。仲間の被ダメージは3割減。\n\n"
+    "4部位: 周り10マスの自分と味方を3秒ごとにハート1個回復(迷宮では回復の上限に数える)。味方の被ダメージは3割減。\n\n"
     "魂火の杖を持つと技の待ち時間が2割減。",
     "Materials: Castle Soul Iron, Mire Fang, Royal Guard's Crest\n\n"
     "2 pieces: no poison, wither or weakness.\n\n"
@@ -528,6 +562,13 @@ for i, lang in enumerate(("ja_jp", "en_us")):
         table = json.load(f)
     for old in ("hint", "attack.wrath", "boss.abyss_king.wrath"):
         table.pop(f"guide.delversrealm.{old}", None)
+    for moved in COMPANION:
+        table.pop(moved, None)
     table.update({key: value[i] for key, value in TEXT.items()})
     write(path, table)
-print(len(TEXT), "guide texts written")
+    path = os.path.join(COMPANION_ASSETS, "lang", f"{lang}.json")
+    with open(path, encoding="utf-8") as f:
+        table = json.load(f)
+    table.update({key: value[i] for key, value in COMPANION.items()})
+    write(path, table)
+print(len(TEXT), "guide texts written,", len(COMPANION), "for the companions")

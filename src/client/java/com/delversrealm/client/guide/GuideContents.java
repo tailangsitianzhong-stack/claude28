@@ -66,7 +66,10 @@ public final class GuideContents {
 		}
 
 		public Component body() {
-			return Component.translatable("guide.delversrealm." + id + ".body", keys.stream().map(Component::keybind).toArray());
+			String key = "guide.delversrealm." + id + ".body";
+			// some sections have more to say when there are allies
+			String allies = Allies.words(key);
+			return Component.translatable(Language.getInstance().has(allies) ? allies : key, keys.stream().map(Component::keybind).toArray());
 		}
 	}
 

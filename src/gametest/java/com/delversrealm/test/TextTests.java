@@ -20,15 +20,46 @@ public class TextTests {
 
 	/** The words of both mods in one language. */
 	static JsonObject texts(String language) throws IOException {
-		JsonObject all = new JsonObject();
-		for (String mod : List.of("delversrealm", "delverscompanions")) {
-			Path file = FabricLoader.getInstance().getModContainer(mod).orElseThrow().findPath("assets/delversrealm/lang/" + language + ".json").orElseThrow();
-			JsonParser.parseString(Files.readString(file)).getAsJsonObject().entrySet().forEach(e -> all.add(e.getKey(), e.getValue()));
-		}
+		JsonObject all = texts(language, "delversrealm");
+		texts(language, "delverscompanions").entrySet().forEach(e -> all.add(e.getKey(), e.getValue()));
 		return all;
 	}
 
+	/** One mod's language file. Both give theirs under this mod's name. */
+	static JsonObject texts(String language, String mod) throws IOException {
+		Path file = FabricLoader.getInstance().getModContainer(mod).orElseThrow().findPath("assets/delversrealm/lang/" + language + ".json").orElseThrow();
+		return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+	}
+
 	/** Nothing is called by its key: every item, block and entity of the two mods. */
+	/**
+	 * This mod's own words never speak of companions; what does is in their mod, as "<key>.allies",
+	 * for a key that is here, with the same things to fill in.
+	 */
+	@GameTest
+	public void companionsAreSpokenOfByTheirOwnMod(GameTestHelper ctx) throws Exception {
+		Pattern fill = Pattern.compile("%(\\d+\\$)?s");
+		for (String language : List.of("ja_jp", "en_us")) {
+			JsonObject own = texts(language, "delversrealm");
+			JsonObject theirs = texts(language, "delverscompanions");
+			// what "companion" reads as in each language; a priest of the abyss heals "仲間" of its own, not ours
+			Pattern companions = Pattern.compile(language.equals("ja_jp") ? "仲間" : "(?i)companion|party charter");
+			List<String> wrong = own.entrySet().stream()
+					.filter(e -> !e.getKey().equals("guide.delversrealm.abyss_foes.body") && companions.matcher(e.getValue().getAsString()).find())
+					.map(e -> e.getKey()).toList();
+			ctx.assertTrue(wrong.isEmpty(), language + ": speaks of companions: " + wrong);
+			for (String key : theirs.keySet()) {
+				if (key.endsWith(".allies") && !key.endsWith(".chapter.allies")) {
+					String base = key.substring(0, key.length() - ".allies".length());
+					ctx.assertTrue(own.has(base), language + ": nothing to stand in for: " + key);
+					ctx.assertValueEqual(fill.matcher(own.get(base).getAsString()).results().count(),
+							fill.matcher(theirs.get(key).getAsString()).results().count(), language + ": things to fill in of " + key);
+				}
+			}
+		}
+		ctx.succeed();
+	}
+
 	@GameTest
 	public void everythingHasAName(GameTestHelper ctx) throws Exception {
 		for (String language : List.of("ja_jp", "en_us")) {

@@ -1,5 +1,6 @@
 package com.delversrealm.item;
 
+import com.delversrealm.ally.Allies;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.DelversRealm;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -80,7 +81,7 @@ public final class ModItems {
 	/** From the vaults of the great ruins. Two go into the key to the Abyssal Kingdom. */
 	public static final Item ROYAL_SEAL = register("royal_seal", props -> new Item(lore(props.rarity(Rarity.EPIC), "item.delversrealm.royal_seal.lore")));
 	/** Takes its user and their companions back to the user's spawn point. Used up. */
-	public static final Item RECALL_STONE = register("recall_stone", props -> new RecallStoneItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.recall_stone.lore")));
+	public static final Item RECALL_STONE = register("recall_stone", props -> new RecallStoneItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), Allies.words("item.delversrealm.recall_stone.lore"))));
 	/** Heals its user, their companions and other players nearby. Used up. */
 	public static final Item HEALING_INCENSE = register("healing_incense", props -> new HealingIncenseItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.healing_incense.lore")));
 
@@ -207,7 +208,7 @@ public final class ModItems {
 			.durability(2400).repairable(SOUL_IRON).rarity(Rarity.EPIC).fireResistant(), "soulfire_staff", 6)));
 
 	/** The king's. Never breaks, and encourages the companions of whoever wears it. */
-	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.abyss_crown.lore"))));
+	public static final Item ABYSS_CROWN = register("abyss_crown", props -> new Item(AbyssCrown.properties(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), Allies.words("item.delversrealm.abyss_crown.lore")))));
 
 	/** What there is to know about the mod, to be read in the game. */
 	public static final Item GUIDE_BOOK = register("guide_book", props -> new GuideBookItem(lore(props.stacksTo(1), "item.delversrealm.guide_book.lore")));

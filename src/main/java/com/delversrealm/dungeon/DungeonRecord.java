@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/** Which kinds of dungeon a player has conquered. The first victory over each boss earns a Party Charter for certain. */
+/** Which kinds of dungeon a player has conquered. The first victory over each boss earns a Party Charter for certain, or a Drill Core. */
 public final class DungeonRecord {
 	private static final AttachmentType<List<String>> CONQUERED = AttachmentRegistry.<List<String>>builder()
 			.persistent(Codec.STRING.listOf()).copyOnDeath().buildAndRegister(DelversRealm.id("dungeons_conquered"));
@@ -28,7 +28,7 @@ public final class DungeonRecord {
 		return player.getAttachedOrElse(CONQUERED, List.of());
 	}
 
-	/** Notes the victory; true, and a charter for the player, if it was the first over this theme's boss. */
+	/** Notes the victory; true, and {@link #firstReward} for the player, if it was the first over this theme's boss. */
 	public static boolean win(ServerPlayer player, DungeonTheme theme) {
 		if (of(player).contains(theme.id)) {
 			return false;
@@ -40,7 +40,7 @@ public final class DungeonRecord {
 		if (theme == DungeonTheme.ABYSS) {
 			give(player, new ItemStack(ModItems.ABYSS_CROWN));
 		}
-		player.sendSystemMessage(Component.translatable(theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.first_win.abyss" : "dungeon.delversrealm.first_win", theme.title())
+		player.sendSystemMessage(Component.translatable(Allies.words(theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.first_win.abyss" : "dungeon.delversrealm.first_win"), theme.title())
 				.withStyle(ChatFormatting.GOLD));
 		return true;
 	}

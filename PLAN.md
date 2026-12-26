@@ -611,7 +611,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 - [x] 18-1 本体から仲間への直接の参照をなくし、窓口を作る（Opus・高）
 - [x] 18-2 仲間MODの独立、jar 2つ、今のワールドの引き継ぎの確認（Opus・高）
-- [ ] 18-3 報酬・王冠・攻略本の振り分け（Sonnet・高）
+- [x] 18-3 報酬・王冠・攻略本の振り分け（Sonnet・高）
 - [ ] 18-4 「本体だけ」「仲間だけ」「両方」の3通りで全テスト（Sonnet・高）
 
 ### 仕組み
@@ -622,7 +622,9 @@ export JAVA_HOME=/path/to/jdk-25
 - プロジェクト: 本体は今までどおり一番上、仲間は `companions/`（Gradle の `:companions`、jar は `companions/build/libs/delverscompanions-<版>.jar`、版は本体と同じ）。仲間は本体に対して `compileOnly`。
 - 宝箱の契約書と証は、仲間MODが `realm/RealmLoot` で本体の宝箱に足す（割合は分ける前と同じ。迷宮の宝と「当たりの扉」では2つ目のプールに混ぜる）。
 - 仲間MODだけのとき: 証は作れる（空の契約書＋ダイヤ＋金インゴット2。`fabric:load_conditions` で本体があると無くなる）。次元の移動の同行・指示・レベルなどはそのまま。
-- テスト: 両方＝今までの `runGameTest` と `runClientGameTest`。仲間だけ＝`./gradlew :companions:runClientGameTest`。
+- テスト: 両方＝今までの `runGameTest` と `runClientGameTest`。仲間だけ＝`./gradlew :companions:runClientGameTest -Palone`。本体だけ＝`./gradlew :runClientGameTest -Palone`（`src/alonetest`）。
+- 文章: 本体の言語ファイルは仲間の話をしない。仲間の話が入る版は `<キー>.allies` として仲間MODの言語ファイルに置き、`Allies.words(キー)` が仲間MODのあるときに選ぶ。攻略本の仲間の章と仲間のレシピは仲間MODがあるときだけ。`tools/gen_guide.py` は `section(..., allies=)` と `companion_section` が仲間側に書く。
+- 初回撃破の報酬は、仲間MODがなければドリルコア（仲間の証の代わり）。王冠と帰還石の説明も、仲間の話は仲間MODがあるときだけ。
 
 ## Phase 17 深淵の迷宮
 深淵の王国に迷宮を3つ。決定（1B 2A 3A 4A 5C 6A）:

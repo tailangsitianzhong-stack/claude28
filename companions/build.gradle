@@ -32,6 +32,12 @@ fabricApi {
 	}
 }
 
+// only with -Palone, so that "./gradlew runClientGameTest" does not start a second game beside the one with both mods
+def alone = providers.gradleProperty('alone').present
+tasks.named('runClientGameTest') {
+	enabled = alone
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"

@@ -66,7 +66,7 @@ TEXTS = {
     "withered_king.4": ("近くの敵1体ごとに攻撃+10%%、被ダメ-7%%", "per foe near: +10%% damage, -7%% taken"),
     "soulfire": ("魂火の法衣", "Vestment of Soulfire"),
     "soulfire.2": ("毒・衰弱・弱体化を受けない", "no poison, wither or weakness"),
-    "soulfire.4": ("自分と仲間を回復し、仲間の被ダメ-30%%", "heals you and allies; they take 30%% less"),
+    "soulfire.4": ("自分と味方を回復し、味方の被ダメ-30%%", "heals you and allies; they take 30%% less"),
     "verdant_king": ("緑王の装束", "Garb of the Verdant King"),
     "verdant_king.2": ("罠のダメージが4分の1、毒を受けない", "a quarter from traps, no poison"),
     "verdant_king.4": ("殴ってきた敵を茨で4秒足止め（5秒ごと）", "thorns hold who strikes you (every 5 s)"),

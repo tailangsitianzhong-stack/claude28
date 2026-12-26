@@ -26,7 +26,7 @@ import net.minecraft.world.level.Level;
 /**
  * The mod on its own, without Delvers' Realm: recruiting, the screen, orders, the charter and travelling.
  *
- *   xvfb-run -a ./gradlew :companions:runClientGameTest
+ *   xvfb-run -a ./gradlew :companions:runClientGameTest -Palone
  */
 public class AloneClientTest implements FabricClientGameTest {
 	@Override
@@ -109,6 +109,7 @@ public class AloneClientTest implements FabricClientGameTest {
 	}
 
 	private static void charter(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("tp @p 0.5 -60 0.5 0 -60"); // used in the air: a companion in front would be handed it instead
 		context.waitTicks(5);
 		server.runOnServer(s -> check(PartyLimit.limit(player(s)) == PartyLimit.BASE, "two at first"));
 		context.getInput().pressKey(options -> options.keyHotbarSlots[CompanionItems.ALL.indexOf(CompanionItems.PARTY_CHARTER)]);
