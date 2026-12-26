@@ -212,16 +212,6 @@
 							"options": "#minecraft:on_random_loot"
 						}
 					]
-				},
-				{
-					"type": "minecraft:item",
-					"name": "delversrealm:companion_contract",
-					"weight": 6
-				},
-				{
-					"type": "minecraft:item",
-					"name": "delversrealm:empty_contract",
-					"weight": 6
 				}
 			]
 		}

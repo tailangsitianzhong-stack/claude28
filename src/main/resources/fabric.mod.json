@@ -3,18 +3,16 @@
 	"id": "delversrealm",
 	"version": "${version}",
 	"name": "Delvers' Realm",
-	"description": "Effortless mining, recruitable companions, and hardcore dungeons in new dimensions.",
+	"description": "Effortless mining and hardcore dungeons in new dimensions.",
 	"authors": [],
 	"license": "All-Rights-Reserved",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.delversrealm.DelversRealm",
-			"com.delversrealm.companion.Companions"
+			"com.delversrealm.DelversRealm"
 		],
 		"client": [
-			"com.delversrealm.client.DelversRealmClient",
-			"com.delversrealm.companion.client.CompanionsClient"
+			"com.delversrealm.client.DelversRealmClient"
 		]
 	},
 	"mixins": [
@@ -29,5 +27,8 @@
 		"minecraft": "~26.1.2",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"delverscompanions": "*"
 	}
 }

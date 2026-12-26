@@ -30,8 +30,8 @@ public final class CompanionItems {
 	/** Holds a whole companion. Use on a block to release it. */
 	public static final Item SEALED_CONTRACT = register("sealed_contract", props -> new SealedContractItem(props.stacksTo(1).rarity(Rarity.RARE)));
 
-	/** Use to raise the party size limit by one (2 at the start, 6 at most). */
-	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.from_bosses")));
+	/** Use to raise the party size limit by one (2 at the start, 6 at most). The bosses of Delvers' Realm have it; without them it is crafted. */
+	public static final Item PARTY_CHARTER = register("party_charter", props -> new PartyCharterItem(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), Companions.withRealm() ? "item.delversrealm.from_bosses" : "item.delversrealm.party_charter.lore")));
 
 	/** Brings a knocked out companion back to her feet. */
 	public static final Item REVIVAL_FEATHER = register("revival_feather", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.UNCOMMON), "item.delversrealm.revival_feather.lore")));

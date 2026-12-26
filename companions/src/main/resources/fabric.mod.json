@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "delverscompanions",
+	"version": "${version}",
+	"name": "Delvers' Companions",
+	"description": "Recruit companions with a contract: warriors, miners and priests who fight, dig and heal at your side.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.delversrealm.companion.Companions"
+		],
+		"client": [
+			"com.delversrealm.companion.client.CompanionsClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"delversrealm": "*"
+	},
+	"breaks": {
+		"delversrealm": "<0.72.0-"
+	}
+}

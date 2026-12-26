@@ -302,21 +302,6 @@
 			"entries": [
 				{
 					"type": "minecraft:item",
-					"name": "delversrealm:party_charter",
-					"weight": 1
-				},
-				{
-					"type": "minecraft:empty",
-					"weight": 1
-				}
-			]
-		},
-		{
-			"rolls": 1,
-			"bonus_rolls": 0.0,
-			"entries": [
-				{
-					"type": "minecraft:item",
 					"name": "delversrealm:abyss_crown",
 					"weight": 1
 				},

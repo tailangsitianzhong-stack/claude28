@@ -10,3 +10,6 @@ pluginManagement {
 }
 
 rootProject.name = 'delversrealm'
+
+// Delvers' Companions, a mod of its own that works with and without this one
+include 'companions'

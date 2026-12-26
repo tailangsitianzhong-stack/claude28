@@ -6,7 +6,7 @@
 import json, os
 from PIL import Image
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "companions/src/main/resources")
 
 
 def write(path, obj):

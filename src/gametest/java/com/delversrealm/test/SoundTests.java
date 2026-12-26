@@ -25,7 +25,7 @@ public class SoundTests {
 	@GameTest
 	public void everySoundIsComplete(GameTestHelper ctx) throws Exception {
 		JsonObject sounds = read("/assets/delversrealm/sounds.json");
-		JsonObject[] texts = {read("/assets/delversrealm/lang/ja_jp.json"), read("/assets/delversrealm/lang/en_us.json")};
+		JsonObject[] texts = {TextTests.texts("ja_jp"), TextTests.texts("en_us")};
 		ctx.assertTrue(sounds.keySet().equals(ModSounds.all().keySet()), "the lists of the game and of the mod are the same");
 		for (String name : sounds.keySet()) {
 			JsonObject sound = sounds.getAsJsonObject(name);

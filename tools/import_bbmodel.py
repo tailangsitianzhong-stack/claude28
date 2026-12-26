@@ -26,6 +26,7 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/delversrealm"
+COMPANION_ASSETS = ROOT / "companions/src/main/resources/assets/delversrealm"  # a mod of their own
 # order: the order the axes of a rotation are applied in, outermost first. Blockbench and the game use "ZYX", but
 # the current files were written for "XYZ": read Blockbench's way, the heads of the axe and the pickaxe come off their
 # handles and the warrior's axe arm goes behind her hair. Cubes and animations are both turned into "ZYX". Drop it
@@ -406,10 +407,11 @@ def run(job):
             mark_faces(p, pictures, pictures["faces"].width / out["texture"][0])
     if monster and any(Image.open(io.BytesIO(texture)).convert("RGBA").getchannel("A").histogram()[1:255]):
         out["translucent"] = True  # water, which can be seen through
-    target = ASSETS / f"{kind}_models/{job}.json"
+    assets = COMPANION_ASSETS if kind == "companion" else ASSETS
+    target = assets / f"{kind}_models/{job}.json"
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
-    png = ASSETS / f"textures/entity/{kind}/{job}.png"
+    png = assets / f"textures/entity/{kind}/{job}.png"
     png.parent.mkdir(exist_ok=True)
     png.write_bytes(texture)
     glow = folder / f"{job}_glow.png"

@@ -333,7 +333,6 @@ table("chests/abyss_reward", "chest",
       (1, 1, [item("netherite_upgrade_smithing_template", 3), item("totem_of_undying", 3), item("nether_star", 2)]),
       (2, 2, [item("book", 8, enchant=(32, 45)), item("netherite_sword", 3, enchant=(30, 42)), item("netherite_pickaxe", 3, enchant=(30, 42)), item("netherite_chestplate", 2, enchant=(30, 42)),
               item("netherite_helmet", 2, enchant=(30, 42)), item("netherite_leggings", 2, enchant=(30, 42)), item("netherite_boots", 2, enchant=(30, 42)), item("mace", 1, enchant=(30, 42))]),
-      (1, 1, [item(mod("party_charter"), 1), EMPTY(1)]),
       (1, 1, [item(mod("abyss_crown"), 1), EMPTY(4)]))  # the first victory gives one for certain
 
 # ------------------------------------------------------------------ models

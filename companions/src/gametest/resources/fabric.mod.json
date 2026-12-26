@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "delverscompanions-test",
+	"version": "1.0.0",
+	"name": "Delvers' Companions tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.delversrealm.companion.test.AloneClientTest"
+		]
+	},
+	"depends": {
+		"delverscompanions": "*"
+	},
+	"breaks": {
+		"delversrealm": "*"
+	}
+}

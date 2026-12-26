@@ -258,47 +258,6 @@
 			"entries": [
 				{
 					"type": "minecraft:item",
-					"name": "delversrealm:party_charter",
-					"weight": 1
-				},
-				{
-					"type": "minecraft:empty",
-					"weight": 4
-				}
-			]
-		},
-		{
-			"rolls": 1,
-			"bonus_rolls": 0.0,
-			"entries": [
-				{
-					"type": "minecraft:item",
-					"name": "delversrealm:companion_contract",
-					"weight": 3
-				},
-				{
-					"type": "minecraft:item",
-					"name": "delversrealm:contract_warrior",
-					"weight": 2
-				},
-				{
-					"type": "minecraft:item",
-					"name": "delversrealm:contract_priest",
-					"weight": 2
-				},
-				{
-					"type": "minecraft:item",
-					"name": "delversrealm:contract_miner",
-					"weight": 2
-				}
-			]
-		},
-		{
-			"rolls": 1,
-			"bonus_rolls": 0.0,
-			"entries": [
-				{
-					"type": "minecraft:item",
 					"name": "delversrealm:leviathan_pearl",
 					"weight": 1
 				}

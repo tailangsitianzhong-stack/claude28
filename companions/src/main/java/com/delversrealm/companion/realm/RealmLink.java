@@ -28,6 +28,7 @@ public final class RealmLink implements Realm, Allies.Party {
 	public static Realm connect() {
 		RealmLink link = new RealmLink();
 		Allies.join(link);
+		RealmLoot.init();
 		return link;
 	}
 

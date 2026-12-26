@@ -23,7 +23,7 @@ import os
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSETS = os.path.join(ROOT, "src/main/resources/assets/delversrealm")
+ASSETS = os.path.join(ROOT, "companions/src/main/resources/assets/delversrealm")
 TEX_DIR = os.path.join(ASSETS, "textures/entity/companion")
 GEO_DIR = os.path.join(ASSETS, "companion_models")
 COLOURWAYS = 8

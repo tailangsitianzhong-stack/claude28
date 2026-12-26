@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 
 SKIN_COUNT = 8
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "src/main/resources/assets/delversrealm/textures/entity/companion")
+OUT = os.path.join(ROOT, "companions/src/main/resources/assets/delversrealm/textures/entity/companion")
 
 # (u, v, width, height, depth) of every box in the slim player-skin layout.
 PARTS = {

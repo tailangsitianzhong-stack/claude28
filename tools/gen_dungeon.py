@@ -85,23 +85,20 @@ chest("dungeon_treasure",
       (2, 3, [item("diamond", 14, 1, 3), item("emerald", 14, 2, 6), item("gold_ingot", 14, 3, 8), item("iron_ingot", 14, 4, 10),
               item(mod("mana_crystal"), 16, 2, 6), item("golden_apple", 10), item("ender_pearl", 6, 1, 3)]),
       (1, 1, [item("book", 12, enchant=(12, 26)), item("diamond_pickaxe", 3, enchant=(10, 22)), item("diamond_sword", 4, enchant=(10, 22)),
-              item("bow", 5, enchant=(10, 22)), item("diamond_chestplate", 3, enchant=(8, 20)), item("diamond_helmet", 4, enchant=(8, 20)),
-              item(mod("companion_contract"), 6), item(mod("empty_contract"), 6)]))
+              item("bow", 5, enchant=(10, 22)), item("diamond_chestplate", 3, enchant=(8, 20)), item("diamond_helmet", 4, enchant=(8, 20))]))
 # behind the good one of three doors
 chest("dungeon_fate",
       (3, 4, [item("diamond", 16, 2, 4), item("emerald", 12, 4, 9), item(mod("abyss_shard"), 16, 2, 5), item(mod("mana_crystal"), 14, 4, 8), item("experience_bottle", 14, 5, 12)]),
-      (1, 2, [item(mod("soul_iron"), 10), item("netherite_scrap", 6), item("book", 8, enchant=(22, 34)), item(mod("companion_contract"), 4), item(mod("empty_contract"), 4)]),
+      (1, 2, [item(mod("soul_iron"), 10), item("netherite_scrap", 6), item("book", 8, enchant=(22, 34))]),
       (1, 1, [item("golden_apple", 1, 2, 3)]))
 # one table for each theme: what every boss gives, and the crest of this one for its weapon
 REWARD = [(4, 6, [item("diamond", 20, 2, 5), item("emerald", 14, 4, 10), item("gold_ingot", 12, 6, 14), item(mod("mana_crystal"), 18, 4, 9),
               item("golden_apple", 12, 1, 2), item("netherite_scrap", 5), item("experience_bottle", 12, 4, 10)]),
           (1, 2, [item("book", 12, enchant=(22, 34)), item("diamond_sword", 6, enchant=(18, 32)), item("diamond_pickaxe", 5, enchant=(18, 32)),
                   item("diamond_chestplate", 5, enchant=(18, 32)), item("diamond_leggings", 5, enchant=(18, 32)), item("crossbow", 4, enchant=(18, 32))]),
-          # Bosses are the only source of drill cores (6 are needed for the best drill) and party charters.
+          # Bosses are the only source of drill cores (6 are needed for the best drill). Delvers' Companions adds its own (RealmLoot).
           (1, 1, [item(mod("drill_core"), 1, 1, 2)]),
-          (1, 1, [item(mod("forgotten_tablet"), 1)]),  # two make the key to the Forgotten Ruins
-          (1, 1, [item(mod("party_charter"), 1), {"type": mc("empty"), "weight": 4}]),
-          (1, 1, [item(mod("companion_contract"), 3), item(mod("contract_warrior"), 2), item(mod("contract_priest"), 2), item(mod("contract_miner"), 2)])]
+          (1, 1, [item(mod("forgotten_tablet"), 1)])]  # two make the key to the Forgotten Ruins
 for theme, crest in (("ruins", "citadel_crest"), ("crystal", "colossus_heart"), ("ember", "forge_spark"), ("ocean", "leviathan_pearl")):
     chest(f"dungeon_reward_{theme}", *REWARD, (1, 1, [item(mod(crest), 1)]))
 # harder, so there is more in it
@@ -109,11 +106,11 @@ chest("dungeon_reward_storm", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWAR
 chest("dungeon_reward_blood", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWARD[2:], (1, 1, [item(mod("reaper_skull"), 1)]))
 # the three of the Forgotten Ruins, harder still
 for theme in ("clocktower", "tomb", "mist"):
-    chest(f"dungeon_reward_{theme}", (7, 9, REWARD[0][2]), (2, 3, REWARD[1][2]), REWARD[2], (1, 1, [item(mod("forgotten_tablet"), 1, 1, 2)]), *REWARD[4:],
+    chest(f"dungeon_reward_{theme}", (7, 9, REWARD[0][2]), (2, 3, REWARD[1][2]), REWARD[2], (1, 1, [item(mod("forgotten_tablet"), 1, 1, 2)]),
           (1, 1, [item(mod("ancient_shard"), 1, 4, 8)]), (1, 1, [item(mod("sun_shard"), 1, 4, 6)]))
 # and of the Abyssal Kingdom, the hardest
 for theme in ("gaol", "cathedral", "palace"):
-    chest(f"dungeon_reward_{theme}", (8, 10, REWARD[0][2]), (2, 3, REWARD[1][2]), (1, 1, [item(mod("drill_core"), 1, 2, 3)]), *REWARD[4:],
+    chest(f"dungeon_reward_{theme}", (8, 10, REWARD[0][2]), (2, 3, REWARD[1][2]), (1, 1, [item(mod("drill_core"), 1, 2, 3)]),
           (1, 1, [item(mod("abyss_shard"), 1, 4, 8)]), (1, 1, [item(mod("abyss_soul"), 1, 4, 6)]))
 write(f"{DATA}/recipe/abyss_dungeon_key.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": [" A ", "AKA", " S "],
       "key": {"A": mod("abyss_shard"), "K": mod("dungeon_key"), "S": mod("soul_iron")}, "result": {"id": mod("abyss_dungeon_key")}})

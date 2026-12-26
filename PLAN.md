@@ -326,7 +326,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 ## Phase 2-5b の仕様（ちびモデルとモーション、0.15.0）
 戦士・鉱夫・僧侶のモデルとモーションは、ユーザーが別のAIで作った Blockbench ファイルをそのまま使う（`models/companions/<職業>.bbmodel`）。
-- **取り込み**: `python3 tools/import_bbmodel.py` がモデル・テクスチャ・全アニメーションを `companion_models/<職業>.json` と `textures/entity/companion/<職業>.png` に変換。差し替えは bbmodel を置き換えて再実行するだけ
+- **取り込み**: `python3 tools/import_bbmodel.py` がモデル・テクスチャ・全アニメーションを `companions/` の `companion_models/<職業>.json` と `textures/entity/companion/<職業>.png` に変換。差し替えは bbmodel を置き換えて再実行するだけ
 - **テクスチャの読み方**: 箱UVの面の大きさは「切り上げ」（Blockbench 上で柄がずれて見えても、これが正しい）
 - **ちらつき対策**: 同じ平面に重なる面は、小さい部品を 0.02px ずつ大きくして自動で分離
 - **変換の検証**: `tools/check_companion_models.py` が、ゲームが書き出した頂点と bbmodel から独立に計算した頂点を全アニメーションで比較
@@ -610,7 +610,7 @@ export JAVA_HOME=/path/to/jdk-25
 5. アイテムやエンティティの内部名（`delversrealm:companion` など）は変えない。今のワールドの仲間と契約書は、両方の jar を入れれば残る。本体だけで開くと消えるので、配布のときに必ず伝える。
 
 - [x] 18-1 本体から仲間への直接の参照をなくし、窓口を作る（Opus・高）
-- [ ] 18-2 仲間MODの独立、jar 2つ、今のワールドの引き継ぎの確認（Opus・高）
+- [x] 18-2 仲間MODの独立、jar 2つ、今のワールドの引き継ぎの確認（Opus・高）
 - [ ] 18-3 報酬・王冠・攻略本の振り分け（Sonnet・高）
 - [ ] 18-4 「本体だけ」「仲間だけ」「両方」の3通りで全テスト（Sonnet・高）
 
@@ -618,7 +618,11 @@ export JAVA_HOME=/path/to/jdk-25
 - 依存は一方向。**本体は仲間のクラスを一切知らない**。本体が仲間について尋ねるのは `ally/Allies` だけで、誰も `Allies.join` しなければ答えはすべて「いない」。
 - 仲間のもの（アイテム `CompanionItems`、画面、モデル読み込み `CompanionGeometry`、次元をまたぐ同行 `CompanionTravel` を含む）は `com.delversrealm.companion` にまとめた。
 - 仲間が本体に頼むこと（忘却の迷宮に入れない・迷宮で掘らない・ポータブル倉庫・王冠）は `Realm`。本体がないときの答えがその場に書いてある。両方を知るのは `companion/realm/RealmLink` だけで、本体があるときにだけ読み込む。
-- 迷宮で倒れても失わない物は、タグ `delversrealm:kept_from_dungeons`。
+- 迷宮で倒れても失わない物は、タグ `delversrealm:kept_from_dungeons`（両方のMODがそれぞれ書き足す）。
+- プロジェクト: 本体は今までどおり一番上、仲間は `companions/`（Gradle の `:companions`、jar は `companions/build/libs/delverscompanions-<版>.jar`、版は本体と同じ）。仲間は本体に対して `compileOnly`。
+- 宝箱の契約書と証は、仲間MODが `realm/RealmLoot` で本体の宝箱に足す（割合は分ける前と同じ。迷宮の宝と「当たりの扉」では2つ目のプールに混ぜる）。
+- 仲間MODだけのとき: 証は作れる（空の契約書＋ダイヤ＋金インゴット2。`fabric:load_conditions` で本体があると無くなる）。次元の移動の同行・指示・レベルなどはそのまま。
+- テスト: 両方＝今までの `runGameTest` と `runClientGameTest`。仲間だけ＝`./gradlew :companions:runClientGameTest`。
 
 ## Phase 17 深淵の迷宮
 深淵の王国に迷宮を3つ。決定（1B 2A 3A 4A 5C 6A）:

@@ -1,0 +1,59 @@
+// Delvers' Companions. It is compiled against Delvers' Realm, but only companion/realm may use it: the mod has to start without it.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = 'delverscompanions'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"delverscompanions" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// what is tested here is the mod on its own; the tests with both mods are those of Delvers' Realm
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "delverscompanions-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	compileOnly project(':')
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

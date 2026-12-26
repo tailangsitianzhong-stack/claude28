@@ -26,9 +26,14 @@ public final class Companions implements ModInitializer {
 		CompanionExperience.init();
 		CompanionPerks.init();
 		CompanionTravel.init();
-		if (FabricLoader.getInstance().isModLoaded(REALM)) {
+		if (withRealm()) {
 			realm = RealmLink.connect();
 		}
+	}
+
+	/** Whether Delvers' Realm is there. */
+	static boolean withRealm() {
+		return FabricLoader.getInstance().isModLoaded(REALM);
 	}
 
 	/** Delvers' Realm, or what stands in for it when it is not there. */
