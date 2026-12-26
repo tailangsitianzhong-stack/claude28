@@ -45,7 +45,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	}
 
 	/** What only those of the harder form do, and what they are seen doing until they have a model with that motion: the first of these that there is. */
-	private static final Map<String, List<String>> INSTEAD = Map.of("lattice", List.of("roar", "slam"), "cross", List.of("rays"), "grasp", List.of("devour"));
+	private static final Map<String, List<String>> INSTEAD = Map.of("lattice", List.of("roar", "slam"), "cross", List.of("rays"), "grasp", List.of("snuff"));
 
 	private final Map<String, Motion> motions = new HashMap<>();
 	private final Motion idle;

@@ -183,12 +183,12 @@ public class DeepClientTest implements FabricClientGameTest {
 
 	// ---------------------------------------------------------------- one of them from the altar to the gate home
 
-	private static void use(MinecraftServer s, BlockPos altar) {
+	static void use(MinecraftServer s, BlockPos altar) {
 		ServerPlayer p = player(s);
 		p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(altar.getCenter(), Direction.UP, altar, false));
 	}
 
-	private static void hold(ServerPlayer p, ItemStack stack) {
+	static void hold(ServerPlayer p, ItemStack stack) {
 		p.setItemInHand(InteractionHand.MAIN_HAND, stack);
 	}
 
@@ -377,7 +377,7 @@ public class DeepClientTest implements FabricClientGameTest {
 		});
 	}
 
-	private static long chests(MinecraftServer s, Room room) {
+	static long chests(MinecraftServer s, Room room) {
 		return BlockPos.betweenClosedStream(room.inside(dungeon(s).origin())).filter(p -> s.getLevel(Dungeons.DUNGEON).getBlockState(p).is(Blocks.CHEST)).count();
 	}
 

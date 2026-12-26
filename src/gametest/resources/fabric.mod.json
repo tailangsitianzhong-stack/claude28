@@ -84,6 +84,7 @@
 			"com.delversrealm.test.client.ArmorClientTest",
 			"com.delversrealm.test.client.ChasmClientTest",
 			"com.delversrealm.test.client.DeepClientTest",
+			"com.delversrealm.test.client.AbyssalClientTest",
 			"com.delversrealm.test.client.SoundClientTest"
 		]
 	},

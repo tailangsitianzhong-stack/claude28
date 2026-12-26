@@ -18,9 +18,9 @@ import net.minecraft.world.phys.Vec3;
 /** Draws the lines along which chains are going to come out of the floor, and then the chains. */
 public class ChainLatticeRenderer extends EntityRenderer<ChainLattice, ChainLatticeRenderer.State> {
 	private static final int LIGHT = 0xC07BFF;
-	/** The chains above each other on every line. */
-	private static final double[] HEIGHTS = {0.35, 1.05, 1.75};
-	private static final double SUNK = 2.2;
+	/** The chains above each other on every line; they leave the view free for whoever stands between them. */
+	private static final double[] HEIGHTS = {0.3, 0.95};
+	private static final double SUNK = 1.4;
 	/** Ticks they need to come, and to go. */
 	private static final float COMES = 2.0f;
 	private static final float GOES = 4.0f;
@@ -68,7 +68,7 @@ public class ChainLatticeRenderer extends EntityRenderer<ChainLattice, ChainLatt
 	@Override
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		List<Vec3[]> lines = lines(state);
-		float shown = state.risen < 0.0f ? 0.25f + 0.65f * state.ripe : 0.8f * Mth.clamp(1.0f - state.risen / ChainLattice.STAYS, 0.0f, 1.0f);
+		float shown = state.risen < 0.0f ? 0.5f + 0.45f * state.ripe : 0.8f * Mth.clamp(1.0f - state.risen / ChainLattice.STAYS, 0.0f, 1.0f);
 		// it gets as wide as what is going to hit
 		double wide = ChainLattice.WIDE * (state.risen < 0.0f ? 0.25 + 0.75 * state.ripe : 1.0);
 		collector.submitCustomGeometry(poses, LightQuads.TYPE, (pose, buffer) -> {

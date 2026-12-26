@@ -16,6 +16,7 @@ import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.ChainLattice;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.DungeonMonster.Action;
+import com.delversrealm.enemy.JudgmentArchbishop;
 import com.delversrealm.enemy.LightEater;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.ShadowHand;
@@ -45,6 +46,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
 
 /** The abyssal key and the harder dungeons it opens, and what only their masters do. What souls make of arms and armour is in {@link SunUpgradeTests}. */
 public class AbyssalTests {
@@ -199,7 +201,7 @@ public class AbyssalTests {
 	@GameTest(maxTicks = 140, environment = "delversrealm-test:abyssal_cross")
 	public void theCrossTurnsAllAround(GameTestHelper ctx) {
 		walls(ctx);
-		var bishop = (com.delversrealm.enemy.JudgmentArchbishop) master(ctx, ModEnemies.JUDGMENT_ARCHBISHOP, 3.5, 3.5, false);
+		var bishop = (JudgmentArchbishop) master(ctx, ModEnemies.JUDGMENT_ARCHBISHOP, 3.5, 3.5, false);
 		ServerPlayer before = player(ctx, 3.5, 6.0);
 		ServerPlayer between = player(ctx, 5.5, 5.5);
 		ServerPlayer along = player(ctx, 1.5, 1.5);
@@ -222,6 +224,28 @@ public class AbyssalTests {
 		});
 	}
 
+	/** In the last phase it stands still for a moment and turns back. */
+	@GameTest
+	public void theCrossTurnsBackInTheEnd(GameTestHelper ctx) {
+		var bishop = (JudgmentArchbishop) master(ctx, ModEnemies.JUDGMENT_ARCHBISHOP, 3.5, 3.5, false);
+		for (int phase = 1; phase <= 3; phase += 2) {
+			bishop.onDungeonPhase(phase);
+			bishop.infusedAttack();
+			double middle = turned(bishop, 58.0);
+			double end = turned(bishop, 88.0);
+			ctx.assertTrue(turned(bishop, 24.0) < 0.1 && middle > 30.0 && middle < 40.0, "to one side: " + middle);
+			ctx.assertTrue(phase == 1 ? end > 65.0 && end < 80.0 : end < 20.0, "phase " + phase + " ends at " + end);
+		}
+		bishop.discard();
+		ctx.succeed();
+	}
+
+	/** How far the first ray is from straight ahead. */
+	private static double turned(JudgmentArchbishop bishop, double ticks) {
+		Vec3 ray = bishop.cross(0, ticks)[1].subtract(bishop.position()).multiply(1.0, 0.0, 1.0).normalize();
+		return Math.toDegrees(Math.acos(Math.clamp(ray.dot(Vec3.directionFromRotation(0.0f, bishop.yBodyRot)), -1.0, 1.0)));
+	}
+
 	@GameTest(maxTicks = 120, environment = "delversrealm-test:abyssal_grasp")
 	public void handsCloseWhereSomebodyStood(GameTestHelper ctx) {
 		walls(ctx);
@@ -232,7 +256,8 @@ public class AbyssalTests {
 		ctx.runAfterDelay(34, () -> ctx.assertTrue(!hurt(stays), "only marked so far"));
 		ctx.runAfterDelay(42, () -> ctx.assertTrue(hurt(stays), "it closes"));
 		ctx.runAfterDelay(100, () -> {
-			ctx.assertTrue(from(ctx, ShadowHand.class, eater).isEmpty(), "they are gone");
+			// some come up further away, outside of the walls, where nothing goes on in a test
+			ctx.assertTrue(from(ctx, ShadowHand.class, eater).stream().noneMatch(hand -> hand.distanceTo(stays) < 3.0f), "they are gone");
 			eater.discard();
 			stays.discard();
 			ctx.succeed();

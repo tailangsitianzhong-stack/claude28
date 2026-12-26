@@ -13,13 +13,14 @@ import net.minecraft.client.renderer.entity.state.EvokerFangsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Draws the shadow that gathers on the floor, and what reaches out of it: jaws of the game, dark, until the hand has a model of its own. */
 public class ShadowHandRenderer extends EntityRenderer<ShadowHand, ShadowHandRenderer.State> {
 	private static final Identifier FANGS = Identifier.withDefaultNamespace("textures/entity/illager/evoker_fangs.png");
-	private static final int DARK = 0xFF5A3A86;
+	private static final int DARK = 0xFFB48CF0;
 	private static final int LIGHT = 0xC07BFF;
 	private static final float SIZE = 1.5f;
 
@@ -64,7 +65,7 @@ public class ShadowHandRenderer extends EntityRenderer<ShadowHand, ShadowHandRen
 			poses.mulPose(Axis.YP.rotationDegrees(90.0f - state.yRot));
 			poses.scale(-SIZE, -SIZE, SIZE);
 			poses.translate(0.0f, -1.501f, 0.0f);
-			collector.submitModel(model, state, poses, model.renderType(FANGS), state.lightCoords, OverlayTexture.NO_OVERLAY, DARK, null, state.outlineColor, null);
+			collector.submitModel(model, state, poses, model.renderType(FANGS), LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(state.lightCoords), 10), LightCoordsUtil.sky(state.lightCoords)), OverlayTexture.NO_OVERLAY, DARK, null, state.outlineColor, null);
 			poses.popPose();
 		}
 		super.submit(state, poses, collector, camera);
