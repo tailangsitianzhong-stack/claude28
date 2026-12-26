@@ -963,6 +963,9 @@ public class FilmClientTest implements FabricClientGameTest {
 			case "executioner" -> foe(name, "jackal_executioner", "chop", DungeonTheme.TOMB, 4, new Orbit(195, 180, 4.4, 3.4, 0.5, 0.6, 1.9, 62), "tomb_blade");
 			case "antler" -> foe(name, "antler_keeper", "smash", DungeonTheme.MIST, 4, new Orbit(165, 180, 5.0, 4.0, 0.5, 0.7, 1.8, 62), "mist_dancer");
 			case "brute" -> foe(name, "piston_brute", "brace", DungeonTheme.CLOCKTOWER, 8, new Orbit(204, 192, 4.2, 3.4, 0.5, 0.7, 1.4, 64), "gear_footman");
+			case "marchioness" -> foe(name, "mirror_marchioness", "cut", DungeonTheme.PALACE, 4, new Orbit(196, 180, 4.4, 3.5, 0.4, 0.6, 1.8, 64), "masked_duelist");
+			case "canon" -> foe(name, "censer_canon", "cut", DungeonTheme.CATHEDRAL, 4, new Orbit(164, 180, 4.4, 3.5, 0.4, 0.6, 1.8, 64), "glass_templar");
+			case "brawn" -> foe(name, "gaol_brute", "brace", DungeonTheme.GAOL, 14, new Orbit(196, 182, 4.4, 3.5, 0.4, 0.6, 1.5, 64), "gaol_warder");
 			case "captain" -> foe(name, "gaol_captain", "cut", DungeonTheme.GAOL, 4, new Orbit(162, 178, 3.9, 3.1, 0.4, 0.5, 1.7, 64), "gaol_warder");
 			case "colossus" -> foe(name, "rose_colossus", "brace", DungeonTheme.CATHEDRAL, 14, new Orbit(196, 182, 4.2, 3.4, 0.4, 0.6, 1.6, 64), "glass_templar");
 			case "chandelier" -> foe(name, "fallen_chandelier", "brace", DungeonTheme.PALACE, 14, new Orbit(168, 180, 4.6, 3.6, 0.5, 0.7, 1.6, 64), "masked_duelist");
@@ -1043,8 +1046,9 @@ public class FilmClientTest implements FabricClientGameTest {
 				for (int r = 0; r <= Math.min(row, 4); r++) {
 					for (int side = -5; side <= 5; side++) {
 						Vec3 at = hall.at(8.0 - r * 3.0, side, 0.1);
-						level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 0, 0.0, 0.32, 0.0, 1.0);
-						level.sendParticles(ParticleTypes.FLAME, at.x + 0.3, at.y, at.z + 0.2, 0, 0.0, 0.22, 0.0, 1.0);
+						if ((t + side) % 2 == 0) {
+							level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 0, 0.0, 0.3, 0.0, 1.0);
+						}
 					}
 				}
 			});
