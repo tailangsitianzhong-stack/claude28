@@ -224,19 +224,18 @@ section_with_allies("deep", ("封印の下の迷宮", "Depths of the Seals"), (
     "深淵の王国の封印の塔のそばに「封印の祭壇」が建つ(近くを歩くと現れる)。深淵の迷宮の鍵(深淵石3+迷宮の鍵+王城の魂鉄)を使う。行き先は塔で決まる:\n・深淵の地下牢\n・彩光の大聖堂\n・灯の無い宮殿\n\n"
     "鍵を空中で使うと一番近い祭壇、しゃがむと3つの方向がわかる。1回で1本使う。\n\n"
     "道には謎解きが3つ。間違えると炎か敵の波が来る(三つの扉は別)。仲間は連れて行ける。回復は合計50まで。敵はとても手強い。\n\n"
-    "主を倒すと宝箱に深淵魂。",
+    "主を倒すと宝箱に深淵魂。\n\n"
+    "【冥魂の迷宮】\n深淵の祭台で、深淵の迷宮の鍵に深淵魂を5個注ぐと「冥魂の鍵」になる。同じ祭壇で使うと、より険しい迷宮が開く。\n\n"
+    "・鍵は失敗しても残り、制した迷宮を覚える\n・敵は体力1.4倍・攻撃1.25倍。回復は30まで。謎は1段難しい\n・宝箱の深淵魂が増える\n・3つ制すと鍵が「封印の玉座の鍵」になる(使い道はまだわからない)\n\n"
+    "主の新しい攻撃:\n・看守の巨王: 床の鎖の線の間に立つ。2度目はずれる\n・裁きの大司教: 回る聖十字と一緒に走る\n・灯喰らい: 影の手は動き続けるか、灯の中へ",
     "Sealed Altars rise by the seal towers of the Abyssal Kingdom. Use an Abyss Dungeon Key (3 abyss shards, a Dungeon Key, castle soul iron). The tower picks the dungeon:\n- Abyssal Gaol\n- Cathedral of Coloured Light\n- Lightless Palace\n\n"
     "Use the key in the air for the nearest altar, sneaking for all three. One key per run.\n\n"
     "Three riddles wait; a wrong answer brings fire or foes (not at the three doors). Companions may come. Healing: 50. Foes are fierce.\n\n"
-    "Abyss Souls lie in the reward chest."),
-    (("仲間は連れて行ける。", ""), ("Companions may come. ", "")))
-section("abyssal_dungeons", ("冥魂の迷宮", "Abyssal Trials"), (
-    "深淵の祭台で、深淵の迷宮の鍵に深淵魂を5個注ぐと「冥魂の鍵」になる。同じ祭壇で使うと、より険しい迷宮が開く。\n\n"
-    "・鍵は失敗しても残り、制した迷宮を覚える\n・敵は体力1.4倍・攻撃1.25倍。回復は30まで。謎は1段難しい\n・宝箱の深淵魂が増える\n・3つ制すと鍵が「封印の玉座の鍵」になる(使い道はまだわからない)\n\n"
-    "主の新しい攻撃:\n・看守の巨王: 床の鎖の線の間に立つ。2度目はずれる\n・裁きの大司教: 回る聖十字と一緒に走る\n・灯喰らい: 影の手は動き続けるか、灯の中へ",
-    "Pour 5 Abyss Souls into an Abyss Dungeon Key on an Abyss Altar. At the same altars this Abyssal Key opens harder dungeons.\n\n"
+    "Abyss Souls lie in the reward chest.\n\n"
+    "[Abyssal Trials]\nPour 5 Abyss Souls into an Abyss Dungeon Key on an Abyss Altar. At the same altars this Abyssal Key opens harder dungeons.\n\n"
     "- It stays until all three are conquered\n- Foes: 1.4x health, 1.25x damage. Healing: 30. Harder riddles\n- More souls in the chest\n- After all three it becomes the Key of the Sealed Throne\n\n"
-    "New attacks:\n- Gaoler King: stand between the chains; they shift\n- Archbishop: run with the turning cross\n- Eater of Lights: keep moving from the hands, or stay in the light"))
+    "New attacks:\n- Gaoler King: stand between the chains; they shift\n- Archbishop: run with the turning cross\n- Eater of Lights: keep moving from the hands, or stay in the light"),
+    (("仲間は連れて行ける。", ""), ("Companions may come. ", "")))
 section("abyssal", ("冥魂の強化", "Abyssal Gear"), (
     "深淵の祭台で、枯王の大斧・魂火の杖とその装束に深淵魂を注ぐ。台は深淵石3+泣く黒曜石+深淵魂1で作る。\n\n"
     "品物を置いて「魂を注ぐ」。押し続けると続けて注ぐ。途中で取り出しても、注いだ分は残る。\n\n"
@@ -584,7 +583,7 @@ for i, lang in enumerate(("ja_jp", "en_us")):
     path = os.path.join(ASSETS, "lang", f"{lang}.json")
     with open(path, encoding="utf-8") as f:
         table = json.load(f)
-    for old in ("hint", "attack.wrath", "boss.abyss_king.wrath"):
+    for old in ("hint", "attack.wrath", "boss.abyss_king.wrath", "abyssal_dungeons.title", "abyssal_dungeons.body"):
         table.pop(f"guide.delversrealm.{old}", None)
     for moved in COMPANION:
         table.pop(moved, None)
