@@ -8,7 +8,7 @@ cut list: {"start": song second of the first picture, "end": ..., "effects": how
 DR_FILM_EVERY=6, "shots": [{"take", "in": song second, "trim": seconds of the take left out, "speed", "light", "flash", "punch",
 "hits": [seconds after "in"], "black": seconds in which it goes dark at its end, "rise": ... in which it comes at its beginning}]}
 """
-import json, os, subprocess, sys, tempfile
+import hashlib, json, os, subprocess, sys, tempfile
 from functools import lru_cache
 from multiprocessing import Pool
 from pathlib import Path
@@ -165,15 +165,35 @@ if __name__ == "__main__":
         for at in sys.argv[6].split(","):
             Image.frombytes("RGB", (W, H), picture(int(round((float(at) - cut["start"]) * FPS)))).save(Path(sys.argv[4]) / f"at_{float(at):07.2f}.png")
         sys.exit()
+    # each shot on its own, kept beside the film: only what was changed is made again
+    out = Path(sys.argv[4])
+    parts = out.parent / (out.stem + "_parts")
+    parts.mkdir(exist_ok=True)
     total = int(round((cut["end"] - cut["start"]) * FPS))
+    firsts = [max(0, int(np.ceil((s["in"] - cut["start"]) * FPS - 1e-3))) for s in cut["shots"]] + [total]
+    firsts[0] = 0
+    names = []
+    with Pool(cut.get("workers", 4)) as pool:
+        for s, a, b in zip(cut["shots"], firsts, firsts[1:]):
+            made = max((f.stat().st_mtime for f in (takes / s["take"]).glob("*.png")), default=0)
+            last = b == total
+            what = json.dumps([s, a, b, W, cut["start"], cut.get("crf", 18), made, last and cut.get("fade"), Path(__file__).read_text().split("def sound(")[0]])
+            part = parts / (hashlib.md5(what.encode()).hexdigest() + ".mp4")
+            names.append(part)
+            if part.exists():
+                continue
+            raw = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                "-crf", str(cut.get("crf", 18)), "-pix_fmt", "yuv420p", "-video_track_timescale", "60000", str(part) + ".new.mp4"], stdin=subprocess.PIPE)
+            for data in pool.imap(picture, range(a, b), chunksize=4):
+                raw.stdin.write(data)
+            raw.stdin.close()
+            if raw.wait():
+                sys.exit("a part failed")
+            os.replace(str(part) + ".new.mp4", part)
+            print(s["take"], b - a, flush=True)
     with tempfile.TemporaryDirectory() as tmp:
-        heard = os.path.join(tmp, "a.f32")
+        heard, text = os.path.join(tmp, "a.f32"), os.path.join(tmp, "parts.txt")
         together().tofile(heard)
-        out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-            "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", heard, "-map", "0:v", "-map", "1:a",
-            "-c:v", "libx264", "-preset", "medium", "-crf", str(cut.get("crf", 18)), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", sys.argv[4]], stdin=subprocess.PIPE)
-        with Pool(cut.get("workers", 4)) as pool:
-            for data in pool.imap(picture, range(total), chunksize=4):
-                out.stdin.write(data)
-        out.stdin.close()
-        sys.exit(out.wait())
+        Path(text).write_text("".join(f"file '{p.resolve()}'\n" for p in names))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", text, "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", heard, "-map", "0:v", "-map", "1:a",
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(out)], check=True)

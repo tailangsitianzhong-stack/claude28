@@ -220,14 +220,14 @@ public class FilmClientTest implements FabricClientGameTest {
 			Vec3 at = c;
 			int y = 0;
 			int best = Integer.MAX_VALUE;
-			for (int far = 41; far <= 56; far++) {
+			for (int far = 38; far <= 60; far++) {
 				for (int aside = -8; aside <= 8; aside++) {
 					int own = height(level, c.add(front.scale(far)).add(side.scale(aside)));
 					int rough = Math.abs(aside) / 4;
-					for (int f = -8; f <= 7; f++) {
-						for (int a = -3; a <= 3; a++) {
+					for (int f = -15; f <= 6; f++) {
+						for (int a = -4; a <= 4; a++) {
 							int other = height(level, c.add(front.scale(far + f)).add(side.scale(aside + a)));
-							rough += f > 0 ? Math.max(0, other - own) * 4 : Math.abs(other - own) * (a == 0 ? 3 : 1);
+							rough += Math.min(6, f > 0 ? Math.max(0, other - own) * 4 : Math.abs(other - own) * (a == 0 ? 6 : 1));
 						}
 					}
 					if (rough < best) {
