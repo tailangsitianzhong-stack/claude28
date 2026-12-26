@@ -316,6 +316,13 @@ public final class ModEnemies {
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH), false), 5.0f, 1.8f);
 	public static final EntityType<GaolEye> GAOL_EYE = part("gaol_eye", (type, level) -> new GaolEye(type, level,
 			new Look(SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH)), 3.6f, 3.1f);
+	// ---------------------------------------------------------------- the cathedral of coloured light, below another
+	/** What only he does is in {@link JudgmentArchbishop}. */
+	public static final EntityType<Boss> JUDGMENT_ARCHBISHOP = register("judgment_archbishop", (type, level) -> new JudgmentArchbishop(type, level,
+			new Look(SoundEvents.ILLUSIONER_HURT, SoundEvents.WITHER_DEATH).of("warded"),
+			new Boss.Style(new Boss.Sweep(26, 14, 3.7, 36), new Boss.Slam(36, 22, 1.2, 2.4, false, ParticleTypes.END_ROD, ParticleTypes.END_ROD),
+					null, BossScene.ARCHBISHOP, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.5f)),
+			1.8f, 4.3f, Boss.attributes().add(Attributes.MAX_HEALTH, 360.0));
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
@@ -342,6 +349,11 @@ public final class ModEnemies {
 	/** The things in the riddle rooms below the seal towers. */
 	public static final EntityType<RiddleProp> RIDDLE_PROP = register("riddle_prop",
 			EntityType.Builder.<RiddleProp>of(RiddleProp::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 2.5f).clientTrackingRange(8).updateInterval(20));
+	/** What the archbishop does to his church, there only while he is. */
+	public static final EntityType<Judgment> JUDGMENT = register("judgment",
+			EntityType.Builder.<Judgment>of(Judgment::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
+	public static final EntityType<LightPillar> LIGHT_PILLAR = register("light_pillar",
+			EntityType.Builder.<LightPillar>of(LightPillar::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
 	public static final EntityType<GearDisc> GEAR_DISC = missile("gear_disc", GearDisc::new, 0.8f);
 	/** What the players need to break the barrier of the regent, there only while he stands behind it. */
 	public static final EntityType<ClockCannon> CLOCK_CANNON = register("clock_cannon",

@@ -1,5 +1,8 @@
 package com.delversrealm.dungeon;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.BossEvent;
+
 /**
  * May be implemented by the entity class of a boss made for the dungeons. Not required: any mob in the tag
  * {@code delversrealm:dungeon/<theme>/boss} works (see docs/ENEMIES.md).
@@ -44,6 +47,21 @@ public interface DungeonBoss {
 	/** Called again and again while the floor is calm: true once when it should attack now. */
 	default boolean raisesFloor() {
 		return false;
+	}
+
+	/** What stands in the bar at the top instead of its name and phase while something has to be done, or null. */
+	default Component barText() {
+		return null;
+	}
+
+	/** Then how much time is left for it, from 0 to 1. */
+	default float barLeft() {
+		return 1.0f;
+	}
+
+	/** And the colour of the bar. */
+	default BossEvent.BossBarColor barColour() {
+		return BossEvent.BossBarColor.WHITE;
 	}
 
 	/** False when the boss calls its own helpers. */

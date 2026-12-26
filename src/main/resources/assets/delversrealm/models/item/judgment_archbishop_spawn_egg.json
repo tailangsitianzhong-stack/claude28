@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "delversrealm:item/judgment_archbishop_spawn_egg"
+	}
+}

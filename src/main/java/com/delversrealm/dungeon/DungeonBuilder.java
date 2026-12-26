@@ -4,6 +4,7 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.block.CourseBlock;
 import com.delversrealm.block.CrystalGateBlock;
 import com.delversrealm.block.ModBlocks;
+import com.delversrealm.enemy.Judgment;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import java.util.List;
@@ -132,8 +133,8 @@ public final class DungeonBuilder {
 				}
 			}
 		}
-		if (layout.theme == DungeonTheme.PALACE) {
-			return; // nothing hangs from the ceilings of the palace any more
+		if (layout.theme == DungeonTheme.PALACE || chancel()) {
+			return; // nothing hangs from the ceilings of the palace any more, and nothing in the way of who looks down from the top of the nave
 		}
 		int spread = room.hx() >= 8 && room.hz() >= 8 ? 5 : 0;
 		for (int x = -spread; x <= spread; x += 5) {
@@ -227,6 +228,8 @@ public final class DungeonBuilder {
 				arena();
 				if (layout.theme == DungeonTheme.ABYSS) {
 					throne();
+				} else if (chancel()) {
+					pulpit();
 				}
 			}
 		}
@@ -404,7 +407,7 @@ public final class DungeonBuilder {
 
 	/** The boss's chamber: clear ground with four pillars to hide behind, crystals only along the slanting walls. */
 	private void arena() {
-		corners(6, room.height());
+		corners(6, chancel() ? 4 : room.height());
 		for (int x = -room.hx(); x <= room.hx(); x++) {
 			for (int z = -room.hz(); z <= room.hz(); z++) {
 				if (!room.contains(x, z)) {
@@ -451,6 +454,42 @@ public final class DungeonBuilder {
 			set(back.relative(d, -3).relative(side, 3 * sign).above(), layout.theme.light.get());
 			for (int y = 5; y <= 10; y++) { // cloth on the wall beside it
 				set(back.relative(d).relative(side, 3 * sign).above(y), Blocks.PURPLE_WOOL);
+			}
+		}
+	}
+
+	/** Whether this is the last chamber of the cathedral, see {@link Chancel}. */
+	private boolean chancel() {
+		return room.type() == Type.FINAL && layout.theme == DungeonTheme.CATHEDRAL;
+	}
+
+	/** Where the archbishop passes judgment from, and above it a round window of all four colours. */
+	private void pulpit() {
+		Direction d = gateSide(room);
+		Direction side = d.getClockWise();
+		BlockPos back = centre.relative(d, room.reach(d));
+		for (int w = -Chancel.SIDE; w <= Chancel.SIDE; w++) {
+			for (int deep = 0; deep < Chancel.DEEP; deep++) {
+				for (int y = 0; y < Chancel.UP; y++) {
+					boolean edge = Math.abs(w) == Chancel.SIDE;
+					boolean pane = deep == Chancel.DEEP - 1 && !edge && y > 0 && y < Chancel.UP - 1;
+					set(back.relative(d, -deep).relative(side, w).above(y), pane ? Judgment.Hue.values()[w + 1 + (w > 0 ? 1 : 0)].glass() : y == Chancel.UP - 1 || y == 0 ? layout.theme.accent.get()
+							: deep == Chancel.DEEP - 2 && !edge ? layout.theme.light.get() : layout.theme.wall(random));
+				}
+			}
+		}
+		BlockPos heart = back.relative(d).above(Chancel.UP + 9);
+		for (int w = -4; w <= 4; w++) {
+			for (int y = -4; y <= 4; y++) {
+				double away = Math.hypot(w, y);
+				if (away > 4.4) {
+					continue;
+				}
+				BlockPos pos = heart.relative(side, w).above(y);
+				boolean lead = away > 3.4 || away > 0.5 && (w == 0 || y == 0);
+				Judgment.Hue hue = Judgment.Hue.values()[(w > 0 ? 1 : 0) + (y < 0 ? 2 : 0)];
+				set(pos, away <= 0.5 ? layout.theme.light.get() : lead ? Blocks.GOLD_BLOCK : hue.glass());
+				set(pos.relative(d), lead ? layout.theme.wall(random) : layout.theme.light.get());
 			}
 		}
 	}
@@ -771,7 +810,7 @@ public final class DungeonBuilder {
 	static void reward(LevelAccessor level, DungeonLayout layout, BlockPos origin, int chests) {
 		Room room = layout.last();
 		Direction d = gateSide(room);
-		if (layout.theme == DungeonTheme.ABYSS) { // the throne crumbles
+		if (layout.theme == DungeonTheme.ABYSS || layout.theme == DungeonTheme.CATHEDRAL) { // the throne crumbles, or the pulpit
 			BlockPos back = origin.offset(room.floor()).relative(d, room.reach(d));
 			for (int w = -3; w <= 3; w++) {
 				for (int deep = 0; deep <= 4; deep++) {

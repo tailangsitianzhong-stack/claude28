@@ -80,7 +80,9 @@ public final class Bestiary {
 				Bestiary::forgottenBoss, Attacks.SOVEREIGN),
 		// and another for those below the seal towers
 		GAOLER_KING(DungeonTheme.GAOL, true, () -> ModEnemies.GAOLER_KING, 576,
-				Bestiary::deepBoss, Attacks.GAOLER);
+				Bestiary::deepBoss, Attacks.GAOLER),
+		JUDGMENT_ARCHBISHOP(DungeonTheme.CATHEDRAL, true, () -> ModEnemies.JUDGMENT_ARCHBISHOP, 576,
+				Bestiary::deepBoss, Attacks.ARCHBISHOP);
 
 		public final String id = name().toLowerCase(Locale.ROOT);
 		public final DungeonTheme theme;
@@ -149,6 +151,8 @@ public final class Bestiary {
 				new Attack("sandstorm", Action.SANDSTORM), new Attack("ordeal", Action.GUARD));
 		static final List<Attack> GAOLER = List.of(new Attack("hammer", Action.ATTACK), new Attack("slam", Action.SLAM), new Attack("chain", Action.CHAIN),
 				new Attack("grow", Action.TRANSFORM), new Attack("hands", null), new Attack("eyes", null));
+		static final List<Attack> ARCHBISHOP = List.of(new Attack("crosier", Action.ATTACK), new Attack("pillars", Action.SLAM), new Attack("rays", Action.RAYS),
+				new Attack("colours", Action.JUDGE_CALL));
 		static final List<Attack> KEEPER = List.of(new Attack("chop", Action.ATTACK), new Attack("charge", Action.CHARGE));
 		static final List<Attack> SOVEREIGN = List.of(new Attack("sweep", Action.SLASH), new Attack("volley", Action.VOLLEY), new Attack("blink", Action.BLINK),
 				new Attack("ordeal", Action.GUARD));

@@ -53,7 +53,9 @@ public abstract class DungeonMonster extends Monster {
 		/** What only the sunlit masters of the Forgotten dungeons do. */
 		DIAL, SUNFALL, SUNFLARE,
 		/** Of the gaoler king and what reaches into the room of him. */
-		CHAIN, TRANSFORM, EMERGE, ROAR, SWEEP, GRAB, RETREAT, OPEN, FIRE, CLOSE;
+		CHAIN, TRANSFORM, EMERGE, ROAR, SWEEP, GRAB, RETREAT, OPEN, FIRE, CLOSE,
+		/** Of the archbishop of judgment. */
+		RAYS, ASCEND, JUDGE_IDLE, JUDGE_CALL, DESCEND;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -61,17 +63,18 @@ public abstract class DungeonMonster extends Monster {
 
 		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
 		public boolean goesOn() {
-			return this == GUARD || this == UNLEASH || this == STAGGER || this == EMERGE || this == OPEN || this == FIRE;
+			return this == GUARD || this == UNLEASH || this == STAGGER || this == EMERGE || this == OPEN || this == FIRE
+					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND;
 		}
 
 		/** Whether it is seen in the last pose of its animation until something else follows. */
 		public boolean holds() {
-			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE;
+			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE || this == ASCEND || this == JUDGE_CALL;
 		}
 	}
 
 	/** So many actions there can be at most. */
-	private static final int MOST = 64;
+	private static final int MOST = 128;
 	/** Which action started last: a running number times {@link #MOST}, plus the action. */
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
 	/** Whether it belongs to a dungeon that was opened with a sunlit key. */

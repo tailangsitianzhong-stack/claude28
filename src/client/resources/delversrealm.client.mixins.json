@@ -5,10 +5,12 @@
 	"client": [
 		"AvatarRendererMixin",
 		"CameraMixin",
+		"GameRendererMixin",
 		"HumanoidModelMixin",
 		"ItemInHandLayerMixin",
 		"ItemInHandRendererMixin",
-		"KeyboardInputMixin"
+		"KeyboardInputMixin",
+		"MouseHandlerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

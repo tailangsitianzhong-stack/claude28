@@ -2,6 +2,7 @@ package com.delversrealm.client;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.client.guide.GuideScreen;
+import com.delversrealm.client.monster.ArchbishopRenderer;
 import com.delversrealm.client.monster.GaolerKingRenderer;
 import com.delversrealm.client.monster.BloodArrowRenderer;
 import com.delversrealm.client.monster.CrystalSpikeRenderer;
@@ -152,6 +153,9 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.GAOLER_HAND_RIGHT, context -> MonsterRenderer.<GaolerHand>wild(context, "gaoler_hand_right", 0.0f, 10.0, GaolerKing.GIANT).from(GaolerHand.AHEAD, 0.0));
 		EntityRendererRegistry.register(ModEnemies.GAOLER_HAND_LEFT, context -> MonsterRenderer.<GaolerHand>wild(context, "gaoler_hand_left", 0.0f, 10.0, GaolerKing.GIANT).from(GaolerHand.AHEAD, 0.0));
 		EntityRendererRegistry.register(ModEnemies.GAOL_EYE, context -> MonsterRenderer.<GaolEye>wild(context, "gaol_eye", 0.0f, 40.0, GaolEye.SCALE).from(0.0, ModEnemies.GAOL_EYE.getHeight() / 2.0));
+		EntityRendererRegistry.register(ModEnemies.JUDGMENT_ARCHBISHOP, ArchbishopRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.JUDGMENT, JudgmentRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.LIGHT_PILLAR, LightPillarRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.LAMP_ORB, context -> new ThrownPartRenderer<>(context, "mist_sovereign", "orb_1", 1.0f, -0.25f, 0.0f, ThrownPartRenderer.UPRIGHT));
 		EntityRendererRegistry.register(ModEnemies.SPIRIT_LANTERN, SpiritLanternRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.RIDDLE_PROP, RiddlePropRenderer::new);
@@ -173,6 +177,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		SunAltarRenderer.init();
 		RealmArmorRenderer.init();
 		ArmorTooltip.init();
+		SkyView.init(); // before everything else that is done with the attack key
 		CannonControl.init(); // before the weapons: whoever sits on a cannon does not swing one
 		WeaponMotions.init();
 		WeaponEffects.init();

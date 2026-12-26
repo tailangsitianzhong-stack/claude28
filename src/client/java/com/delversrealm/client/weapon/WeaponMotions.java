@@ -26,6 +26,7 @@ import com.delversrealm.item.WeaponSwings.Style;
 import com.delversrealm.item.WhipPull;
 import com.delversrealm.item.WhipThorns;
 import com.delversrealm.network.BowPayload;
+import com.delversrealm.client.SkyView;
 import com.delversrealm.network.DashPayload;
 import com.delversrealm.network.HammerPayload;
 import com.delversrealm.network.ScytheSlashPayload;
@@ -1010,7 +1011,7 @@ public final class WeaponMotions {
 
 	/** Whether the player cannot swing at all just now. */
 	private static boolean busy(LocalPlayer player) {
-		return player.isSpectator() || player.isUsingItem() || player.isHandsBusy() || !ClientPlayNetworking.canSend(WeaponSwingPayload.TYPE);
+		return SkyView.isUp() || player.isSpectator() || player.isUsingItem() || player.isHandsBusy() || !ClientPlayNetworking.canSend(WeaponSwingPayload.TYPE);
 	}
 
 	private static Technique technique(LocalPlayer player, int which) {

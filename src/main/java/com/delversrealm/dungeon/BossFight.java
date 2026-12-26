@@ -4,6 +4,7 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.GaolerKing;
+import com.delversrealm.enemy.JudgmentArchbishop;
 import com.delversrealm.enemy.WardedBoss;
 import com.delversrealm.world.ModDimensions;
 import java.util.List;
@@ -89,6 +90,9 @@ final class BossFight extends DungeonFight {
 			breach = new Breach(level, dungeon, room);
 			gaoler.holds(breach);
 		}
+		if (boss instanceof JudgmentArchbishop archbishop) {
+			archbishop.serves(new Chancel(level, dungeon.origin().offset(room.floor()), room));
+		}
 		if (boss instanceof DungeonBoss special) {
 			special.onDungeonPhase(1);
 		}
@@ -134,6 +138,13 @@ final class BossFight extends DungeonFight {
 		float health = boss.getHealth() / boss.getMaxHealth();
 		bar.setName(Component.translatable("dungeon.delversrealm.boss.bar", boss.getDisplayName(), phase, PHASES));
 		bar.setProgress(Math.clamp(health, 0.0f, 1.0f));
+		if (boss instanceof DungeonBoss special && special.barText() != null) {
+			bar.setName(special.barText());
+			bar.setProgress(Math.clamp(special.barLeft(), 0.0f, 1.0f));
+			bar.setColor(special.barColour());
+		} else if (ordeal == null) {
+			colour();
+		}
 		if (!named && (!(boss instanceof Boss own) || own.appeared() >= 0.8f)) {
 			announce(players);
 		}

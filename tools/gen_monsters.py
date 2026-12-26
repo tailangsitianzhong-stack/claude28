@@ -97,7 +97,8 @@ MONSTERS = [("ruin_soldier", "苔石の兵士", "Mossstone Soldier", "#5a6b3a", 
             ("coffin_guard", "石棺の番人", "Coffin Guard", "#d0b882", "#c9713f"),
             ("resin_hulk", "樹脂の大甲", "Resin Hulk", "#4a4a50", "#e0782c"),
             ("mist_sovereign", "霧幻の主", "Sovereign of the Mist", "#232a33", "#ff9f40"),
-            ("gaoler_king", "看守の巨王", "The Gaoler King", "#353453", "#f8d873")]
+            ("gaoler_king", "看守の巨王", "The Gaoler King", "#353453", "#f8d873"),
+            ("judgment_archbishop", "裁きの大司教", "The Archbishop of Judgment", "#cfc6cc", "#a8691c")]
 EGG = ["................", ".....oooooo.....", "....obbbbbbo....", "...obbsbbbbbo...", "...obbbbbssbo...", "..obbbbbbssbbo..", "..obssbbbbbbbo..",
        "..obssbbbbbbbo..", "..obbbbbsbbbbo..", "..obbbbbbbbsbo..", "...obbsbbbbbo...", "...obbbbbssbo...", "....obbbbbbo....", ".....oooooo.....",
        "................", "................"]

@@ -46,6 +46,7 @@
 			"com.delversrealm.test.MonsterTests",
 			"com.delversrealm.test.BloodTests",
 			"com.delversrealm.test.GaolerKingTests",
+			"com.delversrealm.test.ArchbishopTests",
 			"com.delversrealm.test.BestiaryTests",
 			"com.delversrealm.test.ImmunityTests",
 			"com.delversrealm.test.CourseTests",

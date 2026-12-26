@@ -1542,6 +1542,88 @@ class Gaoler(Actor):
         return out
 
 
+class Archbishop(Actor):
+    """The master of the cathedral. He comes down from the height of the nave, spreads his wings and beats the floor with his crosier. In the
+    end his wings break one after the other, the crosier slips from his hand, his robes fall in and the mask is the last thing left of him."""
+    WINGS = (("red", 5, -1), ("yellow", 4, 1), ("violet", 4, -1), ("blue", 5, 1))
+
+    def __init__(self):
+        super().__init__("judgment_archbishop")
+
+    def shown(self, animation, t):
+        pose = self.rig.played(animation, t)
+        for n in self.rig.effects:
+            if not np.any(pose.get(n, "scale")):
+                pose.set(n, "scale", GONE)
+        return pose
+
+    def spawn(self):
+        lands, stands, end = 1.9, 3.1, 5.0  # the last 1.8 seconds are his own slam, which strikes the floor at 1.1
+
+        def at(t):
+            if t < lands:
+                pose = self.shown("judge_idle", t)
+                pose = pose.mixed(self.shown("descend", 0.0), smooth((t - lands + 0.4) / 0.35))
+                pose.add("base", "position", [0, curve(t, (0, -250), (lands, 0, "out")), 0])
+            elif t < stands:
+                pose = self.shown("descend", t - lands)
+            elif t < end - 1.8:
+                pose = self.shown("descend", 1.2).mixed(self.shown("slam", 0.0), (t - stands) / (end - 1.8 - stands))
+            else:
+                pose = self.shown("slam", t - end + 1.8)
+            return pose
+
+        out = record(self, end, at, backwards=True)
+        out["glow"] = [[0, 0.4], [lands, 0.7], [4.2, 0.8], [4.35, 1.0], [end, 1.0]]
+        return out
+
+    def death(self):
+        end = 5.4
+        staff = Loose(self, "crosier", 2.2, (-16, -6, -12), rot([84, 30, 0]), 0.7)
+        mask = Loose(self, "head", 3.7, (5, -22, -22), rot([-62, 24, 8]), 0.7, solid=["head"])
+
+        def at(t):
+            pose = self.begin()
+            jolt = sum(math.exp(-7 * (t - s)) * math.sin(26 * (t - s)) * 5 for s in (0.0, 0.6, 1.0, 1.4, 1.8) if t >= s)
+            falls = curve(t, (2.3, 0), (3.5, 1, "in"))
+            pose.add("body", "position", [0, curve(t, (0, 0), (0.6, -3), (2.2, -2), (3.5, 20, "in")), 0])
+            pose.add("chest", "rotation", [curve(t, (0, 0), (0.4, -10, "out"), (2.2, 4), (3.5, 30, "in")) + jolt, 0, jolt * 0.5])
+            pose.add("head", "rotation", [curve(t, (0, 0), (0.4, 14, "out"), (2.2, 6), (3.4, 22)), 0, 0])
+            for side, way in (("right", -1), ("left", 1)):
+                pose.add(f"{side}_arm", "rotation", [curve(t, (0, 0), (0.5, -18, "out"), (2.0, -8), (3.2, 20)), 0, -way * curve(t, (0, 0), (0.5, 16, "out"), (2.2, 10), (3.2, 0))])
+            for i, (colour, feathers, way) in enumerate(self.WINGS):  # one window after the other
+                breaks = 0.6 + 0.4 * i
+                for f in range(1, feathers + 1):
+                    s = (t - breaks - 0.03 * f) / 0.34
+                    if s > 0:
+                        pose.add(f"wing_{colour}_{f}", "rotation", [0, 0, way * smooth(s) * (12 + 9 * f)])
+                        pose.set(f"wing_{colour}_{f}", "scale", GONE * smooth(s * 1.2 - 0.2))
+                pose.set(f"wing_{colour}", "scale", GONE * smooth((t - breaks - 0.3) / 0.25))  # with what held them
+            pose.set("halo", "scale", GONE * smooth((t - 2.3) / 0.4))
+            pose.set("clasp", "scale", GONE * smooth((t - 2.4) / 0.4))
+            pose.set("orbit", "scale", GONE * smooth((t - 2.2) / 0.5))
+            for n in ("skirt", "cloth_rf", "cloth_right", "cloth_lf", "cloth_left", "cloth_front", "train_1"):  # there was nothing in them
+                pose.set(n, "scale", [0.28 * falls, -0.88 * falls, 0.28 * falls])
+            gone = smooth((t - 3.7) / 0.7)
+            if gone > 0:
+                for n in ("right_arm", "left_arm", "right_pauldron", "left_pauldron", "skirt", "cloth_rf", "cloth_right", "cloth_lf", "cloth_left", "cloth_front", "train_1"):
+                    pose.set(n, "scale", (1 + pose.get(n, "scale")) * max(1 - gone, 0.001) - 1)
+                pose.set("body", "scale", GONE * min(0.99, smooth((t - 3.9) / 0.6)))
+                pose.add("body", "position", [0, 4 * smooth((t - 3.9) / 0.6), 0])
+            for piece in (staff, mask):
+                where = piece.step(pose, t)
+                if where is not None:
+                    left = max(1 - smooth((t - (4.3 if piece is staff else 4.8)) / 0.5), 0.001)
+                    size = np.linalg.norm(np.linalg.inv(pose.world(self.rig.parent[piece.name]))[:3, 0])  # whatever it hung on is gone, it is not
+                    pose.place(piece.name, where, self.rig.turn[piece.name] + self.last.get(piece.name, "rotation"))
+                    pose.set(piece.name, "scale", np.ones(3) * (size * left - 1))
+            return pose
+
+        out = record(self, end, at)
+        out["glow"] = [[0, 1.0], [0.3, 0.6], [1.8, 0.5], [2.4, 0.3], [3.6, 0.15], [4.8, 0.0]]
+        return out
+
+
 class StormSoldier:
     """Rushes past somebody: low behind the raised sword until 0.5, the cut in full run until 0.7. It is its own cut, played slower."""
 
@@ -1571,7 +1653,7 @@ class StormSoldier:
 def main():
     os.makedirs(f"{ASSETS}/monster_animations", exist_ok=True)
     # python3 tools/gen_boss_animations.py ocean_leviathan  makes only that one's
-    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh, Sovereign, Gaoler):
+    for boss in (King, Colossus, ForgeKing, Leviathan, StormLord, StormSoldier, Reaper, AbyssLord, Regent, Pharaoh, Sovereign, Gaoler, Archbishop):
         boss = boss()
         if len(sys.argv) > 1 and boss.rig.name not in sys.argv[1:]:
             continue

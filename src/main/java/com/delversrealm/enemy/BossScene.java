@@ -561,6 +561,44 @@ public record BossScene(int spawnTicks, int deathTicks, Cue spawn, Cue death) {
 		}
 	});
 
+	/** He comes down from the height of the nave and beats the floor with his crosier. In the end his wings break one by one and his robes fall in. */
+	static final BossScene ARCHBISHOP = new BossScene(100, 108, (stage, t) -> {
+		if (t < 54 && t % 3 == 1) {
+			DungeonMonster.ring(stage.level, ParticleTypes.END_ROD, stage.at(0, 0, 0), 3.0);
+		}
+		switch (t) {
+			case 1 -> stage.sound("monster.mist_sovereign.form", 0.7f);
+			case 14, 22, 30, 38 -> stage.sound("monster.mist_sovereign.light", 0.7f + t * 0.015f);
+			case 56 -> stage.sound("monster.clockwork_regent.land", 0.8f);
+			case 86 -> {
+				stage.sound("monster.mist_sovereign.toll", 0.8f);
+				stage.sound("monster.abyss_king.wave.blow", 1.1f);
+				stage.shake(4.5, ParticleTypes.END_ROD);
+				stage.shove(7.0, 0.9);
+			}
+			default -> {}
+		}
+	}, (stage, t) -> {
+		switch (t) {
+			case 13, 21, 29, 37 -> {
+				stage.sound("monster.mist_sovereign.glass", 0.9f + t * 0.01f);
+				stage.sparks(new net.minecraft.core.particles.DustParticleOptions(Judgment.Hue.values()[new int[] {0, 3, 2, 1}[(t - 13) / 8]].colour, 1.8f), 3.0, 1.4, 0.8, 50, 0.0);
+				stage.sparks(ParticleTypes.END_ROD, 3.0, 1.2, 0.8, 14, 0.12);
+			}
+			case 54 -> stage.sound("monster.clockwork_regent.part", 0.8f);
+			case 70 -> {
+				stage.sound("monster.abyss_king.kneel", 1.1f);
+				stage.dust(2.2, 24);
+			}
+			case 82 -> stage.sound("monster.mist_sovereign.lantern", 0.9f);
+			case 100 -> {
+				stage.sound("monster.boss.passing", 1.0f);
+				stage.sparks(ParticleTypes.END_ROD, 0.8, 0.8, 0.6, 50, 0.1);
+			}
+			default -> {}
+		}
+	});
+
 	/** Four lights circle where nothing is; it forms out of the mist between them and raises its lantern. In the end it goes back to mist. */
 	static final BossScene SOVEREIGN = new BossScene(100, 108, (stage, t) -> {
 		if (t < 52 && t % 3 == 0) {

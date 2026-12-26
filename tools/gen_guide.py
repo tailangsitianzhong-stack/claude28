@@ -399,7 +399,8 @@ for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き",
                       "axe": ("斧投げ", "Thrown axe"), "sandstorm": ("砂嵐", "Sandstorm"), "charge": ("突進", "Charge"), "volley": ("4つの灯", "Four lights"),
                       "blink": ("霧渡り", "Mist step"), "ordeal": ("バリア", "Barrier"),
                       "hammer": ("戦鎚", "War hammer"), "chain": ("引き寄せる鎖", "Dragging chains"), "grow": ("巨大化", "Growing"), "hands": ("巨大な手", "Giant hands"),
-                      "eyes": ("壁の目", "Eyes in the walls")}.items():
+                      "eyes": ("壁の目", "Eyes in the walls"), "crosier": ("司教杖", "Crosier"), "pillars": ("降る光", "Falling light"),
+                      "rays": ("四色の光線", "Four rays"), "colours": ("四色の裁き", "Judgment of colours")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
 SWEEP = ("前を広く薙ぐ。2回続く。後ろへ回るか、離れる。", "Wide, twice in a row. Get behind it or back off.")
@@ -501,6 +502,11 @@ ATTACKS = {
         "grow": ("半分で巨大化。顔は攻撃が半減、口の火は中央を通る。", "At half. The mask halves blows."),
         "hands": ("壁から来る手を殴る。床に置いた間が好機。", "Hit them on the floor."),
         "eyes": ("壁の目の細い線から離れる。撃つと閉じる。", "Leave their lines. Shoot them shut.")},
+    "judgment_archbishop": {
+        "crosier": ("正面を杖で打つ。横か後ろへ。", "Go around him."),
+        "pillars": ("足元の色の輪から出る。直後に光が落ちる。", "Leave the coloured rings."),
+        "rays": ("扇形に4本。細い線の間に立つ。2回目はずれる。", "Stand between the thin lines."),
+        "colours": ("75%と40%で高台へ。真上から見た床で、示された色へ移る。他の色は燃える。全員無傷なら長く動けない。", "At 75% and 40%. Go to the colour he shows: the rest burns. If nobody burns he is stunned.")},
 }
 for boss, attacks in ATTACKS.items():
     for attack, text in attacks.items():

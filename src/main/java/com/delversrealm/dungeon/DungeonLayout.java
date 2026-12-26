@@ -213,14 +213,14 @@ public final class DungeonLayout {
 		Random random = new Random(seed);
 		random.nextInt(); // the first value of similar seeds is similar
 		while (true) {
-			List<Room> rooms = planDeep(random);
+			List<Room> rooms = planDeep(random, theme);
 			if (rooms != null) {
 				return new DungeonLayout(seed, theme, rooms);
 			}
 		}
 	}
 
-	private static List<Room> planDeep(Random random) {
+	private static List<Room> planDeep(Random random, DungeonTheme theme) {
 		List<Room> rooms = new ArrayList<>();
 		Set<Long> used = new HashSet<>();
 		Direction forward = Direction.from2DDataValue(random.nextInt(4));
@@ -232,7 +232,7 @@ public final class DungeonLayout {
 			if (next == null) {
 				return null;
 			}
-			at = DEEP_WAY[i] == Type.FINAL ? addGreat(rooms, used, at, next) : add(random, rooms, used, at, next, DEEP_WAY[i], MAX_STEP_DOWN - 1);
+			at = DEEP_WAY[i] == Type.FINAL ? addGreat(rooms, used, at, next, theme == DungeonTheme.CATHEDRAL ? Chancel.HEIGHT : 17) : add(random, rooms, used, at, next, DEEP_WAY[i], MAX_STEP_DOWN - 1);
 		}
 		for (int treasures = 2, tries = 0; treasures > 0; tries++) {
 			if (tries > 20) {
@@ -315,7 +315,7 @@ public final class DungeonLayout {
 				return null;
 			}
 			if (i == CASTLE_LENGTH - 1) {
-				at = addGreat(rooms, used, at, next);
+				at = addGreat(rooms, used, at, next, 17);
 			} else {
 				at = add(random, rooms, used, at, next, Type.COMBAT);
 			}
@@ -400,10 +400,10 @@ public final class DungeonLayout {
 	}
 
 	/** The last chamber, wider than any other room, which leaves the corridor space for two steps only. */
-	private static Room addGreat(List<Room> rooms, Set<Long> used, Room parent, Direction direction) {
+	private static Room addGreat(List<Room> rooms, Set<Long> used, Room parent, Direction direction, int height) {
 		used.add(cell(parent.floor(), direction));
 		Room room = new Room(rooms.size(), parent.index(), direction, parent.floor().relative(direction, CELL).below(2), Type.FINAL, Shape.OCTAGON, Feature.PILLARS,
-				13, 13, 17, parent.depth() + 1);
+				13, 13, height, parent.depth() + 1);
 		rooms.add(room);
 		return room;
 	}
