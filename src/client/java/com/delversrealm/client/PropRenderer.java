@@ -28,13 +28,17 @@ abstract class PropRenderer<E extends Entity, S extends EntityRenderState> exten
 	private static final class PropModel<S extends EntityRenderState> extends EntityModel<S> {
 		private final Pose<S> pose;
 		private final List<ModelPart> effects = new ArrayList<>();
+		/** Only light, not a part of the thing: drawn with what glows alone, so that it can be given a colour. */
+		private final List<ModelPart> light = new ArrayList<>();
 
-		PropModel(CompanionGeometry geometry, Function<CompanionGeometry, Pose<S>> pose) {
+		PropModel(CompanionGeometry geometry, boolean lightApart, Function<CompanionGeometry, Pose<S>> pose) {
 			super(geometry.root(), RenderTypes::entityCutout);
 			this.pose = pose.apply(geometry);
 			for (String name : geometry.partNames()) {
 				if (name.startsWith("fx_") && !name.startsWith("fx_glow")) {
 					effects.add(geometry.find(name));
+				} else if (name.startsWith("fx_glow") && lightApart) {
+					light.add(geometry.find(name));
 				}
 			}
 		}
@@ -49,6 +53,9 @@ abstract class PropRenderer<E extends Entity, S extends EntityRenderState> exten
 			for (ModelPart part : effects) {
 				part.visible = part.xScale > 0.01f && part.yScale > 0.01f && part.zScale > 0.01f;
 			}
+			for (ModelPart part : light) {
+				part.visible = false;
+			}
 		}
 	}
 
@@ -58,9 +65,14 @@ abstract class PropRenderer<E extends Entity, S extends EntityRenderState> exten
 	private final RenderType shining;
 
 	PropRenderer(EntityRendererProvider.Context context, String name, Function<CompanionGeometry, Pose<S>> pose) {
+		this(context, name, false, pose);
+	}
+
+	/** @param lightApart whether the parts called fx_glow are drawn only with what glows, in the colour of {@link #tint} */
+	PropRenderer(EntityRendererProvider.Context context, String name, boolean lightApart, Function<CompanionGeometry, Pose<S>> pose) {
 		super(context);
-		this.body = new PropModel<>(CompanionGeometry.wildMonster(name, false), pose);
-		this.glow = new PropModel<>(CompanionGeometry.wildMonster(name, true), pose);
+		this.body = new PropModel<>(CompanionGeometry.wildMonster(name, false), lightApart, pose);
+		this.glow = new PropModel<>(CompanionGeometry.wildMonster(name, true), false, pose);
 		this.solid = RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + name + ".png"));
 		this.shining = RenderTypes.entityTranslucentEmissive(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"));
 	}
@@ -71,10 +83,15 @@ abstract class PropRenderer<E extends Entity, S extends EntityRenderState> exten
 		poses.translate(0.0f, -1.501f, 0.0f);
 	}
 
+	/** The colour of what glows. */
+	protected int tint(S state) {
+		return -1;
+	}
+
 	protected void draw(S state, PoseStack poses, SubmitNodeCollector collector, boolean shines) {
 		collector.submitModel(body, state, poses, solid, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		if (shines) {
-			collector.submitModel(glow, state, poses, shining, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+			collector.submitModel(glow, state, poses, shining, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint(state), null, state.outlineColor, null);
 		}
 	}
 }

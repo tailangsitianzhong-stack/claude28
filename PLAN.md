@@ -623,9 +623,10 @@ export JAVA_HOME=/path/to/jdk-25
 - [ ] 17-8 深淵魂の強化と難しい版（強化の姿・祭台・難しい版の敵の姿はここで依頼）
 - [ ] 17-9 攻略本・全テスト・配布
 
-**届いたモデル**（`models/monsters/`、組み込みは 17-4 と 17-7）: 地下牢の6体（`gaol_warder` `gaol_arbalist` `gaol_chaplain` `gaol_brute` `gaol_captain` `gaoler_king`）。名前・長さ・当たる瞬間は依頼書どおり。まだ: 巨大化の部品4つと謎解きの置物4つ
+**届いたモデル**（`models/monsters/`、組み込みは 17-4 と 17-7）: 地下牢の6体（`gaol_warder` `gaol_arbalist` `gaol_chaplain` `gaol_brute` `gaol_captain` `gaoler_king`）。名前・長さ・当たる瞬間は依頼書どおり。巨大化の部品4つ（`gaoler_head` `gaoler_hand_right` `gaoler_hand_left` `gaol_eye`）も届いた。謎解きの置物4つは 17-3 で組み込んだ
 - 飛ぶ物は放つ瞬間に体の側で消える: `gaol_arbalist` の `bolt`（1.00、矢先は x 8 / y 14 / z -19）、`gaol_captain` の `fx_chain`（1.00）、`gaoler_king` の `hang_1`〜`hang_4`（1.235）
 - `gaol_brute` の鉄球と鎖は `root` の子。動きのつなぎが長いと鎖が離れて見えるので短くする
+- 巨大化の部品: 頭は顎の下が y=0 で、`emerge` は奥へ96pxから。目で狙うなら横3.4px・縦1.2pxまで。手は `slam` の後 2.00 まで床に置いたまま、`retreat` と `emerge` の端では壁の奥（100px）。`gaol_eye` の瞼は開くと壁の中（z +3〜+10）に入る。頭の `death` の後もひびの光は残る
 - `gaoler_king` の `transform` は約1.3倍になった最後の形で止まる。部品と差し替えるまで保つ
 
 ### 17-2 の仕様（`AbyssAltars`、`DungeonLayout.deep`、`DungeonTheme.DEEP`）
@@ -650,7 +651,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 - **間違えると**（三つの扉以外）: 半々で、部屋の全員に6の炎か、敵の1波（入口も閉まる）。その後、答えを変えてやり直し
 - 部屋から離れると置物は消え、戻ると新しい答えになる。解いた部屋は開いたまま
-- 見た目はブロックを組んだ仮の物（`RiddlePropRenderer`）。`riddle_statue` などのモデルが届いたら差し替える
+- 見た目は届いた置物4つ（`RiddlePropRenderer`）。像は持ち物・目・頭の向きを出し分け、台座の光はゲーム側で色を付ける
 - 宝箱は `dungeon_fate`。深淵魂は入れない（運で強化の進みが変わらないように）
 - テストは `DeepDungeonTests` と `DR_CLIENT_TEST=riddles`・`deep`・`deep_view`
 

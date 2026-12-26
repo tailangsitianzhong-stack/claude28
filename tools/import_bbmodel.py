@@ -57,7 +57,8 @@ WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_s
         "sunlit_tomb_blade", "sunlit_spear_warden", "sunlit_wrap_priest", "sunlit_tomb_scarab", "sunlit_jackal_executioner", "sunlit_trial_pharaoh",
         "sunlit_mist_dancer", "sunlit_lamp_archer", "sunlit_resin_weaver", "sunlit_strayfire", "sunlit_antler_keeper", "sunlit_mist_sovereign",
         "piston_brute", "coffin_guard", "resin_hulk", "sunlit_piston_brute", "sunlit_coffin_guard", "sunlit_resin_hulk",
-        "sunlight_altar"]  # no monster but the sun altar, imported the same way
+        "riddle_statue", "order_button", "fate_door", "riddle_lamp",
+        "sunlight_altar"]  # no monsters but things, imported the same way
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.

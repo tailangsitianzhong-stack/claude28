@@ -64,8 +64,8 @@ final class FateDoors extends RiddleRoom {
 	}
 
 	@Override
-	double boardForward() {
-		return FRONT - 2.5;
+	Vec3 board() {
+		return at(0.0, FRONT - 0.6).add(0.0, 3.7, 0.0);
 	}
 
 	@Override

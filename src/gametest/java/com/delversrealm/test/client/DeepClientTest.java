@@ -430,7 +430,6 @@ public class DeepClientTest implements FabricClientGameTest {
 				} else {
 					if (riddle == DungeonLayout.Riddle.ORDER) {
 						waitUntil(context, server, 300, "a light", s -> Riddles.props(dungeon(s), dungeon(s).layout().rooms.get(index)).stream().anyMatch(p -> p.act() == RiddleProp.Act.SHINE));
-						context.waitTicks(4);
 						context.takeScreenshot("riddles_" + name + "_shines");
 					}
 					if (seen.add(riddle)) {
@@ -479,7 +478,8 @@ public class DeepClientTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("riddles_" + name + "_monsters");
 			server.runOnServer(s -> {
-				check(monsters(s).size() >= 3, "a whole band: " + monsters(s).size());
+				int tier = dungeon(s).layout().riddleTier(dungeon(s).layout().rooms.get(index));
+				check(monsters(s).size() == (fate == 1 ? 3 + tier + tier / 3 : 1 + tier), "how many of them come: " + monsters(s).size() + " at tier " + tier);
 				check(!dungeon(s).cleared(index) && chests(s, dungeon(s).layout().rooms.get(index)) == 0, "not before they are beaten");
 			});
 		}

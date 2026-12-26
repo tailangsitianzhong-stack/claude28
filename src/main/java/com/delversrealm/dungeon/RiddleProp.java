@@ -103,6 +103,11 @@ public class RiddleProp extends Entity {
 		return Act.values()[this.entityData.get(ACT) & 3];
 	}
 
+	/** Whether it has done anything yet. */
+	public boolean hasActed() {
+		return this.entityData.get(ACT) >> 2 > 0;
+	}
+
 	void act(Act act) {
 		this.entityData.set(ACT, (this.entityData.get(ACT) & ~3) + 4 | act.ordinal());
 	}

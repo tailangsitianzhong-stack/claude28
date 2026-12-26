@@ -107,7 +107,7 @@ abstract class RiddleRoom {
 
 	final void rewrite() {
 		if (board == null || board.isRemoved()) {
-			board = RiddleProp.stand(this, Kind.BOARD, 0, at(0.0, boardForward()).add(0.0, 4.4, 0.0), 0.0f);
+			board = RiddleProp.stand(this, Kind.BOARD, 0, board(), 0.0f);
 		}
 		MutableComponent text = Component.translatable("riddle.delversrealm." + dungeon.layout().riddle(room).name().toLowerCase(java.util.Locale.ROOT) + ".title")
 				.withStyle(ChatFormatting.GOLD);
@@ -120,8 +120,9 @@ abstract class RiddleRoom {
 		return board.text();
 	}
 
-	double boardForward() {
-		return 2.0;
+	/** Where it is written: before the far wall, above the heads of the statues and the door, so that it stays in sight from close by. */
+	Vec3 board() {
+		return at(0.0, 8.0).add(0.0, 3.5, 0.0);
 	}
 
 	final List<ServerPlayer> players() {
