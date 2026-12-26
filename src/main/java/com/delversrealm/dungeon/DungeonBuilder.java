@@ -132,6 +132,9 @@ public final class DungeonBuilder {
 				}
 			}
 		}
+		if (layout.theme == DungeonTheme.PALACE) {
+			return; // nothing hangs from the ceilings of the palace any more
+		}
 		int spread = room.hx() >= 8 && room.hz() >= 8 ? 5 : 0;
 		for (int x = -spread; x <= spread; x += 5) {
 			for (int z = -spread; z <= spread; z += 5) {
@@ -197,6 +200,7 @@ public final class DungeonBuilder {
 	// ---------------------------------------------------------------- furniture
 
 	private void furnish() {
+		dress();
 		switch (room.type()) {
 			case ENTRANCE -> {
 				corners(4, 3);
@@ -213,10 +217,98 @@ public final class DungeonBuilder {
 			case TREASURE -> treasure();
 			case REST -> rest();
 			case COURSE -> course();
+			case RIDDLE -> corners(room.hx() - 2, room.height());
 			case FINAL -> {
 				arena();
 				if (layout.theme == DungeonTheme.ABYSS) {
 					throne();
+				}
+			}
+		}
+	}
+
+	/** What the walls and floors of the dungeons of the Abyssal Kingdom have of their own. */
+	private void dress() {
+		switch (layout.theme) {
+			case GAOL -> cells();
+			case CATHEDRAL -> windows();
+			case PALACE -> { // what ate the lights has left its traces
+				for (int x = -room.hx(); x <= room.hx(); x++) {
+					for (int z = -room.hz(); z <= room.hz(); z++) {
+						if (room.contains(x, z) && random.nextInt(9) == 0) {
+							set(centre.offset(x, -1, z), Blocks.SCULK);
+						}
+					}
+				}
+			}
+			default -> {}
+		}
+	}
+
+	/** Where the wall is, that many steps to the side of the middle of that side: the first place outside the room. */
+	private BlockPos wall(Direction side, int offset) {
+		Direction along = side.getClockWise();
+		int d = 0;
+		while (room.contains(side.getStepX() * d + along.getStepX() * offset, side.getStepZ() * d + along.getStepZ() * offset)) {
+			d++;
+		}
+		return centre.relative(side, d).relative(along, offset);
+	}
+
+	/** Barred niches in the walls, a skull in some of them, and chains that hang from the ceiling. */
+	private void cells() {
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			int width = room.reach(side.getClockWise());
+			for (int offset : new int[] {-6, 6}) {
+				if (Math.abs(offset) + 1 > width || room.shape() != DungeonLayout.Shape.RECTANGLE) {
+					continue; // slanting walls have no place for them
+				}
+				BlockPos bars = wall(side, offset);
+				for (int w = -2; w <= 2; w++) {
+					for (int y = -1; y <= 3; y++) {
+						BlockPos back = bars.relative(side.getClockWise(), w).relative(side).above(y);
+						boolean niche = Math.abs(w) <= 1 && y >= 0 && y <= 2;
+						if (niche) {
+							BlockState bar = Blocks.IRON_BARS.defaultBlockState();
+							BlockState wide = side.getAxis() == Direction.Axis.Z ? bar.setValue(BlockStateProperties.EAST, true).setValue(BlockStateProperties.WEST, true)
+									: bar.setValue(BlockStateProperties.NORTH, true).setValue(BlockStateProperties.SOUTH, true);
+							set(back.relative(side.getOpposite()), wide);
+							set(back, Blocks.AIR);
+							set(back.relative(side), layout.theme.wall(random));
+						} else {
+							set(back, layout.theme.wall(random));
+						}
+					}
+				}
+				if (random.nextBoolean()) {
+					set(bars.relative(side), Blocks.SKELETON_SKULL.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, random.nextInt(16)));
+				}
+			}
+		}
+		for (int i = 0; i < room.hx(); i++) {
+			int x = random.nextInt(room.hx() * 2 + 1) - room.hx();
+			int z = random.nextInt(room.hz() * 2 + 1) - room.hz();
+			int length = 1 + random.nextInt(Math.max(1, room.height() - 5));
+			for (int y = 0; y < length && isFree(x, z); y++) {
+				set(centre.offset(x, room.height() - 1 - y, z), Blocks.IRON_CHAIN);
+			}
+		}
+	}
+
+	/** High windows of coloured glass with a light behind them. */
+	private void windows() {
+		Block[] colours = {Blocks.RED_STAINED_GLASS, Blocks.BLUE_STAINED_GLASS, Blocks.PURPLE_STAINED_GLASS, Blocks.YELLOW_STAINED_GLASS};
+		int top = room.height() - 2;
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			int width = room.reach(side.getClockWise());
+			for (int offset = 6; offset + 1 <= width; offset += 4) {
+				for (int sign = -1; sign <= 1; sign += 2) {
+					Block colour = colours[random.nextInt(colours.length)];
+					BlockPos pane = wall(side, offset * sign);
+					for (int y = 1; y <= top; y++) {
+						set(pane.above(y), colour);
+						set(pane.relative(side).above(y), y % 3 == 0 ? layout.theme.light.get() : layout.theme.wall(random));
+					}
 				}
 			}
 		}

@@ -197,8 +197,8 @@ public final class DungeonAltars {
 
 	/** Fills or empties the gate and lights the altar accordingly. */
 	static void setOpen(ServerLevel level, BlockPos base, Direction facing, boolean open) {
-		Block frame = level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? ModBlocks.CHISELED_ABYSS_BRICKS
-				: level.dimension() == ModDimensions.FORGOTTEN_RUINS ? level.getBlockState(at(base, facing, -1, -2).above(3)).getBlock() : Blocks.CHISELED_DEEPSLATE;
+		Block frame = AbyssAltars.isCastle(level, base) ? ModBlocks.CHISELED_ABYSS_BRICKS : level.dimension() == ModDimensions.CRYSTAL_CAVERNS ? Blocks.CHISELED_DEEPSLATE
+				: level.getBlockState(at(base, facing, -1, -2).above(3)).getBlock(); // those of the ruins and towers are of their dungeon's stone
 		BlockPos altar = altarBlock(base, facing);
 		if (level.getBlockState(altar).is(ModBlocks.DUNGEON_ALTAR)) {
 			level.setBlock(altar, ModBlocks.DUNGEON_ALTAR.defaultBlockState().setValue(DungeonAltarBlock.LIT, open), Block.UPDATE_ALL);

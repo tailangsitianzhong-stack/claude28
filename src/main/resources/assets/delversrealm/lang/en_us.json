@@ -1605,5 +1605,21 @@
 	"subtitles.delversrealm.weapon.withered_king_axe.spin": "The great axe spins",
 	"subtitles.delversrealm.weapon.withered_king_axe.swing": "Great axe heaves",
 	"subtitles.delversrealm.weapon.withered_king_axe.through": "A blow with all its weight",
-	"subtitles.delversrealm.weapon.withered_king_axe.throw": "Great axe thrown"
+	"subtitles.delversrealm.weapon.withered_king_axe.throw": "Great axe thrown",
+	"item.delversrealm.abyss_soul": "Abyss Soul",
+	"item.delversrealm.abyss_soul.lore": "A soul that still burns, from the dungeons below the seal towers",
+	"item.delversrealm.abyss_dungeon_key": "Abyss Dungeon Key",
+	"item.delversrealm.abyss_dungeon_key.lore": "For the sealed altars beside seal towers. The tower decides where it leads",
+	"item.delversrealm.abyss_dungeon_key.elsewhere": "A key for the sealed altars beside the seal towers of the Abyssal Kingdom",
+	"block.delversrealm.dungeon_altar.needs_abyss_key": "Sealed... it takes an Abyss Dungeon Key",
+	"dungeon.delversrealm.subtitle.deep": "Solve its riddles and reach the depths",
+	"dungeon.delversrealm.gaol": "Abyssal Gaol",
+	"dungeon.delversrealm.guardian.gaol": "Gaol Captain",
+	"dungeon.delversrealm.boss.gaol": "Gaoler King",
+	"dungeon.delversrealm.cathedral": "Cathedral of Coloured Light",
+	"dungeon.delversrealm.guardian.cathedral": "Cathedral Warden",
+	"dungeon.delversrealm.boss.cathedral": "Archbishop of Judgment",
+	"dungeon.delversrealm.palace": "Lightless Palace",
+	"dungeon.delversrealm.guardian.palace": "Palace Warden",
+	"dungeon.delversrealm.boss.palace": "Eater of Lights"
 }

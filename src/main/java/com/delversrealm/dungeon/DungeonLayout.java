@@ -1,6 +1,7 @@
 package com.delversrealm.dungeon;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -26,7 +27,20 @@ public final class DungeonLayout {
 
 	public enum Type { ENTRANCE, COMBAT, TREASURE, REST, FINAL,
 		/** No floor but a few stones over a chasm (see {@link Course}); only in the dungeons of the Forgotten Ruins. */
-		COURSE }
+		COURSE,
+		/** Something to be found out before the way goes on (see {@link Riddle}); only in the dungeons of the Abyssal Kingdom. */
+		RIDDLE }
+
+	/** What there is to be found out. */
+	public enum Riddle {
+		/** Which of the statues is the true one. */
+		TRUE_ONE,
+		/** The buttons light up one after the other, and are to be pressed in the same order. */
+		ORDER,
+		/** One of three doors: something good, something bad or something very bad is behind it. */
+		DOORS,
+		/** Every button turns its own lamp and those beside it; all have to burn. */
+		LAMPS }
 
 	public enum Shape { RECTANGLE, OCTAGON, ROUND }
 
@@ -186,6 +200,69 @@ public final class DungeonLayout {
 		return rooms;
 	}
 
+	/** The rooms on the way through a dungeon of the Abyssal Kingdom. */
+	private static final Type[] DEEP_WAY = {Type.ENTRANCE, Type.RIDDLE, Type.COMBAT, Type.RIDDLE, Type.COMBAT, Type.REST, Type.RIDDLE, Type.COMBAT, Type.FINAL};
+
+	/** A dungeon of the Abyssal Kingdom: riddle and fight by turns, treasure beside the way, and a wide chamber at the end. */
+	public static DungeonLayout deep(long seed, DungeonTheme theme) {
+		Random random = new Random(seed);
+		random.nextInt(); // the first value of similar seeds is similar
+		while (true) {
+			List<Room> rooms = planDeep(random);
+			if (rooms != null) {
+				return new DungeonLayout(seed, theme, rooms);
+			}
+		}
+	}
+
+	private static List<Room> planDeep(Random random) {
+		List<Room> rooms = new ArrayList<>();
+		Set<Long> used = new HashSet<>();
+		Direction forward = Direction.from2DDataValue(random.nextInt(4));
+		rooms.add(new Room(0, -1, forward, new BlockPos(0, ENTRANCE_Y, 0), Type.ENTRANCE, Shape.OCTAGON, Feature.PILLARS, 7, 7, 7, 0));
+		used.add(BlockPos.asLong(0, 0, 0));
+		Room at = rooms.get(0);
+		for (int i = 1; i < DEEP_WAY.length; i++) {
+			Direction next = i == 1 ? forward : freeDirection(random, at, used);
+			if (next == null) {
+				return null;
+			}
+			at = DEEP_WAY[i] == Type.FINAL ? addGreat(rooms, used, at, next) : add(random, rooms, used, at, next, DEEP_WAY[i], MAX_STEP_DOWN - 1);
+		}
+		for (int treasures = 2, tries = 0; treasures > 0; tries++) {
+			if (tries > 20) {
+				return null;
+			}
+			int from = random.nextInt(DEEP_WAY.length - 1);
+			if (DEEP_WAY[from] == Type.COMBAT && branch(random, rooms, used, from, Type.TREASURE, false)) {
+				treasures--;
+			}
+		}
+		// Nothing beside the last chamber: there is a master who breaks its walls and looks in from outside.
+		Room last = rooms.get(DEEP_WAY.length - 1);
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			if (d != last.fromParent().getOpposite() && used.contains(cell(last.floor(), d))) {
+				return null;
+			}
+		}
+		return rooms;
+	}
+
+	/** What is to be found out in that room. No riddle comes twice in a dungeon, and the doors are always among them. */
+	public Riddle riddle(Room room) {
+		List<Room> asking = rooms.stream().filter(r -> r.type() == Type.RIDDLE).toList();
+		if (!asking.contains(room)) {
+			throw new IllegalArgumentException("no riddle in " + room);
+		}
+		Random random = new Random(seed * 31 + 17);
+		random.nextInt();
+		List<Riddle> others = new ArrayList<>(List.of(Riddle.TRUE_ONE, Riddle.ORDER, Riddle.LAMPS));
+		Collections.shuffle(others, random);
+		List<Riddle> all = new ArrayList<>(others.subList(0, asking.size() - 1));
+		all.add(random.nextInt(asking.size()), Riddle.DOORS);
+		return all.get(asking.indexOf(room));
+	}
+
 	/** How hard the way over a chasm is, from 1 to 3: each fight before it makes it harder, and so does the sun. */
 	public int tier(Room course) {
 		int fights = (int) rooms.stream().filter(r -> r.type() == Type.COMBAT && r.index() < course.index()).count();
@@ -228,10 +305,7 @@ public final class DungeonLayout {
 				return null;
 			}
 			if (i == CASTLE_LENGTH - 1) {
-				used.add(cell(at.floor(), next));
-				// Wider than any other room, which leaves the corridor space for two steps only.
-				at = new Room(i, at.index(), next, at.floor().relative(next, CELL).below(2), Type.FINAL, Shape.OCTAGON, Feature.PILLARS, 13, 13, 17, at.depth() + 1);
-				rooms.add(at);
+				at = addGreat(rooms, used, at, next);
 			} else {
 				at = add(random, rooms, used, at, next, Type.COMBAT);
 			}
@@ -315,6 +389,15 @@ public final class DungeonLayout {
 		return BlockPos.asLong(floor.getX() / CELL + d.getStepX(), 0, floor.getZ() / CELL + d.getStepZ());
 	}
 
+	/** The last chamber, wider than any other room, which leaves the corridor space for two steps only. */
+	private static Room addGreat(List<Room> rooms, Set<Long> used, Room parent, Direction direction) {
+		used.add(cell(parent.floor(), direction));
+		Room room = new Room(rooms.size(), parent.index(), direction, parent.floor().relative(direction, CELL).below(2), Type.FINAL, Shape.OCTAGON, Feature.PILLARS,
+				13, 13, 17, parent.depth() + 1);
+		rooms.add(room);
+		return room;
+	}
+
 	private static Room add(Random random, List<Room> rooms, Set<Long> used, Room parent, Direction direction, Type type) {
 		return add(random, rooms, used, parent, direction, type, MAX_STEP_DOWN);
 	}
@@ -322,7 +405,7 @@ public final class DungeonLayout {
 	private static Room add(Random random, List<Room> rooms, Set<Long> used, Room parent, Direction direction, Type type, int deepestStep) {
 		used.add(cell(parent.floor(), direction));
 		BlockPos floor = parent.floor().relative(direction, CELL).below(random.nextInt(deepestStep + 1));
-		Shape shape = type == Type.FINAL ? Shape.OCTAGON : type == Type.COURSE ? Shape.RECTANGLE : Shape.values()[random.nextInt(Shape.values().length)];
+		Shape shape = type == Type.FINAL ? Shape.OCTAGON : type == Type.COURSE || type == Type.RIDDLE ? Shape.RECTANGLE : Shape.values()[random.nextInt(Shape.values().length)];
 		int hx;
 		int hz;
 		int height;
@@ -341,6 +424,11 @@ public final class DungeonLayout {
 				hx = Course.REACH;
 				hz = Course.REACH;
 				height = 12;
+			}
+			case RIDDLE -> {
+				hx = 10;
+				hz = 10;
+				height = 8;
 			}
 			default -> {
 				hx = 5 + random.nextInt(2);

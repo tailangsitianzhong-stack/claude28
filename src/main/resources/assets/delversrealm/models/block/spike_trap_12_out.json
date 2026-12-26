@@ -1,0 +1,199 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "minecraft:block/polished_blackstone_bricks",
+		"base": "minecraft:block/polished_blackstone_bricks",
+		"overlay": "delversrealm:block/spike_trap",
+		"extra": "delversrealm:block/spikes"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"down": {
+					"texture": "#base",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#base",
+					"cullface": "up"
+				},
+				"north": {
+					"texture": "#base",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#base",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#base",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#base",
+					"cullface": "east"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"up": {
+					"texture": "#overlay",
+					"cullface": "up"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				16,
+				4
+			],
+			"to": [
+				16,
+				30,
+				4
+			],
+			"shade": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				},
+				"south": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				16,
+				12
+			],
+			"to": [
+				16,
+				30,
+				12
+			],
+			"shade": false,
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				},
+				"south": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				}
+			}
+		},
+		{
+			"from": [
+				4,
+				16,
+				0
+			],
+			"to": [
+				4,
+				30,
+				16
+			],
+			"shade": false,
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				},
+				"west": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				}
+			}
+		},
+		{
+			"from": [
+				12,
+				16,
+				0
+			],
+			"to": [
+				12,
+				30,
+				16
+			],
+			"shade": false,
+			"faces": {
+				"east": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				},
+				"west": {
+					"uv": [
+						0,
+						2,
+						16,
+						16
+					],
+					"texture": "#extra"
+				}
+			}
+		}
+	]
+}

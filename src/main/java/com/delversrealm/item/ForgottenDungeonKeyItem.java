@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -36,12 +37,22 @@ public class ForgottenDungeonKeyItem extends Item {
 		return InteractionResult.SUCCESS;
 	}
 
-	private static Component point(ServerLevel level, ServerPlayer player, ItemStack key) {
-		if (level.dimension() != ModDimensions.FORGOTTEN_RUINS) {
-			return Component.translatable("item.delversrealm.forgotten_dungeon_key.elsewhere");
+	/** Where its altars are. */
+	protected ResourceKey<Level> realm() {
+		return ModDimensions.FORGOTTEN_RUINS;
+	}
+
+	/** The altars it still opens, the nearest first. */
+	protected List<RuinAltars.Found> altars(ServerLevel level, BlockPos from, ItemStack key) {
+		return RuinAltars.nearest(level, from).stream().filter(found -> !SunKey.conquered(key).contains(found.theme().id)).toList(); // a sunlit key has no more to do there
+	}
+
+	private Component point(ServerLevel level, ServerPlayer player, ItemStack key) {
+		if (level.dimension() != realm()) {
+			return Component.translatable(getDescriptionId() + ".elsewhere");
 		}
 		BlockPos from = player.blockPosition();
-		List<RuinAltars.Found> altars = RuinAltars.nearest(level, from).stream().filter(found -> !SunKey.conquered(key).contains(found.theme().id)).toList(); // a sunlit key has no more to do there
+		List<RuinAltars.Found> altars = altars(level, from, key);
 		return altars.isEmpty() ? Component.translatable("item.delversrealm.forgotten_dungeon_key.none")
 				: ComponentUtils.formatList(player.isShiftKeyDown() ? altars : altars.subList(0, 1), Component.literal("  "), found ->
 						Component.translatable("item.delversrealm.forgotten_dungeon_key.points", DungeonKeyItem.arrow(from, found.pos(), player.getYRot()), found.theme().title(),

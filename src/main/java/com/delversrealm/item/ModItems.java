@@ -103,6 +103,9 @@ public final class ModItems {
 	public static final Item ABYSS_KEY = register("abyss_key", props -> new AbyssKeyItem(props.stacksTo(1).rarity(Rarity.EPIC)));
 	/** Dropped by the guards of a seal tower; three open the castle. */
 	public static final Item ABYSS_SIGIL = register("abyss_sigil", props -> new Item(lore(props.stacksTo(16).rarity(Rarity.RARE), "item.delversrealm.abyss_sigil.lore")));
+	/** Opens the dungeons at the seal towers of the Abyssal Kingdom. */
+	public static final Item ABYSS_DUNGEON_KEY = register("abyss_dungeon_key", props -> new AbyssDungeonKeyItem(lore(props.stacksTo(16).rarity(Rarity.RARE),
+			"item.delversrealm.abyss_dungeon_key.lore", "item.delversrealm.forgotten_dungeon_key.lore2")));
 	/** Dropped by abyss ore; four and four gold make netherite. */
 	public static final Item ABYSS_SHARD = register("abyss_shard", Item::new);
 	/** The materials of the new weapons: from thunder crystal ore, sun iron ore and umbral crystal ore. */
@@ -186,6 +189,8 @@ public final class ModItems {
 			.durability(2400).repairable(TOMB_STEEL).rarity(Rarity.EPIC).fireResistant(), "sand_king_twinblades", 6)));
 	/** Of the three Forgotten dungeons; what makes the arms and armour of the Sand King and the Mist Hunter sunlit. */
 	public static final Item SUN_SHARD = material("sun_shard", 64, Rarity.RARE);
+	/** What the dungeons of the Abyssal Kingdom are searched for. */
+	public static final Item ABYSS_SOUL = material("abyss_soul", 64, Rarity.RARE);
 	/** In the chests of the sunlit Clocktower, Trial Corridor and Mist Corridor: all three go into the key to the Abyssal Kingdom. */
 	public static final Item SUN_CORE = material("sun_core", 16, Rarity.EPIC);
 	public static final Item SUN_CROWN = material("sun_crown", 16, Rarity.EPIC);
@@ -282,6 +287,7 @@ public final class ModItems {
 			output.accept(FORGOTTEN_KEY);
 			output.accept(FORGOTTEN_DUNGEON_KEY);
 			output.accept(ABYSS_KEY);
+			output.accept(ABYSS_DUNGEON_KEY);
 			output.accept(RECALL_STONE);
 			output.accept(HEALING_INCENSE);
 			output.accept(REVIVAL_FEATHER);
@@ -316,6 +322,7 @@ public final class ModItems {
 			output.accept(VERDANT_WHIP);
 			output.accept(PRISM_HAMMER);
 			output.accept(SUN_SHARD);
+			output.accept(ABYSS_SOUL);
 			output.accept(SUN_CORE);
 			output.accept(SUN_CROWN);
 			output.accept(SUN_DISC);

@@ -7,6 +7,7 @@
 	"entrypoints": {
 		"fabric-gametest": [
 			"com.delversrealm.test.MiningTests",
+			"com.delversrealm.test.DeepDungeonTests",
 			"com.delversrealm.test.StorageAndRadarTests",
 			"com.delversrealm.test.CompanionTests",
 			"com.delversrealm.test.ContractTests",
@@ -76,6 +77,7 @@
 			"com.delversrealm.test.client.SoulStaffClientTest",
 			"com.delversrealm.test.client.ArmorClientTest",
 			"com.delversrealm.test.client.ChasmClientTest",
+			"com.delversrealm.test.client.DeepClientTest",
 			"com.delversrealm.test.client.SoundClientTest"
 		]
 	},

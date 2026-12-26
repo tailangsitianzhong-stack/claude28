@@ -1605,5 +1605,21 @@
 	"subtitles.delversrealm.weapon.withered_king_axe.spin": "大斧が旋回する",
 	"subtitles.delversrealm.weapon.withered_king_axe.swing": "大斧が唸りをあげる",
 	"subtitles.delversrealm.weapon.withered_king_axe.through": "渾身の一撃",
-	"subtitles.delversrealm.weapon.withered_king_axe.throw": "大斧を投げる"
+	"subtitles.delversrealm.weapon.withered_king_axe.throw": "大斧を投げる",
+	"item.delversrealm.abyss_soul": "深淵魂",
+	"item.delversrealm.abyss_soul.lore": "封印の塔の下の迷宮で見つかる、燃え続ける魂",
+	"item.delversrealm.abyss_dungeon_key": "深淵の迷宮の鍵",
+	"item.delversrealm.abyss_dungeon_key.lore": "封印の塔のそばの「封印の祭壇」で使う。塔ごとに行き先が違う",
+	"item.delversrealm.abyss_dungeon_key.elsewhere": "深淵の王国の封印の塔のそばにある「封印の祭壇」で使う鍵だ",
+	"block.delversrealm.dungeon_altar.needs_abyss_key": "封印されている…「深淵の迷宮の鍵」が必要だ",
+	"dungeon.delversrealm.subtitle.deep": "謎を解き、最奥を目指せ",
+	"dungeon.delversrealm.gaol": "深淵の地下牢",
+	"dungeon.delversrealm.guardian.gaol": "牢番長",
+	"dungeon.delversrealm.boss.gaol": "看守の巨王",
+	"dungeon.delversrealm.cathedral": "彩光の大聖堂",
+	"dungeon.delversrealm.guardian.cathedral": "大聖堂の番人",
+	"dungeon.delversrealm.boss.cathedral": "裁きの大司教",
+	"dungeon.delversrealm.palace": "灯の無い宮殿",
+	"dungeon.delversrealm.guardian.palace": "宮殿の番人",
+	"dungeon.delversrealm.boss.palace": "灯喰らい"
 }

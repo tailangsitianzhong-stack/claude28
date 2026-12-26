@@ -73,7 +73,7 @@ public final class Courses {
 
 	private static Optional<Dungeon> dungeon(ServerPlayer player) {
 		return player.level().dimension() != Dungeons.DUNGEON ? Optional.empty()
-				: DungeonData.get(player.level().getServer()).at(player.blockPosition()).filter(d -> d.forgotten != null);
+				: DungeonData.get(player.level().getServer()).at(player.blockPosition()).filter(d -> d.layout().theme.isForgotten());
 	}
 
 	/** Whether the player is in a dungeon of the Forgotten Ruins. */

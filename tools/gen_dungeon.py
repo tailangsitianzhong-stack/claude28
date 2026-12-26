@@ -106,6 +106,12 @@ chest("dungeon_reward_blood", (6, 8, REWARD[0][2]), (2, 2, REWARD[1][2]), *REWAR
 for theme in ("clocktower", "tomb", "mist"):
     chest(f"dungeon_reward_{theme}", (7, 9, REWARD[0][2]), (2, 3, REWARD[1][2]), REWARD[2], (1, 1, [item(mod("forgotten_tablet"), 1, 1, 2)]), *REWARD[4:],
           (1, 1, [item(mod("ancient_shard"), 1, 4, 8)]), (1, 1, [item(mod("sun_shard"), 1, 4, 6)]))
+# and of the Abyssal Kingdom, the hardest
+for theme in ("gaol", "cathedral", "palace"):
+    chest(f"dungeon_reward_{theme}", (8, 10, REWARD[0][2]), (2, 3, REWARD[1][2]), (1, 1, [item(mod("drill_core"), 1, 2, 3)]), *REWARD[4:],
+          (1, 1, [item(mod("abyss_shard"), 1, 4, 8)]), (1, 1, [item(mod("abyss_soul"), 1, 4, 6)]))
+write(f"{DATA}/recipe/abyss_dungeon_key.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": [" A ", "AKA", " S "],
+      "key": {"A": mod("abyss_shard"), "K": mod("dungeon_key"), "S": mod("soul_iron")}, "result": {"id": mod("abyss_dungeon_key")}})
 write(f"{DATA}/recipe/forgotten_dungeon_key.json", {"type": mc("crafting_shaped"), "category": "equipment", "pattern": [" A ", "AKA", " T "],
       "key": {"A": mod("ancient_shard"), "K": mod("dungeon_key"), "T": mod("forgotten_tablet")}, "result": {"id": mod("forgotten_dungeon_key")}})
 
@@ -125,6 +131,9 @@ write(f"{ASSETS}/models/item/dungeon_key.json", {"parent": mc("item/handheld"), 
 write(f"{ASSETS}/items/dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/dungeon_key")}})
 write(f"{ASSETS}/models/item/forgotten_dungeon_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/forgotten_dungeon_key")}})
 write(f"{ASSETS}/items/forgotten_dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/forgotten_dungeon_key")}})
+
+write(f"{ASSETS}/models/item/abyss_dungeon_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/abyss_dungeon_key")}})
+write(f"{ASSETS}/items/abyss_dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/abyss_dungeon_key")}})
 
 # ------------------------------------------------------------------ textures
 TEX = os.path.join(ROOT, ASSETS, "textures")
@@ -166,6 +175,15 @@ def forgotten_colour(p):  # the head of old gold, the shaft of green copper
 
 recolour("item/crystal_key.png", "item/forgotten_dungeon_key.png", forgotten_colour)
 
+
+def abyss_colour(p):  # the head of soul fire, the shaft of dark violet iron
+    h, l, s = colorsys.rgb_to_hls(*(c / 255 for c in p[:3]))
+    r, g, b = colorsys.hls_to_rgb(0.55, min(1, l * 1.1), 0.7) if 0.6 < h < 0.95 else colorsys.hls_to_rgb(0.72, l * 0.6, 0.35)
+    return tuple(round(c * 255) for c in (r, g, b)) + (p[3],)
+
+
+recolour("item/crystal_key.png", "item/abyss_dungeon_key.png", abyss_colour)
+
 seal = Image.new("RGBA", (16, 16))  # translucent rune lattice
 for y in range(16):
     for x in range(16):
@@ -200,9 +218,11 @@ for lit in (False, True):
 # ================================================================== Phase 3-3: traps
 # Every trap looks like the theme's floor (or wall) with a small tell on top. "theme" is the DungeonTheme's ordinal.
 FLOORS = [mc("block/polished_andesite"), mc("block/polished_deepslate"), mc("block/polished_blackstone"), mod("block/abyss_tiles"), mc("block/polished_tuff"), mc("block/polished_deepslate"), mc("block/deepslate_tiles"),
-          mc("block/polished_tuff"), mc("block/sandstone_top"), mc("block/pale_oak_planks")]
+          mc("block/polished_tuff"), mc("block/sandstone_top"), mc("block/pale_oak_planks"),
+          mc("block/polished_deepslate"), mod("block/abyss_tiles"), mc("block/polished_blackstone_bricks")]
 WALLS = [mc("block/stone_bricks"), mc("block/deepslate_bricks"), mc("block/polished_blackstone_bricks"), mod("block/abyss_bricks"), mc("block/prismarine_bricks"), mc("block/purpur_block"), mc("block/red_nether_bricks"),
-         mc("block/tuff_bricks"), mc("block/cut_sandstone"), mc("block/deepslate_bricks")]
+         mc("block/tuff_bricks"), mc("block/cut_sandstone"), mc("block/deepslate_bricks"),
+         mod("block/cracked_abyss_bricks"), mc("block/quartz_bricks"), mc("block/polished_blackstone")]
 
 
 def trap_model(name, base, overlay, face="up", extra=None, sheet=None):
@@ -525,6 +545,9 @@ ENEMIES = {
              "guardian": ["delversrealm:jackal_executioner"], "boss": ["delversrealm:trial_pharaoh"]},
     "mist": {"front": ["delversrealm:mist_dancer"], "ranged": ["delversrealm:lamp_archer"], "heavy": ["delversrealm:resin_hulk"], "support": ["delversrealm:resin_weaver"],
              "guardian": ["delversrealm:antler_keeper"], "boss": ["delversrealm:mist_sovereign"]},
+    # until those of docs/ABYSS_DUNGEON_MODELS.md are there, the monsters of the castle stand in for them
+    **{theme: {role: [f"delversrealm:{name}"] for role, name in (("front", "abyss_soldier"), ("ranged", "soulfire_archer"), ("heavy", "abyss_knight"),
+       ("support", "abyss_priest"), ("guardian", "abyss_royal_guard"), ("boss", "abyss_king"))} for theme in ("gaol", "cathedral", "palace")},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():

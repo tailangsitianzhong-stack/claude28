@@ -65,7 +65,8 @@ public final class ModDimensions {
 			} else if (destination.dimension() == Dungeons.DUNGEON) {
 				DungeonData.get(destination.getServer()).at(player.blockPosition()).ifPresent(dungeon -> showTitle(player, dungeon.layout().title(),
 						Component.translatable(dungeon.layout().theme == DungeonTheme.ABYSS ? "dungeon.delversrealm.subtitle.abyss"
-								: dungeon.layout().sunlit ? "dungeon.delversrealm.subtitle.sunlit" : dungeon.layout().theme.isForgotten() ? "dungeon.delversrealm.subtitle.forgotten" : "dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
+								: dungeon.layout().sunlit ? "dungeon.delversrealm.subtitle.sunlit" : dungeon.layout().theme.isForgotten() ? "dungeon.delversrealm.subtitle.forgotten"
+								: dungeon.layout().theme.isDeep() ? "dungeon.delversrealm.subtitle.deep" : "dungeon.delversrealm.subtitle").withStyle(ChatFormatting.GRAY)));
 			}
 		});
 	}

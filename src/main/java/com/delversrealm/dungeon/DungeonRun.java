@@ -51,7 +51,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<ItemStack> brought, int checkpoint) {
 	/** Three full health bars. */
 	public static final float HEALING = 60.0f;
-	/** In the dungeons of the Forgotten Ruins. */
+	/** In the dungeons of the Forgotten Ruins and below the seal towers of the Abyssal Kingdom. */
 	public static final float FORGOTTEN_HEALING = 50.0f;
 	/** In those opened with a sunlit key. */
 	public static final float SUNLIT_HEALING = 30.0f;
@@ -113,7 +113,7 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 
 	/** How much healing a dungeon allows at first, and again after every rest. */
 	private static float healingIn(Dungeon dungeon) {
-		return dungeon.layout().sunlit ? SUNLIT_HEALING : dungeon.layout().theme.isForgotten() ? FORGOTTEN_HEALING : HEALING;
+		return dungeon.layout().sunlit ? SUNLIT_HEALING : dungeon.layout().theme.isForgotten() || dungeon.layout().theme.isDeep() ? FORGOTTEN_HEALING : HEALING;
 	}
 
 	/** Notes the last place the player comes back to after a fall. */

@@ -79,6 +79,11 @@ public final class Dungeons {
 
 	// ---------------------------------------------------------------- opening
 
+	/** Whether that altar stands in a castle of the Abyssal Kingdom. */
+	public static boolean isCastle(ServerLevel level, BlockPos altarBlock) {
+		return AbyssAltars.isCastle(level, altarBlock);
+	}
+
 	/** Plans a dungeon for the altar platform around {@code altarBlock}. Returns a message key when that is not possible. */
 	public static Optional<String> open(ServerLevel level, BlockPos altarBlock) {
 		return open(level, altarBlock, (DungeonTheme) null);
@@ -113,12 +118,13 @@ public final class Dungeons {
 		if (data.fromAltar(level.dimension(), base).isPresent()) {
 			return Optional.of("already_open");
 		}
-		DungeonTheme forgotten = level.dimension() == ModDimensions.FORGOTTEN_RUINS ? RuinAltars.theme(level, altar.get()) : null;
-		if (sunlit != null && forgotten != null && SunKey.conquered(sunlit).contains(forgotten.id)) {
+		boolean castle = AbyssAltars.isCastle(level, base);
+		DungeonTheme fixed = level.dimension() == ModDimensions.FORGOTTEN_RUINS ? RuinAltars.theme(level, altar.get())
+				: level.dimension() == ModDimensions.ABYSSAL_KINGDOM && !castle ? AbyssAltars.theme(altar.get()) : null;
+		if (sunlit != null && fixed != null && SunKey.conquered(sunlit).contains(fixed.id)) {
 			return Optional.of("already_conquered");
 		}
-		data.create(seed, base, altar.get().facing(), now(level.getServer()), level.dimension() == ModDimensions.ABYSSAL_KINGDOM,
-				forgotten, sunlit != null);
+		data.create(seed, base, altar.get().facing(), now(level.getServer()), castle, fixed, sunlit != null);
 		level.playSound(null, altarBlock, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.7f);
 		return Optional.empty();
 	}
@@ -137,10 +143,10 @@ public final class Dungeons {
 		}
 		ServerLevel to = from.getServer().getLevel(DUNGEON);
 		Dungeon dungeon = data.altarNear(from, entry).flatMap(a -> data.fromAltar(from.dimension(), a.base().orElseThrow())).orElse(null);
-		if (to == null || dungeon == null || dungeon.phase != Phase.OPEN || dungeon.forgotten != null && entity instanceof CompanionEntity) {
+		if (to == null || dungeon == null || dungeon.phase != Phase.OPEN || dungeon.layout().theme.isForgotten() && entity instanceof CompanionEntity) {
 			return null;
 		}
-		if (dungeon.forgotten != null && entity instanceof ServerPlayer player) { // whoever has been further comes back there
+		if (dungeon.layout().theme.isForgotten() && entity instanceof ServerPlayer player) { // whoever has been further comes back there
 			Room checkpoint = Courses.last(player, dungeon).orElse(null);
 			if (checkpoint != null) {
 				return new TeleportTransition(to, Courses.arrival(dungeon, checkpoint), Vec3.ZERO, checkpoint.fromParent().toYRot(), 0.0f, TeleportTransition.PLAY_PORTAL_SOUND);
@@ -175,6 +181,10 @@ public final class Dungeons {
 			ServerLevel ruins = server.getLevel(ModDimensions.FORGOTTEN_RUINS);
 			if (ruins != null) {
 				RuinAltars.tick(ruins);
+			}
+			ServerLevel kingdom = server.getLevel(ModDimensions.ABYSSAL_KINGDOM);
+			if (kingdom != null) {
+				AbyssAltars.tick(kingdom);
 			}
 		}
 		Courses.tick(level);

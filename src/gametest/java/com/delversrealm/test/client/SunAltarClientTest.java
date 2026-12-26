@@ -119,6 +119,7 @@ public class SunAltarClientTest implements FabricClientGameTest {
 			context.takeScreenshot("altar_key_full");
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitFor(client -> client.screen == null);
+			context.waitTicks(5); // the server gives back what lies on the altar once it hears of it
 			world.getServer().runOnServer(s -> {
 				ServerPlayer player = s.getPlayerList().getPlayers().get(0);
 				int plain = 0;

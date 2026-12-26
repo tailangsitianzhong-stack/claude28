@@ -93,7 +93,7 @@ public final class RuinAltars {
 					int around = FARTHEST + 8;
 					if (GreatRuins.horizontal(c, player.blockPosition()) < BUILD_DISTANCE && known(data, x, z).isEmpty()
 							&& ruins.hasChunksAt(c.getX() - around, c.getZ() - around, c.getX() + around, c.getZ() + around)) {
-						data.ruinAltars.add(place(ruins, x, z, site));
+						data.ruinAltars.add(place(ruins, x, z, c, site.facing(), theme(ruins, site), NEAREST, FARTHEST));
 						data.setDirty();
 						return; // one at a time
 					}
@@ -102,22 +102,22 @@ public final class RuinAltars {
 		}
 	}
 
-	/** On the most level and most open ground around the ruin, rather in front of it than behind it. */
-	private static Altar place(ServerLevel level, int cellX, int cellZ, GreatRuins.Site site) {
+	/** On the most level and most open ground around the ruin or tower at {@code centre}, rather in front of it than behind it. */
+	static Altar place(ServerLevel level, int cellX, int cellZ, BlockPos centre, Direction front, DungeonTheme theme, int nearest, int farthest) {
 		BlockPos best = null;
-		Direction facing = site.facing();
+		Direction facing = front;
 		double lowest = Double.MAX_VALUE;
-		for (int distance = NEAREST; distance <= FARTHEST; distance += 2) {
+		for (int distance = nearest; distance <= farthest; distance += 2) {
 			for (int step = 0; step < 32; step++) {
 				double angle = step * Math.PI / 16.0;
-				BlockPos column = site.centre().offset(Mth.floor(Math.cos(angle) * distance), 0, Mth.floor(Math.sin(angle) * distance));
-				Direction away = Direction.getApproximateNearest(column.getX() - site.centre().getX(), 0, column.getZ() - site.centre().getZ());
+				BlockPos column = centre.offset(Mth.floor(Math.cos(angle) * distance), 0, Mth.floor(Math.sin(angle) * distance));
+				Direction away = Direction.getApproximateNearest(column.getX() - centre.getX(), 0, column.getZ() - centre.getZ());
 				Ground ground = ground(level, column);
 				if (ground == null) {
 					continue;
 				}
-				double score = ground.uneven + trees(level, column) * 0.35 + (away == site.facing() ? 0.0 : away == site.facing().getOpposite() ? 4.0 : 2.0)
-						+ Math.abs(ground.y - site.centre().getY()) * 0.25 + distance * 0.05;
+				double score = ground.uneven + trees(level, column) * 0.35 + (away == front ? 0.0 : away == front.getOpposite() ? 4.0 : 2.0)
+						+ Math.abs(ground.y - centre.getY()) * 0.25 + distance * 0.05;
 				if (score < lowest) {
 					lowest = score;
 					best = column.atY(ground.y);
@@ -126,7 +126,6 @@ public final class RuinAltars {
 			}
 		}
 		if (best != null) {
-			DungeonTheme theme = theme(level, site);
 			fell(level, best);
 			DungeonAltars.build(level, best, facing, theme.floors(), theme.wall(level.getRandom()), theme.accent.get(), 16);
 		}
@@ -180,13 +179,14 @@ public final class RuinAltars {
 		return state.isAir() || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.getFluidState().isEmpty() && state.canBeReplaced()
 				|| state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS) || state.is(Blocks.PALE_HANGING_MOSS) || state.is(Blocks.PALE_MOSS_CARPET) || state.is(Blocks.MOSS_CARPET)
 				|| state.is(Blocks.CACTUS) || state.is(Blocks.CACTUS_FLOWER) || state.is(Blocks.BROWN_MUSHROOM) || state.is(Blocks.RED_MUSHROOM) || state.is(Blocks.AZALEA)
-				|| state.is(Blocks.FLOWERING_AZALEA);
+				|| state.is(Blocks.FLOWERING_AZALEA) || state.is(Blocks.SCULK_VEIN);
 	}
 
 	private static boolean isGround(BlockState state) {
 		return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Blocks.GRAVEL) || state.is(Blocks.SANDSTONE)
 				|| state.is(Blocks.CLAY) || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.PALE_MOSS_BLOCK) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL)
-				|| state.is(Blocks.MOSSY_COBBLESTONE);
+				|| state.is(Blocks.MOSSY_COBBLESTONE) || state.is(Blocks.SOUL_SOIL) || state.is(Blocks.SOUL_SAND) || state.is(Blocks.MUD) || state.is(Blocks.SCULK)
+				|| state.is(Blocks.SMOOTH_BASALT) || state.is(Blocks.BASALT) || state.is(Blocks.BLACKSTONE);
 	}
 
 	/** Trees on the platform's place go up to their tops; what is left of their leaves around it withers like that of any felled tree. */

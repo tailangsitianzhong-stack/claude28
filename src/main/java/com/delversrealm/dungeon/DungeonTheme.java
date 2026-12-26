@@ -70,13 +70,34 @@ public enum DungeonTheme {
 					Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_BRICKS, Blocks.RESIN_BRICKS},
 			() -> new Block[] {Blocks.PALE_OAK_PLANKS, Blocks.PALE_OAK_PLANKS, Blocks.PALE_OAK_PLANKS, Blocks.STRIPPED_PALE_OAK_WOOD},
 			() -> Blocks.CHISELED_RESIN_BRICKS, () -> Blocks.PALE_OAK_STAIRS, () -> Blocks.SHROOMLIGHT,
-			() -> ModBlocks.VIOLET_CRYSTAL, () -> Blocks.AMETHYST_CLUSTER, () -> Blocks.WATER);
+			() -> ModBlocks.VIOLET_CRYSTAL, () -> Blocks.AMETHYST_CLUSTER, () -> Blocks.WATER),
+	/** The three of the Abyssal Kingdom, whose way leads through riddles: the prison below its towers, */
+	GAOL("gaol", ChatFormatting.BLUE,
+			() -> new Block[] {ModBlocks.CRACKED_ABYSS_BRICKS, ModBlocks.CRACKED_ABYSS_BRICKS, ModBlocks.ABYSS_BRICKS, Blocks.DEEPSLATE_TILES},
+			() -> new Block[] {Blocks.COBBLED_DEEPSLATE, Blocks.POLISHED_DEEPSLATE, Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES},
+			() -> Blocks.CHISELED_DEEPSLATE, () -> Blocks.POLISHED_DEEPSLATE_STAIRS, () -> ModBlocks.ABYSS_LAMP,
+			() -> ModBlocks.ABYSS_CRYSTAL, () -> ModBlocks.ABYSS_CLUSTER, () -> Blocks.GRAVEL),
+	/** the cathedral of coloured light, */
+	CATHEDRAL("cathedral", ChatFormatting.LIGHT_PURPLE,
+			() -> new Block[] {Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BRICKS, Blocks.SMOOTH_QUARTZ},
+			() -> new Block[] {ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_TILES, ModBlocks.ABYSS_TILES, Blocks.POLISHED_DEEPSLATE},
+			() -> Blocks.CHISELED_QUARTZ_BLOCK, () -> Blocks.QUARTZ_STAIRS, () -> Blocks.SEA_LANTERN,
+			() -> ModBlocks.VIOLET_CRYSTAL, () -> Blocks.AMETHYST_CLUSTER, () -> Blocks.PURPLE_STAINED_GLASS),
+	/** and the palace whose lights were eaten. */
+	PALACE("palace", ChatFormatting.DARK_PURPLE,
+			() -> new Block[] {Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.SMOOTH_BASALT},
+			() -> new Block[] {Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS},
+			() -> Blocks.GILDED_BLACKSTONE, () -> Blocks.POLISHED_BLACKSTONE_STAIRS, () -> Blocks.CRYING_OBSIDIAN,
+			() -> ModBlocks.ABYSS_CRYSTAL, () -> ModBlocks.ABYSS_CLUSTER, () -> Blocks.SCULK);
 
 	/** What the altars of the Crystal Caverns lead to. Adding to this list changes the plan of every seed. */
 	public static final List<DungeonTheme> ORDINARY = List.of(RUINS, CRYSTAL, EMBER, OCEAN, STORM, BLOOD);
 
 	/** What the altars at the great ruins lead to, each in its own part of that realm. */
 	public static final List<DungeonTheme> FORGOTTEN = List.of(CLOCKTOWER, TOMB, MIST);
+
+	/** What the altars at the seal towers of the Abyssal Kingdom lead to (see {@link AbyssAltars}). */
+	public static final List<DungeonTheme> DEEP = List.of(GAOL, CATHEDRAL, PALACE);
 
 	public final String id;
 	public final ChatFormatting color;
@@ -113,14 +134,19 @@ public enum DungeonTheme {
 		return FORGOTTEN.contains(this);
 	}
 
+	/** Whether it lies under a seal tower of the Abyssal Kingdom: riddles between the fights, and companions may come along. */
+	public boolean isDeep() {
+		return DEEP.contains(this);
+	}
+
 	/** How many times as much its monsters can take as those of the first dungeons. */
 	public double toughness() {
-		return isForgotten() ? 1.4 : this == STORM || this == BLOOD || this == ABYSS ? 1.25 : 1.0;
+		return isDeep() ? 1.6 : isForgotten() ? 1.4 : this == STORM || this == BLOOD || this == ABYSS ? 1.25 : 1.0;
 	}
 
 	/** How many times as hard its monsters hit. */
 	double force() {
-		return isForgotten() ? 1.2 : this == STORM || this == BLOOD || this == ABYSS ? 1.15 : 1.0;
+		return isDeep() ? 1.35 : isForgotten() ? 1.2 : this == STORM || this == BLOOD || this == ABYSS ? 1.15 : 1.0;
 	}
 
 	public Component title() {

@@ -53,9 +53,11 @@ public class DungeonAltarBlock extends Block {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		boolean castle = level.dimension() == ModDimensions.ABYSSAL_KINGDOM;
+		boolean abyss = level.dimension() == ModDimensions.ABYSSAL_KINGDOM;
+		// Only the server knows which altars are those of castles; the client takes both for right.
+		boolean castle = abyss && (level instanceof ServerLevel server ? Dungeons.isCastle(server, pos) : stack.is(ModItems.ABYSS_SIGIL));
 		int price = castle ? SIGILS : 1;
-		boolean fits = castle ? stack.is(ModItems.ABYSS_SIGIL) : level.dimension() == ModDimensions.FORGOTTEN_RUINS ? stack.is(ModItems.FORGOTTEN_DUNGEON_KEY) : stack.getItem() instanceof DungeonKeyItem;
+		boolean fits = castle ? stack.is(ModItems.ABYSS_SIGIL) : abyss ? stack.is(ModItems.ABYSS_DUNGEON_KEY) : level.dimension() == ModDimensions.FORGOTTEN_RUINS ? stack.is(ModItems.FORGOTTEN_DUNGEON_KEY) : stack.getItem() instanceof DungeonKeyItem;
 		if (!fits || stack.getCount() < price) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
@@ -75,8 +77,8 @@ public class DungeonAltarBlock extends Block {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (!level.isClientSide()) {
-			tell(player, state.getValue(LIT) ? "already_open" : level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? "needs_sigils"
+		if (level instanceof ServerLevel server) {
+			tell(player, state.getValue(LIT) ? "already_open" : level.dimension() == ModDimensions.ABYSSAL_KINGDOM ? Dungeons.isCastle(server, pos) ? "needs_sigils" : "needs_abyss_key"
 					: level.dimension() == ModDimensions.FORGOTTEN_RUINS ? "needs_forgotten_key" : "needs_key");
 		}
 		return InteractionResult.SUCCESS;
