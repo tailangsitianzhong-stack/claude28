@@ -6,6 +6,7 @@
 	"description": "Effortless mining and hardcore dungeons in new dimensions.",
 	"authors": [],
 	"license": "All-Rights-Reserved",
+	"icon": "assets/delversrealm/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [

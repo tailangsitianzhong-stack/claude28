@@ -6,6 +6,7 @@
 	"description": "Recruit companions with a contract: warriors, miners and priests who fight, dig and heal at your side.",
 	"authors": [],
 	"license": "All-Rights-Reserved",
+	"icon": "assets/delverscompanions/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
