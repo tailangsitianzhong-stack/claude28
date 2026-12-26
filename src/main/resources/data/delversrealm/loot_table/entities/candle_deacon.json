@@ -1,0 +1,40 @@
+{
+	"type": "minecraft:entity",
+	"random_sequence": "delversrealm:entities/candle_deacon",
+	"pools": [
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:abyss_shard",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.25
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:healing_incense",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.12
+				}
+			]
+		}
+	]
+}

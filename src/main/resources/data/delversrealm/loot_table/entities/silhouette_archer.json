@@ -1,0 +1,57 @@
+{
+	"type": "minecraft:entity",
+	"random_sequence": "delversrealm:entities/silhouette_archer",
+	"pools": [
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:abyss_shard",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.15
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "delversrealm:soul_iron",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.4
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"bonus_rolls": 0.0,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:blaze_powder",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.3
+				}
+			]
+		}
+	]
+}

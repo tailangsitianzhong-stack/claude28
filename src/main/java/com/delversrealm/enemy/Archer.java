@@ -26,10 +26,17 @@ public class Archer extends DungeonMonster {
 	private static final double IN_RANGE = 14.0;
 
 	/** What it shoots. */
-	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST, SOUL, BALL, SPEAR }
+	public enum Missile { ARROW, BURNING_ARROW, WATER, LIGHTNING, SPLINTERS, BOLT, MIST, SOUL, BALL, SPEAR, SHARD }
 
-	/** @param length ticks of the whole shot, after {@code loose} of which the arrow flies */
-	public record Bow(int length, int loose, Missile missile) {}
+	/**
+	 * @param length ticks of the whole shot, after {@code loose} of which the arrow flies
+	 * @param from   where it flies from, blocks (ahead, up, to the right) of the archer's feet; null: where its kind of missile usually does
+	 */
+	public record Bow(int length, int loose, Missile missile, Vec3 from) {
+		public Bow(int length, int loose, Missile missile) {
+			this(length, loose, missile, null);
+		}
+	}
 
 	/** Lightning: how far it runs, how wide it is, and how long before it the archer stops following its target. */
 	private static final double BOLT_RANGE = 18.0;
@@ -190,6 +197,11 @@ public class Archer extends DungeonMonster {
 			level.addFreshEntity(MistOrb.shoot(level, this, muzzle(level, target, 1.8, 0.0, 1.55), target));
 			return;
 		}
+		if (bow.missile() == Missile.SHARD) {
+			Vec3 from = muzzle(level, target, bow.from().x, bow.from().z, bow.from().y);
+			level.addFreshEntity(GlassShard.send(ModEnemies.PRISM_SHARD, level, this, from, target.getBoundingBox().getCenter().subtract(from)));
+			return;
+		}
 		if (bow.missile() == Missile.SOUL) {
 			level.addFreshEntity(SoulOrb.shoot(level, this, muzzle(level, target, 0.9, -0.5, 1.6), target));
 			return;
@@ -200,14 +212,17 @@ public class Archer extends DungeonMonster {
 			arrow.igniteForSeconds(100);
 		}
 		if (bow.missile() == Missile.BOLT) {
-			arrow.setPos(muzzle(level, target, 1.1, 0.0, 1.15));
+			arrow.setPos(bow.from() == null ? muzzle(level, target, 1.1, 0.0, 1.15) : muzzle(level, target, bow.from().x, bow.from().z, bow.from().y));
 			Vec3 way = aim.subtract(arrow.position());
 			Projectile.spawnProjectileUsingShoot(arrow, level, ammunition, way.x, way.y + way.horizontalDistance() * 0.04, way.z, BOLT_SPEED, 1.0f);
 			return;
 		}
-		double x = target.getX() - this.getX();
+		if (bow.from() != null) {
+			arrow.setPos(muzzle(level, target, bow.from().x, bow.from().z, bow.from().y));
+		}
+		double x = target.getX() - arrow.getX();
 		double y = target.getY(0.33) - arrow.getY();
-		double z = target.getZ() - this.getZ();
+		double z = target.getZ() - arrow.getZ();
 		Projectile.spawnProjectileUsingShoot(arrow, level, ammunition, x, y + Math.sqrt(x * x + z * z) * 0.2, z, 1.6f,
 				14 - level.getDifficulty().getId() * 4);
 	}

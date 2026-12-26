@@ -311,11 +311,21 @@ def leaves(name, *drops):
 
 SHARD = mod("abyss_shard")
 # crest, iron, ember, heartwood and fang are what weapons are made of (gen_weapon_parts.py)
-leaves("abyss_soldier", (SHARD, 0.15, 1, 1), (mod("soul_iron"), 0.4, 1, 1), ("bone", 0.5, 1, 2))
-leaves("soulfire_archer", (SHARD, 0.15, 1, 1), (mod("soul_iron"), 0.4, 1, 1), ("blaze_powder", 0.3, 1, 1))
-leaves("abyss_knight", (SHARD, 0.35, 1, 1), ("iron_ingot", 0.5, 1, 3), ("gold_ingot", 0.3, 1, 2))
-leaves("abyss_priest", (SHARD, 0.25, 1, 1), (mod("healing_incense"), 0.12, 1, 1))
-leaves("abyss_royal_guard", (SHARD, 1, 3, 3), (mod("royal_crest"), 1, 1, 1), ("netherite_scrap", 1, 1, 1))
+STANDS = {
+    "abyss_soldier": ((SHARD, 0.15, 1, 1), (mod("soul_iron"), 0.4, 1, 1), ("bone", 0.5, 1, 2)),
+    "soulfire_archer": ((SHARD, 0.15, 1, 1), (mod("soul_iron"), 0.4, 1, 1), ("blaze_powder", 0.3, 1, 1)),
+    "abyss_knight": ((SHARD, 0.35, 1, 1), ("iron_ingot", 0.5, 1, 3), ("gold_ingot", 0.3, 1, 2)),
+    "abyss_priest": ((SHARD, 0.25, 1, 1), (mod("healing_incense"), 0.12, 1, 1)),
+    "abyss_royal_guard": ((SHARD, 1, 3, 3), (mod("royal_crest"), 1, 1, 1), ("netherite_scrap", 1, 1, 1)),
+}
+for name, drops in STANDS.items():
+    leaves(name, *drops)
+# those of the three dungeons leave what the ones of the castle do who held their places before
+for names, like in ((("gaol_warder", "glass_templar", "masked_duelist"), "abyss_soldier"), (("gaol_arbalist", "prism_cantor", "silhouette_archer"), "soulfire_archer"),
+                    (("gaol_brute", "rose_colossus", "fallen_chandelier"), "abyss_knight"), (("gaol_chaplain", "candle_deacon", "dirge_fiddler"), "abyss_priest"),
+                    (("gaol_captain", "censer_canon", "mirror_marchioness"), "abyss_royal_guard")):
+    for name in names:
+        leaves(name, *STANDS[like])
 leaves("ash_revenant", (SHARD, 0.12, 1, 1), (mod("ash_ember"), 0.4, 1, 1), ("bone", 0.5, 1, 2), ("phantom_membrane", 0.2, 1, 1))
 leaves("withered_walker", (SHARD, 0.15, 1, 1), (mod("pale_heartwood"), 0.4, 1, 1), ("pale_oak_log", 0.6, 1, 3), ("resin_clump", 0.4, 1, 3))
 leaves("mire_crawler", (SHARD, 0.12, 1, 1), (mod("mire_fang"), 0.4, 1, 1), ("string", 0.6, 1, 2), ("spider_eye", 0.3, 1, 1))

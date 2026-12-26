@@ -3,6 +3,7 @@ package com.delversrealm.client.monster;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.GaolEye;
 import com.delversrealm.enemy.GaolerKing;
+import com.delversrealm.enemy.Overseer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -27,6 +28,10 @@ final class LineView {
 	/** Where they hang, to his right, up and behind him, and how far from the middle of the lane each of them ends. */
 	private static final float[][] HUNG = {{0.5f, 2.4f, 1.0f, 0.35f}, {-0.5f, 2.4f, 1.0f, -0.35f}, {0.25f, 2.7f, 1.0f, 0.15f}, {-0.25f, 2.7f, 1.0f, -0.15f}};
 
+	/** The one chain of the captain of the gaol, out of his hand, and when it flies. */
+	private static final float[][] IN_HAND = {{0.3f, 1.9f, -0.6f, 0.0f}};
+	private static final float CAPTAIN_THROWS = 20.0f;
+
 	private LineView() {}
 
 	static void extract(DungeonMonster monster, MonsterRenderState state, float partialTick) {
@@ -48,6 +53,12 @@ final class LineView {
 			state.line = king.chains();
 			state.lineWidth = Mth.clamp((state.actionTime - THROWN) / FLIES, 0.05f, 1.0f); // how much of the way they have flown
 			state.lineShines = 0.0f;
+			state.chains = HUNG;
+		} else if (monster instanceof Overseer captain && captain.chain() != null) {
+			state.line = captain.chain();
+			state.lineWidth = Mth.clamp((state.actionTime - CAPTAIN_THROWS) / FLIES, 0.05f, 1.0f);
+			state.lineShines = 0.0f;
+			state.chains = IN_HAND;
 		}
 	}
 
@@ -68,12 +79,13 @@ final class LineView {
 			poses.popPose();
 			return;
 		}
+		float[][] chains = state.chains;
 		double yaw = Math.toRadians(state.bodyRot);
 		Vec3 facing = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
 		Vec3 right = new Vec3(-facing.z, 0.0, facing.x);
 		int light = state.lightCoords;
 		collector.submitCustomGeometry(poses, IRON, (pose, buffer) -> {
-			for (float[] hung : HUNG) {
+			for (float[] hung : chains) {
 				Vec3 from = right.scale(hung[0]).add(0.0, hung[1], 0.0).subtract(facing.scale(hung[2]));
 				Vec3 to = state.line.add(right.scale(hung[3]));
 				chain(pose, buffer, from, from.lerp(to, state.lineWidth), light);

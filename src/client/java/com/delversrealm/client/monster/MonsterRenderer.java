@@ -5,6 +5,7 @@ import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.WardedBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -19,7 +20,11 @@ import net.minecraft.world.phys.AABB;
 
 /** Draws a monster with the model and texture of its name. */
 public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, MonsterRenderState, MonsterModel> {
+	/** Those whose ball or censer hangs on a chain from the ground: blended for long, it would be seen to leave the chain. */
+	private static final Set<String> CHAINED = Set.of("gaol_brute", "censer_canon");
+
 	private final Identifier texture;
+	private final String name;
 	/** How far wings, swords and effects reach beyond the hitbox, in blocks. */
 	private final double overhang;
 	/** How large the model is drawn. */
@@ -72,6 +77,7 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 	protected MonsterRenderer(EntityRendererProvider.Context context, String name, MonsterModel model, float shadow, double overhang, float size) {
 		super(context, model, shadow);
 		this.size = size;
+		this.name = name;
 		this.texture = DelversRealm.id("textures/entity/monster/" + name + ".png");
 		this.overhang = overhang;
 	}
@@ -103,6 +109,10 @@ public class MonsterRenderer<E extends DungeonMonster> extends MobRenderer<E, Mo
 		super.extractRenderState(entity, state, partialTick);
 		state.action = entity.shownAction();
 		state.actionTime = entity.shownActionTicks(partialTick);
+		// the marchioness turns all the way around as she cuts: blended, she would turn back again
+		boolean spins = state.action == DungeonMonster.Action.SWING && name.equals("mirror_marchioness");
+		state.blendIn = spins || CHAINED.contains(name) ? 1.0f : 2.0f;
+		state.blendOut = spins || CHAINED.contains(name) ? 1.0f : 3.0f;
 		state.hurtTime = entity.hurtTime > 0 ? entity.hurtDuration - entity.hurtTime + partialTick : -1;
 		state.dyingTime = -1;
 		if (state.deathTime > 0 && this.getModel().hasDeath()) {

@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "delversrealm:item/glass_templar_spawn_egg"
+	}
+}

@@ -3,6 +3,7 @@ The ordinary monsters, by what they are made of: every family has its own voice,
 how it falls, and, if it is big, its steps. Those of a family sound alike, so that one learns to know them by ear.
 The stone ones are in stone_guards.py, whose way this follows: kit materials, soft voices, warnings that grow until the blow.
 """
+import numpy as np
 import kit
 from kit import *
 from book import sound
@@ -15,6 +16,31 @@ T = 0.05
 def vowels(a, b, c):
     """A throat of three resonances."""
     return ((a, 0.4, 1.0), (b, 0.35, 0.8), (c, 0.35, 0.35))
+
+
+def links(sec, many, pitch=1.0):
+    """Links of a heavy chain that run over one another."""
+    return unit(scatter(sec, many, lambda p: kit.clank(0.13, rnd(700, 1600) * pitch, rnd(0.012, 0.035), 0.7, 1.0), 1.1))
+
+
+def chimes(sec, many, pitch=1.0):
+    """Little panes of glass that touch."""
+    def pane(p):
+        f = rnd(1400, 3600) * pitch
+        return kit.modes(0.22, [(f, rnd(0.02, 0.06), 1.0), (f * 2.76, 0.015, 0.35)])
+    return unit(scatter(sec, many, pane, 1.0))
+
+
+def silk(sec, pitch=1.0):
+    """Stiff cloth drawn through the air."""
+    return unit(kit.air(sec, curve(sec, (0, 1600 * pitch), (sec * 0.4, 4200 * pitch), (sec, 1200 * pitch), log=True), 0.7) * (0.35 + 0.65 * wander(sec, 34.0)) * bump(sec, sec * 0.3, 0.8))
+
+
+def bowed(sec, pitch, shape, shake=5.5, sinks=1.0):
+    """A string that is bowed; sinks: to how much of its pitch it slides by the end."""
+    line = curve(sec, (0, pitch), (sec, pitch * sinks), log=True) * (1 + 0.012 * np.sin(2 * np.pi * shake * clock(sec)))
+    x = kit.tone(sec, line, "saw") * 0.7 + kit.tone(sec, line * 1.004, "saw") * 0.5
+    return unit(kit.band(x, pitch * 0.8, 3800.0)) * shape
 
 
 def cry(sec, pitches, a, b, c, shape, rough=0.45, breath=0.25, chest=0.7):
@@ -173,6 +199,33 @@ void = Stuff(
     step=lambda v: souls(0.35, (73 + 6 * v, 98), fall(0.35, 0.02, 0.09), 0.9))
 
 
+# those of the three dungeons of the abyss: the iron of the gaol, the coloured glass of the cathedral, the shadows of the palace
+
+iron = Stuff(
+    voice=lambda sec, pitches, shape, v: mix((0.0, 1.0, hollow(cry(sec, pitches, 300, 560, 1400, shape, 0.7, 0.45))), (0.0, 0.3, links(sec, int(sec * 9), 0.7 + 0.05 * v) * shape)),
+    hit=lambda v: mix((0.0, 1.0, kit.clank(0.5, 360 + 50 * v, 0.07, 0.6, 1.3)), (0.02, 0.6, links(0.35, 9, 0.9))),
+    warn=lambda sec: mix((0.0, 0.9, links(sec, int(sec * 26), 0.8) * rise(sec, 1.4)), (0.0, 0.5, kit.grind(sec, 0.6, 24) * rise(sec, 1.8))),
+    chip=lambda v: mix((0.0, 1.0, kit.clank(0.3, 450 + 70 * v, 0.045, 0.6, 1.2)), (0.01, 0.5, links(0.2, 4, 1.1))),
+    fall_=lambda sec: mix((0.0, 1.0, links(sec, 34, 0.75) * fall(sec, 0.02, sec * 0.4)), (0.3, 0.8, kit.clank(0.8, 190, 0.12, 0.55)), (0.35, 0.5, kit.stone(0.4, 0.7, 1.2))),
+    step=lambda v: mix((0.0, 1.0, kit.clank(0.22, 260 + 30 * v, 0.04, 0.55)), (0.01, 0.6, links(0.2, 4, 0.8 + 0.05 * v))))
+
+stained = Stuff(
+    voice=lambda sec, pitches, shape, v: mix((0.0, 0.7, cry(sec, pitches, 500, 900, 2400, shape, 0.2, 0.3, 0.4)), (0.0, 0.7, kit.choir(sec, (pitches[0][1] * 3, pitches[0][1] * 4), shape, 6.0)), (0.0, 0.2, chimes(sec, int(sec * 7), 1.0 + 0.06 * v) * shape)),
+    hit=lambda v: mix((0.0, 0.9, kit.shatter(0.45, 14, 1.0 + 0.08 * v)), (0.0, 0.7, kit.bell(0.5, 660 + 70 * v, 0.12))),
+    warn=lambda sec: mix((0.0, 0.8, kit.choir(sec, (294, 370, 440), rise(sec, 1.8), 7.0)), (0.0, 0.6, kit.glimmer(sec, 1175.0, int(sec * 30), 0.7, 0.07) * rise(sec, 1.2))),
+    chip=lambda v: mix((0.0, 1.0, kit.shatter(0.25, 7, 1.3 + 0.1 * v)), (0.0, 0.5, kit.bell(0.3, 990 + 110 * v, 0.06))),
+    fall_=lambda sec: mix((0.0, 1.0, kit.shatter(sec, 40, 0.85)), (0.15, 0.6, chimes(sec * 0.8, 16, 0.8)), (0.3, 0.5, kit.bell(sec * 0.7, 330.0, sec * 0.2))),
+    step=lambda v: mix((0.0, 1.0, kit.stone(0.15, 1.5, 0.9)), (0.005, 0.5, chimes(0.2, 3, 1.2 + 0.08 * v))))
+
+shadow = Stuff(
+    voice=lambda sec, pitches, shape, v: mix((0.0, 0.8, cry(sec, pitches, 420, 1000, 2100, shape, 0.15, 0.7, 0.3)), (0.0, 0.5, bowed(sec, pitches[0][1] * 2.0, shape, 5.0 + 0.5 * v)), (0.0, 0.3, souls(sec, (103.8, 155.6), shape, 0.6))),
+    hit=lambda v: mix((0.0, 0.9, silk(0.3, 1.0 + 0.1 * v)), (0.01, 0.6, kit.modes(0.4, [(311 + 30 * v, 0.09, 1.0), (466, 0.06, 0.6), (932, 0.03, 0.3)]))),
+    warn=lambda sec: mix((0.0, 0.8, bowed(sec, 196.0, rise(sec, 1.8), 7.0)), (0.0, 0.5, silk(sec, 0.7) * rise(sec, 1.2)), (0.0, 0.4, wind(sec, 200, 900, sec * 0.9) * rise(sec, 1.4))),
+    chip=lambda v: mix((0.0, 1.0, silk(0.22, 1.2 + 0.1 * v)), (0.0, 0.5, souls(0.25, (207.7 + 12 * v, 311.1), fall(0.25, 0.004, 0.07), 0.8))),
+    fall_=lambda sec: mix((0.0, 1.0, bowed(sec, 207.7, fall(sec, 0.03, sec * 0.35), 4.0, 0.6)), (0.05, 0.8, silk(sec, 0.6) * fall(sec, 0.02, sec * 0.4)), (0.2, 0.4, souls(sec, (155.6, 103.8), fall(sec, 0.04, sec * 0.3), 0.8))),
+    step=lambda v: silk(0.2, 0.8 + 0.1 * v) * fall(0.2, 0.01, 0.06))
+
+
 # ------------------------------------------------------------------ the families
 
 def family(name, ja, en, stuff, big=False, attack=True, pitch=1.0):
@@ -245,6 +298,12 @@ family("sand_big", "砂の処刑人", "Sand executioner", dune, big=True, pitch=
 family("mist", "霧の者", "Mist one", haze, pitch=1.4)
 family("plant_big", "森の巨人", "Forest giant", wood, big=True, pitch=1.0)
 family("insect", "蟲", "Crawler", bug, pitch=1.5)
+family("iron", "牢の番兵", "Gaol keeper", iron, pitch=0.8)
+family("iron_big", "牢の大番", "Gaol giant", iron, big=True, pitch=0.8)
+family("glass", "硝子の信徒", "One of the coloured glass", stained, pitch=1.2)
+family("glass_big", "硝子の巨人", "Glass giant", stained, big=True, pitch=1.0)
+family("shade", "影の者", "Shadow of the palace", shadow, pitch=1.1)
+family("shade_big", "影の大物", "Great shadow", shadow, big=True, pitch=1.0)
 family("armour", "深淵の兵", "Abyss soldier", armour, pitch=0.85)
 family("armour_big", "深淵の騎士", "Abyss knight", armour, big=True, pitch=0.9)
 family("abyss", "深淵の亡霊", "Abyss spirit", void, pitch=0.9)

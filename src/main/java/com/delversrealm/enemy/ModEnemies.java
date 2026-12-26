@@ -36,6 +36,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The monsters made for this mod, and their spawn eggs. Which dungeon role each fills is set by the entity type tags.
@@ -335,6 +336,33 @@ public final class ModEnemies {
 	public static final EntityType<ShadeThrall> SHADE_THRALL = register("shade_thrall", (type, level) -> new ShadeThrall(type, level,
 			new Look(SoundEvents.PHANTOM_HURT, SoundEvents.PHANTOM_DEATH).of("mist"),
 			new Brawler.Swing(14, 7, 24, 1.3, 60, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.3f)), 0.8f, 0.8f, stats(14, 4, 0.3, 0));
+	// ---------------------------------------------------------------- those of the abyssal gaol
+	public static final EntityType<Brawler> GAOL_WARDER = brawler("gaol_warder", 0.8f, 1.75f, stats(26, 5, 0.26, 7).add(Attributes.KNOCKBACK_RESISTANCE, 0.3),
+			deep("iron"), new Brawler.Swing(16, 8, 26, 1.8, 60, 0.6, 0.0, false, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8f, 0.7f));
+	public static final EntityType<Archer> GAOL_ARBALIST = archer("gaol_arbalist", 0.8f, 1.75f, stats(20, 6, 0.23, 5),
+			deep("iron"), new Archer.Bow(28, 20, Archer.Missile.BOLT, new Vec3(1.19, 0.87, 0.5)));
+	public static final EntityType<Acolyte> GAOL_CHAPLAIN = acolyte("gaol_chaplain", 0.8f, 1.9f, stats(22, 4, 0.25, 2), deep("iron"));
+	public static final EntityType<Bulwark> GAOL_BRUTE = abyssHeavy("gaol_brute", "iron_big", 1.2f, 2.2f, Bulwark.Art.QUAKE);
+	public static final EntityType<Overseer> GAOL_CAPTAIN = overseer("gaol_captain", "iron_big", 1.4f, 3.0f, Overseer.Art.CHAIN, 2.8, 100);
+	// ---------------------------------------------------------------- those of the cathedral of coloured light
+	public static final EntityType<Brawler> GLASS_TEMPLAR = brawler("glass_templar", 0.8f, 1.75f, stats(24, 5, 0.27, 9),
+			deep("glass"), new Brawler.Swing(16, 8, 24, 1.8, 60, 0.4, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.2f));
+	public static final EntityType<Archer> PRISM_CANTOR = archer("prism_cantor", 0.8f, 1.75f, stats(19, 5, 0.25, 2),
+			deep("glass"), new Archer.Bow(28, 20, Archer.Missile.SHARD, new Vec3(0.87, 1.0, -0.31)));
+	public static final EntityType<Acolyte> CANDLE_DEACON = acolyte("candle_deacon", 0.7f, 1.7f, stats(22, 4, 0.25, 2), deep("glass"));
+	public static final EntityType<Bulwark> ROSE_COLOSSUS = abyssHeavy("rose_colossus", "glass_big", 1.3f, 2.3f, Bulwark.Art.ROSE);
+	public static final EntityType<Overseer> CENSER_CANON = overseer("censer_canon", "glass_big", 1.4f, 3.0f, Overseer.Art.INCENSE, 2.8, 100);
+	// ---------------------------------------------------------------- those of the palace without lights
+	public static final EntityType<Brawler> MASKED_DUELIST = brawler("masked_duelist", 0.7f, 1.8f, stats(20, 5, 0.31, 3),
+			deep("shade"), new Brawler.Swing(16, 8, 22, 2.1, 45, 0.3, 0.0, false, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.5f));
+	public static final EntityType<Archer> SILHOUETTE_ARCHER = archer("silhouette_archer", 0.7f, 1.75f, stats(18, 5, 0.27, 1),
+			deep("shade"), new Archer.Bow(28, 20, Archer.Missile.ARROW, new Vec3(0.3, 1.06, -0.06)));
+	public static final EntityType<Acolyte> DIRGE_FIDDLER = acolyte("dirge_fiddler", 0.7f, 1.75f, stats(22, 4, 0.25, 2), deep("shade"));
+	public static final EntityType<Bulwark> FALLEN_CHANDELIER = abyssHeavy("fallen_chandelier", "shade_big", 1.4f, 2.3f, Bulwark.Art.CRASH);
+	/** She spins as she cuts, and so hits all around her. */
+	public static final EntityType<Overseer> MIRROR_MARCHIONESS = overseer("mirror_marchioness", "shade_big", 1.5f, 3.0f, Overseer.Art.REFLECT, 2.9, 180);
+	public static final EntityType<GlassShard> PRISM_SHARD = missile("prism_shard", GlassShard::new, 0.4f);
+	public static final EntityType<GlassShard> MIRROR_SHARD = missile("mirror_shard", GlassShard::new, 0.4f);
 	/** Those that turn up in the open, see the biomes. */
 	private static final List<EntityType<? extends DungeonMonster>> WILD = List.of(MOSS_SENTINEL, MOSS_ARBALIST, TOMB_WARRIOR, SAND_ARCHER, MIST_STALKER, MIST_CALLER,
 			ABYSS_SOLDIER, SOULFIRE_ARCHER, ASH_REVENANT, WITHERED_WALKER, MIRE_CRAWLER);
@@ -440,6 +468,22 @@ public final class ModEnemies {
 	/** Water does not slow it down. */
 	private static AttributeSupplier.Builder swims(AttributeSupplier.Builder attributes) {
 		return attributes.add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0);
+	}
+
+	/** How those of the abyssal dungeons sound where they have nothing of their own: iron, glass or shadow. */
+	private static Look deep(String family) {
+		return new Look(SoundEvents.WITHER_SKELETON_HURT, SoundEvents.WITHER_SKELETON_DEATH).of(family);
+	}
+
+	private static EntityType<Bulwark> abyssHeavy(String name, String family, float width, float height, Bulwark.Art art) {
+		Brawler.Swing swing = new Brawler.Swing(22, 12, 38, 1.9, 55, 0.9, 0.25, true, SoundEvents.ANVIL_LAND, 0.5f, 0.6f);
+		return register(name, (type, level) -> new Bulwark(type, level, deep(family), swing, art), width, height,
+				stats(38, 8, 0.22, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.7));
+	}
+
+	private static EntityType<Overseer> overseer(String name, String family, float width, float height, Overseer.Art art, double reach, double arc) {
+		return register(name, (type, level) -> new Overseer(type, level, deep(family), art, reach, arc), width, height,
+				stats(90, 9, 0.25, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.STEP_HEIGHT, 1.0));
 	}
 
 	private static <T extends DungeonMonster> EntityType<T> register(String name, EntityType.EntityFactory<T> factory, float width, float height,

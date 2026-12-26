@@ -18,8 +18,6 @@ import net.minecraft.util.Mth;
  * blended.
  */
 public class MonsterModel extends EntityModel<MonsterRenderState> {
-	private static final float BLEND_IN = 2.0f;
-	private static final float BLEND_OUT = 3.0f;
 	private static final float BLEND_DEATH = 4.0f;
 	private static final String SPAWN = DungeonMonster.Action.SPAWN.animation();
 	private static final String DEATH = "death";
@@ -121,8 +119,8 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		boolean stays = action != null && (action.loops() || state.action.holds());
 		if (action != null && (stays || state.actionTime < action.lengthInTicks()) && state.deathTime <= 0) {
 			// what is only just appearing was not standing there before
-			float in = state.action == DungeonMonster.Action.SPAWN || state.action.goesOn() ? 1.0f : state.actionTime / BLEND_IN;
-			acting = Mth.clamp(stays ? in : Math.min(in, (action.lengthInTicks() - state.actionTime) / BLEND_OUT), 0.0f, 1.0f);
+			float in = state.action == DungeonMonster.Action.SPAWN || state.action.goesOn() ? 1.0f : state.actionTime / state.blendIn;
+			acting = Mth.clamp(stays ? in : Math.min(in, (action.lengthInTicks() - state.actionTime) / state.blendOut), 0.0f, 1.0f);
 		}
 		if (state.dyingTime >= 0) {
 			die(state, action, acting);

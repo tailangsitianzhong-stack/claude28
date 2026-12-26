@@ -9,14 +9,19 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The heavy ones of the three Forgotten dungeons: the slow blow of a golem for whoever stands in front, and now and then
- * one that they brace for long, so that it can be got out of the way of (docs/FORGOTTEN_HEAVY_MODELS.md).
+ * The heavy ones of the dungeons under the Forgotten Ruins and the Abyssal Kingdom: the slow blow of a golem for whoever stands
+ * in front, and now and then one that they brace for long, so that it can be got out of the way of (docs/FORGOTTEN_HEAVY_MODELS.md,
+ * docs/ABYSS_DUNGEON_MODELS.md and the two after it).
  */
 public class Bulwark extends Brawler {
+	/** Blocks ahead of its middle that the chandelier comes down. */
+	private static final double FALLS = 0.9;
+
 	/** What each of them braces for. */
 	public enum Art {
 		/** The piston of its right arm shoots out, far and narrow. */
@@ -24,7 +29,13 @@ public class Bulwark extends Brawler {
 		/** The lid of the coffin comes down and the floor jumps: whoever is in the air is spared. */
 		SLAM(Action.SLAM, 34, 22, 6, 3.0),
 		/** Resin flies all about and holds whoever it hits. */
-		SPLASH(Action.SPLASH, 36, 24, 6, 3.5);
+		SPLASH(Action.SPLASH, 36, 24, 6, 3.5),
+		/** The iron ball comes down from over its head: as the lid of the coffin, further out. */
+		QUAKE(Action.SLAM, 36, 24, 6, 3.5),
+		/** Both arms strike the floor and the rose window flares: the floor throws up shards of glass. */
+		ROSE(Action.SLAM, 36, 24, 6, 3.5),
+		/** It leaps and falls on its face, a little ahead of where it stood; what is left of its flames sets fire. */
+		CRASH(Action.SLAM, 36, 24, 6, 3.5);
 
 		final Action action;
 		final int length;
@@ -94,8 +105,13 @@ public class Bulwark extends Brawler {
 				}
 			}
 		} else {
-			ring(level, art == Art.SLAM ? ParticleTypes.CRIT : ParticleTypes.WAX_ON, this.position(), art.reach);
+			ring(level, art == Art.SPLASH ? ParticleTypes.WAX_ON : ParticleTypes.CRIT, middle(), art.reach);
 		}
+	}
+
+	/** The middle of the circle it strikes. */
+	private Vec3 middle() {
+		return art == Art.CRASH ? before(FALLS, 0.0) : this.position();
 	}
 
 	@Override
@@ -108,6 +124,9 @@ public class Bulwark extends Brawler {
 			case RAM -> ram(level);
 			case SLAM -> slam(level);
 			case SPLASH -> splash(level);
+			case QUAKE -> quake(level, Blocks.DEEPSLATE, ParticleTypes.SOUL_FIRE_FLAME);
+			case ROSE -> quake(level, Blocks.RED_STAINED_GLASS, ParticleTypes.END_ROD);
+			case CRASH -> quake(level, Blocks.GILDED_BLACKSTONE, ParticleTypes.FLAME);
 		}
 	}
 
@@ -145,6 +164,23 @@ public class Bulwark extends Brawler {
 			}
 		});
 		burst(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.RESIN_BLOCK.defaultBlockState()), 1.3);
+	}
+
+	/** A blow to the floor that is felt all around: whoever is in the air is spared. */
+	private void quake(ServerLevel level, Block bits, ParticleOptions sparks) {
+		Vec3 centre = middle();
+		foesAround(level, centre, art.reach).stream().filter(e -> e.onGround() && this.hasLineOfSight(e)).forEach(e -> {
+			if (strike(level, e, 1.1f, 0.7)) {
+				e.push(0.0, 0.45, 0.0);
+				if (art == Art.CRASH) {
+					e.igniteForSeconds(3);
+				}
+			}
+		});
+		for (double radius = 1.0; radius <= art.reach; radius += 0.9) {
+			ring(level, new BlockParticleOption(ParticleTypes.BLOCK, bits.defaultBlockState()), centre, radius);
+		}
+		ring(level, sparks, centre, art.reach);
 	}
 
 	/** Bits of this all over the circle it reaches, so high above the floor. */

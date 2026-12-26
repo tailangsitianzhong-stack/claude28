@@ -64,6 +64,12 @@ public class GaolerHand extends KingPart {
 	private LivingEntity caught;
 	private final Set<UUID> hit = new HashSet<>();
 
+	/** Both hands sound alike. */
+	@Override
+	protected String kin() {
+		return "gaoler_hand";
+	}
+
 	public GaolerHand(EntityType<? extends GaolerHand> type, Level level, Look look, boolean right) {
 		super(type, level, look);
 		this.right = right;

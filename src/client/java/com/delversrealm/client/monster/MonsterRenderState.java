@@ -11,6 +11,8 @@ public class MonsterRenderState extends LivingEntityRenderState {
 	public boolean grown;
 	/** Where a line of light or chains end, seen from where they begin; null if there are none. */
 	public Vec3 line;
+	/** For chains: where each of them starts (right, up, behind) and how far to the side of the line it ends. */
+	public float[][] chains;
 	/** How wide that line is, and how clearly it is seen, from 0 to 1. */
 	public float lineWidth;
 	public float lineShines;
@@ -20,6 +22,9 @@ public class MonsterRenderState extends LivingEntityRenderState {
 	/** How much of the shroud of the light eater is there, and how large the light in his belly is, both from 0 to 1. */
 	public float shroud = 1;
 	public float belly = 1;
+	/** Ticks over which it is blended into an action and out of it again. */
+	public float blendIn = 2;
+	public float blendOut = 3;
 	/** The action last started (null: none) and the ticks since. */
 	public DungeonMonster.Action action;
 	public float actionTime;

@@ -57,7 +57,9 @@ public abstract class DungeonMonster extends Monster {
 		/** Of the archbishop of judgment. */
 		RAYS, ASCEND, JUDGE_IDLE, JUDGE_CALL, DESCEND,
 		/** Of the light eater. */
-		DEVOUR, LUNGE, SNUFF, VANISH, APPEAR, BURNED, EXPOSED, RECOVER;
+		DEVOUR, LUNGE, SNUFF, VANISH, APPEAR, BURNED, EXPOSED, RECOVER,
+		/** Of those who hold the halls before the masters of the abyssal dungeons, see {@link Overseer}. */
+		INCENSE, REFLECT;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);

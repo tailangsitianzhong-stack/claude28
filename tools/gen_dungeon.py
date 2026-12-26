@@ -132,7 +132,7 @@ for suffix in ("", "_lit"):
 write(f"{ASSETS}/models/item/dungeon_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/dungeon_key")}})
 write(f"{ASSETS}/items/dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/dungeon_key")}})
 write(f"{ASSETS}/models/item/forgotten_dungeon_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/forgotten_dungeon_key")}})
-write(f"{ASSETS}/items/forgotten_dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/forgotten_dungeon_key")}})
+# (items/forgotten_dungeon_key.json is written by gen_sun_dungeons.py, which gives the sunlit key a look of its own)
 
 write(f"{ASSETS}/models/item/abyss_dungeon_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/abyss_dungeon_key")}})
 write(f"{ASSETS}/items/abyss_dungeon_key.json", {"model": {"type": mc("model"), "model": mod("item/abyss_dungeon_key")}})
@@ -547,9 +547,11 @@ ENEMIES = {
              "guardian": ["delversrealm:jackal_executioner"], "boss": ["delversrealm:trial_pharaoh"]},
     "mist": {"front": ["delversrealm:mist_dancer"], "ranged": ["delversrealm:lamp_archer"], "heavy": ["delversrealm:resin_hulk"], "support": ["delversrealm:resin_weaver"],
              "guardian": ["delversrealm:antler_keeper"], "boss": ["delversrealm:mist_sovereign"]},
-    # until those of docs/ABYSS_DUNGEON_MODELS.md are there, the monsters of the castle stand in for them
-    **{theme: {role: [f"delversrealm:{name}"] for role, name in (("front", "abyss_soldier"), ("ranged", "soulfire_archer"), ("heavy", "abyss_knight"),
-       ("support", "abyss_priest"), ("guardian", "abyss_royal_guard"), ("boss", {"gaol": "gaoler_king", "cathedral": "judgment_archbishop", "palace": "light_eater"}.get(theme, "abyss_king")))} for theme in ("gaol", "cathedral", "palace")},
+    # those of docs/ABYSS_DUNGEON_MODELS.md, ABYSS_CATHEDRAL_MODELS.md and ABYSS_PALACE_MODELS.md
+    **{theme: {role: [f"delversrealm:{name}"] for role, name in zip(("front", "ranged", "heavy", "support", "guardian", "boss"), names)}
+       for theme, names in (("gaol", ("gaol_warder", "gaol_arbalist", "gaol_brute", "gaol_chaplain", "gaol_captain", "gaoler_king")),
+                            ("cathedral", ("glass_templar", "prism_cantor", "rose_colossus", "candle_deacon", "censer_canon", "judgment_archbishop")),
+                            ("palace", ("masked_duelist", "silhouette_archer", "fallen_chandelier", "dirge_fiddler", "mirror_marchioness", "light_eater")))},
 }
 for theme, roles in ENEMIES.items():
     for role, types in roles.items():
