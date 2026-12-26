@@ -4,9 +4,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.LockSupport;
@@ -17,6 +20,9 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.opengl.GL11;
 
@@ -73,6 +79,30 @@ public final class Film {
 		}
 	}
 
+	/** What the game plays while a scene is filmed: when it is heard in the film, what, how loud, how high, where, and where the camera is. */
+	private static final class Ear implements SoundEventListener {
+		private final List<String> heard = new ArrayList<>();
+		private volatile double now;
+
+		@Override
+		public void onPlaySound(SoundInstance sound, WeighedSoundEvents events, float range) {
+			View from = view;
+			heard.add(String.format(Locale.ROOT, "%.4f\t%s\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f", now, sound.getSound().getLocation(), sound.getVolume(), sound.getPitch(),
+					sound.getX(), sound.getY(), sound.getZ(), from.eye.x, from.eye.y, from.eye.z, from.yaw));
+		}
+	}
+
+	/** The pace at which the game gets to certain ticks at certain times of the film: second, tick, second, tick... */
+	static DoubleFunction<Double> through(double... marks) {
+		return t -> {
+			int i = 0;
+			while (i + 4 < marks.length && t >= marks[i + 2] - 1.0e-6) {
+				i += 2;
+			}
+			return (marks[i + 3] - marks[i + 1]) / (marks[i + 2] - marks[i]) / 20.0;
+		};
+	}
+
 	/** How much of the tick has gone by in the picture that is taken next. */
 	private static float partial;
 	private static Vec3 followed;
@@ -118,6 +148,13 @@ public final class Film {
 				.add(b.scale(3.0).subtract(a).subtract(c.scale(3.0)).add(d).scale(t * t * t)).scale(0.5);
 	}
 
+	/** As {@link #shoot}, after everything seen in its first picture is there. */
+	static void settled(ClientGameTestContext context, String name, double seconds, DoubleFunction<Double> pace, DoubleFunction<View> camera, IntConsumer each) {
+		look(context, camera.apply(0.0));
+		context.waitTicks(20);
+		shoot(context, name, seconds, pace, camera, each);
+	}
+
 	/**
 	 * @param seconds how long it takes in the film
 	 * @param pace    how fast the game goes at a time of the film; 1 is as it is played
@@ -137,13 +174,17 @@ public final class Film {
 		long since = context.computeOnClient(client -> client.level.getGameTime());
 		Deque<CompletableFuture<Void>> writing = new ArrayDeque<>();
 		folder.toFile().mkdirs();
+		Ear ear = new Ear();
+		view = camera.apply(0.0);
+		context.runOnClient(client -> client.getSoundManager().addListener(ear));
 		for (int i = 0; i < pictures; i++) {
 			double now = i / (double) FPS;
-			while (ticks < (int) game) {
+			ear.now = now;
+			while (ticks < (int) (game + 1.0e-6)) {
 				each.accept(ticks++);
 				context.waitTick();
 			}
-			float part = (float) (game - (int) game);
+			float part = (float) Math.max(0.0, game - (int) (game + 1.0e-6));
 			partial = part;
 			view = camera.apply(now);
 			if (i % EVERY == 0) {
@@ -155,7 +196,13 @@ public final class Film {
 			}
 			game += pace.apply(now) * 20.0 / FPS;
 		}
+		context.runOnClient(client -> client.getSoundManager().removeListener(ear));
 		view = null;
+		try {
+			Files.write(folder.resolve("sounds.tsv"), ear.heard);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 		writing.forEach(CompletableFuture::join);
 		System.out.printf(Locale.ROOT, "[film] %s: %d pictures, %.2f s each, %d ticks, the game went on by %d%n", name, pictures / EVERY,
 				(System.nanoTime() - start) / 1e9 / pictures * EVERY, ticks, context.computeOnClient(client -> client.level.getGameTime()) - since);

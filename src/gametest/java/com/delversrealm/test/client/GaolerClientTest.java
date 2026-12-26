@@ -45,11 +45,11 @@ import net.minecraft.world.phys.Vec3;
 final class GaolerClientTest {
 	private GaolerClientTest() {}
 
-	private static GaolerKing king(MinecraftServer s) {
+	static GaolerKing king(MinecraftServer s) {
 		return player(s).level().getEntitiesOfClass(GaolerKing.class, player(s).getBoundingBox().inflate(60.0)).getFirst();
 	}
 
-	private static Breach breach(MinecraftServer s) {
+	static Breach breach(MinecraftServer s) {
 		return king(s).breach();
 	}
 
@@ -66,7 +66,7 @@ final class GaolerClientTest {
 	}
 
 	/** Healed, so that the next blow shows; and it holds out. */
-	private static void well(MinecraftServer s) {
+	static void well(MinecraftServer s) {
 		ServerPlayer p = player(s);
 		p.removeAllEffects();
 		p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 2, false, false));
@@ -80,7 +80,7 @@ final class GaolerClientTest {
 	}
 
 	/** To a place in the room: towards the wall he looks through, to the right of it; looking to another. */
-	private static void stand(ClientGameTestContext context, TestServerContext server, double away, double along, double toAway, double toAlong, double toUp) {
+	static void stand(ClientGameTestContext context, TestServerContext server, double away, double along, double toAway, double toAlong, double toUp) {
 		server.runOnServer(s -> {
 			Direction f = breach(s).forward();
 			Vec3 from = breach(s).at(f, away, along, 0.0);
@@ -93,7 +93,7 @@ final class GaolerClientTest {
 		context.waitTicks(2);
 	}
 
-	private static float strike(MinecraftServer s, LivingEntity what, float damage) {
+	static float strike(MinecraftServer s, LivingEntity what, float damage) {
 		float before = king(s).getHealth();
 		king(s).invulnerableTime = 0;
 		what.invulnerableTime = 0;
@@ -110,7 +110,8 @@ final class GaolerClientTest {
 		waitUntil(context, server, 400, "both hands are away and he does nothing", s -> king(s).hands().stream().allMatch(GaolerHand::isAway) && !king(s).busy() && eyes(s).isEmpty());
 	}
 
-	static void fight(ClientGameTestContext context, TestServerContext server) {
+	/** Through an altar into the room where he waits. */
+	static Room meet(ClientGameTestContext context, TestServerContext server) {
 		Altar altar = null;
 		for (int cell = 0; altar == null; cell++) {
 			for (int tower = 0; tower < AbyssSites.TOWERS && altar == null; tower++) {
@@ -136,6 +137,11 @@ final class GaolerClientTest {
 			well(s);
 		});
 		waitUntil(context, server, 300, "the master", s -> !monsters(s).isEmpty());
+		return last;
+	}
+
+	static void fight(ClientGameTestContext context, TestServerContext server) {
+		Room last = meet(context, server);
 		List<String> walls = server.computeOnServer(s -> walls(s, last));
 		for (int at : new int[] {16, 26, 50, 84}) {
 			waitUntil(context, server, 60, "his entrance", s -> king(s).tickCount >= at);

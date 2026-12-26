@@ -153,7 +153,7 @@ public class RuinsClientTest implements FabricClientGameTest {
 	}
 
 	/** The nearest ruin of every kind, each checked to be complete. */
-	private static Map<RuinType, GreatRuins.Site> sites(MinecraftServer server) {
+	static Map<RuinType, GreatRuins.Site> sites(MinecraftServer server) {
 		ServerLevel level = ruins(server);
 		Map<RuinType, GreatRuins.Site> sites = new EnumMap<>(RuinType.class);
 		List<String> all = new ArrayList<>();
@@ -437,7 +437,7 @@ public class RuinsClientTest implements FabricClientGameTest {
 		}
 	}
 
-	private static BlockPos viewpoint(ServerLevel level, String biome, int skip) {
+	static BlockPos viewpoint(ServerLevel level, String biome, int skip) {
 		var source = level.getChunkSource().getGenerator().getBiomeSource();
 		int found = 0;
 		for (int r = 0; r < 200; r++) {
