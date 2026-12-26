@@ -173,6 +173,12 @@ public class RiddleProp extends Entity {
 		return kind() != Kind.BOARD && kind() != Kind.DOOR;
 	}
 
+	/** What is written has hardly any size, and would vanish six blocks away. */
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return distance < 64.0 * 64.0;
+	}
+
 	@Override
 	public boolean shouldBeSaved() {
 		return false;

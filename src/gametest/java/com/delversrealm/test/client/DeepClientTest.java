@@ -304,9 +304,15 @@ public class DeepClientTest implements FabricClientGameTest {
 
 	/** Stands where one sees all of it. */
 	private static void look(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, int index, String name) {
+		look(context, world, server, index, name, -8);
+	}
+
+	private static void look(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, int index, String name, int forward) {
+		server.runCommand("title @p clear");
+		server.runOnServer(s -> player(s).getInventory().clearContent());
 		server.runOnServer(s -> {
 			Room room = dungeon(s).layout().rooms.get(index);
-			BlockPos spot = dungeon(s).origin().offset(room.floor()).relative(room.fromParent(), -8);
+			BlockPos spot = dungeon(s).origin().offset(room.floor()).relative(room.fromParent(), forward);
 			player(s).teleportTo(player(s).level(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), room.fromParent().toYRot(), -4.0f, true);
 		});
 		context.waitTicks(15);
@@ -407,6 +413,18 @@ public class DeepClientTest implements FabricClientGameTest {
 				DungeonLayout.Riddle riddle = server.computeOnServer(s -> dungeon(s).layout().riddle(dungeon(s).layout().rooms.get(index)));
 				String name = theme.id + "_" + index + "_" + riddle.name().toLowerCase(Locale.ROOT);
 				look(context, world, server, index, name);
+				check(server.computeOnServer(s -> Riddles.words(dungeon(s), dungeon(s).layout().rooms.get(index))).size() >= 3, "the room says what is to be done");
+				check(context.computeOnClient(client -> {
+					int boards = 0;
+					for (var entity : client.level.entitiesForRendering()) {
+						boards += entity instanceof RiddleProp prop && prop.kind() == RiddleProp.Kind.BOARD && prop.distanceTo(client.player) > 7.0f
+								&& client.getEntityRenderDispatcher().shouldRender(prop, client.gameRenderer.getMainCamera().getCullFrustum(), client.player.getX(), client.player.getEyeY(), client.player.getZ()) ? 1 : 0;
+					}
+					return boards;
+				}) == 1, "what is written can be seen from the way in");
+				if (riddle == DungeonLayout.Riddle.TRUE_ONE) {
+					look(context, world, server, index, name + "_near", -3);
+				}
 				if (riddle == DungeonLayout.Riddle.DOORS) {
 					doors(context, server, index, fate, name);
 				} else {

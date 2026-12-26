@@ -39,7 +39,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 	private static final Block[] CAPS = {Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.MAGENTA_CONCRETE};
 	/** Of the texts, in pixels of the font, and how large one is. */
 	private static final int LINE = 10;
-	private static final int WIDEST = 260;
+	private static final int WIDEST = 290;
 	private static final float PIXEL = 0.026f;
 
 	public static class State extends EntityRenderState {
@@ -100,6 +100,11 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 		}
 	}
 
+	/** What a statue holds has to be seen in the darkest room as well. */
+	private static int clear(int light) {
+		return LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 11), LightCoordsUtil.sky(light));
+	}
+
 	private void set(State state, Block stone, Block dark, Block metal, Block colour) {
 		blocks.update(state.stone, stone.defaultBlockState(), CONTEXT);
 		blocks.update(state.dark, dark.defaultBlockState(), CONTEXT);
@@ -138,7 +143,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 	}
 
 	private static void statue(State state, PoseStack poses, SubmitNodeCollector collector) {
-		int light = state.lightCoords;
+		int light = clear(state.lightCoords);
 		box(state.dark, poses, collector, light, 0.0, 0.0, 0.0, 1.0, 0.25, 1.0);
 		box(state.stone, poses, collector, light, 0.0, 0.25, 0.0, 0.7, 0.75, 0.5); // a long robe
 		box(state.stone, poses, collector, light, 0.0, 1.0, 0.0, 0.6, 0.65, 0.4);
@@ -173,7 +178,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 	}
 
 	private static void button(State state, PoseStack poses, SubmitNodeCollector collector) {
-		int light = state.lightCoords;
+		int light = clear(state.lightCoords);
 		boolean shines = (state.act == Act.SHINE || state.act == Act.YES) && state.ticks < 10.0f;
 		double down = state.act == Act.YES && state.ticks < 8.0f ? 0.09 * Mth.sin(state.ticks / 8.0f * Mth.PI) : 0.0;
 		box(state.dark, poses, collector, light, 0.0, 0.0, 0.0, 1.0, 0.2, 1.0);
@@ -191,7 +196,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 	}
 
 	private static void door(State state, PoseStack poses, SubmitNodeCollector collector) {
-		int light = state.lightCoords;
+		int light = clear(state.lightCoords);
 		float open = state.act == Act.YES ? Mth.clamp(state.ticks / 24.0f, 0.0f, 1.0f) : 0.0f;
 		open = open * open * (3.0f - 2.0f * open);
 		for (int side = -1; side <= 1; side += 2) {
@@ -211,7 +216,7 @@ public class RiddlePropRenderer extends EntityRenderer<RiddleProp, RiddlePropRen
 	}
 
 	private static void lamp(State state, PoseStack poses, SubmitNodeCollector collector) {
-		int light = state.lightCoords;
+		int light = clear(state.lightCoords);
 		box(state.dark, poses, collector, light, 0.0, 0.0, 0.0, 0.7, 0.12, 0.7);
 		box(state.metal, poses, collector, light, 0.0, 0.12, 0.0, 0.18, 0.5, 0.18);
 		box(state.stone, poses, collector, light, 0.0, 0.62, 0.0, 0.8, 0.12, 0.8);

@@ -79,4 +79,10 @@ public final class Riddles {
 		FateDoors doors = (FateDoors) OPEN.get(new Key(dungeon.id, room.index()));
 		return java.util.Arrays.stream(FateDoors.Fate.values()).map(fate -> doors.props.get(doors.fates().indexOf(fate))).toList();
 	}
+
+	/** What is written there, line by line. */
+	public static List<String> words(Dungeon dungeon, Room room) {
+		RiddleRoom riddle = OPEN.get(new Key(dungeon.id, room.index()));
+		return riddle == null ? List.of() : riddle.written().getString().lines().toList();
+	}
 }

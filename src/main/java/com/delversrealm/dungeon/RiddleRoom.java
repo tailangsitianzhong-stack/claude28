@@ -116,6 +116,10 @@ abstract class RiddleRoom {
 		board.write(text);
 	}
 
+	final Component written() {
+		return board.text();
+	}
+
 	double boardForward() {
 		return 2.0;
 	}
