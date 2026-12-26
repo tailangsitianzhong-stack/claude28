@@ -342,6 +342,9 @@ final class LightEaterClientTest {
 			eater(s).fires().light(eater(s).fires().stands().stream().min(java.util.Comparator.comparingDouble(e -> e.distanceTo(player(s)))).orElseThrow());
 		});
 		waitUntil(context, server, 240, "the light burns them", s -> {
+			if (eater(s).fires().lit().isEmpty()) { // he may put it out before they come: a player lights it again
+				eater(s).fires().light(eater(s).fires().stands().stream().min(java.util.Comparator.comparingDouble(e -> e.distanceTo(player(s)))).orElseThrow());
+			}
 			player(s).setHealth(player(s).getMaxHealth()); // they go for the player, and into the light
 			return shades(s).isEmpty();
 		});
