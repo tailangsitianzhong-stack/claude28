@@ -601,6 +601,9 @@ export JAVA_HOME=/path/to/jdk-25
 - [x] 15-4 敵18体の陽光の姿の組み込み ✅ 0.69.0（依頼書 docs/SUNLIT_DUNGEON_MODELS.md、別のAI）
   - `models/monsters/sunlit_<名前>` があれば、陽光の迷宮の敵（`DungeonMonster.isSunlit`）だけがその姿になる（`MonsterRenderer`）。無ければ元の姿。登場と最期の動き・投げた武器も同じ。取り込みは `tools/import_bbmodel.py` の `WILD` に名前を足すだけ
 
+## 忘却の迷宮の重装（依頼中）
+忘却の迷宮3つの重装の枠は、依頼に入れ忘れて苔石のゴーレムで代用している。専用の3体と陽光の姿を別のAIに依頼（`docs/FORGOTTEN_HEAVY_MODELS.md`）。届いたら組み込む（効果音も）。
+
 ## Phase 16 効果音
 武器の全動作とMOD限定の敵の動作に独自の効果音（決定 1A 2A 3B 4A）。基準と段階は [docs/SOUND_DESIGN.md](docs/SOUND_DESIGN.md)。0.69.0 の配布の後に作る。
 - [x] 16-0 仕組みと見本 ✅ 0.70.0
