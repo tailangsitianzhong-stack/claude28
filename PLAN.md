@@ -647,7 +647,7 @@ export JAVA_HOME=/path/to/jdk-25
 - [x] 17-5 裁きの大司教（下の仕様。専用の音は 17-7）
 - [x] 17-6 灯喰らい（下の仕様。専用の音は 17-7）
 - [x] 17-7 敵の組み込みと効果音（下の仕様）
-- [x] 17-8 深淵魂の強化と難しい版（下の仕様。姿のモデルは `docs/ABYSSAL_MODELS.md` で依頼済み、届いたら差し替える）
+- [x] 17-8 深淵魂の強化と難しい版（下の仕様。姿のモデルは `docs/ABYSSAL_MODELS.md` の依頼どおり届き、すべて組み込んだ）
 - [ ] 17-9 攻略本・全テスト・配布
 
 **届いたモデル**（`models/monsters/`、組み込みは 17-4 と 17-7）: 地下牢の6体（`gaol_warder` `gaol_arbalist` `gaol_chaplain` `gaol_brute` `gaol_captain` `gaoler_king`）。名前・長さ・当たる瞬間は依頼書どおり。巨大化の部品4つ（`gaoler_head` `gaoler_hand_right` `gaoler_hand_left` `gaol_eye`）も届いた。謎解きの置物4つは 17-3 で組み込んだ
@@ -686,15 +686,17 @@ export JAVA_HOME=/path/to/jdk-25
 決定（全てA）: 個数は太陽の欠片と同じ／深淵用の新しい祭台／強くなり方も陽光と同じ／難しい版の上がり方も陽光と同じ＋主に新しい攻撃を1つずつ
 
 - 強化は `Infusion.SUN` と `Infusion.ABYSS` の1つの仕組み。深淵魂は枯王の大斧・魂火の杖・その装束8点と深淵の迷宮の鍵に注ぐ（武器8、鎧6、脚甲4、兜と靴3、鍵5）。印は `delversrealm:abyssal`、途中の量と制した迷宮は陽光と同じ部品（`sun_power`・`sun_conquered`、IDは古いまま）
-- 名前は「冥魂の〜」。深淵の祭台 = 深淵片3＋泣く黒曜石＋深淵魂1。祭台と強化後の姿はモデルが届くまで仮（祭台は簡単なブロック、武器と防具は強化前の姿、敵も元の姿）。`abyssal_<名前>` のモデルが入れば `RealmGeometry.infused` が見つけて自動で使う（武器と防具はアイテム定義の差し替えが要る）
+- 名前は「冥魂の〜」。深淵の祭台 = 深淵片3＋泣く黒曜石＋深淵魂1。届いたモデル（敵23・影の手・祭台・武器2・装束8）は元と同じ骨と動きで、`abyssal_<名前>` を `RealmGeometry.infused` が見つけて使う。武器と防具は `gen_abyssal.py` がアイテム定義で差し替える（定義を書き直す生成器の後にもう一度動かす）
+- 持っている間の武器の炎と技の炎は、強化前の絵の青緑だけを紫にした写し（`textures/effect/abyssal_*.png`、`gen_abyssal.py` が作る。形は同じ、`WeaponEffects.of`）。回復と力の付与の光は元の色のまま
 - 冥魂の鍵: 3つの迷宮の難しい版を開く。失敗しても残り、3つ制すと「封印の玉座の鍵」（`sealed_key`、隠しボス用。使い道はまだ無い）に変わる
 - 難しい版: 部屋は同じ、体力1.4倍、攻撃1.25倍、回復は30まで、謎解きは1段難しい（上限3）、宝箱の深淵魂 +5〜8
 - 主の新しい攻撃は `Boss.infusedTurn()` が 280/230/180 tick（段階ごと）で出す
   - 看守の巨王「鎖の牢」（`ChainLattice`）: 床に4マス間隔の線、32 tick で鎖が突き上がり（1.1倍＋鈍足）、56 tick に2マスずれてもう一度。巨大化した後も使う。目も1つ増える
   - 裁きの大司教「回る聖十字」: 24〜88 tick、4方向の光が1 tick に1.2度回る。同じ人には12 tick に1回（0.8倍）。最後の段階は途中で逆に回る
   - 灯喰らい「影の手」（`ShadowHand`）: 10 tick ごとに4回、全員の足元と周りに印、20 tick 後に閉じる（0.8倍）。灯の中には来ない。灯の長さと、消しに来るまでの時間も8割
-- モデルが届くまでの動き: 鎖の牢は咆哮か叩きつけ、聖十字は光の柱、影の手は灯を消す動きを借りる（`MonsterModel.INSTEAD`）
-- テスト: `AbyssalTests`、`SunUpgradeTests`、画面は `DR_CLIENT_TEST=abyss_altar`・`hard_gaol`・`hard_cathedral`・`hard_palace`
+- 影の手（`ShadowHandRenderer`）は相手と向かい合わせに出る。つかまれた本人の視点では手のひらの中しか見えなくなるので、本人にだけ1.1マス先に描く（当たる場所は同じ）
+- 強化していない姿の主に新しい攻撃をさせた時は、似た動きを借りる（`MonsterModel.INSTEAD`）
+- テスト: `AbyssalTests`、`SunUpgradeTests`、画面は `DR_CLIENT_TEST=abyss_altar`・`hard_gaol`・`hard_cathedral`・`hard_palace`、姿は `abyssal_look`（装束）・`abyssal_axe`・`abyssal_staff`・`abyssal_foes`
 
 ### 17-2 の仕様（`AbyssAltars`、`DungeonLayout.deep`、`DungeonTheme.DEEP`）
 - **祭壇**: 封印の塔1つにつき1つ、塔から22〜32マス。プレイヤーが64マス以内に来た時に建つので、今あるワールドにも出る。1区画の4塔で必ず3つの迷宮が揃う（`AbyssAltars.theme`）。王城の祭壇は今までどおり証3つ

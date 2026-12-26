@@ -75,9 +75,9 @@ final class ThrownHammers {
 		FLIGHTS.computeIfAbsent(player.getId(), id -> new ArrayList<>()).add(flight);
 		// the ring turns by itself
 		if (kind == Kind.AXE) {
-			WeaponEffects.follow("king_whirl", "fly", (time, partialTick) -> at(player, flight, time, partialTick), flight.yaw, 0, flight.ticks);
+			WeaponEffects.follow(WeaponEffects.of(player, "king_whirl"), "fly", (time, partialTick) -> at(player, flight, time, partialTick), flight.yaw, 0, flight.ticks);
 			// over the own hand it would hide everything
-			WeaponEffects.follow("king_whirl", "fade", (time, partialTick) -> WeaponMotions.ownView(player) ? null : at(player, flight, flight.ticks, partialTick), flight.yaw, flight.ticks, FADE);
+			WeaponEffects.follow(WeaponEffects.of(player, "king_whirl"), "fade", (time, partialTick) -> WeaponMotions.ownView(player) ? null : at(player, flight, flight.ticks, partialTick), flight.yaw, flight.ticks, FADE);
 			return;
 		}
 		int flying = Math.max(1, flight.ticks - FADE);

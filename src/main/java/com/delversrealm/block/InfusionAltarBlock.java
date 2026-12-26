@@ -1,5 +1,6 @@
 package com.delversrealm.block;
 
+import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.item.Infusion;
 import com.delversrealm.item.InfusionMenu;
 import com.mojang.serialization.MapCodec;
@@ -59,7 +60,7 @@ public class InfusionAltarBlock extends Block implements EntityBlock {
 
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
-		return infusion == Infusion.SUN ? RenderShape.INVISIBLE : RenderShape.MODEL; // the first is drawn by its block entity, the other waits for its model
+		return RenderShape.INVISIBLE; // drawn by its block entity
 	}
 
 	@Override
@@ -94,7 +95,7 @@ public class InfusionAltarBlock extends Block implements EntityBlock {
 	@Override
 	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
 		if (random.nextInt(state.getValue(LIT) ? 1 : 6) == 0) {
-			level.addParticle(infusion == Infusion.SUN ? ParticleTypes.WAX_ON : ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.9,
+			level.addParticle(infusion == Infusion.SUN ? ParticleTypes.WAX_ON : DungeonMonster.SOUL_LIGHT, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.9,
 					pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0.0, infusion == Infusion.SUN ? 0.3 : 0.02, 0.0);
 		}
 	}

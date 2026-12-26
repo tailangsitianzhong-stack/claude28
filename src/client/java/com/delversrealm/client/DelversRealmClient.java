@@ -10,7 +10,6 @@ import com.delversrealm.client.monster.GaolerKingRenderer;
 import com.delversrealm.client.monster.GearDiscRenderer;
 import com.delversrealm.client.monster.LightEaterRenderer;
 import com.delversrealm.client.monster.MonsterRenderer;
-import com.delversrealm.client.monster.ShadowHandRenderer;
 import com.delversrealm.client.monster.ThrownPartRenderer;
 import com.delversrealm.client.weapon.WeaponEffects;
 import com.delversrealm.client.weapon.WeaponHud;

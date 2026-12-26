@@ -44,24 +44,24 @@ final class KingAxeView {
 	}
 
 	/** The vortex while nothing special happens, {@code time} after it was at its beginning. */
-	static HeldWeapon.Attached vortex(float time) {
-		return new HeldWeapon.Attached("king_aura", "swirl", time, 0.0f, 0.0f, 1.0f);
+	static HeldWeapon.Attached vortex(AbstractClientPlayer player, float time) {
+		return new HeldWeapon.Attached(WeaponEffects.of(player, "king_aura"), "swirl", time, 0.0f, 0.0f, 1.0f);
 	}
 
 	/** The same so long into one of the two techniques with a burst: it is wound up for that first. */
-	static HeldWeapon.Attached vortex(boolean root, float acting, float time) {
+	static HeldWeapon.Attached vortex(AbstractClientPlayer player, boolean root, float acting, float time) {
 		int surges = root ? ROOT_SURGES : GUARD_SURGES;
 		if (acting < surges) {
-			return vortex(Mth.lerp(acting / surges, Mth.positiveModulo(time - acting, VORTEX), VORTEX - 0.01f));
+			return vortex(player, Mth.lerp(acting / surges, Mth.positiveModulo(time - acting, VORTEX), VORTEX - 0.01f));
 		}
-		return acting < surges + SURGE ? new HeldWeapon.Attached("king_aura", "surge", acting - surges, 0.0f, 0.0f, 1.0f) : vortex(acting - surges - SURGE);
+		return acting < surges + SURGE ? new HeldWeapon.Attached(WeaponEffects.of(player, "king_aura"), "surge", acting - surges, 0.0f, 0.0f, 1.0f) : vortex(player, acting - surges - SURGE);
 	}
 
 	/** One of the two swings: the first comes down from the leading side, the second goes back almost level. */
 	static void cleave(AbstractClientPlayer player, boolean back) {
 		boolean right = right(player);
 		float raised = back ? 3.0f : 20.0f;
-		WeaponEffects.wide("king_cleave", "flash", WeaponMotions.spot(player, 1.0f, player.getYRot(), 0.0, 0.0, 15.0 / 16.0, Shift.of(Style.AXE)), player.getYRot(),
+		WeaponEffects.wide(WeaponEffects.of(player, "king_cleave"), "flash", WeaponMotions.spot(player, 1.0f, player.getYRot(), 0.0, 0.0, 15.0 / 16.0, Shift.of(Style.AXE)), player.getYRot(),
 				WeaponMotions.tilt(player, 1.0f) + (back ? 5.0f : 10.0f), right ? raised : -raised, back == right ? -1.0f : 1.0f);
 	}
 
@@ -88,29 +88,29 @@ final class KingAxeView {
 	static void spins(AbstractClientPlayer player, BooleanSupplier on) {
 		Ring ring = new Ring(player, RING_UP, RING_UP_SWIMMING, 0.0f, on);
 		float width = right(player) ? 1.0f : -1.0f;
-		WeaponEffects.follow("king_spin", "start", ring, 0.0f, 1.0f, width, 1 + RING, KingAxe.SPIN_START - RING);
-		WeaponEffects.follow("king_spin", "whirl", ring, 0.0f, 1.0f, width, 1 + KingAxe.SPIN_START, Techniques.LONGEST);
+		WeaponEffects.follow(WeaponEffects.of(player, "king_spin"), "start", ring, 0.0f, 1.0f, width, 1 + RING, KingAxe.SPIN_START - RING);
+		WeaponEffects.follow(WeaponEffects.of(player, "king_spin"), "whirl", ring, 0.0f, 1.0f, width, 1 + KingAxe.SPIN_START, Techniques.LONGEST);
 	}
 
 	/** Its ring fades after so many ticks of its last turn, from where it is by then. */
 	static void slows(AbstractClientPlayer player, float in) {
 		float side = right(player) ? 1.0f : -1.0f;
-		WeaponEffects.follow("king_spin", "fade", new Ring(player, RING_UP, RING_UP_SWIMMING, 90.0f * side, player::isAlive), 0.0f, 1.0f, side, 1 + Mth.ceil(in), 7.0f);
+		WeaponEffects.follow(WeaponEffects.of(player, "king_spin"), "fade", new Ring(player, RING_UP, RING_UP_SWIMMING, 90.0f * side, player::isAlive), 0.0f, 1.0f, side, 1 + Mth.ceil(in), 7.0f);
 	}
 
 	/** Where the blade bites. */
 	static void shatter(AbstractClientPlayer player) {
-		WeaponEffects.add("guard_shatter", "burst", WeaponMotions.spot(player, 1.0f, player.getYRot(), 37.0 / 16.0, 0.0, 17.0 / 16.0, Shift.AXE_HIGH), player.getYRot(),
+		WeaponEffects.add(WeaponEffects.of(player, "guard_shatter"), "burst", WeaponMotions.spot(player, 1.0f, player.getYRot(), 37.0 / 16.0, 0.0, 17.0 / 16.0, Shift.AXE_HIGH), player.getYRot(),
 				WeaponMotions.tilt(player, 1.0f), 0.0f, WeaponMotions.ownView(player) ? OWN_SHATTER : 1.0f, 1.0f);
 	}
 
-	static void root(Vec3 from, Vec3 to, float yaw) {
-		WeaponEffects.add("root_run", "run", from.add(0.0, 0.01, 0.0), yaw, 0.0f, 0.0f, 1.0f, Math.min(1.0f, (float) from.distanceTo(to) / ROOT));
+	static void root(Entity player, Vec3 from, Vec3 to, float yaw) {
+		WeaponEffects.add(WeaponEffects.of(player, "root_run"), "run", from.add(0.0, 0.01, 0.0), yaw, 0.0f, 0.0f, 1.0f, Math.min(1.0f, (float) from.distanceTo(to) / ROOT));
 	}
 
 	/** Roots around somebody's feet; the big ones, whom they only slow, take them along. */
-	static void roots(Entity enemy, Vec3 at, float yaw, float size) {
-		WeaponEffects.staged("king_roots", "grow", "hold", "crumble", (time, partialTick) -> enemy == null || !enemy.isAlive() ? at : enemy.getPosition(partialTick), yaw, size, 1.0f, 1.0f,
+	static void roots(Entity player, Entity enemy, Vec3 at, float yaw, float size) {
+		WeaponEffects.staged(WeaponEffects.of(player, "king_roots"), "grow", "hold", "crumble", (time, partialTick) -> enemy == null || !enemy.isAlive() ? at : enemy.getPosition(partialTick), yaw, size, 1.0f, 1.0f,
 				0, KingAxe.ROOTS_HOLD + CRUMBLES);
 	}
 }

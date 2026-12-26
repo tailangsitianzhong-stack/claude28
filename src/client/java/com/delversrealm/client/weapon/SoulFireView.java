@@ -76,21 +76,21 @@ final class SoulFireView {
 	}
 
 	/** The flame so long into a motion (null for none); {@code time} is how long it has been burning. */
-	static HeldWeapon.Attached flame(String motion, float acting, float time) {
+	static HeldWeapon.Attached flame(Entity player, String motion, float acting, float time) {
 		if (motion != null && motion.startsWith("bolt")) {
-			return flame("shoot", Math.min(acting, Style.STAFF.pace - 0.01f));
+			return flame(player, "shoot", Math.min(acting, Style.STAFF.pace - 0.01f));
 		}
 		if (motion != null && FLARES.containsKey(motion)) {
 			float flaring = acting - FLARES.get(motion);
 			if (flaring >= 0.0f) {
-				return flaring < FLARE ? flame("flare", flaring) : flame("burn", flaring - FLARE);
+				return flaring < FLARE ? flame(player, "flare", flaring) : flame(player, "burn", flaring - FLARE);
 			}
 		}
-		return flame("burn", time);
+		return flame(player, "burn", time);
 	}
 
-	private static HeldWeapon.Attached flame(String motion, float time) {
-		return new HeldWeapon.Attached("soul_flame", motion, time, 0.0f, 0.0f, 1.0f, true);
+	private static HeldWeapon.Attached flame(Entity player, String motion, float time) {
+		return new HeldWeapon.Attached(WeaponEffects.of(player, "soul_flame"), motion, time, 0.0f, 0.0f, 1.0f, true);
 	}
 
 	// ------------------------------------------------------------------ the balls
@@ -115,7 +115,7 @@ final class SoulFireView {
 	static void on(Minecraft client, SoulBallPayload payload) {
 		if (payload.what() == SoulBallPayload.HIT) {
 			BALLS.stream().filter(ball -> ball.player == payload.player() && ball.id == payload.ball()).forEach(ball -> ball.over = true);
-			WeaponEffects.add("soul_bolt", "hit", payload.at(), ThrownTridents.yaw(payload.way()), ThrownTridents.pitch(payload.way()), 0.0f, 1.0f, 1.0f);
+			WeaponEffects.add(WeaponEffects.of(client.level.getEntity(payload.player()), "soul_bolt"), "hit", payload.at(), ThrownTridents.yaw(payload.way()), ThrownTridents.pitch(payload.way()), 0.0f, 1.0f, 1.0f);
 			return;
 		}
 		if (!(client.level.getEntity(payload.player()) instanceof AbstractClientPlayer player)) {
@@ -125,10 +125,10 @@ final class SoulFireView {
 		Vec3 from = from(player, (own ? OWN_LEAVES : LEAVES)[payload.what() == SoulBallPayload.BOLT2 ? 1 : 0], own);
 		float yaw = ThrownTridents.yaw(payload.way());
 		float pitch = ThrownTridents.pitch(payload.way());
-		WeaponEffects.add("soul_cast", "flash", from, yaw, pitch, 0.0f, own ? OWN_FLASH : 1.0f, 1.0f);
+		WeaponEffects.add(WeaponEffects.of(player, "soul_cast"), "flash", from, yaw, pitch, 0.0f, own ? OWN_FLASH : 1.0f, 1.0f);
 		Ball ball = new Ball(payload, from);
 		BALLS.add(ball);
-		WeaponEffects.follow("soul_bolt", "fly", new WeaponEffects.Place() {
+		WeaponEffects.follow(WeaponEffects.of(player, "soul_bolt"), "fly", new WeaponEffects.Place() {
 			@Override
 			public Vec3 after(float time, float partialTick) {
 				return ball.over ? null : ball.before.lerp(ball.at, partialTick).add(ball.stray.scale(Math.max(0.0f, 1.0f - time / STRAYS)));
@@ -169,19 +169,19 @@ final class SoulFireView {
 				WeaponEffects.add("heal_circle", "heal", ground.add(0.0, 0.02, 0.0), yaw, 0.0f, 0.0f, 1.0f, 1.0f);
 			}
 		} else if (motion.equals("flame_ring") && age == SoulFire.RING_DRAWN) {
-			WeaponEffects.follow("flame_ring", "draw", new KingAxeView.Ring(player, 0.0, DRAWN_SWIMMING, 0.0f, player::isAlive), 0.0f, 1.0f, right(player) ? 1.0f : -1.0f, 0, DRAWN_FOR);
+			WeaponEffects.follow(WeaponEffects.of(player, "flame_ring"), "draw", new KingAxeView.Ring(player, 0.0, DRAWN_SWIMMING, 0.0f, player::isAlive), 0.0f, 1.0f, right(player) ? 1.0f : -1.0f, 0, DRAWN_FOR);
 		} else if (motion.equals("flame_ring") && age == SoulFire.RING_BURSTS) {
-			WeaponEffects.add("flame_ring", "burst", WeaponMotions.spot(player, 1.0f, player.getYRot(), 0.0, 0.0, 0.0, Shift.FLAME_RING).add(0.0, 0.02, 0.0), player.getYRot(),
+			WeaponEffects.add(WeaponEffects.of(player, "flame_ring"), "burst", WeaponMotions.spot(player, 1.0f, player.getYRot(), 0.0, 0.0, 0.0, Shift.FLAME_RING).add(0.0, 0.02, 0.0), player.getYRot(),
 					WeaponMotions.tilt(player, 1.0f), 0.0f, 1.0f, 1.0f);
 		}
 	}
 
 	/** The mark on the ground, the fire that comes out of it, and how it goes out. */
-	static void pillar(TechniqueShowPayload payload) {
+	static void pillar(Entity player, TechniqueShowPayload payload) {
 		Vec3 at = payload.at().add(0.0, 0.02, 0.0);
 		int erupts = SoulFire.PILLAR_ERUPTS - SoulFire.PILLAR_MARK;
-		WeaponEffects.follow("soul_pillar", "warn", (time, partialTick) -> at, payload.turn(), 0, erupts);
-		WeaponEffects.staged("soul_pillar", "erupt", "burn", "fade", (time, partialTick) -> at, payload.turn(), 1.0f, 1.0f, erupts, payload.ticks() + 10);
+		WeaponEffects.follow(WeaponEffects.of(player, "soul_pillar"), "warn", (time, partialTick) -> at, payload.turn(), 0, erupts);
+		WeaponEffects.staged(WeaponEffects.of(player, "soul_pillar"), "erupt", "burn", "fade", (time, partialTick) -> at, payload.turn(), 1.0f, 1.0f, erupts, payload.ticks() + 10);
 	}
 
 	/** Goes along with somebody; nothing to see for them with their own eyes, whose view it would cover. */

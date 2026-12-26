@@ -78,7 +78,8 @@ public final class RealmGeometry {
 				.filter(called -> RealmGeometry.class.getResource("/assets/delversrealm/monster_models/" + called + ".json") != null).findFirst().orElse(null);
 	}
 
-	private static String plain(String called) {
+	/** The name of a monster without what the harder form of its dungeon puts before it. */
+	public static String plain(String called) {
 		for (Infusion infusion : Infusion.values()) {
 			if (called.startsWith(infusion.id + "_")) {
 				return called.substring(infusion.id.length() + 1);

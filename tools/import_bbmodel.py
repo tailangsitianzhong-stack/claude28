@@ -65,13 +65,18 @@ WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_s
         "gaol_warder", "gaol_arbalist", "gaol_chaplain", "gaol_brute", "gaol_captain",
         "glass_templar", "prism_cantor", "candle_deacon", "rose_colossus", "censer_canon",
         "masked_duelist", "silhouette_archer", "dirge_fiddler", "fallen_chandelier", "mirror_marchioness",
-        "sunlight_altar"]  # no monsters but things, imported the same way
+        "abyssal_gaol_warder", "abyssal_gaol_arbalist", "abyssal_gaol_chaplain", "abyssal_gaol_brute", "abyssal_gaol_captain",
+        "abyssal_gaoler_king", "abyssal_gaoler_head", "abyssal_gaoler_hand_right", "abyssal_gaoler_hand_left", "abyssal_gaol_eye",
+        "abyssal_glass_templar", "abyssal_prism_cantor", "abyssal_candle_deacon", "abyssal_rose_colossus", "abyssal_censer_canon", "abyssal_judgment_archbishop",
+        "abyssal_masked_duelist", "abyssal_silhouette_archer", "abyssal_dirge_fiddler", "abyssal_fallen_chandelier", "abyssal_mirror_marchioness",
+        "abyssal_light_eater", "abyssal_shade_thrall", "shadow_hand",
+        "sunlight_altar", "abyss_altar"]  # no monsters but things, imported the same way
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player
 # (docs/ARMOR_MODELS.md), it floats by one animation, and it always comes with models/armor/<name>_glow.png.
 ARMOR = [f"{armor_set}_{piece}" for armor_set in ("verdant_king", "sun_iron", "prism", "sea_king", "thunder", "umbral",
                                                    "sand_king", "mist", "withered_king", "soulfire",
-                                                   "sunlit_sand_king", "sunlit_mist") for piece in ("helmet", "chestplate", "leggings", "boots")]
+                                                   "sunlit_sand_king", "sunlit_mist", "abyssal_withered_king", "abyssal_soulfire") for piece in ("helmet", "chestplate", "leggings", "boots")]
 PLAYER_BONES = {"head": (0, 24, 0), "hat": (0, 24, 0), "body": (0, 24, 0), "right_arm": (5, 22, 0), "left_arm": (-5, 22, 0),
                 "right_leg": (1.9, 12, 0), "left_leg": (-1.9, 12, 0)}
 # Animations the game calls by another name, those of the sunlit ones as well.

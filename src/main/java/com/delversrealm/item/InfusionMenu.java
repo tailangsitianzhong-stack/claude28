@@ -1,5 +1,6 @@
 package com.delversrealm.item;
 
+import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.DelversRealm;
 import com.delversrealm.block.InfusionAltarBlock;
 import net.minecraft.core.Registry;
@@ -89,7 +90,7 @@ public class InfusionMenu extends AbstractContainerMenu {
 		access.execute((level, pos) -> {
 			ServerLevel server = (ServerLevel) level;
 			boolean full = Infusion.isFull(piece);
-			ParticleOptions sparks = infusion == Infusion.SUN ? ParticleTypes.WAX_ON : ParticleTypes.SOUL_FIRE_FLAME;
+			ParticleOptions sparks = infusion == Infusion.SUN ? ParticleTypes.WAX_ON : DungeonMonster.SOUL_LIGHT;
 			double fast = infusion == Infusion.SUN ? 1.0 : 0.02; // the sparks of wax hardly move otherwise
 			InfusionAltarBlock.shine(server, pos, full ? SHINES_FULL : SHINES);
 			if (full) {

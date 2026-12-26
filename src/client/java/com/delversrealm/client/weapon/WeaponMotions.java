@@ -881,9 +881,9 @@ public final class WeaponMotions {
 				WeaponEffects.staged("sand_storm", "burst", "drift", "fade", (time, partialTick) -> raiser != null && ownView(raiser) && raiser.position().distanceTo(at) < CLOUD ? null : at,
 						payload.turn(), 1.0f, 1.0f, 0, payload.ticks());
 			}
-			case TechniqueShowPayload.ROOT -> KingAxeView.root(payload.at(), payload.to(), payload.turn());
-			case TechniqueShowPayload.ROOTS -> KingAxeView.roots(client.level.getEntity(payload.ticks()), payload.at(), payload.turn(), payload.size());
-			case TechniqueShowPayload.PILLAR -> SoulFireView.pillar(payload);
+			case TechniqueShowPayload.ROOT -> KingAxeView.root(client.level.getEntity(payload.player()), payload.at(), payload.to(), payload.turn());
+			case TechniqueShowPayload.ROOTS -> KingAxeView.roots(client.level.getEntity(payload.player()), client.level.getEntity(payload.ticks()), payload.at(), payload.turn(), payload.size());
+			case TechniqueShowPayload.PILLAR -> SoulFireView.pillar(client.level.getEntity(payload.player()), payload);
 			case TechniqueShowPayload.MEND -> SoulFireView.mend(client.level.getEntity(payload.player()), payload.size());
 			case TechniqueShowPayload.MIGHT -> SoulFireView.might(client.level.getEntity(payload.player()), payload.size(), payload.ticks());
 			case TechniqueShowPayload.UMBRAL_CUT -> WeaponEffects.fly("umbral_great", "fly", "split", payload.at(), payload.to(), UmbralStorm.SPEED, yaw, pitch, 0.0f, payload.size(), 0);
@@ -1297,10 +1297,10 @@ public final class WeaponMotions {
 		} else if (style == Style.AXE) {
 			float turning = motion == null ? now(partialTick) : now(partialTick) - motion.vortex;
 			if (!thrown(player)) {
-				glowing.add(act == Act.ROOT_BIND || act == Act.GUARD_BREAK ? KingAxeView.vortex(act == Act.ROOT_BIND, acting, turning) : KingAxeView.vortex(turning));
+				glowing.add(act == Act.ROOT_BIND || act == Act.GUARD_BREAK ? KingAxeView.vortex(player, act == Act.ROOT_BIND, acting, turning) : KingAxeView.vortex(player, turning));
 			}
 		} else if (style == Style.STAFF) {
-			glowing.add(SoulFireView.flame(act == null ? null : act.motion, acting, motion == null ? now(partialTick) : Math.max(0.0f, now(partialTick) - motion.vortex)));
+			glowing.add(SoulFireView.flame(player, act == null ? null : act.motion, acting, motion == null ? now(partialTick) : Math.max(0.0f, now(partialTick) - motion.vortex)));
 		} else if (style == Style.SUN) {
 			HeldWeapon.Attached flame = flame(player, stack, partialTick);
 			if (flame == null && act == Act.SUN_GATHER) {

@@ -2,6 +2,7 @@
 """What the soul of the abyss strengthens: the abyssal altar, the look of an abyssal key, the key it turns into in the end, the
 chests of the harder dungeons, and the names.
 Run after gen_dungeon.py, gen_abyss_dungeons.py and gen_sun_dungeons.py: it writes on from the chests and the item definition of the key."""
+import colorsys
 import json
 import math
 import os
@@ -33,22 +34,12 @@ def mc(name):
     return f"minecraft:{name}"
 
 
-# ------------------------------------------------------------------ the altar, simple until its model arrives
-def box(x0, y0, z0, x1, y1, z1, side, top=None):
-    faces = {}
-    for face in ("north", "south", "east", "west", "up", "down"):
-        u0, u1 = (x0, x1) if face not in ("east", "west") else (z0, z1)
-        v0, v1 = (16 - y1, 16 - y0) if face not in ("up", "down") else (z0, z1)
-        faces[face] = {"texture": "#" + (top if top and face == "up" else side), "uv": [u0, v0, u1, v1]}
-    return {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": faces}
-
-
-posts = [box(x, 12, z, x + 2, 16, z + 2, "crystal") for x in (1, 13) for z in (1, 13)]
-write(f"{ASSETS}/models/block/abyss_altar.json", {"parent": mc("block/block"),
-      "textures": {"particle": mod("block/abyss_bricks"), "brick": mod("block/abyss_bricks"), "tile": mod("block/abyss_tiles"), "bowl": mod("block/abyss_lamp"), "crystal": mod("block/abyss_crystal")},
-      "elements": [box(1, 0, 1, 15, 3, 15, "tile"), box(4, 3, 4, 12, 9, 12, "brick"), box(1, 9, 1, 15, 12, 15, "tile"), box(4, 12, 4, 12, 13, 12, "bowl"), *posts]})
+# ------------------------------------------------------------------ the altar
+# Drawn from its own model (models/monsters/abyss_altar.bbmodel, tools/import_bbmodel.py): the block model only says what its pieces
+# look like when broken and how the item is held.
+write(f"{ASSETS}/models/block/abyss_altar.json", {"parent": mc("block/block"), "textures": {"particle": mod("block/abyss_bricks")}})
 write(f"{ASSETS}/blockstates/abyss_altar.json", {"variants": {"": {"model": mod("block/abyss_altar")}}})
-write(f"{ASSETS}/items/abyss_altar.json", {"model": {"type": mc("model"), "model": mod("block/abyss_altar")}})
+write(f"{ASSETS}/items/abyss_altar.json", {"model": {"type": mc("special"), "base": mod("block/abyss_altar"), "model": {"type": mod("abyss_altar")}}})
 write(f"{DATA}/loot_table/blocks/abyss_altar.json", {"type": mc("block"), "pools": [{"rolls": 1, "bonus_rolls": 0.0,
       "entries": [{"type": mc("item"), "name": mod("abyss_altar")}], "conditions": [{"condition": mc("survives_explosion")}]}]})
 write(f"{DATA}/recipe/abyss_altar.json", {"type": mc("crafting_shaped"), "category": "building", "pattern": [" S ", "AGA", " A "],
@@ -126,6 +117,50 @@ image.save(f"{ITEM}/sealed_key.png")
 write(f"{ASSETS}/models/item/sealed_key.json", {"parent": mc("item/handheld"), "textures": {"layer0": mod("item/sealed_key")}})
 write(f"{ASSETS}/items/sealed_key.json", {"model": {"type": mc("model"), "model": mod("item/sealed_key")}})
 
+# ------------------------------------------------------------------ the look of what is abyssal
+# Weapons and armour that are full have models of their own: models/item/abyssal_<name>.json as Blockbench wrote them, icons
+# textures/item/abyssal_<piece>.png, and what is worn from tools/import_bbmodel.py. Run this again after anything that writes
+# the item definitions anew.
+PIECES = [f"{armor_set}_{piece}" for armor_set in ("withered_king", "soulfire") for piece in ("helmet", "chestplate", "leggings", "boots")]
+WEAPONS = ["withered_king_axe", "soulfire_staff"]
+LOOKS = PIECES + WEAPONS + ["withered_king_axe_aura", "soulfire_staff_flame"]
+for name in PIECES:
+    write(f"{ASSETS}/models/item/abyssal_{name}.json", {"parent": mc("item/generated"), "textures": {"layer0": mod(f"item/abyssal_{name}")}})
+
+
+def swapped(node):
+    """The same choice of models, each swapped for its abyssal one."""
+    if isinstance(node, list):
+        return [swapped(value) for value in node]
+    if not isinstance(node, dict):
+        return node
+    if node.get("type") == mc("model") and node["model"].split("item/")[-1] in LOOKS:
+        return dict(node, model=node["model"].replace("item/", "item/abyssal_"))
+    return {key: swapped(value) for key, value in node.items()}
+
+
+for name in PIECES + WEAPONS:
+    plain = read(f"{ASSETS}/items/{name}.json")["model"]
+    if plain.get("component") == mod("abyssal"):
+        plain = plain["on_false"]
+    write(f"{ASSETS}/items/{name}.json", {"model": {"type": mc("condition"), "property": mc("has_component"), "component": mod("abyssal"),
+                                                     "on_true": swapped(plain), "on_false": plain}})
+
+# The flames of both weapons and of their blows are models of their own, in teal; of abyssal ones they are violet. Only the hue is
+# turned; what heals and what strengthens keeps its colour.
+for name in ("king_aura", "king_cleave", "king_roots", "king_spin", "king_whirl", "root_run", "guard_shatter",
+             "soul_flame", "soul_bolt", "soul_cast", "soul_pillar", "flame_ring"):
+    image = Image.open(f"{ASSETS}/textures/effect/{name}.png").convert("RGBA")
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            red, green, blue, alpha = pixels[x, y]
+            hue, saturation, value = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
+            if alpha and 140 <= hue * 360 <= 215:
+                hue = (276 + (hue * 360 - 178) * 0.3) / 360
+                pixels[x, y] = (*(round(c * 255) for c in colorsys.hsv_to_rgb(hue, saturation * 0.85, value)), alpha)
+    image.save(f"{ASSETS}/textures/effect/abyssal_{name}.png")
+
 # ------------------------------------------------------------------ chests
 for theme in ("gaol", "cathedral", "palace"):
     table = read(f"{DATA}/loot_table/chests/dungeon_reward_{theme}.json")
@@ -162,11 +197,10 @@ TEXT = {
     "entity.delversrealm.chain_lattice": ("鎖の牢", "Chain Lattice"),
     "entity.delversrealm.shadow_hand": ("影の手", "Shadow Hand"),
 }
-GEAR = {"withered_king_axe", "soulfire_staff"} | {f"{armor_set}_{piece}" for armor_set in ("withered_king", "soulfire") for piece in ("helmet", "chestplate", "leggings", "boots")}
 for i, lang in enumerate(("ja_jp", "en_us")):
     names = read(f"{ASSETS}/lang/{lang}.json")
     names.update({name: value[i] for name, value in TEXT.items()})
-    for gear in sorted(GEAR):
+    for gear in sorted(PIECES + WEAPONS):
         plain = names[f"item.delversrealm.{gear}"]
         names[f"item.delversrealm.abyssal_{gear}"] = ("冥魂の" if i == 0 else "Abyssal ") + plain
     write(f"{ASSETS}/lang/{lang}.json", names)

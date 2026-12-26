@@ -30,11 +30,12 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Draws the sun altar from its model in Blockbench, standing in the world and as an item: "idle" round and round, "light"
+ * Draws the altars of both realms from their models in Blockbench, standing in the world and as an item: "idle" round and round, "light"
  * when shards are poured and "lit" for as long as it shines.
  */
 public class InfusionAltarRenderer implements BlockEntityRenderer<InfusionAltarBlockEntity, InfusionAltarRenderer.State> {
-	private static final String NAME = "sunlight_altar";
+	private static final String SUN = "sunlight_altar";
+	private static final String ABYSS = "abyss_altar";
 	/** Ticks over which it settles back to idle. */
 	private static final float SETTLE = 10.0f;
 
@@ -55,8 +56,8 @@ public class InfusionAltarRenderer implements BlockEntityRenderer<InfusionAltarB
 		/** Ticks "light" takes. */
 		private final float lighting;
 
-		AltarModel(boolean glowing) {
-			this(RealmGeometry.wildMonster(NAME, glowing));
+		AltarModel(String name, boolean glowing) {
+			this(RealmGeometry.wildMonster(name, glowing));
 		}
 
 		private AltarModel(RealmGeometry geometry) {
@@ -99,10 +100,17 @@ public class InfusionAltarRenderer implements BlockEntityRenderer<InfusionAltarB
 
 	/** The altar's two layers: what it is and what of it shines. */
 	private static final class Layers {
-		private final AltarModel body = new AltarModel(false);
-		private final AltarModel glow = new AltarModel(true);
-		private final RenderType solid = RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + NAME + ".png"));
-		private final RenderType shining = RenderTypes.entityTranslucentEmissive(DelversRealm.id("textures/entity/monster/" + NAME + "_glow.png"));
+		private final AltarModel body;
+		private final AltarModel glow;
+		private final RenderType solid;
+		private final RenderType shining;
+
+		Layers(String name) {
+			this.body = new AltarModel(name, false);
+			this.glow = new AltarModel(name, true);
+			this.solid = RenderTypes.entityCutout(DelversRealm.id("textures/entity/monster/" + name + ".png"));
+			this.shining = RenderTypes.entityTranslucentEmissive(DelversRealm.id("textures/entity/monster/" + name + "_glow.png"));
+		}
 
 		/** In the space of a block: from 0 to 1, its floor at 0. */
 		void submit(State state, PoseStack poses, SubmitNodeCollector collector, int light, int overlay, int outline,
@@ -124,7 +132,11 @@ public class InfusionAltarRenderer implements BlockEntityRenderer<InfusionAltarB
 
 	/** The altar as an item: as it stands when nobody is at it. */
 	private static final class AsItem implements SpecialModelRenderer<Unit> {
-		private final Layers layers = new Layers();
+		private final Layers layers;
+
+		AsItem(String name) {
+			this.layers = new Layers(name);
+		}
 
 		@Override
 		public void submit(@Nullable Unit argument, PoseStack poses, SubmitNodeCollector collector, int light, int overlay, boolean foil, int outline) {
@@ -145,24 +157,27 @@ public class InfusionAltarRenderer implements BlockEntityRenderer<InfusionAltarB
 		}
 	}
 
-	private record Unbaked() implements SpecialModelRenderer.Unbaked<Unit> {
-		static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
+	private record Unbaked(String name) implements SpecialModelRenderer.Unbaked<Unit> {
+		static final MapCodec<Unbaked> OF_SUN = MapCodec.unit(new Unbaked(SUN));
+		static final MapCodec<Unbaked> OF_ABYSS = MapCodec.unit(new Unbaked(ABYSS));
 
 		@Override
 		public SpecialModelRenderer<Unit> bake(SpecialModelRenderer.BakingContext context) {
-			return new AsItem();
+			return new AsItem(name);
 		}
 
 		@Override
 		public MapCodec<Unbaked> type() {
-			return MAP_CODEC;
+			return name.equals(SUN) ? OF_SUN : OF_ABYSS;
 		}
 	}
 
-	private final Layers layers = new Layers();
+	private final Layers sun = new Layers(SUN);
+	private final Layers abyss = new Layers(ABYSS);
 
 	static void init() {
-		SpecialModelRenderers.ID_MAPPER.put(DelversRealm.id("sun_altar"), Unbaked.MAP_CODEC);
+		SpecialModelRenderers.ID_MAPPER.put(DelversRealm.id("sun_altar"), Unbaked.OF_SUN);
+		SpecialModelRenderers.ID_MAPPER.put(DelversRealm.id("abyss_altar"), Unbaked.OF_ABYSS);
 		BlockEntityRenderers.register(ModBlocks.INFUSION_ALTAR_ENTITY, context -> new InfusionAltarRenderer());
 	}
 
@@ -183,9 +198,6 @@ public class InfusionAltarRenderer implements BlockEntityRenderer<InfusionAltarB
 
 	@Override
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
-		if (state.abyss) {
-			return; // a model of its own is still to come: until then it is a block like others
-		}
-		layers.submit(state, poses, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
+		(state.abyss ? abyss : sun).submit(state, poses, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
 	}
 }

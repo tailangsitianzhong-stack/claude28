@@ -29,10 +29,10 @@ public class ShadowHand extends Entity {
 		this.setNoGravity(true);
 	}
 
-	static ShadowHand reach(ServerLevel level, LightEater master, Vec3 at) {
+	static ShadowHand reach(ServerLevel level, LightEater master, Vec3 at, float yaw) {
 		ShadowHand hand = ModEnemies.SHADOW_HAND.create(level, EntitySpawnReason.TRIGGERED);
 		hand.master = master;
-		hand.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360.0f, 0.0f);
+		hand.snapTo(at.x, at.y, at.z, yaw, 0.0f);
 		level.addFreshEntity(hand);
 		return hand;
 	}

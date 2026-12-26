@@ -1,33 +1,69 @@
 {
-  "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:display_context",
-    "cases": [
-      {
-        "when": [
-          "gui",
-          "ground",
-          "fixed",
-          "on_shelf"
-        ],
-        "model": {
-          "type": "minecraft:composite",
-          "models": [
-            {
-              "type": "minecraft:model",
-              "model": "delversrealm:item/withered_king_axe"
-            },
-            {
-              "type": "minecraft:model",
-              "model": "delversrealm:item/withered_king_axe_aura"
-            }
-          ]
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "delversrealm:item/withered_king_axe"
-    }
-  }
+	"model": {
+		"type": "minecraft:condition",
+		"property": "minecraft:has_component",
+		"component": "delversrealm:abyssal",
+		"on_true": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"gui",
+						"ground",
+						"fixed",
+						"on_shelf"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "delversrealm:item/abyssal_withered_king_axe"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "delversrealm:item/abyssal_withered_king_axe_aura"
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:model",
+				"model": "delversrealm:item/abyssal_withered_king_axe"
+			}
+		},
+		"on_false": {
+			"type": "minecraft:select",
+			"property": "minecraft:display_context",
+			"cases": [
+				{
+					"when": [
+						"gui",
+						"ground",
+						"fixed",
+						"on_shelf"
+					],
+					"model": {
+						"type": "minecraft:composite",
+						"models": [
+							{
+								"type": "minecraft:model",
+								"model": "delversrealm:item/withered_king_axe"
+							},
+							{
+								"type": "minecraft:model",
+								"model": "delversrealm:item/withered_king_axe_aura"
+							}
+						]
+					}
+				}
+			],
+			"fallback": {
+				"type": "minecraft:model",
+				"model": "delversrealm:item/withered_king_axe"
+			}
+		}
+	}
 }

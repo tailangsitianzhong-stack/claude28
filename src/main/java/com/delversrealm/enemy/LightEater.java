@@ -311,19 +311,19 @@ public class LightEater extends Boss {
 			return;
 		}
 		for (LivingEntity e : foesAround(level, this.position(), GRASP_FAR)) {
-			hand(level, e.position());
+			hand(level, e.position(), e.getYRot() + 180.0f); // face to face
 		}
 		for (int i = 0; i < phase(); i++) { // and some for those who run without looking
 			double angle = this.random.nextDouble() * Math.PI * 2.0;
 			double away = 3.0 + this.random.nextDouble() * 6.0;
-			hand(level, this.position().add(Math.cos(angle) * away, 0.0, Math.sin(angle) * away));
+			hand(level, this.position().add(Math.cos(angle) * away, 0.0, Math.sin(angle) * away), this.random.nextFloat() * 360.0f);
 		}
 	}
 
-	private void hand(ServerLevel level, Vec3 at) {
+	private void hand(ServerLevel level, Vec3 at, float yaw) {
 		Vec3 floor = new Vec3(at.x, this.getY(), at.z);
 		if (fires == null ? level.getBlockState(BlockPos.containing(floor)).getCollisionShape(level, BlockPos.containing(floor)).isEmpty() : fires.isFloor(floor) && !fires.lights(floor)) {
-			ShadowHand.reach(level, this, floor);
+			ShadowHand.reach(level, this, floor, yaw);
 		}
 	}
 

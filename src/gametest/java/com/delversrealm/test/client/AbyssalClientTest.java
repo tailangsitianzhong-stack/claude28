@@ -37,23 +37,25 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** What the souls of the abyss are for: "abyss_altar" looks at their altar and what lies on it, "hard_gaol", "hard_cathedral" and "hard_palace" open each a dungeon with an abyssal key and look at what only its master does there. */
+/** What the souls of the abyss are for: "abyss_altar" looks at their altar and what lies on it, "abyssal_look" at the two sets, plain and full, "hard_gaol", "hard_cathedral" and "hard_palace" open each a dungeon with an abyssal key and look at what only its master does there. */
 public class AbyssalClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		for (String suite : new String[] {"abyss_altar", "hard_gaol", "hard_cathedral", "hard_palace"}) {
+		for (String suite : new String[] {"abyss_altar", "abyssal_look", "hard_gaol", "hard_cathedral", "hard_palace"}) {
 			if (!CavernsClientTest.enabled(suite)) {
 				continue;
 			}
@@ -64,6 +66,8 @@ public class AbyssalClientTest implements FabricClientGameTest {
 				}
 				if (suite.equals("abyss_altar")) {
 					altar(context, world, server);
+				} else if (suite.equals("abyssal_look")) {
+					look(context, server);
 				} else {
 					through(context, server, suite.equals("hard_gaol") ? DungeonTheme.GAOL : suite.equals("hard_palace") ? DungeonTheme.PALACE : DungeonTheme.CATHEDRAL);
 				}
@@ -71,7 +75,7 @@ public class AbyssalClientTest implements FabricClientGameTest {
 		}
 	}
 
-	private static ItemStack filled(ItemStack stack) {
+	static ItemStack filled(ItemStack stack) {
 		while (Infusion.pour(stack)) {
 		}
 		return stack;
@@ -151,6 +155,53 @@ public class AbyssalClientTest implements FabricClientGameTest {
 			menu.broadcastChanges();
 		});
 		context.waitTicks(5);
+	}
+
+	// ---------------------------------------------------------------- what is worn
+
+	private static ItemStack piece(ArmorSet set, ArmorType type, boolean full) {
+		ItemStack stack = new ItemStack(set.get(type));
+		return full ? filled(stack) : stack;
+	}
+
+	/** Both sets, plain and full, side by side on stands, by day and by night, and then on the player. */
+	private static void look(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("fill -14 -61 -4 14 -61 22 minecraft:smooth_stone");
+		server.runCommand("tp @p 0.0 -60 0.0 0 8");
+		server.runCommand("time set noon");
+		server.runOnServer(s -> {
+			int i = 0;
+			for (ArmorSet set : new ArmorSet[] {ArmorSet.WITHERED_KING, ArmorSet.SOULFIRE}) {
+				for (boolean full : new boolean[] {false, true}) {
+					for (int side = 0; side < 2; side++) { // their fronts, and further to the side their backs
+						ArmorStand stand = new ArmorStand(player(s).level(), 5.6 - i * 1.6 - side * 6.4, -60.0, 5.0);
+						stand.setYRot(side == 0 ? 180.0f : 0.0f);
+						set.pieces().forEach(piece -> stand.setItemSlot(piece.getSlot(), piece(set, piece, full)));
+						player(s).level().addFreshEntity(stand);
+					}
+					i++;
+				}
+			}
+		});
+		context.runOnClient(client -> client.options.hideGui = true);
+		context.waitTicks(40);
+		context.takeScreenshot("abyssal_armour_day");
+		server.runCommand("time set midnight");
+		context.waitTicks(30);
+		context.takeScreenshot("abyssal_armour_night");
+		server.runCommand("time set noon");
+		server.runCommand("kill @e[type=armor_stand]");
+		for (ArmorSet set : new ArmorSet[] {ArmorSet.WITHERED_KING, ArmorSet.SOULFIRE}) {
+			server.runOnServer(s -> {
+				set.pieces().forEach(piece -> player(s).setItemSlot(piece.getSlot(), piece(set, piece, true)));
+				hold(player(s), filled(new ItemStack(set == ArmorSet.WITHERED_KING ? ModItems.WITHERED_KING_AXE : ModItems.SOULFIRE_STAFF)));
+			});
+			for (CameraType camera : CameraType.values()) {
+				context.runOnClient(client -> client.options.setCameraType(camera));
+				context.waitTicks(25);
+				context.takeScreenshot("abyssal_worn_" + set.id + "_" + camera.name().toLowerCase(java.util.Locale.ROOT));
+			}
+		}
 	}
 
 	// ---------------------------------------------------------------- the dungeons

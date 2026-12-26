@@ -33,6 +33,7 @@ import org.lwjgl.glfw.GLFW;
  *   DR_CLIENT_TEST=staff xvfb-run -a ./gradlew runClientGameTest
  */
 public class SoulStaffClientTest implements FabricClientGameTest {
+	private static boolean abyssal;
 	private static final int FIRST_ID = 960_000;
 	private static final float DAMAGE = 9.0f;
 	private static final float[] YAWS = {180.0f, 90.0f, -90.0f, 0.0f};
@@ -49,9 +50,20 @@ public class SoulStaffClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!CavernsClientTest.enabled("staff")) {
-			return;
+		for (String suite : new String[] {"staff", "abyssal_staff"}) { // and with all the souls it takes
+			if (CavernsClientTest.enabled(suite)) {
+				abyssal = !suite.equals("staff");
+				run(context);
+			}
 		}
+	}
+
+	private static ItemStack staff() {
+		ItemStack staff = new ItemStack(ModItems.SOULFIRE_STAFF);
+		return abyssal ? AbyssalClientTest.filled(staff) : staff;
+	}
+
+	private static void run(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
 			world.getClientLevel().waitForChunksRender();
@@ -77,7 +89,7 @@ public class SoulStaffClientTest implements FabricClientGameTest {
 				other.snapTo(at(i), YAWS[i], 0.0f);
 				other.setYBodyRot(YAWS[i]);
 				other.setYHeadRot(YAWS[i]);
-				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SOULFIRE_STAFF));
+				other.setItemInHand(InteractionHand.MAIN_HAND, staff());
 				client.level.addEntity(other);
 			}
 		});
@@ -179,7 +191,7 @@ public class SoulStaffClientTest implements FabricClientGameTest {
 	private static void own(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("gamemode survival @p");
 		server.runCommand("clear @p");
-		server.runCommand("item replace entity @p hotbar.0 with delversrealm:soulfire_staff");
+		server.runOnServer(s -> player(s).getInventory().setItem(0, staff()));
 		String[] items = {"soulfire_staff", "soulfire_claws", "soulfire_orb", "soulfire_haft", "soul_iron", "royal_crest", "mire_fang", "umbral_crystal"};
 		for (int i = 0; i < items.length; i++) {
 			server.runCommand("item replace entity @p inventory." + i + " with delversrealm:" + items[i]);

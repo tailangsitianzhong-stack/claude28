@@ -2,14 +2,15 @@ package com.delversrealm.test.client;
 
 import static com.delversrealm.test.client.MonsterClientTest.act;
 import static com.delversrealm.test.client.MonsterClientTest.clear;
-import static com.delversrealm.test.client.MonsterClientTest.summon;
 
 import com.delversrealm.enemy.Acolyte;
 import com.delversrealm.enemy.Archer;
 import com.delversrealm.enemy.Brawler;
 import com.delversrealm.enemy.Bulwark;
+import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.DungeonMonster.Action;
 import com.delversrealm.enemy.Overseer;
+import com.delversrealm.item.Infusion;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -21,6 +22,8 @@ import net.minecraft.world.phys.AABB;
  * Screenshots of the fifteen of the three dungeons of the abyss: standing, and each in what it does.
  *
  *   DR_CLIENT_TEST=deep_foes xvfb-run -a ./gradlew runClientGameTest
+ *
+ * and with "abyssal_foes" as they are in the harder form of those.
  */
 public class AbyssDungeonFoesClientTest implements FabricClientGameTest {
 	/** Front line, ranged, heavy, support, guardian. */
@@ -28,13 +31,27 @@ public class AbyssDungeonFoesClientTest implements FabricClientGameTest {
 			{"gaol_warder", "gaol_arbalist", "gaol_brute", "gaol_chaplain", "gaol_captain"},
 			{"glass_templar", "prism_cantor", "rose_colossus", "candle_deacon", "censer_canon"},
 			{"masked_duelist", "silhouette_archer", "fallen_chandelier", "dirge_fiddler", "mirror_marchioness"}};
+	private static boolean abyssal;
 	private static final String[] NAMES = {"gaol", "cathedral", "palace"};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!CavernsClientTest.enabled("deep_foes")) {
-			return;
+		for (String suite : new String[] {"deep_foes", "abyssal_foes"}) {
+			if (CavernsClientTest.enabled(suite)) {
+				abyssal = suite.equals("abyssal_foes");
+				run(context);
+			}
 		}
+	}
+
+	private static void summon(TestServerContext server, String name, double x, double z, int yaw) {
+		MonsterClientTest.summon(server, name, x, z, yaw);
+		if (abyssal) {
+			server.runOnServer(s -> s.overworld().getEntitiesOfClass(DungeonMonster.class, new AABB(-40, -70, -40, 40, -30, 40)).forEach(monster -> monster.infuse(Infusion.ABYSS)));
+		}
+	}
+
+	private static void run(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getClientLevel().waitForChunksRender();
 			TestServerContext server = world.getServer();

@@ -19,6 +19,10 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import org.jspecify.annotations.Nullable;
+import com.delversrealm.item.Infusion;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -136,6 +140,7 @@ public final class WeaponEffects {
 		}
 	}
 
+	private static final String ABYSSAL = "abyssal_";
 	private static final Map<String, LashModel> LASHES = new HashMap<>();
 	private static final Map<String, EffectModel> MODELS = new HashMap<>();
 	private static final List<Effect> EFFECTS = new ArrayList<>();
@@ -238,9 +243,14 @@ public final class WeaponEffects {
 	}
 
 	/** The model {@code name} playing {@code motion}, or its only one. */
+	/** An effect of that player's weapon: in the colours of the abyss (textures/effect/abyssal_*.png, the same model) if it is full of it. */
+	static String of(@Nullable Entity user, String name) {
+		return user instanceof LivingEntity holder && Infusion.of(holder.getMainHandItem()) == Infusion.ABYSS && Infusion.isFull(holder.getMainHandItem()) ? ABYSSAL + name : name;
+	}
+
 	private static EffectModel model(String name, String motion) {
 		return MODELS.computeIfAbsent(name + "/" + motion, key -> {
-			RealmGeometry geometry = RealmGeometry.weapon("effect", name);
+			RealmGeometry geometry = RealmGeometry.weapon("effect", name.startsWith(ABYSSAL) ? name.substring(ABYSSAL.length()) : name);
 			return new EffectModel(name, geometry, motion != null ? motion : geometry.animations().iterator().next());
 		});
 	}

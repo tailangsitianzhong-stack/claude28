@@ -35,6 +35,7 @@ import org.lwjgl.glfw.GLFW;
  *   DR_CLIENT_TEST=axe xvfb-run -a ./gradlew runClientGameTest
  */
 public class KingAxeClientTest implements FabricClientGameTest {
+	private static boolean abyssal;
 	private static final int FIRST_ID = 940_000;
 	private static final float[] YAWS = {180.0f, 90.0f, -90.0f, 0.0f};
 
@@ -50,9 +51,25 @@ public class KingAxeClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!CavernsClientTest.enabled("axe")) {
-			return;
+		for (String suite : new String[] {"axe", "abyssal_axe"}) { // and with all the souls it takes
+			if (CavernsClientTest.enabled(suite)) {
+				abyssal = !suite.equals("axe");
+				run(context);
+			}
 		}
+	}
+
+	/** What one blow does. */
+	private static float attack() {
+		return abyssal ? 21.6f : 18.0f;
+	}
+
+	private static ItemStack axe() {
+		ItemStack axe = new ItemStack(ModItems.WITHERED_KING_AXE);
+		return abyssal ? AbyssalClientTest.filled(axe) : axe;
+	}
+
+	private static void run(ClientGameTestContext context) {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
 			world.getClientLevel().waitForChunksRender();
@@ -78,7 +95,7 @@ public class KingAxeClientTest implements FabricClientGameTest {
 				other.snapTo(at(i), YAWS[i], 0.0f);
 				other.setYBodyRot(YAWS[i]);
 				other.setYHeadRot(YAWS[i]);
-				other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WITHERED_KING_AXE));
+				other.setItemInHand(InteractionHand.MAIN_HAND, axe());
 				client.level.addEntity(other);
 			}
 		});
@@ -186,7 +203,7 @@ public class KingAxeClientTest implements FabricClientGameTest {
 	private static void own(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("gamemode survival @p");
 		server.runCommand("clear @p");
-		server.runCommand("item replace entity @p hotbar.0 with delversrealm:withered_king_axe");
+		server.runOnServer(s -> player(s).getInventory().setItem(0, axe()));
 		String[] items = {"withered_king_axe", "king_axe_head", "king_axe_vortex", "king_axe_haft", "ash_ember", "royal_crest", "pale_heartwood", "umbral_crystal"};
 		for (int i = 0; i < items.length; i++) {
 			server.runCommand("item replace entity @p inventory." + i + " with delversrealm:" + items[i]);
@@ -201,7 +218,7 @@ public class KingAxeClientTest implements FabricClientGameTest {
 			shots(context, name + "_cleaves", 4, 9, 11, 13, 16, 24, 31, 33, 35, 37);
 			context.getInput().releaseKey(options -> options.keyAttack);
 			context.waitTicks(30);
-			float hits = (before - health(server)) / 18.0f;
+			float hits = (before - health(server)) / attack();
 			check(Math.abs(hits - 2.0f) < 0.05f, "two swings: " + hits);
 			// the use key: round and round
 			stage(context, server, 2.8, view);
@@ -211,7 +228,7 @@ public class KingAxeClientTest implements FabricClientGameTest {
 			context.getInput().releaseKey(options -> options.keyUse);
 			shots(context, name + "_slows", 6, 8, 10, 12, 14, 17, 21, 26);
 			context.waitTicks(20);
-			hits = (before - health(server)) / (18.0f * KingAxe.SPIN_FORCE);
+			hits = (before - health(server)) / (attack() * KingAxe.SPIN_FORCE);
 			// a picture takes a moment of its own, so it may be one turn more; KingAxeTests counts them exactly
 			check(hits > 2.95f && hits < 5.05f && Math.abs(hits - Math.round(hits)) < 0.05f, "a few turns and the last one: " + hits);
 			check(context.computeOnClient(client -> !com.delversrealm.item.Technique.SPIN.ready(client.player)), "takes a rest");
@@ -220,14 +237,14 @@ public class KingAxeClientTest implements FabricClientGameTest {
 			before = health(server);
 			context.getInput().pressKey(GLFW.GLFW_KEY_R);
 			shots(context, name + "_root", 6, 11, 14, 16, 18, 20, 24, 34, 60, 78, 86);
-			check(Math.abs(before - health(server) - 18.0f * KingAxe.ROOT_FORCE) < 0.3f, "the root hurts: " + (before - health(server)));
+			check(Math.abs(before - health(server) - attack() * KingAxe.ROOT_FORCE) < 0.3f, "the root hurts: " + (before - health(server)));
 			context.takeScreenshot("axe_" + name + "_waits");
 			// Z: the guard
 			stage(context, server, 2.8, view);
 			before = health(server);
 			context.getInput().pressKey(GLFW.GLFW_KEY_Z);
 			shots(context, name + "_guard", 8, 13, 16, 18, 19, 21, 24, 28, 34);
-			check(Math.abs(before - health(server) - 18.0f * KingAxe.GUARD_FORCE) < 0.3f, "the blow: " + (before - health(server)));
+			check(Math.abs(before - health(server) - attack() * KingAxe.GUARD_FORCE) < 0.3f, "the blow: " + (before - health(server)));
 			// B: the throw
 			stage(context, server, 7.0, view);
 			before = health(server);
@@ -246,7 +263,7 @@ public class KingAxeClientTest implements FabricClientGameTest {
 		context.waitTicks(50);
 		check(context.computeOnClient(client -> !com.delversrealm.item.Techniques.isBusy(client.player)), "over, though the key is still held");
 		context.getInput().releaseKey(options -> options.keyUse);
-		check(server.computeOnServer(s -> player(s).getAttributeValue(Attributes.ATTACK_DAMAGE)) == 18.0, "attack");
+		check(Math.abs(server.computeOnServer(s -> player(s).getAttributeValue(Attributes.ATTACK_DAMAGE)) - attack()) < 0.01, "attack");
 		check(!server.computeOnServer(s -> player(s).hasEffect(MobEffects.SLOWNESS)), "nobody slows the player");
 		context.waitTicks(80);
 		server.runCommand("kill @e[type=!minecraft:player]"); // it would stand before the camera

@@ -1,6 +1,9 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "delversrealm:block/abyss_altar"
+		"type": "minecraft:special",
+		"base": "delversrealm:block/abyss_altar",
+		"model": {
+			"type": "delversrealm:abyss_altar"
+		}
 	}
 }
