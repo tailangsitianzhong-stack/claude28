@@ -279,11 +279,11 @@ public class VoidTitan extends VoidKing {
 		}
 		Collections.shuffle(whole, new Random(this.random.nextLong()));
 		whole.subList(0, count).forEach(i -> eye(i, true, false));
-		sounds("eyes.open", where("torso"), 7.0f);
+		sounds("eyes.open", where("torso"), 14.0f);
 	}
 
 	private void shutEyes() {
-		sounds("eyes.close", where("torso"), 6.0f);
+		sounds("eyes.close", where("torso"), 12.0f);
 		openEyes().forEach(i -> eye(i, false, false));
 	}
 
@@ -308,7 +308,7 @@ public class VoidTitan extends VoidKing {
 			return true;
 		}
 		if (off(where("hips"), from, to) < BODY || off(where("torso"), from, to) < BODY || off(where("face"), from, to) < BODY) {
-			both("glance", to, 4.0f);
+			both("glance", to, 8.0f);
 			if (openEyes().isEmpty() && gunner instanceof ServerPlayer player) {
 				player.sendSystemMessage(Component.translatable("dungeon.delversrealm.sealed.closed").withStyle(ChatFormatting.LIGHT_PURPLE), true);
 			}
@@ -325,7 +325,7 @@ public class VoidTitan extends VoidKing {
 		spray(level, ParticleTypes.EXPLOSION, at.x, at.y, at.z, 6, 1.0, 1.0, 1.0, 0.0);
 		spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CRYING_OBSIDIAN.defaultBlockState()), at.x, at.y, at.z, 140, 1.2, 1.2, 1.2, 0.3);
 		spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 160, 1.0, 1.0, 1.0, 0.6);
-		sounds("eye.burst", at, 8.0f);
+		sounds("eye.burst", at, 16.0f);
 		shake(this.position(), 100.0, 1.2f, 14);
 		for (LivingEntity e : foes(level)) {
 			if (e instanceof ServerPlayer player) {
@@ -503,7 +503,7 @@ public class VoidTitan extends VoidKing {
 			case RAIN -> rain(level, ticks);
 			case TIRED, KNEEL_IDLE -> {
 				if (ticks % 34 == 5) {
-					both("strain", where("face"), 6.0f);
+					both("strain", where("face"), 12.0f);
 				}
 			}
 			case KNEEL -> {
@@ -527,7 +527,7 @@ public class VoidTitan extends VoidKing {
 
 	@Override
 	protected float loudness() {
-		return 8.0f;
+		return 16.0f;
 	}
 
 	private Vec3 floor(Vec3 at) {
@@ -554,7 +554,7 @@ public class VoidTitan extends VoidKing {
 			}
 		}
 		if (ticks == ROARS) {
-			both("roar", where("eye"), 9.0f);
+			both("roar", where("eye"), 18.0f);
 			shake(this.position(), 110.0, 2.6f, 40);
 			for (LivingEntity e : foes(level)) {
 				if (e instanceof ServerPlayer player) {
@@ -578,7 +578,7 @@ public class VoidTitan extends VoidKing {
 			return;
 		}
 		if (ticks == SWEEP_FROM) {
-			sounds("sweep.pass", where("torso"), 8.0f);
+			sounds("sweep.pass", where("torso"), 16.0f);
 			shake(this.position(), 100.0, 1.4f, 30);
 		}
 		double now = angle(where(palm));
@@ -618,7 +618,7 @@ public class VoidTitan extends VoidKing {
 		if (since >= 0 && since % every == 0 && since / every < (isAngry() ? 4 : 3)) {
 			VoidMark.wave(level, this, foot, SOLE - 1.0, RINGS_REACH, (int) (RINGS_REACH - SOLE), 0.55f);
 			if (since > 0) {
-				sounds("ring", foot, 6.0f);
+				sounds("ring", foot, 12.0f);
 			}
 			shake(this.position(), 100.0, 1.2f, 10);
 		}
@@ -637,12 +637,12 @@ public class VoidTitan extends VoidKing {
 				hit(level, e, 1.5f, fists, 1.2, 0.8);
 			}
 			thud(level, fists, 3.2f);
-			sounds("crack", fists, 7.0f);
+			sounds("crack", fists, 14.0f);
 			if (isAngry()) {
 				cracks(level, fists, crack + CRACK_EVERY / 2.0, CRACKS_AGAIN);
 			}
 		} else if (ticks == QUAKES + CRACKS_AGAIN && isAngry()) {
-			sounds("crack", fists, 7.0f);
+			sounds("crack", fists, 14.0f);
 		}
 	}
 
@@ -661,7 +661,7 @@ public class VoidTitan extends VoidKing {
 			shake(this.position(), 110.0, 2.2f, 60);
 		}
 		if (RAINS.contains(ticks)) {
-			both("ceiling", this.position().add(0.0, 40.0, -Hollow.TITAN), 8.0f);
+			both("ceiling", this.position().add(0.0, 40.0, -Hollow.TITAN), 16.0f);
 			strew(level, RAIN_ROCKS + (isAngry() ? 8 : 0), at -> true, 30);
 		}
 	}
@@ -696,7 +696,7 @@ public class VoidTitan extends VoidKing {
 			for (LivingEntity e : foesNear(level, middle, 20.0)) {
 				hit(level, e, 0.3f, this.position(), 1.8, 0.6);
 			}
-			sounds("push", middle, 7.0f);
+			sounds("push", middle, 14.0f);
 			spray(level, ParticleTypes.POOF, middle.x, middle.y + 0.5, middle.z, 200, 9.0, 0.4, 9.0, 0.5);
 			shake(this.position(), 100.0, 1.6f, 16);
 		}
@@ -810,7 +810,7 @@ public class VoidTitan extends VoidKing {
 		} else if (ticks == 12) {
 			tell(level, "beam");
 		} else if (ticks == 41) { // the lids give way
-			sounds("beam.open", where("eye"), 10.0f);
+			sounds("beam.open", where("eye"), 20.0f);
 			shake(this.position(), 110.0, 1.6f, 24);
 		}
 		storm(level, ticks);
@@ -837,7 +837,7 @@ public class VoidTitan extends VoidKing {
 		float wide = beamWide();
 		int left = aims(wide) - ticks;
 		if (ticks == 1) { // it grows until the light is there
-			sounds(wide > WIDE ? "beam.aim_long.tell" : "beam.aim.tell", where("eye"), 10.0f, 1.0f);
+			sounds(wide > WIDE ? "beam.aim_long.tell" : "beam.aim.tell", where("eye"), 20.0f, 1.0f);
 		}
 		if (left > locks(wide) && prey != null) {
 			Vec3 to = prey.position().subtract(this.position());
@@ -847,7 +847,7 @@ public class VoidTitan extends VoidKing {
 			this.entityData.set(TARGET, target.toVector3f());
 			aim = (float) Mth.clamp(degrees, -26.0, 26.0);
 		} else if (left == locks(wide)) {
-			sounds("beam.lock", where("eye"), 12.0f, 1.0f);
+			sounds("beam.lock", where("eye"), 24.0f, 1.0f);
 		}
 		storm(level, ticks);
 	}
@@ -855,7 +855,7 @@ public class VoidTitan extends VoidKing {
 	private void fire(ServerLevel level, int ticks) {
 		storm(level, ticks);
 		if (ticks == RUNS_AT) {
-			sounds("beam.fire", where("eye"), 12.0f);
+			sounds("beam.fire", where("eye"), 24.0f);
 			shake(this.position(), 110.0, 2.4f, 26);
 		}
 		if (ticks <= RUNS_AT || ticks > RUNS_AT + RUNS) {
@@ -877,7 +877,7 @@ public class VoidTitan extends VoidKing {
 		}
 		hollow.melt(from, to, wide, GONE);
 		if (ticks % 6 == 0) {
-			sounds("beam.melt", to, 5.0f);
+			sounds("beam.melt", to, 10.0f);
 		}
 		spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), to.x, to.y + 0.5, to.z, 50, wide * 0.5, 0.4, wide * 0.5, 0.4);
 		spray(level, ParticleTypes.REVERSE_PORTAL, to.x, to.y + 0.8, to.z, 40, wide * 0.5, 0.8, wide * 0.5, 0.5);
@@ -891,7 +891,7 @@ public class VoidTitan extends VoidKing {
 			spray(level, ParticleTypes.PORTAL, core.x, core.y, core.z, 200, 6.0, 8.0, 5.0, 2.0);
 			spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), core.x, core.y, core.z, 80, 6.0, 9.0, 4.0, 0.2);
 		} else if (ticks == BURSTS) {
-			sounds("shrink.burst", core, 10.0f);
+			sounds("shrink.burst", core, 20.0f);
 			spray(level, ParticleTypes.EXPLOSION_EMITTER, core.x, core.y, core.z, 2, 1.0, 1.0, 1.0, 0.0);
 			spray(level, ParticleTypes.REVERSE_PORTAL, core.x, core.y, core.z, 500, 1.0, 1.0, 1.0, 1.4);
 			shake(this.position(), 110.0, 3.2f, 30);

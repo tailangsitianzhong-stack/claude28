@@ -75,7 +75,7 @@ public class VoidGiantClientTest implements FabricClientGameTest {
 		server.runCommand("attribute @p minecraft:knockback_resistance base set 1");
 		waitUntil(context, server, 400, "he comes", s -> giant(s) != null);
 		SoundFilm.of(context, server, "void_giant_appears", () -> view(server, 0.0, Hollow.CHAMBER, KING - 24.0, 0.0f, -14.0f), 150, s -> {});
-		film(context, server, "SLAM", 8.0, KING - 25.0, -8.0f, 90);
+		film(context, server, "SLAM", 5.0, KING - 34.0, -8.0f, 90);
 		film(context, server, "SWEEP", 0.0, KING - 34.0, -8.0f, 70);
 		film(context, server, "LASER", 0.0, KING - 34.0, -8.0f, 90);
 		film(context, server, "THROW", 6.0, KING - 34.0, -8.0f, 95);
@@ -87,6 +87,7 @@ public class VoidGiantClientTest implements FabricClientGameTest {
 			player(s).setHealth(player(s).getMaxHealth());
 			return !giant(s).busy();
 		});
+		server.runOnServer(s -> giant(s).hollow().crush(player(s).position(), 100.0));
 		view(server, x, Hollow.CHAMBER, z, 0.0f, pitch);
 		SoundFilm.of(context, server, "void_giant_" + deed.toLowerCase(java.util.Locale.ROOT), () -> server.runOnServer(s -> giant(s).rather(deed)), ticks, s -> player(s).setHealth(player(s).getMaxHealth()));
 	}

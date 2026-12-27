@@ -204,7 +204,7 @@ public class VoidMark extends Entity {
 		for (LivingEntity e : giant.foesNear(level, at, a())) {
 			giant.hit(level, e, strength, at, 0.4, 0.45);
 		}
-		giant.sounds("burst", at, 1.5f);
+		giant.sounds("burst", at, 2.5f);
 		VoidKing.spray(level, ParticleTypes.EXPLOSION, at.x, at.y + 0.6, at.z, 2, a() * 0.3, 0.2, a() * 0.3, 0.0);
 		VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.5, at.z, 30, a() * 0.4, 0.5, a() * 0.4, 0.25);
 	}

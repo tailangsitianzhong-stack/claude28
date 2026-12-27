@@ -330,6 +330,12 @@ public abstract class VoidKing extends DungeonMonster {
 		this.yBodyRot = this.getYRot();
 	}
 
+	/** His own box is that of a pebble, and the game takes what is so small away beyond 64 blocks or less. */
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return true;
+	}
+
 	@Override
 	public int getAmbientSoundInterval() {
 		return 100;

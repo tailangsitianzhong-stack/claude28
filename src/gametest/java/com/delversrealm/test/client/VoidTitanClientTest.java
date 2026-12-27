@@ -266,6 +266,7 @@ public class VoidTitanClientTest implements FabricClientGameTest {
 		picture(context, 14, "1_stares");
 		context.runOnClient(client -> {
 			check(SkyView.isUp(), "seen from behind");
+			check(client.level.getEntitiesOfClass(VoidTitan.class, client.player.getBoundingBox().inflate(100.0)).getFirst().shouldRenderAtSqrDistance(150.0 * 150.0), "he is drawn from the other end of the cavern");
 			Vec3 to = client.level.getEntitiesOfClass(VoidTitan.class, client.player.getBoundingBox().inflate(100.0)).getFirst().position().subtract(client.gameRenderer.getMainCamera().position());
 			float off = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - client.gameRenderer.getMainCamera().yRot());
 			check(Math.abs(off) < 2.0f, "he is in the middle: " + off);

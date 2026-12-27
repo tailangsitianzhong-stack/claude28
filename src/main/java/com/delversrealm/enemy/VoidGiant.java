@@ -275,7 +275,7 @@ public class VoidGiant extends VoidKing {
 
 	@Override
 	protected float loudness() {
-		return 4.0f;
+		return 8.0f;
 	}
 
 	/** He no longer waits: three blows, and the floor is gone, and he with it. The one who sees to the floor calls this. */
@@ -296,7 +296,7 @@ public class VoidGiant extends VoidKing {
 			case PIT_SLAM_RIGHT, PIT_SLAM_LEFT -> slam(level, what, ticks);
 			case PIT_DOWN_RIGHT, PIT_DOWN_LEFT -> {
 				if (ticks % 30 == 5) {
-					both("strain", where("face"), 3.0f);
+					both("strain", where("face"), 6.0f);
 				}
 			}
 			case PIT_SWEEP_RIGHT, PIT_SWEEP_LEFT -> sweep(level, ticks);
@@ -315,7 +315,7 @@ public class VoidGiant extends VoidKing {
 			thud(level, new Vec3(at.x, this.getY(), at.z), 1.4f);
 		}
 		if (ticks == ROARS) {
-			both("roar", where("eye"), 6.0f);
+			both("roar", where("eye"), 12.0f);
 			shake(this.position(), 90.0, 2.2f, 36);
 			Vec3 mouth = where("eye");
 			spray(level, ParticleTypes.SONIC_BOOM, mouth.x, mouth.y - 2.0, mouth.z - 2.0, 4, 1.5, 1.0, 1.5, 0.0);
@@ -364,7 +364,7 @@ public class VoidGiant extends VoidKing {
 			return;
 		}
 		if (ticks == SWEEP_FROM) {
-			sounds("sweep.pass", where("face"), 5.0f);
+			sounds("sweep.pass", where("face"), 10.0f);
 			shake(this.position(), 60.0, 0.9f, 24);
 		}
 		double now = side * angle(where(right ? "right_palm" : "left_palm"));
@@ -430,7 +430,7 @@ public class VoidGiant extends VoidKing {
 			return;
 		}
 		if (ticks == LASER_FROM) {
-			sounds("laser.burn", eye, 5.0f);
+			sounds("laser.burn", eye, 10.0f);
 			shake(this.position(), 90.0, 0.9f, LASER_TO - LASER_FROM);
 		}
 		if (doubled && ticks == LASER_FROM + half) {
@@ -460,7 +460,7 @@ public class VoidGiant extends VoidKing {
 		if (ticks == THROWS) {
 			Vec3 to = target == null ? hollow.onFloor(this.position()) : target;
 			VoidBoulder.hurl(level, this, where("rock"), to, FLIES);
-			sounds("throw.cast", where("rock"), 5.0f);
+			sounds("throw.cast", where("rock"), 10.0f);
 			if (isAngry()) {
 				for (int i = 0; i < 3; i++) {
 					double angle = this.random.nextDouble() * Math.PI * 2.0;
@@ -474,7 +474,7 @@ public class VoidGiant extends VoidKing {
 		boolean again = isAngry() && ticks == RUBBLES + 20;
 		if (ticks == RUBBLES) {
 			Vec3 above = this.position().add(0.0, Hollow.HEIGHT - 1.0, 0.0);
-			both("ceiling", above, 6.0f);
+			both("ceiling", above, 12.0f);
 			shake(this.position(), 90.0, 1.8f, 30);
 			spray(level, ParticleTypes.EXPLOSION, above.x, above.y, above.z, 20, 5.0, 0.3, 2.0, 0.0);
 		}

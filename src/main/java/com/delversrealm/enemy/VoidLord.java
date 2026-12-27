@@ -413,7 +413,7 @@ public class VoidLord extends VoidBlade {
 
 	private void tired(int ticks) {
 		startAction(Action.TIRED, ticks, 0);
-		sounds("tired", this.position(), 1.8f);
+		sounds("tired", this.position(), 3.0f);
 	}
 
 	// ---------------------------------------------------------------- what happens meanwhile
@@ -561,7 +561,7 @@ public class VoidLord extends VoidBlade {
 		this.setPos(at);
 		face(prey.position());
 		VoidMark.circle(level, this, at, 1.2, VANISH - CHOSEN + 2);
-		sounds("behind.tell", at, 2.2f, 1.0f);
+		sounds("behind.tell", at, 4.0f, 1.0f);
 	}
 
 	// ---------------------------------------------------------------- lights that come late
@@ -571,7 +571,7 @@ public class VoidLord extends VoidBlade {
 		for (LivingEntity e : foes.subList(0, Math.min(5, foes.size()))) {
 			VoidMark.blast(level, this, hollow.within(e.position(), ROOM), CAST_RADIUS, CAST_RIPE, 0.8f);
 		}
-		sounds("cast.throw", this.position(), 1.6f);
+		sounds("cast.throw", this.position(), 3.0f);
 	}
 
 	// ---------------------------------------------------------------- among his shapes
@@ -646,7 +646,7 @@ public class VoidLord extends VoidBlade {
 		then.clear();
 		hidesFor = -1;
 		tired(FOUND);
-		sounds("found", this.position(), 3.0f);
+		sounds("found", this.position(), 4.0f);
 	}
 
 	// ---------------------------------------------------------------- the storm
@@ -724,16 +724,16 @@ public class VoidLord extends VoidBlade {
 				burn(level, now, many);
 			}
 			if (ticks == LIT || ticks == BACK) {
-				sounds("storm.burn", this.position(), 2.5f, 1.0f);
+				sounds("storm.burn", this.position(), 5.0f, 1.0f);
 			} else if (ticks == STANDS) { // they will turn back
-				sounds("storm.halt.tell", this.position(), 3.0f, 1.0f);
+				sounds("storm.halt.tell", this.position(), 5.0f, 1.0f);
 			}
 		} else if (ticks == OUT) {
 			this.entityData.set(BEAMS, 0);
 		}
 		if ((angry ? RINGS_ANGRY : RINGS).contains(ticks)) {
 			VoidMark.wave(level, this, this.position(), 1.5, Hollow.NARROW, RING_TAKES, 0.6f);
-			sounds("storm.ring", this.position(), 2.5f);
+			sounds("storm.ring", this.position(), 5.0f);
 		}
 	}
 
@@ -765,8 +765,8 @@ public class VoidLord extends VoidBlade {
 				safe.add(real);
 				VoidMark.safe(level, this, real, SAFE, BURSTS - 1, true);
 				VoidMark.safe(level, this, lie, SAFE, BURSTS - 1, false);
-				sounds("storm.safe", real, 1.5f, 1.0f); // one can hear where it is, and which of them
-				sounds("storm.lie", lie, 1.5f, 1.0f);
+				sounds("storm.safe", real, 3.0f, 1.0f); // one can hear where it is, and which of them
+				sounds("storm.lie", lie, 3.0f, 1.0f);
 			}
 		}
 		if (ticks < BURSTS && ticks % 3 == 0) {

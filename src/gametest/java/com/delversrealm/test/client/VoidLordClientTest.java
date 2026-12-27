@@ -109,13 +109,14 @@ public class VoidLordClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.options.hideGui = true);
 		server.runCommand("attribute @p minecraft:knockback_resistance base set 1");
 		view(server, 0.0, 0.0, -30.0, 0.0f, -14.0f);
+		waitUntil(context, server, 900, "the titan has time", s -> !titan(s).busy());
 		SoundFilm.of(context, server, "void_king_appears", () -> server.runOnServer(s -> titan(s).setHealth(1.0f)), 270, s -> {
 			if (lord(s) != null && lord(s).actionTicks() == 1) {
 				player(s).teleportTo(hollow(s).point(0.0, 0.0, -2.0).x, hollow(s).point(0.0, 0.0, -2.0).y, hollow(s).point(0.0, 0.0, -2.0).z);
 				look(s);
 			}
 		});
-		waitUntil(context, server, 100, "he is there", s -> !lord(s).isEmerging());
+		waitUntil(context, server, 600, "he is there", s -> lord(s) != null && !lord(s).isEmerging());
 		film(context, server, "SLASH", Action.SLASH, 40);
 		film(context, server, "DELAY", Action.DELAY_SLASH, 60);
 		film(context, server, "COMBO", Action.COMBO, 60);
@@ -124,7 +125,14 @@ public class VoidLordClientTest implements FabricClientGameTest {
 		film(context, server, "CAST", Action.CAST, 80);
 		film(context, server, "SPLIT", Action.SPLIT, 150);
 		film(context, server, "COUNTER", Action.COUNTER, 60);
-		film(context, server, "STORM", Action.STORM_RISE, 440);
+		film(context, server, "STORM", Action.STORM_RISE, 340);
+		waitUntil(context, server, 900, "he is tired", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return lord(s).isDoing(Action.TIRED);
+		});
+		view(server, 0.0, 0.0, -5.0, 0.0f, 5.0f);
+		look(server);
+		context.waitTicks(4);
 		SoundFilm.of(context, server, "void_king_dies", () -> server.runOnServer(s -> {
 			lord(s).setHealth(0.05f);
 			lord(s).invulnerableTime = 0;
@@ -142,6 +150,9 @@ public class VoidLordClientTest implements FabricClientGameTest {
 			}
 			return false;
 		});
+		if (server.computeOnServer(s -> player(s).position().subtract(lord(s).position()).horizontalDistance()) > 12.0) { // thrown back by the last one
+			view(server, 0.0, 0.0, -9.0, 0.0f, 0.0f);
+		}
 		SoundFilm.of(context, server, "void_king_" + deed.toLowerCase(java.util.Locale.ROOT), () -> {}, ticks, s -> {
 			player(s).setHealth(player(s).getMaxHealth());
 			if (lord(s) != null && lord(s).isGuarding() && lord(s).actionTicks() > 24) {

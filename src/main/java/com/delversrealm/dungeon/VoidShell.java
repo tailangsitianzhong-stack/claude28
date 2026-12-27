@@ -88,4 +88,10 @@ public class VoidShell extends Projectile {
 		VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.4);
 		level.playSound(null, at.x, at.y, at.z, ModSounds.get("monster.void_shell.burst"), SoundSource.PLAYERS, 3.0f, 1.0f);
 	}
+
+	/** It flies farther than the game would show something so small. */
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return true;
+	}
 }

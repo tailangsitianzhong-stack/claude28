@@ -57,7 +57,7 @@ public abstract class VoidBlade extends DungeonMonster {
 	/** Heard everywhere between the walls of dark. His shapes sound just as he does. */
 	@Override
 	protected float loudness() {
-		return 2.2f;
+		return 4.0f; // so that he is heard across the whole ring
 	}
 
 	@Override
