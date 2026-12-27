@@ -107,7 +107,7 @@ def effects():
         if not log.exists() or s.get("sounds", 1.0) == 0:
             continue
         for line in open(log, encoding="utf-8"):
-            at, name, volume, pitch, x, y, z, ex, ey, ez, yaw = line.rstrip("\n").split("\t")
+            at, name, volume, pitch, x, y, z, ex, ey, ez, yaw = line.rstrip("\n").split("\t")[:11]
             start = s["in"] + (float(at) - trim) / speed
             if not name.startswith("delversrealm:") or start < s["in"] - 0.05 or start >= end - 0.05:
                 continue

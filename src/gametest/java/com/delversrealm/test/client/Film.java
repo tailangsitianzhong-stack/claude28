@@ -62,7 +62,7 @@ public final class Film {
 		}
 	}
 
-	private record Moment(float part) implements DeltaTracker {
+	record Moment(float part) implements DeltaTracker {
 		@Override
 		public float getGameTimeDeltaTicks() {
 			return part;
@@ -80,15 +80,20 @@ public final class Film {
 	}
 
 	/** What the game plays while a scene is filmed: when it is heard in the film, what, how loud, how high, where, and where the camera is. */
-	private static final class Ear implements SoundEventListener {
-		private final List<String> heard = new ArrayList<>();
-		private volatile double now;
+	static final class Ear implements SoundEventListener {
+		final List<String> heard = new ArrayList<>();
+		volatile double now;
 
 		@Override
 		public void onPlaySound(SoundInstance sound, WeighedSoundEvents events, float range) {
 			View from = view;
-			heard.add(String.format(Locale.ROOT, "%.4f\t%s\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f", now, sound.getSound().getLocation(), sound.getVolume(), sound.getPitch(),
-					sound.getX(), sound.getY(), sound.getZ(), from.eye.x, from.eye.y, from.eye.z, from.yaw));
+			if (from == null) { // filmed out of the eyes of the player
+				var player = Minecraft.getInstance().player;
+				from = player == null ? new View(new Vec3(sound.getX(), sound.getY(), sound.getZ()), 0.0f, 0.0f, 0.0, 70.0) : new View(player.getEyePosition(), player.getYRot(), 0.0f, 0.0, 70.0);
+			}
+			heard.add(String.format(Locale.ROOT, "%.4f\t%s\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%s", now, sound.getSound().getLocation(), sound.getVolume(), sound.getPitch(),
+					sound.getX(), sound.getY(), sound.getZ(), from.eye.x, from.eye.y, from.eye.z, from.yaw,
+					sound.isLooping() ? "loop" : sound.isRelative() || sound.getAttenuation() == SoundInstance.Attenuation.NONE ? "near" : "there"));
 		}
 	}
 
@@ -210,6 +215,16 @@ public final class Film {
 
 	/** The screenshots of the test API wait for the graphics card, and the game goes on meanwhile; this one does not. */
 	private static CompletableFuture<Void> picture(Minecraft client, DeltaTracker moment, Path file) {
+		return taken(client, moment).thenAcceptAsync(image -> {
+			try (image) {
+				image.writeToFile(file);
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		});
+	}
+
+	static CompletableFuture<NativeImage> taken(Minecraft client, DeltaTracker moment) {
 		int width = client.getWindow().getWidth();
 		int height = client.getWindow().getHeight();
 		client.getWindow().setWidth(WIDTH);
@@ -231,12 +246,6 @@ public final class Film {
 		if (!read.isDone()) {
 			throw new AssertionError("the picture does not come back");
 		}
-		return read.thenAcceptAsync(image -> {
-			try (image) {
-				image.writeToFile(file);
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
-		});
+		return read;
 	}
 }

@@ -91,7 +91,8 @@
 			"com.delversrealm.test.client.DeepClientTest",
 			"com.delversrealm.test.client.AbyssalClientTest",
 			"com.delversrealm.test.client.SoundClientTest",
-			"com.delversrealm.test.client.FilmClientTest"
+			"com.delversrealm.test.client.FilmClientTest",
+			"com.delversrealm.test.client.VoidKingFightClientTest"
 		]
 	},
 	"mixins": [
