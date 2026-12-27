@@ -7,6 +7,7 @@ import com.delversrealm.dungeon.CourseDevice;
 import com.delversrealm.dungeon.FirePlace;
 import com.delversrealm.dungeon.HolyFlame;
 import com.delversrealm.dungeon.RiddleProp;
+import com.delversrealm.dungeon.SealedGate;
 import com.delversrealm.dungeon.SpiritLantern;
 import com.delversrealm.dungeon.TimeCore;
 import com.delversrealm.dungeon.WaypointStele;
@@ -387,6 +388,8 @@ public final class ModEnemies {
 	public static final EntityType<SpiritLantern> SPIRIT_LANTERN = register("spirit_lantern",
 			EntityType.Builder.<SpiritLantern>of(SpiritLantern::new, MobCategory.MISC).noSave().noSummon().sized(0.9f, 1.5f).clientTrackingRange(8));
 	/** The things in the riddle rooms below the seal towers. */
+	public static final EntityType<SealedGate> SEALED_GATE = register("sealed_gate",
+			EntityType.Builder.<SealedGate>of(SealedGate::new, MobCategory.MISC).noSave().noSummon().sized(3.4f, 7.0f).clientTrackingRange(6).updateInterval(100));
 	public static final EntityType<RiddleProp> RIDDLE_PROP = register("riddle_prop",
 			EntityType.Builder.<RiddleProp>of(RiddleProp::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 2.5f).clientTrackingRange(8).updateInterval(20));
 	/** What the archbishop does to his church, there only while he is. */

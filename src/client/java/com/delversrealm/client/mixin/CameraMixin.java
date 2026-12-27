@@ -1,5 +1,6 @@
 package com.delversrealm.client.mixin;
 
+import com.delversrealm.client.ScreenShake;
 import com.delversrealm.client.SkyView;
 import com.delversrealm.client.weapon.WeaponMotions;
 import net.minecraft.client.Camera;
@@ -43,6 +44,10 @@ public abstract class CameraMixin {
 			setRotation(yRot + Mth.wrapDegrees(SkyView.yaw() - yRot) * above, Mth.lerp(above, xRot, SkyView.pitch()));
 			setPosition(position.lerp(SkyView.position(), above));
 			detached |= above > 0.04f; // before that it would see the inside of the player's head
+		}
+		float shakes = ScreenShake.turn(partialTick, false);
+		if (shakes != 0.0f) {
+			setRotation(yRot + ScreenShake.turn(partialTick, true), xRot + shakes);
 		}
 	}
 

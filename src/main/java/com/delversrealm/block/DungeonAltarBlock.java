@@ -5,6 +5,7 @@ import com.delversrealm.item.DungeonKeyItem;
 import com.delversrealm.item.InfusedKey;
 import com.delversrealm.item.Infusion;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SealedKey;
 import com.delversrealm.world.ModDimensions;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
@@ -56,20 +57,21 @@ public class DungeonAltarBlock extends Block {
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		boolean abyss = level.dimension() == ModDimensions.ABYSSAL_KINGDOM;
 		// Only the server knows which altars are those of castles; the client takes both for right.
-		boolean castle = abyss && (level instanceof ServerLevel server ? Dungeons.isCastle(server, pos) : stack.is(ModItems.ABYSS_SIGIL));
-		int price = castle ? SIGILS : 1;
-		boolean fits = castle ? stack.is(ModItems.ABYSS_SIGIL) : abyss ? stack.is(ModItems.ABYSS_DUNGEON_KEY) : level.dimension() == ModDimensions.FORGOTTEN_RUINS ? stack.is(ModItems.FORGOTTEN_DUNGEON_KEY) : stack.getItem() instanceof DungeonKeyItem;
+		boolean castle = abyss && (level instanceof ServerLevel server ? Dungeons.isCastle(server, pos) : stack.is(ModItems.ABYSS_SIGIL) || SealedKey.is(stack));
+		boolean sealed = castle && SealedKey.is(stack);
+		int price = castle && !sealed ? SIGILS : 1;
+		boolean fits = castle ? sealed || stack.is(ModItems.ABYSS_SIGIL) : abyss ? stack.is(ModItems.ABYSS_DUNGEON_KEY) : level.dimension() == ModDimensions.FORGOTTEN_RUINS ? stack.is(ModItems.FORGOTTEN_DUNGEON_KEY) : stack.getItem() instanceof DungeonKeyItem;
 		if (!fits || stack.getCount() < price) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			boolean infused = InfusedKey.is(stack);
-			Optional<String> problem = infused ? Dungeons.openInfused(serverLevel, pos, stack) : Dungeons.open(serverLevel, pos, stack.getItem() instanceof DungeonKeyItem key ? key.theme : null);
-			tell(player, problem.orElse(castle ? "opening_castle" : infused ? "opening_" + Infusion.of(stack).id : "opening"));
+			Optional<String> problem = sealed ? Dungeons.openSealed(serverLevel, pos, stack) : infused ? Dungeons.openInfused(serverLevel, pos, stack) : Dungeons.open(serverLevel, pos, stack.getItem() instanceof DungeonKeyItem key ? key.theme : null);
+			tell(player, problem.orElse(sealed ? "opening_sealed" : castle ? "opening_castle" : infused ? "opening_" + Infusion.of(stack).id : "opening"));
 			if (problem.isPresent()) {
 				return InteractionResult.FAIL;
 			}
-			if (!infused) { // that one is used up only when all three are conquered
+			if (!infused && !sealed) { // those are used up only when they have been everywhere
 				stack.consume(price, player);
 			}
 		}

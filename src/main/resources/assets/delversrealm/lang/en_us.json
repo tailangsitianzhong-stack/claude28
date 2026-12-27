@@ -1113,7 +1113,7 @@
 	"item.delversrealm.abyssal_abyss_dungeon_key.conquered": "The Abyssal Key remembers %1$s. %2$s to go",
 	"item.delversrealm.abyssal_abyss_dungeon_key.spent": "All three are conquered. The Abyssal Key turns black, and into a key nobody knows...",
 	"item.delversrealm.sealed_key": "Key of the Sealed Throne",
-	"item.delversrealm.sealed_key.lore": "Something looks at you out of it. Nobody knows yet what it opens",
+	"item.delversrealm.sealed_key.lore": "Something looks at you out of it. It leads below the place where the King of the Abyss sat",
 	"block.delversrealm.dungeon_altar.opening_abyssal": "Countless souls cry out, and a harsher dungeon awakens...",
 	"dungeon.delversrealm.abyssal": "Abyssal %s",
 	"dungeon.delversrealm.subtitle.abyssal": "Defeat its master, grown strong on souls",
@@ -1862,5 +1862,16 @@
 	"guide.delversrealm.deep.title": "Depths of the Seals",
 	"guide.delversrealm.deep.body": "Sealed Altars rise by the seal towers of the Abyssal Kingdom. Use an Abyss Dungeon Key (3 abyss shards, a Dungeon Key, castle soul iron). The tower picks the dungeon:\n- Abyssal Gaol\n- Cathedral of Coloured Light\n- Lightless Palace\n\nUse the key in the air for the nearest altar, sneaking for all three. One key per run.\n\nThree riddles wait; a wrong answer brings fire or foes (not at the three doors). Healing: 50. Foes are fierce.\n\nAbyss Souls lie in the reward chest.\n\n[Abyssal Trials]\nPour 5 Abyss Souls into an Abyss Dungeon Key on an Abyss Altar. At the same altars this Abyssal Key opens harder dungeons.\n\n- It stays until all three are conquered\n- Foes: 1.4x health, 1.25x damage. Healing: 30. Harder riddles\n- More souls in the chest\n- After all three it becomes the Key of the Sealed Throne\n\nNew attacks:\n- Gaoler King: stand between the chains; they shift\n- Archbishop: run with the turning cross\n- Eater of Lights: keep moving from the hands, or stay in the light",
 	"guide.delversrealm.abyssal.title": "Abyssal Gear",
-	"guide.delversrealm.abyssal.body": "Pour Abyss Souls on an Abyss Altar into the Withered King's Axe, the Soulfire Staff and their sets. The altar takes 3 abyss shards, crying obsidian and a soul.\n\nPlace a piece and pour; hold the button to go on. What is poured stays in it.\n\nEach soul helps a little, the last a lot, and it changes its look.\n- Weapon: 8 (+20% damage)\n- Chestplate: 6\n- Leggings: 4\n- Helmet, boots: 3\n(+1 armor, +1 toughness each)"
+	"guide.delversrealm.abyssal.body": "Pour Abyss Souls on an Abyss Altar into the Withered King's Axe, the Soulfire Staff and their sets. The altar takes 3 abyss shards, crying obsidian and a soul.\n\nPlace a piece and pour; hold the button to go on. What is poured stays in it.\n\nEach soul helps a little, the last a lot, and it changes its look.\n- Weapon: 8 (+20% damage)\n- Chestplate: 6\n- Leggings: 4\n- Helmet, boots: 3\n(+1 armor, +1 toughness each)",
+	"entity.delversrealm.sealed_gate": "Sealed Gate",
+	"item.delversrealm.sealed_key.unsealed": "It has opened the Sealed Gate. Used on a castle's altar it leads straight there. It is not lost with a fight",
+	"block.delversrealm.dungeon_altar.opening_sealed": "The eye in the key opens. A way to the Sealed Gate appears...",
+	"block.delversrealm.dungeon_altar.needs_king": "This key does not know the way yet. Beat the King of the Abyss and open the gate in his hall",
+	"dungeon.delversrealm.sealed.rises": "The floor of the hall splits, and a sealed gate rises...",
+	"dungeon.delversrealm.sealed.needs_key": "Countless eyes stay shut... It takes the Key of the Sealed Throne",
+	"dungeon.delversrealm.sealed.unlocked": "The chains burst. The eye of the gate looks at you",
+	"dungeon.delversrealm.sealed.fighting": "There is a fight going on behind the gate",
+	"dungeon.delversrealm.sealed.stirs": "Below your feet something immense is about to wake...",
+	"dungeon.delversrealm.sealed.breaks": "The floor is breaking!",
+	"dungeon.delversrealm.sealed.asleep": "It is still asleep... A gate home has opened"
 }

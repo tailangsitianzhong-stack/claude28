@@ -623,9 +623,9 @@ public class FilmClientTest implements FabricClientGameTest {
 	/** A dungeon that nobody has opened, so that its works can run: all its rooms are won. */
 	private static Object dungeon(int id, long seed, DungeonTheme theme) {
 		try {
-			var make = Arrays.stream(DungeonData.Dungeon.class.getDeclaredConstructors()).filter(c -> c.getParameterCount() == 14).findFirst().orElseThrow();
+			var make = Arrays.stream(DungeonData.Dungeon.class.getDeclaredConstructors()).filter(c -> c.getParameterCount() == 16).findFirst().orElseThrow();
 			make.setAccessible(true);
-			return make.newInstance(id, seed, DungeonLayout.VERSION, BlockPos.ZERO, Direction.NORTH, DungeonData.Phase.OPEN, 0, java.util.Collections.nCopies(20, 2), List.of(), 0L, false, false, java.util.Optional.of(theme.id), false);
+			return make.newInstance(id, seed, DungeonLayout.VERSION, BlockPos.ZERO, Direction.NORTH, DungeonData.Phase.OPEN, 0, java.util.Collections.nCopies(20, 2), List.of(), 0L, false, false, java.util.Optional.of(theme.id), false, false, 0);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}

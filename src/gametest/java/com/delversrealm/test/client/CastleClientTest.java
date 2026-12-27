@@ -29,9 +29,11 @@ import com.delversrealm.dungeon.DungeonRun;
 import com.delversrealm.dungeon.DungeonTheme;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.dungeon.EnemyRole;
+import com.delversrealm.dungeon.SealedGate;
 import com.delversrealm.enemy.Boss;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.item.ModItems;
+import com.delversrealm.item.SealedKey;
 import com.delversrealm.ruins.AbyssSites;
 import com.delversrealm.world.ModDimensions;
 import java.util.List;
@@ -226,6 +228,31 @@ public class CastleClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 		server.runOnServer(s -> check(player(s).getMaxHealth() == 28.0f, "the crown gives health: " + player(s).getMaxHealth()));
 
+		// the gate under the throne, and the key to it
+		waitUntil(context, server, 200, "the sealed gate rises", s -> sealed(s) != null && sealed(s).risen(0.0f) >= 1.0f);
+		server.runOnServer(s -> {
+			BlockPos spot = dungeon(s).origin().offset(last(s).floor()).relative(last(s).fromParent().getOpposite(), 10);
+			player(s).teleportTo(player(s).level(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, Set.of(), last(s).fromParent().toYRot(), -8.0f, true);
+		});
+		context.waitTicks(20);
+		context.takeScreenshot("castle_11_sealed_gate");
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			SealedGate gate = sealed(s);
+			check(gate.position().distanceTo(Vec3.atBottomCenterOf(dungeon(s).origin().offset(last(s).floor()))) < 0.1, "in the middle of the hall");
+			check(!p.level().getBlockState(gate.blockPosition()).isAir() && !gate.getBoundingBox().intersects(p.getBoundingBox()), "it is solid, and nobody stands in it");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.ABYSS_SIGIL));
+			p.interactOn(gate, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			check(gate.state() == SealedGate.State.SHUT, "it takes the key");
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SEALED_KEY));
+			p.interactOn(gate, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			check(gate.state() == SealedGate.State.UNLOCKING && SealedKey.knowsTheWay(p.getMainHandItem()), "the key opens it, stays, and knows the way");
+		});
+		waitUntil(context, server, 400, "the sealed gate opens", s -> sealed(s).state() == SealedGate.State.OPEN);
+		context.waitTicks(40);
+		context.takeScreenshot("castle_12_gate_open");
+		server.runOnServer(s -> check(player(s).level().getBlockState(sealed(s).blockPosition()).is(ModBlocks.DUNGEON_GATE), "one can go in"));
+
 		// home through the gate where the throne was
 		server.runOnServer(s -> {
 			BlockPos gate = DungeonBuilder.arrival(dungeon(s).origin(), last(s)).relative(last(s).fromParent(), 3);
@@ -246,6 +273,10 @@ public class CastleClientTest implements FabricClientGameTest {
 			check(!kingdom(s).getBlockState(DungeonAltars.altarBlock(base, facing)).getValue(DungeonAltarBlock.LIT), "the altar waits for new sigils");
 		});
 		System.out.println("[castle] done");
+	}
+
+	private static SealedGate sealed(MinecraftServer s) {
+		return s.getLevel(Dungeons.DUNGEON).getEntities(ModEnemies.SEALED_GATE, e -> true).stream().findFirst().orElse(null);
 	}
 
 	/** Each of the two fires heals once. */

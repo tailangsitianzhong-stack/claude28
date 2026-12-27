@@ -61,7 +61,9 @@ public final class DungeonData extends SavedData {
 				Codec.BOOL.fieldOf("completed").forGetter(d -> d.completed),
 				Codec.BOOL.optionalFieldOf("castle", false).forGetter(d -> d.castle),
 				Codec.STRING.optionalFieldOf("forgotten").forGetter(d -> Optional.ofNullable(d.fixed).map(theme -> theme.id)),
-				Codec.BOOL.optionalFieldOf("sunlit", false).forGetter(d -> d.infused)
+				Codec.BOOL.optionalFieldOf("sunlit", false).forGetter(d -> d.infused),
+				Codec.BOOL.optionalFieldOf("direct", false).forGetter(d -> d.direct),
+				Codec.INT.optionalFieldOf("hollow", SealedThrone.SHUT).forGetter(d -> d.hollow)
 		).apply(i, Dungeon::new));
 
 		final int id;
@@ -86,10 +88,14 @@ public final class DungeonData extends SavedData {
 		final DungeonTheme fixed;
 		/** Opened with a sunlit or an abyssal key. */
 		final boolean infused;
+		/** Opened with the Key of the Sealed Throne: there is nothing but the way to what lies under that. */
+		final boolean direct;
+		/** What has become of the place under the throne (see {@link SealedThrone}). */
+		int hollow;
 		private DungeonLayout layout;
 
 		private Dungeon(int id, long seed, int version, BlockPos altar, Direction facing, Phase phase, int progress, List<Integer> states,
-				List<UUID> players, long emptySince, boolean completed, boolean castle, Optional<String> fixed, boolean infused) {
+				List<UUID> players, long emptySince, boolean completed, boolean castle, Optional<String> fixed, boolean infused, boolean direct, int hollow) {
 			this.id = id;
 			this.seed = seed;
 			this.version = version;
@@ -104,6 +110,8 @@ public final class DungeonData extends SavedData {
 			this.castle = castle;
 			this.fixed = fixed.flatMap(DungeonTheme::byId).filter(theme -> theme.isForgotten() || theme.isDeep()).orElse(null);
 			this.infused = infused && this.fixed != null;
+			this.direct = direct;
+			this.hollow = hollow;
 		}
 
 		public int id() {
@@ -120,7 +128,7 @@ public final class DungeonData extends SavedData {
 
 		public DungeonLayout layout() {
 			if (layout == null) {
-				layout = fixed != null ? fixed.isDeep() ? DungeonLayout.deep(seed, fixed, infused) : DungeonLayout.forgotten(seed, fixed, infused) : castle ? DungeonLayout.castle(seed) : DungeonLayout.generate(seed);
+				layout = fixed != null ? fixed.isDeep() ? DungeonLayout.deep(seed, fixed, infused) : DungeonLayout.forgotten(seed, fixed, infused) : direct ? DungeonLayout.antechamber(seed) : castle ? DungeonLayout.castle(seed) : DungeonLayout.generate(seed);
 			}
 			return layout;
 		}
@@ -205,9 +213,9 @@ public final class DungeonData extends SavedData {
 		return List.copyOf(altars);
 	}
 
-	Dungeon create(long seed, BlockPos altar, Direction facing, long now, boolean castle, @Nullable DungeonTheme fixed, boolean infused) {
+	Dungeon create(long seed, BlockPos altar, Direction facing, long now, boolean castle, @Nullable DungeonTheme fixed, boolean infused, boolean direct) {
 		Dungeon d = new Dungeon(nextId++, seed, DungeonLayout.VERSION, altar, facing, Phase.BUILDING, 0, List.of(), List.of(), now, false, castle,
-				Optional.ofNullable(fixed).map(theme -> theme.id), infused);
+				Optional.ofNullable(fixed).map(theme -> theme.id), infused, direct, direct ? SealedThrone.BUILDING : SealedThrone.SHUT);
 		dungeons.add(d);
 		setDirty();
 		return d;

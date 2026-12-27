@@ -187,7 +187,7 @@ TEXT = {
     KEY + ".conquered": ("冥魂の鍵が「%1$s」の制覇を刻んだ。残り%2$sつ", "The Abyssal Key remembers %1$s. %2$s to go"),
     KEY + ".spent": ("3つの迷宮をすべて制した。冥魂の鍵が黒く染まり、見知らぬ鍵に変わった…", "All three are conquered. The Abyssal Key turns black, and into a key nobody knows..."),
     "item.delversrealm.sealed_key": ("封印の玉座の鍵", "Key of the Sealed Throne"),
-    "item.delversrealm.sealed_key.lore": ("何かの目が、鍵の中からこちらを見ている。使い道はまだわからない", "Something looks at you out of it. Nobody knows yet what it opens"),
+    "item.delversrealm.sealed_key.lore": ("何かの目が、鍵の中からこちらを見ている。深淵の王が座っていた所の下へ続く", "Something looks at you out of it. It leads below the place where the King of the Abyss sat"),
     "block.delversrealm.dungeon_altar.opening_abyssal": ("無数の魂が叫び、より険しい迷宮が目を覚ます…", "Countless souls cry out, and a harsher dungeon awakens..."),
     "dungeon.delversrealm.abyssal": ("冥魂の%s", "Abyssal %s"),
     "dungeon.delversrealm.subtitle.abyssal": ("魂を喰らい力を増した主を倒せ", "Defeat its master, grown strong on souls"),

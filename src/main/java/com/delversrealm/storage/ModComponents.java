@@ -52,6 +52,12 @@ public final class ModComponents {
 			DelversRealm.id("sun_conquered"),
 			DataComponentType.<List<String>>builder().persistent(Codec.STRING.listOf()).networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())).build());
 
+	/** On a Key of the Sealed Throne: it has opened the gate there ({@code item/SealedKey}). */
+	public static final DataComponentType<Unit> UNSEALED = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			DelversRealm.id("unsealed"),
+			DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
+
 	private ModComponents() {}
 
 	public static void init() {

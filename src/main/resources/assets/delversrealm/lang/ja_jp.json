@@ -1113,7 +1113,7 @@
 	"item.delversrealm.abyssal_abyss_dungeon_key.conquered": "冥魂の鍵が「%1$s」の制覇を刻んだ。残り%2$sつ",
 	"item.delversrealm.abyssal_abyss_dungeon_key.spent": "3つの迷宮をすべて制した。冥魂の鍵が黒く染まり、見知らぬ鍵に変わった…",
 	"item.delversrealm.sealed_key": "封印の玉座の鍵",
-	"item.delversrealm.sealed_key.lore": "何かの目が、鍵の中からこちらを見ている。使い道はまだわからない",
+	"item.delversrealm.sealed_key.lore": "何かの目が、鍵の中からこちらを見ている。深淵の王が座っていた所の下へ続く",
 	"block.delversrealm.dungeon_altar.opening_abyssal": "無数の魂が叫び、より険しい迷宮が目を覚ます…",
 	"dungeon.delversrealm.abyssal": "冥魂の%s",
 	"dungeon.delversrealm.subtitle.abyssal": "魂を喰らい力を増した主を倒せ",
@@ -1862,5 +1862,16 @@
 	"guide.delversrealm.deep.title": "封印の下の迷宮",
 	"guide.delversrealm.deep.body": "深淵の王国の封印の塔のそばに「封印の祭壇」が建つ(近くを歩くと現れる)。深淵の迷宮の鍵(深淵石3+迷宮の鍵+王城の魂鉄)を使う。行き先は塔で決まる:\n・深淵の地下牢\n・彩光の大聖堂\n・灯の無い宮殿\n\n鍵を空中で使うと一番近い祭壇、しゃがむと3つの方向がわかる。1回で1本使う。\n\n道には謎解きが3つ。間違えると炎か敵の波が来る(三つの扉は別)。回復は合計50まで。敵はとても手強い。\n\n主を倒すと宝箱に深淵魂。\n\n【冥魂の迷宮】\n深淵の祭台で、深淵の迷宮の鍵に深淵魂を5個注ぐと「冥魂の鍵」になる。同じ祭壇で使うと、より険しい迷宮が開く。\n\n・鍵は失敗しても残り、制した迷宮を覚える\n・敵は体力1.4倍・攻撃1.25倍。回復は30まで。謎は1段難しい\n・宝箱の深淵魂が増える\n・3つ制すと鍵が「封印の玉座の鍵」になる(使い道はまだわからない)\n\n主の新しい攻撃:\n・看守の巨王: 床の鎖の線の間に立つ。2度目はずれる\n・裁きの大司教: 回る聖十字と一緒に走る\n・灯喰らい: 影の手は動き続けるか、灯の中へ",
 	"guide.delversrealm.abyssal.title": "冥魂の強化",
-	"guide.delversrealm.abyssal.body": "深淵の祭台で、枯王の大斧・魂火の杖とその装束に深淵魂を注ぐ。台は深淵石3+泣く黒曜石+深淵魂1で作る。\n\n品物を置いて「魂を注ぐ」。押し続けると続けて注ぐ。途中で取り出しても、注いだ分は残る。\n\n1個ごとに少し強くなり、満タンで一気に強くなり、見た目も変わる。\n・武器: 8個(攻撃力+20%)\n・鎧: 6個\n・脚甲: 4個\n・兜と靴: 3個\n(防具は1つごとに防御力+1・強度+1)"
+	"guide.delversrealm.abyssal.body": "深淵の祭台で、枯王の大斧・魂火の杖とその装束に深淵魂を注ぐ。台は深淵石3+泣く黒曜石+深淵魂1で作る。\n\n品物を置いて「魂を注ぐ」。押し続けると続けて注ぐ。途中で取り出しても、注いだ分は残る。\n\n1個ごとに少し強くなり、満タンで一気に強くなり、見た目も変わる。\n・武器: 8個(攻撃力+20%)\n・鎧: 6個\n・脚甲: 4個\n・兜と靴: 3個\n(防具は1つごとに防御力+1・強度+1)",
+	"entity.delversrealm.sealed_gate": "封印の門",
+	"item.delversrealm.sealed_key.unsealed": "封印の門を開けた鍵。王の城の祭壇で使うと、門の前へ直接行ける。負けてもなくならない",
+	"block.delversrealm.dungeon_altar.opening_sealed": "鍵の中の目が開く。封印の門への道が現れる…",
+	"block.delversrealm.dungeon_altar.needs_king": "この鍵はまだ道を知らない。深淵の王を倒し、玉座の間の門を開けよう",
+	"dungeon.delversrealm.sealed.rises": "玉座の間の床が割れ、封印の門がせり上がる…",
+	"dungeon.delversrealm.sealed.needs_key": "無数の目が閉じたまま動かない…「封印の玉座の鍵」が必要だ",
+	"dungeon.delversrealm.sealed.unlocked": "鎖がちぎれる。門の目が、こちらを見た",
+	"dungeon.delversrealm.sealed.fighting": "門の向こうで戦いが続いている",
+	"dungeon.delversrealm.sealed.stirs": "足の下で、とてつもなく大きな何かが目を覚まそうとしている…",
+	"dungeon.delversrealm.sealed.breaks": "床が崩れる！",
+	"dungeon.delversrealm.sealed.asleep": "それはまだ眠っている…帰りの門が開いた"
 }

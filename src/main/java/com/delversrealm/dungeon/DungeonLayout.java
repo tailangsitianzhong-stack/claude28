@@ -162,6 +162,12 @@ public final class DungeonLayout {
 		}
 	}
 
+	/** The one room before the gate under the throne, for whoever has a key that knows the way there (see {@link SealedThrone}). */
+	static DungeonLayout antechamber(long seed) {
+		Direction forward = Direction.from2DDataValue(new Random(seed).nextInt(4));
+		return new DungeonLayout(seed, DungeonTheme.ABYSS, List.of(new Room(0, -1, forward, new BlockPos(0, ENTRANCE_Y, 0), Type.ENTRANCE, Shape.OCTAGON, Feature.PILLARS, 9, 9, 11, 0)));
+	}
+
 	/** Rooms held by a guardian: the one before the boss, and in the castle two more on the way there. */
 	public boolean isGuarded(Room room) {
 		if (theme.isForgotten()) {

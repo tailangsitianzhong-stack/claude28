@@ -175,6 +175,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.LAMP_ORB, context -> new ThrownPartRenderer<>(context, "mist_sovereign", "orb_1", 1.0f, -0.25f, 0.0f, ThrownPartRenderer.UPRIGHT));
 		EntityRendererRegistry.register(ModEnemies.SPIRIT_LANTERN, SpiritLanternRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.RIDDLE_PROP, RiddlePropRenderer::new);
+		EntityRendererRegistry.register(ModEnemies.SEALED_GATE, SealedGateRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.GEAR_DISC, GearDiscRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.CLOCK_CANNON, ClockCannonRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.TIME_CORE, TimeCoreRenderer::new);
@@ -195,6 +196,7 @@ public class DelversRealmClient implements ClientModInitializer {
 		ArmorTooltip.init();
 		DarkHall.init();
 		SkyView.init(); // before everything else that is done with the attack key
+		ScreenShake.init();
 		CannonControl.init(); // before the weapons: whoever sits on a cannon does not swing one
 		WeaponMotions.init();
 		WeaponEffects.init();

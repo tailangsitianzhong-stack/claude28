@@ -8,6 +8,7 @@
 		"fabric-gametest": [
 			"com.delversrealm.test.MiningTests",
 			"com.delversrealm.test.DeepDungeonTests",
+			"com.delversrealm.test.HollowTests",
 			"com.delversrealm.test.StorageAndRadarTests",
 			"com.delversrealm.test.CompanionTests",
 			"com.delversrealm.test.ContractTests",
@@ -69,6 +70,7 @@
 			"com.delversrealm.test.client.RuinsClientTest",
 			"com.delversrealm.test.client.AbyssClientTest",
 			"com.delversrealm.test.client.CastleClientTest",
+			"com.delversrealm.test.client.HollowClientTest",
 			"com.delversrealm.test.client.MonsterClientTest",
 			"com.delversrealm.test.client.AbyssDungeonFoesClientTest",
 			"com.delversrealm.test.client.WildClientTest",

@@ -114,6 +114,13 @@ public record DungeonRun(int dungeon, float healing, List<Integer> rested, List<
 		player.setAttached(TYPE, new DungeonRun(dungeon.id, before.healing, before.rested, brought, before.checkpoint));
 	}
 
+	/** Before the last fight of all everybody is as if they had just come, however much the way there has cost. */
+	static void refresh(ServerPlayer player, Dungeon dungeon) {
+		current(player).ifPresent(run -> player.setAttached(TYPE, new DungeonRun(run.dungeon, healingIn(dungeon), run.rested, run.brought, run.checkpoint)));
+		player.setHealth(player.getMaxHealth());
+		player.clearFire();
+	}
+
 	/** How much healing a dungeon allows at first, and again after every rest. */
 	private static float healingIn(Dungeon dungeon) {
 		return dungeon.layout().infusion != null ? INFUSED_HEALING : dungeon.layout().theme.isForgotten() || dungeon.layout().theme.isDeep() ? FORGOTTEN_HEALING : HEALING;

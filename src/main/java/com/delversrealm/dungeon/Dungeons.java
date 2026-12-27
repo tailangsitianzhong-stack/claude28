@@ -9,6 +9,7 @@ import com.delversrealm.dungeon.DungeonData.Phase;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.item.InfusedKey;
+import com.delversrealm.item.SealedKey;
 import com.delversrealm.world.ModDimensions;
 import java.util.HashMap;
 import java.util.List;
@@ -63,6 +64,7 @@ public final class Dungeons {
 		DungeonRun.init();
 		DungeonProtection.init();
 		Courses.init();
+		SealedThrone.init();
 		ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);
 		// The monsters of a room do not shoot each other in the back.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof Enemy && source.getEntity() instanceof Enemy
@@ -71,6 +73,7 @@ public final class Dungeons {
 			FIGHTS.clear();
 			Riddles.forget();
 			CourseWorks.forget();
+			SealedThrone.forget();
 			closingWait = 0;
 		});
 	}
@@ -106,7 +109,12 @@ public final class Dungeons {
 		return open(level, altarBlock, level.getRandom().nextLong(), key);
 	}
 
-	private static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed, @Nullable ItemStack infused) {
+	/** With the Key of the Sealed Throne at the altar of a castle: straight to the gate under the throne, if that key has opened it before. */
+	public static Optional<String> openSealed(ServerLevel level, BlockPos altarBlock, ItemStack key) {
+		return SealedKey.knowsTheWay(key) ? open(level, altarBlock, level.getRandom().nextLong(), key) : Optional.of("needs_king");
+	}
+
+	private static Optional<String> open(ServerLevel level, BlockPos altarBlock, long seed, @Nullable ItemStack special) {
 		DungeonData data = DungeonData.get(level.getServer());
 		Optional<Altar> altar = data.altarNear(level, altarBlock);
 		if (altar.isEmpty() || level.getServer().getLevel(DUNGEON) == null) {
@@ -119,10 +127,11 @@ public final class Dungeons {
 		boolean castle = AbyssAltars.isCastle(level, base);
 		DungeonTheme fixed = level.dimension() == ModDimensions.FORGOTTEN_RUINS ? RuinAltars.theme(level, altar.get())
 				: level.dimension() == ModDimensions.ABYSSAL_KINGDOM && !castle ? AbyssAltars.theme(altar.get()) : null;
-		if (infused != null && fixed != null && InfusedKey.conquered(infused).contains(fixed.id)) {
+		if (special != null && fixed != null && InfusedKey.conquered(special).contains(fixed.id)) {
 			return Optional.of("already_conquered");
 		}
-		data.create(seed, base, altar.get().facing(), now(level.getServer()), castle, fixed, infused != null);
+		boolean sealed = castle && special != null && SealedKey.is(special);
+		data.create(seed, base, altar.get().facing(), now(level.getServer()), castle, fixed, special != null && !sealed, sealed);
 		level.playSound(null, altarBlock, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.7f);
 		return Optional.empty();
 	}
@@ -137,7 +146,8 @@ public final class Dungeons {
 	public static TeleportTransition destination(ServerLevel from, Entity entity, BlockPos entry) {
 		DungeonData data = DungeonData.get(from.getServer());
 		if (from.dimension() == DUNGEON) {
-			return exit(from.getServer(), data.at(entry).orElse(null), entity);
+			Dungeon here = data.at(entry).orElse(null);
+			return here != null && SealedThrone.isGate(from, here, entry) ? SealedThrone.destination(from, here, entity) : exit(from.getServer(), here, entity);
 		}
 		ServerLevel to = from.getServer().getLevel(DUNGEON);
 		Dungeon dungeon = data.altarNear(from, entry).flatMap(a -> data.fromAltar(from.dimension(), a.base().orElseThrow())).orElse(null);
@@ -204,6 +214,7 @@ public final class Dungeons {
 					}
 				}
 				case OPEN -> {
+					SealedThrone.tick(level, data, dungeon);
 					if (time % DungeonFight.INTERVAL == 0) {
 						run(server, level, realm, data, dungeon);
 					}
@@ -332,6 +343,16 @@ public final class Dungeons {
 		}
 	}
 
+	/** Companions and lost items go to the altar, and everything else disappears. */
+	static void takeOut(MinecraftServer server, Dungeon dungeon, Entity entity) {
+		ServerLevel realm = server.getLevel(dungeon.realm());
+		if (realm != null && (Allies.is(entity) || entity instanceof ItemEntity)) {
+			toAltar(realm, dungeon, entity);
+		} else {
+			entity.discard();
+		}
+	}
+
 	private static void toAltar(ServerLevel realm, Dungeon dungeon, Entity entity) {
 		if (entity instanceof Mob c) {
 			c.stopRiding();
@@ -449,6 +470,9 @@ public final class Dungeons {
 			return; // one dungeon after the other
 		}
 		if (dungeon.progress <= 0) {
+			if (!SealedThrone.clear(level, dungeon)) {
+				return;
+			}
 			data.dungeons.remove(dungeon);
 			data.setDirty();
 			return;
@@ -468,14 +492,9 @@ public final class Dungeons {
 			closingWait = 1; // give entities one tick to arrive
 			return;
 		}
-		ServerLevel realm = server.getLevel(dungeon.realm());
 		AABB area = new AABB(centre).inflate(half + 1, 40.0, half + 1);
 		for (Entity e : level.getEntities((Entity) null, area, e -> !(e instanceof ServerPlayer))) {
-			if (Allies.is(e) || e instanceof ItemEntity) {
-				toAltar(realm, dungeon, e);
-			} else {
-				e.discard();
-			}
+			takeOut(server, dungeon, e);
 		}
 		DungeonBuilder.clear(level, dungeon.origin(), room);
 		chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), false));

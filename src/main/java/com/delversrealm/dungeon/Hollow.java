@@ -1,0 +1,416 @@
+package com.delversrealm.dungeon;
+
+import com.delversrealm.DelversRealm;
+import com.delversrealm.block.ModBlocks;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Where the king under the throne is sealed: a chamber with a pit he looks out of, and far below it a cavern in which there is
+ * room for all of him. Between them is nothing, so that whoever stands in the chamber when its floor breaks falls into the cavern.
+ * <p>All is measured from the middle of the cavern: x to the side, z from the way in (less) to the king (more), y from the ground.
+ * It lies in the piece of the world of its dungeon, far away from the rooms.
+ */
+public final class Hollow {
+	public static final ResourceKey<Biome> BIOME = ResourceKey.create(Registries.BIOME, DelversRealm.id("hollow"));
+	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
+
+	/** How far from the first room of the dungeon, and how high the ground of the cavern is. */
+	private static final int AWAY = 800;
+	private static final int GROUND = 24;
+	/** Of the cavern, and how high its walls go up before they bend. */
+	public static final int RADIUS = 45;
+	private static final int WALL = 38;
+	private static final int DOME = 30;
+	/** The floor of the chamber, above the ground of the cavern, and how high the chamber is. */
+	public static final int CHAMBER = 162;
+	public static final int HEIGHT = 27;
+	/** The chamber reaches so far to either side, and from here to there. */
+	public static final int SIDE = 22;
+	public static final int BACK = -10;
+	public static final int FRONT = 36;
+	/** The pit: so far to either side, and from there to the wall. The axis of the king is {@link #KING}. */
+	public static final int PIT_SIDE = 13;
+	public static final int PIT = 22;
+	public static final int KING = 27;
+	/** Everything lies in whole chunks around the middle, so many to every side. */
+	private static final int CHUNKS = 3;
+	private static final int EXTENT = 48;
+	private static final int COLUMNS = (2 * EXTENT) * (2 * EXTENT);
+	private static final int PER_TICK = 320;
+
+	private final ServerLevel level;
+	private final BlockPos middle;
+
+	public Hollow(ServerLevel level, BlockPos origin) {
+		this.level = level;
+		this.middle = middle(origin);
+	}
+
+	public static BlockPos middle(BlockPos origin) {
+		return origin.offset(0, GROUND, AWAY);
+	}
+
+	public BlockPos at(int x, int y, int z) {
+		return middle.offset(x, y, z);
+	}
+
+	/** That point in the world. */
+	public Vec3 point(double x, double y, double z) {
+		return Vec3.atBottomCenterOf(middle).add(x, y, z);
+	}
+
+	/** Where one comes in. */
+	public Vec3 arrival() {
+		return point(0.0, CHAMBER, BACK + 3);
+	}
+
+	/** All of it. */
+	public AABB bounds() {
+		return bounds(middle);
+	}
+
+	static AABB bounds(BlockPos middle) {
+		return new AABB(middle).inflate(EXTENT, 0.0, EXTENT).expandTowards(0.0, CHAMBER + HEIGHT + 2, 0.0).expandTowards(0.0, -GROUND, 0.0);
+	}
+
+	/** Whether that place is above the chamber's floor, not below it. */
+	public boolean inChamber(Vec3 at) {
+		return at.y > middle.getY() + CHAMBER - 1.0;
+	}
+
+	/** How high the cavern is at that distance from its middle. */
+	static int ceiling(double r) {
+		double share = Math.min(r / (RADIUS + 1.5), 1.0);
+		return WALL + (int) Math.round(DOME * Math.sqrt(1.0 - share * share));
+	}
+
+	/** Whether that column belongs to the open inside of the chamber, and of the shaft below it. */
+	static boolean inShaft(int x, int z) {
+		return Math.abs(x) <= SIDE && z >= BACK && z <= FRONT;
+	}
+
+	static boolean inPit(int x, int z) {
+		return Math.abs(x) <= PIT_SIDE && z >= PIT && z <= FRONT;
+	}
+
+	/** Whether the chamber has a floor there. */
+	static boolean isFloor(int x, int z) {
+		return inShaft(x, z) && !inPit(x, z);
+	}
+
+	// ---------------------------------------------------------------- building
+
+	/** Builds one part after the other; {@link #step} says when it is done. */
+	public final class Work {
+		private int next;
+
+		/** One tick's share of it. */
+		public boolean step() {
+			if (next == 0) {
+				biome();
+			}
+			for (int i = 0; i < PER_TICK && next < COLUMNS; i++, next++) {
+				column(next % (2 * EXTENT) - EXTENT, next / (2 * EXTENT) - EXTENT);
+			}
+			if (next < COLUMNS) {
+				return false;
+			}
+			ribs();
+			return true;
+		}
+	}
+
+	/** Makes the air clear enough to see from one side of it to the other. */
+	private void biome() {
+		Holder<Biome> biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(BIOME);
+		List<ChunkAccess> chunks = new ArrayList<>();
+		for (int i = 0; i < chunks(); i++) {
+			LevelChunk chunk = chunk(i);
+			chunk.fillBiomesFromNoise((x, y, z, sampler) -> biome, level.getChunkSource().randomState().sampler());
+			chunk.markUnsaved();
+			chunks.add(chunk);
+		}
+		level.getChunkSource().chunkMap.resendBiomesForChunks(chunks);
+	}
+
+	private static int chunks() {
+		return 4 * CHUNKS * CHUNKS;
+	}
+
+	private LevelChunk chunk(int i) {
+		return level.getChunk((middle.getX() >> 4) - CHUNKS + i % (2 * CHUNKS), (middle.getZ() >> 4) - CHUNKS + i / (2 * CHUNKS));
+	}
+
+	private RandomSource random(int x, int z) {
+		return RandomSource.create(Mth.getSeed(x, middle.getX() >> 8, z));
+	}
+
+	private void set(int x, int y, int z, BlockState state) {
+		level.setBlock(at(x, y, z), state, FLAGS);
+	}
+
+	private void set(int x, int y, int z, Block block) {
+		set(x, y, z, block.defaultBlockState());
+	}
+
+	private void column(int x, int z) {
+		RandomSource random = random(x, z);
+		double r = Math.hypot(x, z);
+		boolean shaft = inShaft(x, z);
+		boolean around = !shaft && Math.abs(x) <= SIDE + 1 && z >= BACK - 1 && z <= FRONT + 1;
+		if (r <= RADIUS + 0.5) {
+			ground(x, z, r, random);
+			if (!shaft) {
+				for (int y = ceiling(r); y <= ceiling(Math.max(0.0, r - 1.5)) + 1; y++) {
+					set(x, y, z, rock(x, y, z, random));
+				}
+			}
+			lights(x, z);
+		} else if (r <= RADIUS + 2.5) {
+			for (int y = -3; y <= ceiling(RADIUS - 1) + 2; y++) {
+				set(x, y, z, rock(x, y, z, random));
+			}
+		}
+		if (around) { // the wall of the shaft, and higher up of the chamber
+			for (int y = ceiling(r); y <= CHAMBER + HEIGHT + 1; y++) {
+				set(x, y, z, y < CHAMBER - 3 ? rock(x, y, z, random) : y == CHAMBER || y == CHAMBER + HEIGHT - 1 ? ModBlocks.CHISELED_ABYSS_BRICKS : brick(random));
+			}
+		} else if (shaft) {
+			floor(x, z);
+			set(x, CHAMBER + HEIGHT, z, brick(random));
+			set(x, CHAMBER + HEIGHT + 1, z, brick(random));
+			furnish(x, z, random);
+		}
+	}
+
+	private static Block brick(RandomSource random) {
+		return random.nextInt(6) == 0 ? ModBlocks.CRACKED_ABYSS_BRICKS : ModBlocks.ABYSS_BRICKS;
+	}
+
+	/** Rock in broad bands, with black glass in its veins; nothing speckled, or one could not tell how large it all is. */
+	private static Block rock(int x, int y, int z, RandomSource random) {
+		double n = Math.sin(x * 0.13 + Math.sin(z * 0.09) * 1.7) + Math.sin(y * 0.24 + x * 0.05 + 1.0) + Math.sin(z * 0.12 + y * 0.07) + random.nextDouble() * 0.25;
+		if (n < -1.75) {
+			return random.nextInt(5) == 0 ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN;
+		}
+		return n > 0.75 ? Blocks.DEEPSLATE : random.nextInt(60) == 0 ? Blocks.SCULK : Blocks.BLACKSTONE;
+	}
+
+	/** The ground of the cavern: slabs in rings around an eye as wide as a house, and bare rock at its edge. */
+	private void ground(int x, int z, double r, RandomSource random) {
+		Block top;
+		double lid = 9.0 * (1.0 - (x / 19.0) * (x / 19.0));
+		long ring = Math.round(r);
+		if (Math.abs(x) <= 19 && Math.abs(z) <= lid + 0.5) {
+			top = Math.abs(x) <= 1 && Math.abs(z) <= 6 ? Blocks.CRYING_OBSIDIAN : r <= 7.5 ? Blocks.AMETHYST_BLOCK : Math.abs(z) > lid - 1.2 ? Blocks.BONE_BLOCK : Blocks.POLISHED_BLACKSTONE;
+		} else if (r > 41.5 - random.nextInt(3)) {
+			top = rock(x, -1, z, random);
+		} else if (ring == 21 || ring == 33) {
+			top = Math.floorMod(Math.round(Math.toDegrees(Math.atan2(z, x))), 15) < 2 ? ModBlocks.ABYSS_LAMP : ModBlocks.CHISELED_ABYSS_BRICKS;
+		} else {
+			top = random.nextInt(8) == 0 ? ModBlocks.CRACKED_ABYSS_BRICKS : ModBlocks.ABYSS_TILES;
+		}
+		set(x, -1, z, top);
+		set(x, -2, z, rock(x, -2, z, random));
+		set(x, -3, z, rock(x, -3, z, random));
+	}
+
+	/** So that nobody has to fight in the dark: light that comes from nowhere. */
+	private void lights(int x, int z) {
+		if (Math.floorMod(x, 11) == 0 && Math.floorMod(z, 11) == 0) {
+			for (int y = 5; y < ceiling(Math.hypot(x, z)) - 2; y += 12) {
+				set(x, y, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, y == 5 ? 13 : 10));
+			}
+		}
+	}
+
+	/** One block of the chamber's floor as it was before anything broke it. */
+	private void floor(int x, int z) {
+		if (!isFloor(x, z)) {
+			return;
+		}
+		RandomSource random = random(x, z);
+		boolean rim = inPit(x, z + 1) || inPit(x + 1, z) || inPit(x - 1, z) || inPit(x + 1, z + 1) || inPit(x - 1, z + 1);
+		boolean path = Math.abs(x) <= 2 && z < PIT;
+		boolean lamp = Math.abs(x) == 3 && Math.floorMod(z, 6) == 0;
+		set(x, CHAMBER - 1, z, rim ? Blocks.CRYING_OBSIDIAN : lamp ? ModBlocks.ABYSS_LAMP : path || Math.abs(x) == 3 ? ModBlocks.CHISELED_ABYSS_BRICKS
+				: random.nextInt(8) == 0 ? ModBlocks.CRACKED_ABYSS_BRICKS : ModBlocks.ABYSS_TILES);
+		set(x, CHAMBER - 2, z, brick(random));
+	}
+
+	/** Pillars half in the walls, lamps between them, and the chains that held him. */
+	private void furnish(int x, int z, RandomSource random) {
+		boolean side = Math.abs(x) == SIDE && Math.floorMod(z, 8) <= 1;
+		boolean back = (z == BACK || z == FRONT) && Math.abs(x) >= 5 && Math.floorMod(Math.abs(x), 8) <= 1;
+		if (side || back) {
+			for (int y = CHAMBER; y < CHAMBER + HEIGHT; y++) {
+				set(x, y, z, y == CHAMBER || y == CHAMBER + HEIGHT - 1 ? ModBlocks.CHISELED_ABYSS_BRICKS : y == CHAMBER + 5 || y == CHAMBER + 15 ? ModBlocks.ABYSS_LAMP : ModBlocks.ABYSS_BRICKS);
+			}
+			return;
+		}
+		int away = Math.max(Math.abs(x) - PIT_SIDE, PIT - z);
+		if (away >= -2 && away <= 1 && random.nextInt(5) == 0) {
+			int length = 6 + random.nextInt(9);
+			for (int y = 1; y <= length; y++) {
+				set(x, CHAMBER + HEIGHT - y, z, Blocks.IRON_CHAIN);
+			}
+		}
+		if (Math.floorMod(x, 11) == 0 && Math.floorMod(z, 11) == 0) {
+			set(x, CHAMBER + 6, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 11));
+			set(x, CHAMBER + 17, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 9));
+		}
+	}
+
+	/** The cavern is the inside of something that died long ago. */
+	private void ribs() {
+		for (int degrees = 0; degrees < 360; degrees += 24) {
+			double way = Math.toRadians(degrees + 12.0);
+			for (int step = 0; step <= 100; step++) {
+				double t = step / 100.0;
+				double r = RADIUS - 1.0 - 11.0 * t * t * t;
+				int x = (int) Math.round(Math.cos(way) * r);
+				int z = (int) Math.round(Math.sin(way) * r);
+				int y = (int) Math.round(42.0 * t);
+				int thick = t < 0.7 ? 1 : 0;
+				for (int dx = 0; dx <= thick; dx++) {
+					for (int dz = 0; dz <= thick; dz++) {
+						if (!inShaft(x + dx, z + dz) || y < WALL) {
+							set(x + dx, y, z + dz, Blocks.BONE_BLOCK);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- breaking
+
+	/** The places of the chamber's floor in the order in which they break: from the pit to the way in, not all in a row. */
+	private List<BlockPos> breaks;
+	private int broken;
+
+	/** Cracks run through so many of its slabs. */
+	void crack(int slabs) {
+		RandomSource random = level.getRandom();
+		for (int i = 0; i < slabs; i++) {
+			int x = random.nextInt(2 * SIDE + 1) - SIDE;
+			int z = BACK + random.nextInt(FRONT - BACK + 1);
+			if (isFloor(x, z)) {
+				BlockPos pos = at(x, CHAMBER - 1, z);
+				level.setBlock(pos, ModBlocks.CRACKED_ABYSS_BRICKS.defaultBlockState(), FLAGS);
+				if (i % 6 == 0) {
+					level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.CRACKED_ABYSS_BRICKS.defaultBlockState()), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 6, 0.4, 0.1, 0.4, 0.1);
+				}
+			}
+		}
+	}
+
+	/** Breaks the floor until that share of it is gone. */
+	void breakFloor(double share) {
+		RandomSource random = level.getRandom();
+		if (breaks == null) {
+			List<BlockPos> all = new ArrayList<>();
+			for (int x = -SIDE; x <= SIDE; x++) {
+				for (int z = BACK; z <= FRONT; z++) {
+					if (isFloor(x, z)) {
+						all.add(at(x, CHAMBER - 1, z));
+					}
+				}
+			}
+			BlockPos edge = at(0, CHAMBER - 1, PIT);
+			List<Double> when = new ArrayList<>();
+			all.forEach(pos -> when.add(Math.sqrt(pos.distSqr(edge)) + random.nextDouble() * 9.0));
+			List<Integer> order = new ArrayList<>();
+			for (int i = 0; i < all.size(); i++) {
+				order.add(i);
+			}
+			order.sort(Comparator.comparingDouble(when::get));
+			breaks = order.stream().map(all::get).toList();
+			broken = 0;
+		}
+		for (int until = (int) (breaks.size() * Math.min(share, 1.0)); broken < until; broken++) {
+			BlockPos pos = breaks.get(broken);
+			BlockState was = level.getBlockState(pos);
+			level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), FLAGS);
+			if (broken % 9 == 0 && !was.isAir()) {
+				FallingBlockEntity.fall(level, pos, was).disableDrop();
+			} else {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+			}
+			if (broken % 14 == 0) {
+				level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 2, 0.6, 0.2, 0.6, 0.02);
+			}
+		}
+	}
+
+	/** The floor is whole again. */
+	void mend() {
+		breaks = null;
+		for (int x = -SIDE; x <= SIDE; x++) {
+			for (int z = BACK; z <= FRONT; z++) {
+				floor(x, z);
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- the way home, and the end
+
+	private static final int HOME = -RADIUS + 8;
+
+	/** Raises the gate home at the edge of the cavern. */
+	void openWayHome() {
+		DungeonBuilder.gate(level, at(0, 0, HOME), Direction.EAST, ModBlocks.CHISELED_ABYSS_BRICKS);
+	}
+
+	void closeWayHome() {
+		for (BlockPos pos : BlockPos.betweenClosed(at(-1, 0, HOME), at(2, 3, HOME))) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+		}
+	}
+
+	/** Takes away one chunk of it; false when there is none with that number. */
+	boolean clear(int number) {
+		if (number >= chunks()) {
+			return false;
+		}
+		LevelChunk chunk = chunk(number);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int x = 0; x < 16; x++) {
+			for (int z = 0; z < 16; z++) {
+				for (int y = 0; y <= GROUND + CHAMBER + HEIGHT + 1; y++) {
+					if (chunk.getSection(chunk.getSectionIndex(y)).hasOnlyAir()) {
+						y |= 15;
+						continue;
+					}
+					pos.set(chunk.getPos().getBlockX(x), y, chunk.getPos().getBlockZ(z));
+					if (!chunk.getBlockState(pos).isAir()) {
+						level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+					}
+				}
+			}
+		}
+		return true;
+	}
+}
