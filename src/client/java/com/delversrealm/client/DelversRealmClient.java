@@ -11,6 +11,7 @@ import com.delversrealm.client.monster.GearDiscRenderer;
 import com.delversrealm.client.monster.LightEaterRenderer;
 import com.delversrealm.client.monster.MonsterRenderer;
 import com.delversrealm.client.monster.ThrownPartRenderer;
+import com.delversrealm.client.monster.VoidBladeRenderer;
 import com.delversrealm.client.monster.VoidBoulderRenderer;
 import com.delversrealm.client.monster.VoidKingRenderer;
 import com.delversrealm.client.monster.VoidMarkRenderer;
@@ -183,6 +184,8 @@ public class DelversRealmClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEnemies.SEALED_GATE, SealedGateRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.VOID_GIANT, context -> new VoidKingRenderer<>(context, "pit_", VoidGiant.PIT_FLOOR));
 		EntityRendererRegistry.register(ModEnemies.VOID_TITAN, context -> new VoidKingRenderer<>(context, "", 0.0));
+		EntityRendererRegistry.register(ModEnemies.VOID_LORD, context -> new VoidBladeRenderer<>(context));
+		EntityRendererRegistry.register(ModEnemies.VOID_SHADE, context -> new VoidBladeRenderer<>(context));
 		EntityRendererRegistry.register(ModEnemies.VOID_PALM, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEnemies.VOID_CANNON, context -> new ClockCannonRenderer(context, "void_cannon"));
 		EntityRendererRegistry.register(ModEnemies.VOID_SHELL, VoidShellRenderer::new);

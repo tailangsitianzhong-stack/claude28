@@ -73,6 +73,7 @@
 			"com.delversrealm.test.client.HollowClientTest",
 			"com.delversrealm.test.client.VoidGiantClientTest",
 			"com.delversrealm.test.client.VoidTitanClientTest",
+			"com.delversrealm.test.client.VoidLordClientTest",
 			"com.delversrealm.test.client.MonsterClientTest",
 			"com.delversrealm.test.client.AbyssDungeonFoesClientTest",
 			"com.delversrealm.test.client.WildClientTest",

@@ -214,6 +214,17 @@ public class HollowClientTest implements FabricClientGameTest {
 		context.takeScreenshot("hollow_7_shrink_40");
 		context.waitTicks(38);
 		context.takeScreenshot("hollow_7_shrink_78");
+		waitUntil(context, server, 400, "what is left of him", s -> VoidLordClientTest.lord(s) != null && !VoidLordClientTest.lord(s).isEmerging());
+		for (int t = 0; t < 100; t++) { // he would need no longer than that for somebody without armour
+			server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
+			context.waitTick();
+		}
+		server.runOnServer(s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			var lord = VoidLordClientTest.lord(s);
+			lord.hurtServer(player(s).level(), player(s).damageSources().genericKill(), 1.0E6f);
+			check(!lord.isAlive(), "he is beaten");
+		});
 		waitUntil(context, server, 300, "the way home", s -> player(s).level().getBlockState(hollow(s).at(0, 1, -Hollow.RADIUS + 8)).is(ModBlocks.DUNGEON_GATE)
 				|| player(s).level().getBlockState(hollow(s).at(1, 1, -Hollow.RADIUS + 8)).is(ModBlocks.DUNGEON_GATE));
 		server.runOnServer(s -> check(companions(player(s).level()).stream().anyMatch(c -> c.isAlive() && hollow(s).bounds().contains(c.position())), "the companion is alive too"));

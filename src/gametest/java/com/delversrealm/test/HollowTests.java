@@ -20,6 +20,41 @@ import net.minecraft.world.phys.HitResult;
 
 /** The place under the throne: built piece by piece, closed on all sides, and gone again without a trace. */
 public class HollowTests {
+	/** The dark around the last fight has no gap that anybody fits through, and goes without a trace. */
+	@GameTest(maxTicks = 100)
+	public void dark(GameTestHelper ctx) {
+		ServerLevel level = ctx.getLevel();
+		Hollow hollow = new Hollow(level, new BlockPos(-650_000, 0, 0));
+		hollow.wall(true);
+		var open = new java.util.ArrayDeque<BlockPos>();
+		var seen = new java.util.HashSet<BlockPos>();
+		open.add(hollow.at(0, 1, 0));
+		seen.add(open.peek());
+		while (!open.isEmpty()) {
+			BlockPos pos = open.poll();
+			double away = Math.hypot(pos.getX() - hollow.at(0, 0, 0).getX(), pos.getZ() - hollow.at(0, 0, 0).getZ());
+			ctx.assertTrue(away < Hollow.NARROW + 0.5, "a gap in the dark near " + pos.subtract(hollow.at(0, 0, 0)));
+			for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+				BlockPos next = pos.relative(side);
+				if (!seen.contains(next) && level.getBlockState(next).isAir()) {
+					seen.add(next);
+					open.add(next);
+				}
+			}
+		}
+		ctx.assertTrue(seen.size() > 1200, "room to fight in: " + seen.size());
+		for (Vec3 cannon : hollow.cannons()) {
+			ctx.assertTrue(level.getBlockState(BlockPos.containing(cannon)).isAir(), "it does not stand in a cannon");
+		}
+		hollow.wall(false);
+		for (BlockPos pos : BlockPos.betweenClosed(hollow.at(-24, 0, -24), hollow.at(24, 26, 24))) {
+			ctx.assertTrue(level.getBlockState(pos).isAir(), "left behind at " + pos.subtract(hollow.at(0, 0, 0)));
+		}
+		Vec3 far = hollow.within(hollow.point(30.0, 5.0, -40.0), 17.0);
+		ctx.assertTrue(Math.abs(far.distanceTo(hollow.point(0.0, 0.0, 0.0)) - 17.0) < 0.01, "back inside: " + far);
+		ctx.succeed();
+	}
+
 	@GameTest(maxTicks = 400)
 	public void builtAndTakenDown(GameTestHelper ctx) {
 		ServerLevel level = ctx.getLevel();

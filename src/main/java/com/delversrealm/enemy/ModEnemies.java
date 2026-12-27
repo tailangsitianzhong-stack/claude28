@@ -408,6 +408,11 @@ public final class ModEnemies {
 	/** The same on his feet, in the cavern below. */
 	public static final EntityType<VoidTitan> VOID_TITAN = register("void_titan",
 			EntityType.Builder.<VoidTitan>of(VoidTitan::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).eyeHeight(0.5f).fireImmune().clientTrackingRange(10).updateInterval(1));
+	/** What comes out of him in the end, and shapes that look like that. */
+	public static final EntityType<VoidLord> VOID_LORD = register("void_king",
+			EntityType.Builder.<VoidLord>of(VoidLord::new, MobCategory.MISC).noSave().noSummon().sized(0.9f, 2.8f).eyeHeight(2.5f).fireImmune().clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<VoidShade> VOID_SHADE = register("void_shade",
+			EntityType.Builder.<VoidShade>of(VoidShade::new, MobCategory.MISC).noSave().noSummon().sized(0.9f, 2.8f).eyeHeight(2.5f).fireImmune().clientTrackingRange(10).updateInterval(1));
 	public static final EntityType<VoidPart> VOID_PALM = part("void_palm", VoidPart::new, 7.0f, 7.0f);
 	public static final EntityType<VoidCannon> VOID_CANNON = register("void_cannon",
 			EntityType.Builder.<VoidCannon>of(VoidCannon::new, MobCategory.MISC).noSummon().sized(1.8f, 1.5f).clientTrackingRange(10).updateInterval(3));
@@ -550,6 +555,8 @@ public final class ModEnemies {
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(VOID_GIANT, VoidGiant.attributes());
 		FabricDefaultAttributeRegistry.register(VOID_TITAN, VoidTitan.attributes());
+		FabricDefaultAttributeRegistry.register(VOID_LORD, VoidBlade.attributes());
+		FabricDefaultAttributeRegistry.register(VOID_SHADE, VoidBlade.attributes());
 		for (EntityType<? extends DungeonMonster> type : WILD) {
 			SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules);
 		}

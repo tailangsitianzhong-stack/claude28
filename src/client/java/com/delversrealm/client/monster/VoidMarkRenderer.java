@@ -16,6 +16,8 @@ import net.minecraft.world.phys.Vec3;
 public class VoidMarkRenderer extends EntityRenderer<VoidMark, VoidMarkRenderer.State> {
 	static final int LIGHT = 0xB04CFF;
 	static final int BRIGHT = 0xE9D2FF;
+	private static final int SAFE = 0xBFF6FF;
+	private static final int DARK = 0x07030F;
 	private static final double LINE = 0.18;
 
 	public static class State extends EntityRenderState {
@@ -65,6 +67,8 @@ public class VoidMarkRenderer extends EntityRenderer<VoidMark, VoidMarkRenderer.
 				case BAND -> band(pose, buffer, state);
 				case CRACK -> crack(pose, buffer, state);
 				case WAVE -> wave(pose, buffer, state);
+				case SAFE -> safe(pose, buffer, state);
+				case WALL -> dark(pose, buffer, state);
 			}
 		});
 		super.submit(state, poses, collector, camera);
@@ -145,6 +149,48 @@ public class VoidMarkRenderer extends EntityRenderer<VoidMark, VoidMarkRenderer.
 	private static void flat(PoseStack.Pose pose, VertexConsumer buffer, Vec3 way, Vec3 side, double near, double far, double from, double to, double up, int colour) {
 		LightQuads.light(pose, buffer, way.scale(near).add(side.scale(from)).add(0.0, up, 0.0), way.scale(far).add(side.scale(from)).add(0.0, up, 0.0),
 				way.scale(far).add(side.scale(to)).add(0.0, up, 0.0), way.scale(near).add(side.scale(to)).add(0.0, up, 0.0), colour, colour);
+	}
+
+	/** White, with a pillar of light on it; one that lies has none, and flickers. */
+	private static void safe(PoseStack.Pose pose, VertexConsumer buffer, State state) {
+		boolean real = state.b > 0.0f;
+		float shown = Math.min(1.0f, state.ripe * 8.0f) * state.left;
+		if (!real && ((int) (state.ageInTicks / 2.0f) * 7) % 5 < 2) {
+			shown *= 0.25f;
+		}
+		LightQuads.ring(pose, buffer, new Vec3(0.0, 0.11, 0.0), 0.0, state.a, LightQuads.shade(SAFE, 0.55f * shown));
+		LightQuads.ring(pose, buffer, new Vec3(0.0, 0.13, 0.0), state.a - 0.25, state.a, LightQuads.shade(0xFFFFFF, 0.95f * shown));
+		if (real) {
+			int pieces = 28;
+			for (int i = 0; i < pieces; i++) {
+				Vec3 one = way(360.0 * i / pieces);
+				Vec3 two = way(360.0 * (i + 1) / pieces);
+				LightQuads.light(pose, buffer, up(one, state.a, 0.0), up(one, state.a, 7.0), up(two, state.a, 7.0), up(two, state.a, 0.0), LightQuads.shade(SAFE, 0.5f * shown), LightQuads.shade(SAFE, 0.0f));
+			}
+		}
+	}
+
+	/** A wall that hardly any light comes through, with wisps that rise in it. */
+	private static void dark(PoseStack.Pose pose, VertexConsumer buffer, State state) {
+		float high = 18.0f * (state.b > 0.0f ? 1.0f - state.ripe : state.ripe);
+		if (high < 0.05f) {
+			return;
+		}
+		int pieces = 60;
+		double radius = state.a + 0.25;
+		for (int i = 0; i < pieces; i++) {
+			Vec3 one = way(360.0 * i / pieces);
+			Vec3 two = way(360.0 * (i + 1) / pieces);
+			double top = high * (0.86 + 0.14 * Math.sin(i * 1.9 + state.ageInTicks * 0.05));
+			LightQuads.light(pose, buffer, up(one, radius, 0.0), up(one, radius, high * 0.45), up(two, radius, high * 0.45), up(two, radius, 0.0), LightQuads.shade(DARK, 0.97f), LightQuads.shade(DARK, 0.9f));
+			LightQuads.light(pose, buffer, up(one, radius, high * 0.45), up(one, radius, top), up(two, radius, top), up(two, radius, high * 0.45), LightQuads.shade(DARK, 0.9f), LightQuads.shade(DARK, 0.0f));
+			double rises = (state.ageInTicks * 0.012 + i * 0.37) % 1.0;
+			double from = rises * high * 0.7;
+			Vec3 thin = way(360.0 * (i + 0.12) / pieces);
+			float wisp = (float) Math.sin(Math.PI * rises);
+			LightQuads.light(pose, buffer, up(one, radius - 0.06, from), up(one, radius - 0.06, from + 2.4), up(thin, radius - 0.06, from + 2.4), up(thin, radius - 0.06, from), LightQuads.shade(LIGHT, 0.75f * wisp), LightQuads.shade(LIGHT, 0.0f));
+		}
+		LightQuads.ring(pose, buffer, new Vec3(0.0, 0.06, 0.0), state.a - 0.35, state.a, LightQuads.shade(LIGHT, 0.8f * Math.min(1.0f, high / 4.0f)));
 	}
 
 	/** A low wall of light: one sees that it can be jumped over. */

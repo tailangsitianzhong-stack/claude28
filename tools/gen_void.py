@@ -71,7 +71,13 @@ TEXT = {
     SEALED + "fighting": ("門の向こうで戦いが続いている", "There is a fight going on behind the gate"),
     SEALED + "stirs": ("足の下で、とてつもなく大きな何かが目を覚まそうとしている…", "Below your feet something immense is about to wake..."),
     SEALED + "breaks": ("床が崩れる！", "The floor is breaking!"),
-    SEALED + "asleep": ("虚王は闇の底へ姿を消した…帰りの門が開いた", "The Void King has vanished into the dark below... A gate home has opened"),
+    SEALED + "asleep": ("虚王の最後の目が閉じた…帰りの門が開いた", "The last eye of the Void King has closed... A gate home has opened"),
+    "entity.delversrealm.void_king": ("千眼の虚王", "Void King of a Thousand Eyes"),
+    "entity.delversrealm.void_shade": ("虚王の影", "Shade of the Void King"),
+    SEALED + "form3": ("凝縮体", "Condensed"),
+    SEALED + "bar3": ("%s 〔凝縮体〕", "%s - Condensed"),
+    SEALED + "closes": ("巨体が潰れ、闇が迫ってくる…！", "The colossus caves in, and the dark closes around you...!"),
+    SEALED + "storm": ("千眼の嵐！ 光線は回って戻る。最後は光の柱が立つ円へ！", "The beams turn back! At the end, get to the pillar of light!"),
 }
 for i, lang in enumerate(("ja_jp", "en_us")):
     names = read(f"{ASSETS}/lang/{lang}.json")

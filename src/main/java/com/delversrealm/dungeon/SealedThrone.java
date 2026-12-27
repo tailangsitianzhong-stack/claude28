@@ -7,6 +7,9 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.enemy.VoidGiant;
+import com.delversrealm.enemy.VoidKing;
+import com.delversrealm.enemy.VoidLord;
+import com.delversrealm.enemy.VoidMark;
 import com.delversrealm.enemy.VoidTitan;
 import com.delversrealm.item.SealedKey;
 import com.delversrealm.network.ShakePayload;
@@ -57,8 +60,8 @@ final class SealedThrone {
 	static final int READY = 2;
 	static final int BROKEN = 3;
 
-	/** How it goes on in there: whoever is late comes in, he looks out of his pit and is fought, he breaks the floor, all fall, and there he stands on his feet. */
-	enum Stage { EMPTY, GATHERING, CHAMBER, COLLAPSE, FALL, TITAN, CAVERN }
+	/** How it goes on in there: whoever is late comes in, he looks out of his pit and is fought, he breaks the floor, all fall, there he stands on his feet, and what comes out of him in the end is fought where the dark leaves room. */
+	enum Stage { EMPTY, GATHERING, CHAMBER, COLLAPSE, FALL, TITAN, LORD, CAVERN }
 
 	private static final int GATHERING = 100;
 	/** How long everybody waits before the first of them stirs. */
@@ -73,6 +76,8 @@ final class SealedThrone {
 	private static final double THROWN = 1.05;
 	/** So far one falls below the ground of the cavern. */
 	private static final double DEEP = 9.0;
+	/** So long the dark takes to close in, drawing all with it, and then he comes. */
+	private static final int DARK = 50;
 	/** Ticks after the king of the abyss is gone. */
 	private static final int RISES_AFTER = 60;
 
@@ -89,6 +94,8 @@ final class SealedThrone {
 	private int time;
 	private VoidGiant giant;
 	private VoidTitan titan;
+	private VoidLord lord;
+	private VoidMark dark;
 	private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
 	/** Who has come in since it was last empty. */
 	private final Set<UUID> came = new HashSet<>();
@@ -323,6 +330,7 @@ final class SealedThrone {
 			case COLLAPSE -> collapse(data, alive);
 			case FALL -> fall(alive);
 			case TITAN -> titan(alive);
+			case LORD -> lord(alive);
 			case CAVERN -> {
 				if (time == 60) {
 					hollow.openWayHome();
@@ -381,9 +389,87 @@ final class SealedThrone {
 		if (!titan.isAlive() || titan.isRemoved()) {
 			bar.removeAllPlayers();
 			hollow.healSoon();
-			stage(Stage.CAVERN);
+			stage(Stage.LORD);
 		} else if (!titan.isRising()) {
 			players.forEach(bar::addPlayer);
+		}
+	}
+
+	/** What was inside of him, hardly larger than they are. */
+	private void lord(List<ServerPlayer> players) {
+		Vec3 middle = hollow.point(0.0, 0.0, 0.0);
+		if (time == 1) {
+			dark = VoidMark.wall(level, middle, Hollow.NARROW, DARK - 10);
+			play(middle, SoundEvents.WARDEN_SONIC_CHARGE, 6.0f, 0.5f);
+			players.forEach(p -> tell(p, "closes", ChatFormatting.LIGHT_PURPLE));
+		}
+		if (time <= DARK) {
+			Vec3 from = titan.position().add(0.0, 23.0, -3.5);
+			Vec3 at = from.lerp(VoidLord.comes(hollow).add(0.0, 3.0, 0.0), (double) time / DARK);
+			VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 30, 0.4, 0.4, 0.4, 0.1);
+			VoidKing.spray(level, ParticleTypes.END_ROD, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.02);
+			drawIn(middle);
+			if (time == DARK) {
+				hollow.wall(true);
+				lord = VoidLord.wake(level, hollow, tougher(players));
+				bar.setName(Component.translatable("dungeon.delversrealm.sealed.bar3", lord.getDisplayName()));
+			}
+			return;
+		}
+		backInside(middle);
+		// he begins with what the titan has kept
+		bar.setProgress(Math.clamp(lord.getHealth() / lord.getMaxHealth() * VoidTitan.KEEPS, 0.0f, 1.0f));
+		bar.setColor(lord.isAngry() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
+		if (lord.isRemoved()) {
+			stage(Stage.CAVERN);
+		} else if (!lord.isAlive()) {
+			bar.removeAllPlayers();
+			lightAgain();
+		} else if (!lord.isEmerging()) {
+			players.forEach(bar::addPlayer);
+		}
+	}
+
+	private void lightAgain() {
+		if (dark != null) {
+			dark.sink();
+			dark = null;
+			hollow.wall(false);
+		}
+	}
+
+	private List<LivingEntity> visitors() {
+		return level.getEntitiesOfClass(LivingEntity.class, hollow.bounds(), e -> (e instanceof Player p && !p.isSpectator() || Allies.is(e)) && e.isAlive());
+	}
+
+	/** Whoever is outside of the dark that closes in is pulled along by it. */
+	private void drawIn(Vec3 middle) {
+		for (LivingEntity e : visitors()) {
+			Vec3 way = middle.subtract(e.position()).multiply(1.0, 0.0, 1.0);
+			if (way.length() < Hollow.NARROW - 3.0) {
+				continue;
+			}
+			e.stopRiding();
+			if (time > 10) {
+				Vec3 pull = way.normalize().scale(0.75);
+				e.setDeltaMovement(pull.x, e.onGround() ? 0.12 : e.getDeltaMovement().y, pull.z);
+				e.hurtMarked = true;
+			}
+		}
+	}
+
+	/** However somebody may have got out of it. */
+	private void backInside(Vec3 middle) {
+		if (dark == null) {
+			return;
+		}
+		for (LivingEntity e : visitors()) {
+			if (e.position().subtract(middle).horizontalDistance() > Hollow.NARROW + 0.2) {
+				Vec3 at = hollow.within(e.position(), Hollow.NARROW - 3.0);
+				e.teleportTo(level, at.x, at.y, at.z, Set.of(), e.getYRot(), e.getXRot(), true);
+				e.resetFallDistance();
+				level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.0, at.z, 40, 0.4, 0.8, 0.4, 0.1);
+			}
 		}
 	}
 
@@ -474,6 +560,11 @@ final class SealedThrone {
 			titan.discard();
 			titan = null;
 		}
+		if (lord != null) {
+			lord.discard();
+			lord = null;
+		}
+		dark = null;
 		hollow.mend();
 		hollow.closeWayHome();
 		for (Entity e : level.getEntities((Entity) null, hollow.bounds(), e -> !(e instanceof Player))) {

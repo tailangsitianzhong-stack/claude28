@@ -1873,7 +1873,7 @@
 	"dungeon.delversrealm.sealed.fighting": "There is a fight going on behind the gate",
 	"dungeon.delversrealm.sealed.stirs": "Below your feet something immense is about to wake...",
 	"dungeon.delversrealm.sealed.breaks": "The floor is breaking!",
-	"dungeon.delversrealm.sealed.asleep": "The Void King has vanished into the dark below... A gate home has opened",
+	"dungeon.delversrealm.sealed.asleep": "The last eye of the Void King has closed... A gate home has opened",
 	"entity.delversrealm.void_giant": "Void King of a Thousand Eyes",
 	"entity.delversrealm.void_face": "Face of the Void King",
 	"entity.delversrealm.void_hand": "Hand of the Void King",
@@ -1895,5 +1895,11 @@
 	"dungeon.delversrealm.sealed.soft": "His shell gives way! Strike the hands on the floor, or shoot the other eyes",
 	"dungeon.delversrealm.sealed.blinded": "All eyes are shot! Strike his head and hands as he falls to his knees",
 	"dungeon.delversrealm.sealed.cannon": "It fires where you look: attack or use to fire, sneak to get off",
-	"dungeon.delversrealm.sealed.beam": "The Eye of Ruin! Run aside from the light: it melts the floor!"
+	"dungeon.delversrealm.sealed.beam": "The Eye of Ruin! Run aside from the light: it melts the floor!",
+	"entity.delversrealm.void_king": "Void King of a Thousand Eyes",
+	"entity.delversrealm.void_shade": "Shade of the Void King",
+	"dungeon.delversrealm.sealed.form3": "Condensed",
+	"dungeon.delversrealm.sealed.bar3": "%s - Condensed",
+	"dungeon.delversrealm.sealed.closes": "The colossus caves in, and the dark closes around you...!",
+	"dungeon.delversrealm.sealed.storm": "The beams turn back! At the end, get to the pillar of light!"
 }

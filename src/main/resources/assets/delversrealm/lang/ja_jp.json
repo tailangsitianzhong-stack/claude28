@@ -1873,7 +1873,7 @@
 	"dungeon.delversrealm.sealed.fighting": "門の向こうで戦いが続いている",
 	"dungeon.delversrealm.sealed.stirs": "足の下で、とてつもなく大きな何かが目を覚まそうとしている…",
 	"dungeon.delversrealm.sealed.breaks": "床が崩れる！",
-	"dungeon.delversrealm.sealed.asleep": "虚王は闇の底へ姿を消した…帰りの門が開いた",
+	"dungeon.delversrealm.sealed.asleep": "虚王の最後の目が閉じた…帰りの門が開いた",
 	"entity.delversrealm.void_giant": "千眼の虚王",
 	"entity.delversrealm.void_face": "虚王の顔",
 	"entity.delversrealm.void_hand": "虚王の手",
@@ -1895,5 +1895,11 @@
 	"dungeon.delversrealm.sealed.soft": "殻がゆるんだ！ 床の手に攻撃が効く。残りの目も狙え！",
 	"dungeon.delversrealm.sealed.blinded": "全部の目を潰した！ 膝をついたら頭と手を叩け！",
 	"dungeon.delversrealm.sealed.cannon": "狙った所へ飛ぶ。攻撃キーか使うキーで発射、しゃがむと降りる",
-	"dungeon.delversrealm.sealed.beam": "虚滅の魔眼！ 光から横へ走れ。通った床は抜け落ちる！"
+	"dungeon.delversrealm.sealed.beam": "虚滅の魔眼！ 光から横へ走れ。通った床は抜け落ちる！",
+	"entity.delversrealm.void_king": "千眼の虚王",
+	"entity.delversrealm.void_shade": "虚王の影",
+	"dungeon.delversrealm.sealed.form3": "凝縮体",
+	"dungeon.delversrealm.sealed.bar3": "%s 〔凝縮体〕",
+	"dungeon.delversrealm.sealed.closes": "巨体が潰れ、闇が迫ってくる…！",
+	"dungeon.delversrealm.sealed.storm": "千眼の嵐！ 光線は回って戻る。最後は光の柱が立つ円へ！"
 }

@@ -377,6 +377,7 @@ public final class Hollow {
 	/** The floor is whole again, and nothing lies on it. */
 	void mend() {
 		breaks = null;
+		wall(false);
 		rocks.clear();
 		holes.clear();
 		for (int x = -RADIUS; x <= RADIUS; x++) {
@@ -394,6 +395,37 @@ public final class Hollow {
 				floor(x, z);
 			}
 		}
+	}
+
+	// ---------------------------------------------------------------- the dark that closes in
+
+	/** What is left of the cavern in the end, from its middle; around it stands the dark. */
+	public static final double NARROW = 20.5;
+	private static final int DARK_HIGH = 24;
+
+	/** Whether nobody gets out of the middle of the cavern, or in. */
+	public void wall(boolean stands) {
+		int r = (int) NARROW + 1;
+		for (int x = -r; x <= r; x++) {
+			for (int z = -r; z <= r; z++) {
+				if (Math.round(Math.hypot(x, z)) != r) {
+					continue;
+				}
+				for (int y = 0; y < DARK_HIGH; y++) {
+					BlockState there = level.getBlockState(at(x, y, z));
+					if (stands ? there.isAir() : there.is(Blocks.BARRIER)) {
+						set(x, y, z, stands ? Blocks.BARRIER : Blocks.AIR);
+					}
+				}
+			}
+		}
+	}
+
+	/** That place, or the nearest to it that is not further from the middle; on the ground. */
+	public Vec3 within(Vec3 at, double most) {
+		Vec3 zero = point(0.0, 0.0, 0.0);
+		Vec3 way = at.subtract(zero).multiply(1.0, 0.0, 1.0);
+		return zero.add(way.length() <= most ? way : way.normalize().scale(most));
 	}
 
 	// ---------------------------------------------------------------- holes in the ground of the cavern

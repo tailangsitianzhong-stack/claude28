@@ -9,6 +9,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Violet light on the floor that shows what the {@link VoidKing} is about to hit, or a wave that runs outwards after he did. */
+/** Violet light on the floor that shows what the {@link VoidKing}, or the {@link VoidLord}, is about to hit, or a wave that runs outwards after he did. */
 public class VoidMark extends Entity {
 	public enum Shape {
 		/** Up to {@link #a()} blocks away. */
@@ -32,7 +33,11 @@ public class VoidMark extends Entity {
 		/** A ring that grows from {@link #a()} to {@link #b()} blocks. Whoever stands in its way is hit, whoever jumps is not. */
 		WAVE,
 		/** A crack in the floor from {@link #a()} to {@link #b()} blocks away, {@link #c()} degrees to his right; so many blocks to either side of it light breaks out, from the near end to the far one. */
-		CRACK
+		CRACK,
+		/** Where nothing hits within {@link #a()} blocks; if {@link #b()} is 0 it only looks nearly like that. */
+		SAFE,
+		/** The dark that closes in around {@link #a()} blocks: it rises, or sinks if {@link #b()} is 1. */
+		WALL
 	}
 
 	/** Half as wide as a crack is, and how far the light in it gets in a tick. */
@@ -50,7 +55,7 @@ public class VoidMark extends Entity {
 	private static final EntityDataAccessor<Float> C = SynchedEntityData.defineId(VoidMark.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> D = SynchedEntityData.defineId(VoidMark.class, EntityDataSerializers.FLOAT);
 
-	private VoidKing giant;
+	private DungeonMonster giant;
 	private float strength;
 	private final Set<UUID> hit = new HashSet<>();
 
@@ -60,7 +65,7 @@ public class VoidMark extends Entity {
 		this.setNoGravity(true);
 	}
 
-	private static VoidMark put(ServerLevel level, VoidKing giant, Shape shape, Vec3 at, int ticks, double a, double b, double c, double d) {
+	private static VoidMark put(ServerLevel level, DungeonMonster giant, Shape shape, Vec3 at, int ticks, double a, double b, double c, double d) {
 		VoidMark mark = new VoidMark(ModEnemies.VOID_MARK, level);
 		mark.giant = giant;
 		mark.entityData.set(SHAPE, shape.ordinal());
@@ -74,23 +79,45 @@ public class VoidMark extends Entity {
 		return mark;
 	}
 
-	static void circle(ServerLevel level, VoidKing giant, Vec3 at, double radius, int ticks) {
+	static void circle(ServerLevel level, DungeonMonster giant, Vec3 at, double radius, int ticks) {
 		put(level, giant, Shape.CIRCLE, at, ticks, radius, 0.0, 0.0, 0.0);
 	}
 
-	static void sector(ServerLevel level, VoidKing giant, double near, double far, double from, double to, int ticks) {
+	/** A circle that bursts by itself when its time is over. */
+	static void blast(ServerLevel level, DungeonMonster giant, Vec3 at, double radius, int ticks, float strength) {
+		put(level, giant, Shape.CIRCLE, at, ticks, radius, 0.0, 0.0, 0.0).strength = strength;
+	}
+
+	static void safe(ServerLevel level, DungeonMonster giant, Vec3 at, double radius, int ticks, boolean real) {
+		put(level, giant, Shape.SAFE, at, ticks, radius, real ? 1.0 : 0.0, 0.0, 0.0);
+	}
+
+	/** Belongs to nobody: whoever puts it there takes it away. */
+	public static VoidMark wall(ServerLevel level, Vec3 at, double radius, int ticks) {
+		return put(level, null, Shape.WALL, at, ticks, radius, 0.0, 0.0, 0.0);
+	}
+
+	/** It sinks from now on. */
+	public void sink() {
+		if (this.level() instanceof ServerLevel level && !this.isRemoved()) {
+			put(level, null, Shape.WALL, this.position(), this.entityData.get(TICKS), a(), 1.0, 0.0, 0.0);
+			this.discard();
+		}
+	}
+
+	static void sector(ServerLevel level, DungeonMonster giant, double near, double far, double from, double to, int ticks) {
 		put(level, giant, Shape.SECTOR, giant.position(), ticks, near, far, from, to);
 	}
 
-	static void band(ServerLevel level, VoidKing giant, Vec3 at, double aside, double deep, int ticks) {
+	static void band(ServerLevel level, DungeonMonster giant, Vec3 at, double aside, double deep, int ticks) {
 		put(level, giant, Shape.BAND, at, ticks, aside, deep, 0.0, 0.0);
 	}
 
-	static void wave(ServerLevel level, VoidKing giant, Vec3 at, double from, double to, int ticks, float strength) {
+	static void wave(ServerLevel level, DungeonMonster giant, Vec3 at, double from, double to, int ticks, float strength) {
 		put(level, giant, Shape.WAVE, at, ticks, from, to, 0.0, 0.0).strength = strength;
 	}
 
-	static void crack(ServerLevel level, VoidKing giant, Vec3 at, double from, double to, double degrees, int ticks, float strength) {
+	static void crack(ServerLevel level, DungeonMonster giant, Vec3 at, double from, double to, double degrees, int ticks, float strength) {
 		put(level, giant, Shape.CRACK, at, ticks, from, to, degrees, 0.0).strength = strength;
 	}
 
@@ -146,6 +173,15 @@ public class VoidMark extends Entity {
 			return;
 		}
 		int ticks = this.entityData.get(TICKS);
+		if (shape() == Shape.WALL) {
+			if (b() > 0.0f && this.tickCount > ticks) {
+				this.discard();
+			}
+			return;
+		}
+		if (shape() == Shape.CIRCLE && strength > 0.0f && this.tickCount == ticks && giant != null) {
+			bursts(level);
+		}
 		if (giant == null || giant.isRemoved() || this.tickCount > ticks + (shape() == Shape.WAVE ? 0 : shape() == Shape.CRACK ? (int) ((b() - a()) / CRACK_FAST) + CRACK_LASTS : FADES)) {
 			this.discard();
 		} else if (shape() == Shape.WAVE) {
@@ -159,6 +195,16 @@ public class VoidMark extends Entity {
 		} else if (shape() == Shape.CRACK && this.tickCount >= ticks) {
 			breaksOut(level, this.tickCount - ticks);
 		}
+	}
+
+	private void bursts(ServerLevel level) {
+		Vec3 at = this.position();
+		for (LivingEntity e : giant.foesNear(level, at, a())) {
+			giant.hit(level, e, strength, at, 0.4, 0.45);
+		}
+		giant.loud(SoundEvents.GENERIC_EXPLODE.value(), at, 1.0f, 1.3f);
+		VoidKing.spray(level, ParticleTypes.EXPLOSION, at.x, at.y + 0.6, at.z, 2, a() * 0.3, 0.2, a() * 0.3, 0.0);
+		VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.5, at.z, 30, a() * 0.4, 0.5, a() * 0.4, 0.25);
 	}
 
 	private void breaksOut(ServerLevel level, int since) {

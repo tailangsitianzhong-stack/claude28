@@ -1,18 +1,13 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.dungeon.Hollow;
-import com.delversrealm.network.ShakePayload;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -237,36 +232,6 @@ public abstract class VoidKing extends DungeonMonster {
 		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.4, at.z, 3, 3.0, 0.2, 3.0, 0.0);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), at.x, at.y + 0.3, at.z, 120, 3.0, 0.3, 3.0, 0.3);
 		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.3, at.z, 30, 3.5, 0.2, 3.5, 0.04);
-	}
-
-	// ---------------------------------------------------------------- for what he sends out
-
-	List<LivingEntity> foesNear(ServerLevel level, Vec3 at, double radius) {
-		return foesAround(level, at, radius);
-	}
-
-	/** One hit that throws them away from there. */
-	boolean hit(ServerLevel level, LivingEntity e, float strength, Vec3 from, double push, double up) {
-		if (!strike(level, e, strength, 0.0)) {
-			return false;
-		}
-		Vec3 away = e.position().subtract(from).multiply(1.0, 0.0, 1.0);
-		away = away.lengthSqr() < 0.01 ? new Vec3(0.0, 0.0, -1.0) : away.normalize();
-		e.push(away.x * push, up, away.z * push);
-		e.hurtMarked = true;
-		return true;
-	}
-
-	void loud(SoundEvent sound, Vec3 at, float volume, float pitch) {
-		this.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
-	}
-
-	void shake(Vec3 at, double within, float strength, int ticks) {
-		if (this.level() instanceof ServerLevel level) {
-			for (ServerPlayer player : level.getPlayers(p -> p.position().closerThan(at, within))) {
-				ServerPlayNetworking.send(player, new ShakePayload(strength, ticks));
-			}
-		}
 	}
 
 	// ---------------------------------------------------------------- what he takes

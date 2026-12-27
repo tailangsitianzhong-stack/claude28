@@ -81,7 +81,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		INSTEAD.forEach((name, others) -> others.stream().filter(motions::containsKey).findFirst().ifPresent(other -> motions.putIfAbsent(name, motions.get(other))));
 		this.hurt = motions.get(form + "hurt");
 		this.idle = motions.containsKey(form + "idle") ? motions.get(form + "idle") : motions.get("rest");
-		Motion moves = motions.containsKey("walk") ? motions.get("walk") : motions.get("move");
+		Motion moves = motions.containsKey("walk") ? motions.get("walk") : motions.containsKey("move") ? motions.get("move") : motions.get("run");
 		this.walk = moves == null ? idle : moves; // what never leaves its place
 		this.head = geometry.find("head");
 		this.eyeball = geometry.find("eyeball");

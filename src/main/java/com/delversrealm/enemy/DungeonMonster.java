@@ -15,6 +15,10 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import com.delversrealm.network.ShakePayload;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -70,7 +74,9 @@ public abstract class DungeonMonster extends Monster {
 		PIT_CLAP, PIT_LASER, PIT_THROW, PIT_RUBBLE, PIT_COLLAPSE,
 		/** Of the void king when he stands on his feet. */
 		RISE, SWEEP_RIGHT, SWEEP_LEFT, TREAD, QUAKE, RAIN, TIRED, FLINCH, KNEEL, KNEEL_IDLE, KNEEL_RISE, SHRINK,
-		BEAM_READY, BEAM_AIM, BEAM_FIRE, BEAM_END;
+		BEAM_READY, BEAM_AIM, BEAM_FIRE, BEAM_END,
+		/** Of what is left of him in the end. */
+		DELAY_SLASH, COMBO, BACKSTAB, SPLIT, COUNTER, COUNTER_HIT, STORM_RISE, STORM_IDLE, STORM_BURST, STORM_END;
 
 		public String animation() {
 			return this == TREAD ? "stomp" : name().toLowerCase(java.util.Locale.ROOT);
@@ -82,7 +88,8 @@ public abstract class DungeonMonster extends Monster {
 					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND || this == APPEAR || this == EXPOSED || this == RECOVER
 					|| this == PIT_EMERGE || this == PIT_DOWN_RIGHT || this == PIT_DOWN_LEFT || this == PIT_LIFT_RIGHT || this == PIT_LIFT_LEFT
 					|| this == RISE || this == TIRED || this == FLINCH || this == KNEEL || this == KNEEL_IDLE || this == KNEEL_RISE
-					|| this == BEAM_AIM || this == BEAM_FIRE || this == BEAM_END;
+					|| this == BEAM_AIM || this == BEAM_FIRE || this == BEAM_END
+					|| this == BACKSTAB || this == COUNTER_HIT || this == STORM_IDLE || this == STORM_BURST || this == STORM_END;
 		}
 
 		/** Whether it is seen in the last pose of its animation until something else follows. */
@@ -91,7 +98,8 @@ public abstract class DungeonMonster extends Monster {
 					|| this == VANISH || this == BURNED || this == PIT_COLLAPSE
 					|| this == PIT_SLAM_RIGHT || this == PIT_SLAM_LEFT
 					|| this == SWEEP_RIGHT || this == SWEEP_LEFT || this == TREAD || this == QUAKE || this == RAIN || this == FLINCH || this == KNEEL || this == SHRINK
-					|| this == BEAM_READY || this == BEAM_FIRE || this == BEAM_END;
+					|| this == BEAM_READY || this == BEAM_FIRE || this == BEAM_END
+					|| this == STORM_RISE || this == STORM_BURST || this == STORM_END;
 		}
 	}
 
@@ -520,6 +528,38 @@ public abstract class DungeonMonster extends Monster {
 		}
 		return hurt;
 	}
+
+	// ---------------------------------------------------------------- for what he sends out
+
+	List<LivingEntity> foesNear(ServerLevel level, Vec3 at, double radius) {
+		return foesAround(level, at, radius);
+	}
+
+	/** One hit that throws them away from there. */
+	boolean hit(ServerLevel level, LivingEntity e, float strength, Vec3 from, double push, double up) {
+		if (!strike(level, e, strength, 0.0)) {
+			return false;
+		}
+		Vec3 away = e.position().subtract(from).multiply(1.0, 0.0, 1.0);
+		away = away.lengthSqr() < 0.01 ? new Vec3(0.0, 0.0, -1.0) : away.normalize();
+		e.push(away.x * push, up, away.z * push);
+		e.hurtMarked = true;
+		return true;
+	}
+
+	void loud(SoundEvent sound, Vec3 at, float volume, float pitch) {
+		this.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
+	}
+
+	void shake(Vec3 at, double within, float strength, int ticks) {
+		if (this.level() instanceof ServerLevel level) {
+			for (ServerPlayer player : level.getPlayers(p -> p.position().closerThan(at, within))) {
+				ServerPlayNetworking.send(player, new ShakePayload(strength, ticks));
+			}
+		}
+	}
+
+	// ----------------------------------------------------------------
 
 	/** Walks up to the target like any melee monster, but starts an action instead of hitting at once. */
 	protected static class SwingGoal extends MeleeAttackGoal {
