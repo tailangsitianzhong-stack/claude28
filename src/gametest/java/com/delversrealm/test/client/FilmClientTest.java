@@ -984,7 +984,8 @@ public class FilmClientTest implements FabricClientGameTest {
 		GaolerClientTest.stand(context, server, -3.6, 1.1, 12.0, 0.0, 4.0);
 		var walls = server.computeOnServer(GaolerClientTest::breach);
 		Direction f = walls.forward();
-		Film.shoot(context, "giant", 7.6, Film.through(0.0, 0.0, 2.99, 53.0, 4.64, 80.0, 5.6, 96.0, 7.6, 126.0), t -> {
+		context.waitTicks(13); // until the smoke of its fall is gone
+		Film.shoot(context, "giant", 7.6, Film.through(0.0, 0.0, 2.99, 40.0, 4.64, 67.0, 5.6, 83.0, 7.6, 113.0), t -> {
 			double x = Film.ease(t / 3.1);
 			double y = Film.ease((t - 3.6) / 4.0);
 			double blow = t < 2.99 ? 0.05 + 0.1 * t : t < 5.5 ? 1.3 * Math.exp(-(t - 2.99) * 1.7) + 0.06 : 0.9 * Math.exp(-(t - 5.5) * 0.9) + 0.06;
