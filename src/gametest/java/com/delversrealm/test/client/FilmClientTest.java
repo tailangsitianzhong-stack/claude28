@@ -9,7 +9,6 @@ import com.delversrealm.dungeon.CourseDevice;
 import com.delversrealm.dungeon.Course.Stone;
 import com.delversrealm.dungeon.CourseWork;
 import com.delversrealm.dungeon.CourseWork.Kind;
-import com.delversrealm.dungeon.Crossing;
 import com.delversrealm.dungeon.DungeonAltars;
 import com.delversrealm.dungeon.DungeonBuilder;
 import com.delversrealm.dungeon.DungeonData;
@@ -106,18 +105,16 @@ public class FilmClientTest implements FabricClientGameTest {
 					case "abyssal" -> abyssal();
 					case "king" -> king();
 					case "forge" -> forge();
+					case "blinks" -> device(scene, DungeonTheme.CLOCKTOWER, Kind.BLINK, 0.78, 1.7, 70);
+					case "rams" -> device(scene, DungeonTheme.CLOCKTOWER, Kind.RAM, 0.8, 1.7, 60);
+					case "blades" -> device(scene, DungeonTheme.CLOCKTOWER, Kind.PENDULUM, 0.77, 1.7, 72);
+					case "spears" -> device(scene, DungeonTheme.TOMB, Kind.SPEARS, 0.72, 1.6, 66);
+					case "boulder" -> device(scene, DungeonTheme.TOMB, Kind.BOULDER, 0.3, 1.6, 70);
+					case "bridge" -> device(scene, DungeonTheme.MIST, Kind.BRIDGE, 0.05, 1.6, 74);
 					case "regent" -> master(scene, "clockwork_regent", DungeonTheme.CLOCKTOWER, 62, 2.2, new double[] {0.0, 0.0, 1.05, 22.0, 2.2, 42.0}, 1.05, new Orbit(204, 176, 7.2, 6.0, 0.5, 0.9, 3.0, 58));
-					case "colossal" -> master(scene, "mausoleum_crystal_golem", DungeonTheme.CRYSTAL, 53, 2.1, new double[] {0.0, 0.0, 0.98, 21.0, 2.1, 40.0}, 0.98, new Orbit(160, 184, 8.0, 6.6, 0.5, 0.8, 2.8, 60));
-					case "pharaoh" -> master(scene, "trial_pharaoh", DungeonTheme.TOMB, 50, 1.9, new double[] {0.0, 0.0, 0.87, 16.0, 1.9, 36.0}, 0.87, new Orbit(200, 182, 6.6, 7.0, 0.5, 0.9, 3.1, 60));
-					case "reaper" -> master(scene, "blood_reaper", DungeonTheme.BLOOD, 42, 1.7, new double[] {0.0, 0.0, 0.76, 22.0, 1.7, 38.0}, 0.76, new Orbit(218, 232, 7.4, 6.6, 1.0, 1.9, 2.5, 60));
-					case "blink" -> course(scene, DungeonTheme.CLOCKTOWER, 2.3, new double[] {1.08}, new Follow(196, 214, 3.6, 4.4, 1.9, 2.6, 3.0, 74), Kind.BLINK);
-					case "swing" -> course(scene, DungeonTheme.CLOCKTOWER, 1.8, new double[] {0.8}, new Follow(24, 60, 4.2, 3.6, 1.2, 1.6, 0.0, 70), Kind.PENDULUM);
-					case "boulder" -> course(scene, DungeonTheme.TOMB, 2.0, new double[] {-0.75}, new Follow(16, -14, 3.6, 3.2, 0.7, 1.0, -1.6, 68), Kind.BOULDER);
-					case "spears" -> course(scene, DungeonTheme.TOMB, 1.7, new double[] {0.75}, new Follow(150, 120, 3.8, 3.8, 1.6, 1.4, 1.0, 72), Kind.SPEARS);
-					case "ram" -> course(scene, DungeonTheme.CLOCKTOWER, 1.0, new double[0], new Follow(60, 90, 3.8, 3.4, 1.0, 1.2, 0.2, 66), Kind.RAM);
-					case "draft" -> course(scene, DungeonTheme.MIST, 1.9, new double[0], new Follow(150, 118, 4.4, 4.8, 0.6, -0.4, 0.5, 74), Kind.DRAFT);
-					case "pad" -> course(scene, DungeonTheme.MIST, 1.7, new double[0], new Follow(200, 160, 4.4, 4.8, 1.0, 0.0, 1.0, 74), Kind.PAD);
-					case "run" -> course(scene, DungeonTheme.CLOCKTOWER, 4.0, new double[] {0.78, 1.58, 2.33, 3.13}, new Follow(200, 160, 3.6, 4.2, 1.7, 2.2, 3.0, 76), Kind.RAM, Kind.PENDULUM);
+					case "colossal" -> master(scene, "mausoleum_crystal_golem", DungeonTheme.CRYSTAL, 53, 2.2, new double[] {0.0, 0.0, 1.07, 21.0, 2.2, 40.0}, 1.07, new Orbit(160, 184, 8.0, 6.6, 0.5, 0.8, 2.8, 60));
+					case "pharaoh" -> master(scene, "trial_pharaoh", DungeonTheme.TOMB, 50, 2.1, new double[] {0.0, 0.0, 0.97, 16.0, 2.1, 36.0}, 0.97, new Orbit(200, 182, 6.6, 7.0, 0.5, 0.9, 3.1, 60));
+					case "reaper" -> master(scene, "blood_reaper", DungeonTheme.BLOOD, 42, 2.0, new double[] {0.0, 0.0, 0.94, 22.0, 2.0, 40.0}, 0.94, new Orbit(218, 232, 7.4, 6.6, 1.0, 1.9, 2.5, 60));
 					default -> {
 						if (!skill(scene) && !foe(scene)) {
 							throw new AssertionError("no scene " + scene);
@@ -500,343 +497,127 @@ public class FilmClientTest implements FabricClientGameTest {
 
 	// ---------------------------------------------------------------- over the chasms
 
-	/** Where the camera is while somebody runs: degrees from the way ahead (180 is behind them), blocks away, blocks up; how far ahead of them it looks. */
-	private record Follow(double fromAngle, double toAngle, double fromFar, double toFar, double fromUp, double toUp, double ahead, double fov) {}
-
-	/** A run over the stones of a course, tick by tick, and when a foot comes down on the next stone. */
-	private record Run(DungeonLayout plan, Room room, Course course, List<Vec3> path, List<Integer> on, List<Integer> lands) {}
-
-	/** A part of a run that begins at such a time of the works that nothing strikes, but almost. */
-	private record Window(Run run, int from, int time, double score, List<Integer> beats) {}
-
-	/** What the camera follows: the run without its hops, and where it leads. */
-	private record Track(Vec3[] middle, Vec3[] ahead) {
-		View view(Follow follow, double tick, double x) {
-			int k = (int) Math.min(tick, middle.length - 2);
-			Vec3 at = middle[k].lerp(middle[k + 1], tick - k);
-			Vec3 way = ahead[k].lerp(ahead[k + 1], tick - k).normalize();
-			double a = Math.toRadians(follow.fromAngle + (follow.toAngle - follow.fromAngle) * x);
-			double far = follow.fromFar + (follow.toFar - follow.fromFar) * x;
-			Vec3 right = way.yRot((float) -Math.PI / 2.0f);
-			Vec3 eye = at.add(way.scale(Math.cos(a) * far)).add(right.scale(Math.sin(a) * far)).add(0.0, follow.fromUp + (follow.toUp - follow.fromUp) * x + 0.6, 0.0);
-			return View.at(eye, at.add(way.scale(follow.ahead)).add(0.0, 0.9, 0.0), 3.0 - 5.0 * x, follow.fov);
-		}
-	}
-
-	private static Track track(List<Vec3> path) {
-		int size = path.size();
-		Vec3[] middle = new Vec3[size];
-		Vec3[] ahead = new Vec3[size];
-		for (int k = 0; k < size; k++) {
-			Vec3 sum = Vec3.ZERO;
-			Vec3 way = Vec3.ZERO;
-			double all = 0.0;
-			for (int j = -24; j <= 24; j++) {
-				Vec3 p = path.get(Math.clamp(k + j, 0, size - 1));
-				double a = Math.exp(-j * j / 40.0);
-				sum = sum.add(p.scale(a));
-				all += a;
-				way = way.add(flat(path.get(Math.clamp(k + j + 1, 0, size - 1)).subtract(p)).scale(Math.exp(-(j - 4) * (j - 4) / 130.0)));
-			}
-			middle[k] = sum.scale(1.0 / all);
-			ahead[k] = way.normalize();
-		}
-		return new Track(middle, ahead);
-	}
+	/** A work of a course to look at, from one of its sides, beginning at such a time. */
+	private record Sight(DungeonLayout plan, Room room, CourseWork work, int side, int time, double score) {}
 
 	private static final int ALL = CourseWork.ALL_CYCLES;
 
-	private static Vec3 flat(Vec3 a) {
-		return new Vec3(a.x, 0.0, a.z);
+	/** From where one sees best what such a work does, x going from 0 to 1; both in blocks from the middle of the room. */
+	private static Vec3[] sight(Course course, CourseWork w, int side, double x) {
+		Vec3 way = Vec3.atLowerCornerOf(w.facing().getUnitVec3i());
+		Vec3 right = way.yRot((float) -Math.PI / 2.0f).scale(side);
+		return switch (w.kind()) {
+			case RAM, SPEARS -> new Vec3[] {
+					w.place().add(way.scale(w.length() + 1.6 - 0.4 * x)).add(right.scale(2.6 - 0.7 * x)).add(0.0, 0.7 + 0.5 * x, 0.0), w.place().add(way.scale(w.length() * 0.45)).add(0.0, 1.0, 0.0)};
+			case PENDULUM -> { // across the way it swings, so that it goes from one side of the picture to the other
+				Vec3 through = Vec3.directionFromRotation(0.0f, (float) w.yaw()).scale(side);
+				Vec3 low = w.place().subtract(0.0, w.length(), 0.0);
+				yield new Vec3[] {low.subtract(through.scale(4.4 - 2.2 * x)).add(0.0, 0.5 - 0.3 * x, 0.0), low.add(through.scale(3.0)).add(0.0, 0.6, 0.0)};
+			}
+			case BOULDER -> {
+				Vec3 end = w.place().add(way.scale(w.length() / 2.0));
+				yield new Vec3[] {end.add(way.scale(2.4 - 0.5 * x)).add(right.scale(0.9)).add(0.0, 0.7 + 0.5 * x, 0.0), end.subtract(way.scale(w.length() * 0.6)).add(0.0, 2.2 - 1.2 * x, 0.0)};
+			}
+			case BRIDGE -> {
+				Stone stone = course.way().get(w.at());
+				Vec3 middle = new Vec3(stone.middleX(), stone.y(), stone.middleZ());
+				double half = Math.max(stone.wx(), stone.wz()) / 2.0;
+				yield new Vec3[] {middle.subtract(way.scale(half + 2.0 - 3.0 * x)).add(right.scale(1.5 - 0.7 * x)).add(0.0, 2.1 - 0.3 * x, 0.0), middle.add(way.scale(half * 0.5 + 2.0 * x))};
+			}
+			default -> { // over the stones that come and go
+				List<Vec3> all = course.works.stream().filter(o -> o.kind() == w.kind()).map(o -> course.way().get(o.at())).map(o -> new Vec3(o.middleX(), o.y(), o.middleZ())).toList();
+				Vec3 middle = all.stream().reduce(Vec3.ZERO, Vec3::add).scale(1.0 / all.size());
+				double a = Math.toRadians(w.at() * 40.0 + side * (20.0 - 26.0 * x));
+				Stone own = course.way().get(w.at());
+				middle = middle.lerp(new Vec3(own.middleX(), own.y(), own.middleZ()), 0.6);
+				yield new Vec3[] {middle.add(Math.cos(a) * (5.2 - 1.0 * x), 2.3 - 0.7 * x, Math.sin(a) * (5.2 - 1.0 * x)), middle.add(0.0, -0.3, 0.0)};
+			}
+		};
 	}
 
-	/** Without a stop from stone to stone, each jump as high and as long as a real one. */
-	private static Run run(DungeonLayout plan, Room room) {
-		Course course = Course.of(plan, room);
-		List<Stone> way = course.way();
-		Crossing crossing = new Crossing(course, false, 2);
-		List<Vec3> path = new ArrayList<>();
-		List<Integer> on = new ArrayList<>();
-		List<Integer> lands = new ArrayList<>();
-		Vec3 at = null;
-		for (int i = 0; i < way.size() - 1; i++) {
-			int here = i;
-			Stone from = way.get(i);
-			Vec3 goal = crossing.goal(i, 0.0);
-			CourseWork pad = course.works.stream().filter(w -> w.kind() == Kind.PAD && w.at() == here && way.get(here + 1).y() - from.y() > 1).findFirst().orElse(null);
-			CourseWork draft = course.works.stream().filter(w -> w.kind() == Kind.DRAFT && w.at() == here).findFirst().orElse(null);
-			Vec3 edge = pad != null ? pad.place() : new Vec3(Math.clamp(goal.x, from.x() + 0.5, from.x() + from.wx() - 0.5), from.y(), Math.clamp(goal.z, from.z() + 0.5, from.z() + from.wz() - 0.5));
-			Vec3 ahead = flat(goal.subtract(edge)).normalize();
-			Vec3 off = pad != null ? edge : edge.add(ahead.scale(0.45));
-			if (at == null) {
-				at = off.subtract(ahead.scale(2.6));
-			}
-			int steps = Math.max(2, (int) Math.round(at.distanceTo(off) / 0.27));
-			for (int k = 0; k < steps; k++) {
-				path.add(at.lerp(off, (double) k / steps));
-				on.add(i);
-			}
-			Vec3 land = goal.subtract(ahead.scale(0.45));
-			if (draft != null) {
-				try {
-					Class<?> leaps = Class.forName("com.delversrealm.dungeon.Leap");
-					var lifted = leaps.getDeclaredMethod("lifted", Vec3.class, Vec3.class, CourseWork.class);
-					lifted.setAccessible(true);
-					Object leap = lifted.invoke(null, edge, goal, draft);
-					if (leap == null) {
-						return null;
-					}
-					var its = leaps.getDeclaredMethod("path");
-					its.setAccessible(true);
-					var start = leaps.getDeclaredMethod("takesOff");
-					start.setAccessible(true);
-					@SuppressWarnings("unchecked")
-					List<Vec3> flies = (List<Vec3>) its.invoke(leap);
-					for (Vec3 p : flies.subList((int) start.invoke(leap) - 1, flies.size() - 1)) {
-						path.add(p);
-						on.add(-1);
-					}
-					land = flies.getLast();
-				} catch (ReflectiveOperationException e) {
-					throw new AssertionError(e);
-				}
-			} else {
-				List<Double> heights = new ArrayList<>();
-				double y = off.y;
-				double rises = pad != null ? (CourseWork.PAD_SPEED - 0.08) * 0.98 : 0.42;
-				while (rises > 0.0 || y > goal.y) {
-					heights.add(y);
-					y += rises;
-					rises = (rises - 0.08) * 0.98;
-					if (heights.size() > 60) {
-						return null;
+	/** What happens around a time, for the pictures from there: how well it fits, less than 0 if not at all. */
+	private static double shows(Course course, CourseWork w, int time, int beat, int ticks) {
+		return switch (w.kind()) {
+			case RAM, SPEARS, BOULDER -> w.starts(time + beat) ? 1.0 : -1.0;
+			case PENDULUM -> Math.signum(w.angle(time + beat)) != Math.signum(w.angle(time + beat - 1)) ? 1.0 : -1.0;
+			case BRIDGE -> w.phase(0, time + beat) == CourseWork.SOLID && w.phase(0, time + beat - 1) == CourseWork.GONE ? 1.0 : -1.0;
+			default -> {
+				double changes = 0.0;
+				for (CourseWork o : course.works) {
+					for (int t = 2; o.kind() == Kind.BLINK && t < ticks - 4; t++) {
+						changes += o.phase(0, time + t) != CourseWork.FADING && o.phase(0, time + t) != o.phase(0, time + t - 1) ? Math.abs(t - beat) < 2 ? 1.5 : 1.0 : 0.0;
 					}
 				}
-				for (int k = 0; k < heights.size(); k++) {
-					Vec3 p = off.lerp(land, (double) k / heights.size());
-					path.add(new Vec3(p.x, heights.get(k), p.z));
-					on.add(k == 0 ? i : -1);
-				}
+				yield changes;
 			}
-			lands.add(path.size());
-			at = land;
-		}
-		path.add(at);
-		on.add(way.size() - 1);
-		return new Run(plan, room, course, path, on, lands);
+		};
 	}
 
-	private static AABB body(Vec3 feet) {
-		return new AABB(feet.x - 0.3, feet.y, feet.z - 0.3, feet.x + 0.3, feet.y + 1.8, feet.z + 0.3);
-	}
-
-	/** The part of the run that is most exciting to see, if it has all of these works in it; null if there is none. */
-	private static Window window(Run run, int ticks, double[] beats, Follow follow, Kind... kinds) {
-		Track track = track(run.path);
-		List<Stone> way = run.course.way();
-		int size = run.path.size();
-		boolean[][] ok = new boolean[size][ALL];
-		double[][] near = new double[size][ALL];
-		for (int k = 0; k < size; k++) {
-			AABB body = body(run.path.get(k));
-			AABB small = body.deflate(0.02);
-			boolean walled = run.course.works.stream().filter(CourseWork::hasPillar).anyMatch(w -> w.pillar().intersects(small))
-					|| way.stream().anyMatch(s -> small.intersects(new AABB(s.x(), s.y() - 2, s.z(), s.x() + s.wx(), s.y(), s.z() + s.wz())));
-			int on = run.on.get(k);
-			for (int t = 0; t < ALL && !walled; t++) {
-				boolean good = true;
-				double close = 0.0;
-				for (CourseWork work : run.course.works) {
-					switch (work.kind()) {
-						case BLINK, BRIDGE -> {
-							Stone stone = way.get(work.at());
-							int tile = work.tile(stone, (int) Math.floor(Math.clamp(run.path.get(k).x, stone.x(), stone.x() + stone.wx() - 0.01)), (int) Math.floor(Math.clamp(run.path.get(k).z, stone.z(), stone.z() + stone.wz() - 0.01)));
-							int phase = work.phase(work.kind() == Kind.BRIDGE ? tile : 0, t);
-							good &= on != work.at() || phase != CourseWork.GONE;
-							int now = work.at();
-							int behind = Math.max(0, k - 14);
-							close += run.on.get(behind) == now && on != now && phase == CourseWork.GONE ? 0.25 : on == now && phase == CourseWork.FADING ? 0.1 : 0.0;
-						}
-						case RAM, SPEARS, PENDULUM, BOULDER -> {
-							good &= work.hits(body.inflate(0.08), t) == null;
-							boolean chased = Arrays.asList(kinds).contains(Kind.BOULDER); // then only that counts
-							boolean boulder = work.kind() == Kind.BOULDER;
-							close += good && chased == boulder && work.hits(body.inflate(boulder ? 2.0 : 1.1), t) != null ? 0.5 : good && boulder && work.hits(body.inflate(3.6), t) != null ? 0.2 : 0.0;
-						}
-						default -> {
-						}
-					}
-				}
-				ok[k][t] = good;
-				near[k][t] = close;
-			}
-		}
-		Window best = null;
-		for (int from = 0; from + ticks < size; from++) {
-			int begins = from;
-			int ends = from + ticks;
-			boolean all = Arrays.stream(kinds).allMatch(kind -> run.course.works.stream().anyMatch(w -> {
-				if (w.kind() != kind) {
-					return false;
-				}
-				List<Integer> stands = new ArrayList<>();
-				for (int k = begins; k < ends; k++) {
-					if (run.on.get(k) == w.at()) {
-						stands.add(k);
-					}
-				}
-				if (kind == Kind.PAD || kind == Kind.DRAFT) { // to see all of the flight
-					return !stands.isEmpty() && stands.getLast() - begins < 9 && run.lands.get(w.at()) < ends + 6 && (kind == Kind.DRAFT || way.get(w.at() + 1).y() - way.get(w.at()).y() > 1);
-				}
-				return stands.size() >= (kind == Kind.BOULDER ? 16 : 1) && stands.getLast() < ends - 5;
-			}));
-			if (!all) {
-				continue;
-			}
-			List<Integer> chosen = new ArrayList<>();
-			double off = 0.0;
-			double before = 0.0;
-			int last = from;
-			for (double beat : beats) {
-				if (beat < 0.0) { // only a pace
-					break;
-				}
-				double wants = (beat - before) * 20.0;
-				int previous = last;
-				int land = run.lands.stream().filter(l -> l > previous + 4).min(java.util.Comparator.comparingDouble(l -> Math.abs(l - previous - wants))).orElse(-1);
-				if (land < 0) {
-					off = 99.0;
-					break;
-				}
-				double wrong = Math.abs(Math.log((land - last) / wants));
-				off += wrong > 0.3 ? 99.0 : wrong;
-				chosen.add(land - from);
-				last = land;
-				before = beat;
-			}
-			if (off > 50.0) {
-				continue;
-			}
-			double hidden = 0.0;
-			for (int i = 0; i <= 6; i++) { // what stands between the camera and the runner
-				int k = from + (ticks - 6) * i / 6;
-				Vec3 eye = track.view(follow, k, i / 6.0).eye();
-				Vec3 hero = run.path.get(k).add(0.0, 1.1, 0.0);
-				List<AABB> things = new ArrayList<>(run.course.works.stream().filter(CourseWork::hasPillar).map(w -> w.pillar().inflate(0.2)).toList());
-				way.forEach(s -> things.add(new AABB(s.x(), s.y() - 9, s.z(), s.x() + s.wx(), s.y(), s.z() + s.wz()).inflate(0.1)));
-				hidden += Math.max(Math.abs(eye.x - 0.5), Math.abs(eye.z - 0.5)) > 10.6 || things.stream().anyMatch(box -> box.inflate(0.6, 0.0, 0.6).contains(eye) || box.clip(eye, hero).isPresent()) ? 6.0 : 0.0;
-			}
-			for (int time = 0; time < ALL; time++) {
-				double score = -off - hidden;
-				boolean good = true;
-				for (int k = from; k < ends && good; k++) {
-					int t = (time + k - from) % ALL;
-					good = ok[k][t];
-					score += near[k][t];
-				}
-				if (good && (best == null || score > best.score)) {
-					best = new Window(run, from, time, score, chosen);
-				}
-			}
-		}
-		return best;
-	}
-
-	private void course(String name, DungeonTheme theme, double seconds, double[] beats, Follow follow, Kind... kinds) {
-		double pace = beats.length == 1 && beats[0] < 0.0 ? -beats[0] : 1.0;
-		int ticks = (int) Math.ceil(seconds * 20.0 * pace) + 6;
-		long since = System.currentTimeMillis();
-		Window best = null;
-		int seen = 0;
-		long first = name.equals("swing") ? 41 : 1; // not where "blink" is
-		for (long seed = first; seed < first + 40 && System.currentTimeMillis() - since < 60_000; seed++) {
+	/** Lets one of the works that make a course hard run, with nobody there; what it does is seen at that second. */
+	private void device(String name, DungeonTheme theme, Kind kind, double beat, double seconds, double fov) {
+		Sight best = null;
+		for (long seed = 1; seed <= 30; seed++) {
 			DungeonLayout plan = DungeonLayout.forgotten(seed, theme);
 			for (Room room : plan.rooms) {
-				if (room.type() != Type.COURSE || Arrays.stream(kinds).anyMatch(k -> Course.of(plan, room).works.stream().noneMatch(w -> w.kind() == k))) {
+				if (room.type() != Type.COURSE) {
 					continue;
 				}
-				Run run = run(plan, room);
-				Window window = run == null ? null : window(run, ticks, beats, follow, kinds);
-				seen++;
-				if (window != null && (best == null || window.score > best.score)) {
-					best = window;
+				Course course = Course.of(plan, room);
+				List<AABB> things = new ArrayList<>(course.works.stream().filter(CourseWork::hasPillar).map(CourseWork::pillar).toList());
+				course.way().forEach(s -> things.add(new AABB(s.x(), s.y() - 9, s.z(), s.x() + s.wx(), s.y(), s.z() + s.wz())));
+				for (CourseWork w : course.works) {
+					for (int side = -1; side <= 1 && w.kind() == kind; side += 2) {
+						double score = 0.0;
+						for (int i = 0; i <= 5; i++) {
+							Vec3[] sight = sight(course, w, side, i / 5.0);
+							Vec3 eye = sight[0];
+							Vec3 look = sight[1].subtract(eye).normalize();
+							boolean bad = Math.max(Math.abs(eye.x - 0.5), Math.abs(eye.z - 0.5)) > 10.2 || things.stream().anyMatch(box -> box.inflate(0.5).contains(eye));
+							if (kind == Kind.PENDULUM || kind == Kind.BRIDGE) { // others may stand behind it, but not before it
+								Vec3 to = kind == Kind.PENDULUM ? w.place().subtract(0.0, w.length() - 0.4, 0.0) : sight[1].add(0.0, 0.6, 0.0);
+								bad |= things.stream().anyMatch(box -> box.clip(eye, to).isPresent());
+							} else if (kind != Kind.BLINK) {
+								AABB own = w.hasPillar() ? w.pillar() : null;
+								bad |= things.stream().anyMatch(box -> box != own && !box.equals(own) && box.clip(eye, sight[1].add(0.0, 0.5, 0.0)).isPresent());
+							}
+							score -= bad ? 5.0 : 0.0;
+							for (CourseWork o : course.works) { // more of what moves in the same picture
+								Vec3 to = o.place().subtract(eye).subtract(0.0, o.kind() == Kind.PENDULUM ? o.length() : 0.0, 0.0);
+								score += o != w && o.moves() && to.length() < 14.0 && to.normalize().dot(look) > 0.82 ? 0.25 : 0.0;
+							}
+						}
+						for (int time = 0; time < ALL; time++) {
+							double shows = shows(course, w, time, (int) Math.round(beat * 20.0), (int) (seconds * 20.0));
+							if (shows >= 0.0 && (best == null || score + shows > best.score)) {
+								best = new Sight(plan, room, w, side, time, score + shows);
+							}
+						}
+					}
 				}
 			}
 		}
-		if (best == null) {
-			throw new AssertionError("no course for " + name + " among " + seen);
-		}
-		Window w = best;
-		Run run = w.run;
-		System.out.println("[film] " + name + ": " + seen + " rooms in " + (System.currentTimeMillis() - since) + " ms, score " + w.score + ", seed " + run.plan.seed + ", room " + run.room.index() + ", from " + w.from
-				+ " of " + run.path.size() + ", at " + w.time + ", beats " + w.beats + ", " + run.course.works.stream().map(x -> x.kind() + "@" + x.at()).toList());
-		Object dungeon = dungeon(9000 + Math.floorMod(name.hashCode(), 500), run.plan.seed, theme);
+		Sight seen = best;
+		Course course = Course.of(seen.plan, seen.room);
+		System.out.println("[film] " + name + ": seed " + seen.plan.seed + ", room " + seen.room.index() + ", at " + seen.time + ", score " + seen.score + ", " + course.works.stream().map(w -> w.kind() + "@" + w.at()).toList());
+		Object dungeon = dungeon(9000 + Math.floorMod(name.hashCode(), 500), seen.plan.seed, theme);
 		BlockPos origin = ((DungeonData.Dungeon) dungeon).origin();
-		server.runOnServer(s -> DungeonBuilder.build(s.getLevel(Dungeons.DUNGEON), run.plan, origin, run.room));
-		BlockPos centre = origin.offset(run.room.floor());
-		Vec3 corner = Vec3.atLowerCornerOf(centre);
-		List<Vec3> path = run.path.stream().map(p -> p.add(corner)).toList();
-		server.runCommand("gamemode creative @p");
-		go(Dungeons.DUNGEON, path.get(0), 0.0f, 5);
-		dress("thunder_sword", "thunder", null);
-		Track track = track(path);
-		int size = path.size();
-		double[] marks = new double[2 * w.beats.size() + 4];
-		for (int i = 0; i < w.beats.size(); i++) {
-			marks[2 * i + 2] = beats[i];
-			marks[2 * i + 3] = w.beats.get(i);
-		}
-		double lastBeat = w.beats.isEmpty() ? 0.0 : beats[beats.length - 1];
-		marks[marks.length - 2] = seconds;
-		marks[marks.length - 1] = marks[2 * w.beats.size() + 1] + (seconds - lastBeat) * 20.0 * pace;
+		server.runOnServer(s -> DungeonBuilder.build(s.getLevel(Dungeons.DUNGEON), seen.plan, origin, seen.room));
+		Vec3 corner = Vec3.atLowerCornerOf(origin.offset(seen.room.floor()));
 		DoubleFunction<View> camera = t -> {
-			int i = 0;
-			while (i + 4 < marks.length && t >= marks[i + 2]) {
-				i += 2;
-			}
-			double g = Math.clamp(w.from + marks[i + 1] + (t - marks[i]) * (marks[i + 3] - marks[i + 1]) / (marks[i + 2] - marks[i]), 0.0, size - 1.001);
-			return track.view(follow, g, t / seconds).shaken(t, 0.12);
+			Vec3[] sight = sight(course, seen.work, seen.side, t / seconds);
+			return View.at(sight[0].add(corner), sight[1].add(corner), seen.side * (3.0 - 4.0 * t / seconds), fov).shaken(t, kind == Kind.BOULDER ? 0.1 + 0.25 * t : 0.08);
 		};
-		IntConsumer works = t -> server.runOnServer(s -> tick(s.getLevel(Dungeons.DUNGEON), dungeon, run.room));
+		go(Dungeons.DUNGEON, camera.apply(0.0).eye(), 0.0f, 5);
+		IntConsumer works = t -> server.runOnServer(s -> tick(s.getLevel(Dungeons.DUNGEON), dungeon, seen.room));
 		Film.look(context, camera.apply(0.0));
-		int before = 8;
-		for (int i = 0; i < 60 || context.computeOnClient(client -> Math.floorMod(client.level.getGameTime(), (long) ALL)) != Math.floorMod(w.time - before, ALL); i++) {
+		for (int i = 0; i < 60 || context.computeOnClient(client -> Math.floorMod(client.level.getGameTime(), (long) ALL)) != seen.time; i++) {
 			works.accept(0);
-			move(path, w.from - before, 0);
 			context.waitTick();
 			if (i > 400) {
 				throw new AssertionError("the time never comes");
 			}
 		}
-		for (int i = -before; i < 0; i++) { // to get into step
-			works.accept(0);
-			move(path, w.from + i, 1);
-			context.waitTick();
-		}
-		System.out.println("[film] server at " + server.computeOnServer(s -> s.getLevel(Dungeons.DUNGEON).getGameTime() % ALL) + ", client at " + context.computeOnClient(client -> client.level.getGameTime() % ALL) + ", wanted " + w.time);
-		Film.shoot(context, name, seconds, Film.through(marks), camera, t -> {
-			works.accept(t);
-			move(path, w.from + t, 1);
-		});
-	}
-
-	/** The next tick of the run: the player is there now, and as fast as it takes to be where the run is next. */
-	private void move(List<Vec3> path, int k, int step) {
-		Vec3 now = path.get(Math.clamp(k, 0, path.size() - 1));
-		Vec3 next = path.get(Math.clamp(k + step, 0, path.size() - 1));
-		Vec3 towards = path.get(Math.clamp(k + 6, 0, path.size() - 1)).subtract(path.get(Math.clamp(k + 1, 0, path.size() - 1)));
-		context.runOnClient(client -> {
-			var p = client.player;
-			Vec3 way = next.subtract(now);
-			p.getAbilities().flying = false;
-			p.setPos(now);
-			p.setDeltaMovement(way.x, Math.abs(way.y) < 1.0e-6 ? -0.08 : way.y, way.z);
-			p.setSprinting(step > 0);
-			if (towards.horizontalDistance() > 0.05) {
-				p.setYRot(p.getYRot() + 0.45f * net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-towards.x, towards.z)) - p.getYRot()));
-			}
-			p.setXRot(8.0f);
-		});
+		Film.shoot(context, name, seconds, t -> 1.0, camera, works);
 	}
 
 	/** A dungeon that nobody has opened, so that its works can run: all its rooms are won. */
@@ -1184,7 +965,7 @@ public class FilmClientTest implements FabricClientGameTest {
 		Film.shoot(context, name, seconds, Film.through(marks), t -> orbit.at(hall, hall.middle(), Film.ease(t / seconds * 0.8 + 0.1)).shaken(t, t < hit ? 0.06 : 0.05 + 1.2 * Math.exp(-(t - hit) * 2.2)), t -> {});
 	}
 
-	/** The gaoler king is gone; then the wall breaks at 78.59, and he looks in. */
+	/** The gaoler king is gone; then the wall breaks at 72.25, and he looks in. */
 	private void giant() {
 		GaolerClientTest.meet(context, server);
 		for (int i = 0; server.computeOnServer(s -> GaolerClientTest.king(s).isAppearing()); i++) {
@@ -1203,11 +984,10 @@ public class FilmClientTest implements FabricClientGameTest {
 		GaolerClientTest.stand(context, server, -3.6, 1.1, 12.0, 0.0, 4.0);
 		var walls = server.computeOnServer(GaolerClientTest::breach);
 		Direction f = walls.forward();
-		context.waitTicks(17);
-		Film.shoot(context, "giant", 7.0, Film.through(0.0, 0.0, 1.79, 36.0, 3.44, 63.0, 4.4, 79.0, 6.06, 103.0, 7.0, 119.0), t -> {
-			double x = Film.ease(t / 1.9);
-			double y = Film.ease((t - 2.4) / 4.0);
-			double blow = t < 1.79 ? 0.05 + 0.18 * t : t < 4.3 ? 1.3 * Math.exp(-(t - 1.79) * 1.7) + 0.06 : 0.9 * Math.exp(-(t - 4.3) * 0.9) + 0.06;
+		Film.shoot(context, "giant", 7.6, Film.through(0.0, 0.0, 2.99, 53.0, 4.64, 80.0, 5.6, 96.0, 7.6, 126.0), t -> {
+			double x = Film.ease(t / 3.1);
+			double y = Film.ease((t - 3.6) / 4.0);
+			double blow = t < 2.99 ? 0.05 + 0.1 * t : t < 5.5 ? 1.3 * Math.exp(-(t - 2.99) * 1.7) + 0.06 : 0.9 * Math.exp(-(t - 5.5) * 0.9) + 0.06;
 			return View.at(walls.at(f, -8.0 + 1.0 * x + 6.4 * y, -1.5 + 0.5 * x + 0.3 * y, 0.5 + 0.2 * x + 1.2 * y), walls.at(f, 12.0, 0.4 - 0.4 * y, 3.4 + 0.7 * y), 3.0 - 3.0 * x, 56.0).shaken(t, blow);
 		}, t -> {});
 		server.runCommand("gamemode spectator @p");
