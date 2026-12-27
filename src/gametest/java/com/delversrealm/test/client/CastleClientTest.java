@@ -202,6 +202,7 @@ public class CastleClientTest implements FabricClientGameTest {
 		waitUntil(context, server, 160, "victory", s -> dungeon(s).cleared(index) && dungeon(s).completed());
 		context.waitTicks(15);
 		context.takeScreenshot("castle_8_victory");
+		Ear ear = Ear.open(context);
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			ServerLevel level = s.getLevel(Dungeons.DUNGEON);
@@ -251,6 +252,7 @@ public class CastleClientTest implements FabricClientGameTest {
 		waitUntil(context, server, 400, "the sealed gate opens", s -> sealed(s).state() == SealedGate.State.OPEN);
 		context.waitTicks(40);
 		context.takeScreenshot("castle_12_gate_open");
+		ear.close(context, "castle", Set.of(), "monster.sealed_gate.");
 		server.runOnServer(s -> check(player(s).level().getBlockState(sealed(s).blockPosition()).is(ModBlocks.DUNGEON_GATE), "one can go in"));
 
 		// home through the gate where the throne was

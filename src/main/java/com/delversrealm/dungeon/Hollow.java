@@ -2,6 +2,7 @@ package com.delversrealm.dungeon;
 
 import com.delversrealm.DelversRealm;
 import com.delversrealm.block.ModBlocks;
+import com.delversrealm.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -15,7 +16,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -631,7 +631,7 @@ public final class Hollow {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
 		}
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), rock.at.x, rock.at.y + 1.5, rock.at.z, 80, 1.2, 1.0, 1.2, 0.15);
-		level.playSound(null, rock.at.x, rock.at.y, rock.at.z, SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 2.0f, 0.5f);
+		level.playSound(null, rock.at.x, rock.at.y, rock.at.z, ModSounds.get("monster.hollow.rock"), SoundSource.HOSTILE, 2.0f, 1.0f);
 	}
 
 	// ---------------------------------------------------------------- the way home, and the end

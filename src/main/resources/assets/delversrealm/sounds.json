@@ -1855,6 +1855,50 @@
 			"delversrealm:monster/gun_ball/hit_2"
 		]
 	},
+	"monster.hollow.break": {
+		"subtitle": "subtitles.delversrealm.monster.hollow.break",
+		"sounds": [
+			"delversrealm:monster/hollow/break_1",
+			"delversrealm:monster/hollow/break_2"
+		]
+	},
+	"monster.hollow.closes": {
+		"subtitle": "subtitles.delversrealm.monster.hollow.closes",
+		"sounds": [
+			"delversrealm:monster/hollow/closes"
+		]
+	},
+	"monster.hollow.fall": {
+		"subtitle": "subtitles.delversrealm.monster.hollow.fall",
+		"sounds": [
+			"delversrealm:monster/hollow/fall"
+		]
+	},
+	"monster.hollow.land": {
+		"subtitle": "subtitles.delversrealm.monster.hollow.land",
+		"sounds": [
+			"delversrealm:monster/hollow/land"
+		]
+	},
+	"monster.hollow.opens": {
+		"subtitle": "subtitles.delversrealm.monster.hollow.opens",
+		"sounds": [
+			"delversrealm:monster/hollow/opens"
+		]
+	},
+	"monster.hollow.rock": {
+		"subtitle": "subtitles.delversrealm.monster.hollow.rock",
+		"sounds": [
+			"delversrealm:monster/hollow/rock_1",
+			"delversrealm:monster/hollow/rock_2"
+		]
+	},
+	"monster.hollow.thrown": {
+		"subtitle": "subtitles.delversrealm.monster.hollow.thrown",
+		"sounds": [
+			"delversrealm:monster/hollow/thrown"
+		]
+	},
 	"monster.hurled_axe.hit": {
 		"subtitle": "subtitles.delversrealm.monster.hurled_axe.hit",
 		"sounds": [
@@ -3271,6 +3315,36 @@
 			"delversrealm:monster/sand_big/step_3"
 		]
 	},
+	"monster.sealed_gate.locked": {
+		"subtitle": "subtitles.delversrealm.monster.sealed_gate.locked",
+		"sounds": [
+			"delversrealm:monster/sealed_gate/locked"
+		]
+	},
+	"monster.sealed_gate.open": {
+		"subtitle": "subtitles.delversrealm.monster.sealed_gate.open",
+		"sounds": [
+			"delversrealm:monster/sealed_gate/open"
+		]
+	},
+	"monster.sealed_gate.rise": {
+		"subtitle": "subtitles.delversrealm.monster.sealed_gate.rise",
+		"sounds": [
+			"delversrealm:monster/sealed_gate/rise"
+		]
+	},
+	"monster.sealed_gate.stand": {
+		"subtitle": "subtitles.delversrealm.monster.sealed_gate.stand",
+		"sounds": [
+			"delversrealm:monster/sealed_gate/stand"
+		]
+	},
+	"monster.sealed_gate.unlock": {
+		"subtitle": "subtitles.delversrealm.monster.sealed_gate.unlock",
+		"sounds": [
+			"delversrealm:monster/sealed_gate/unlock"
+		]
+	},
 	"monster.seraph.judgment.blow": {
 		"subtitle": "subtitles.delversrealm.monster.seraph.judgment.blow",
 		"sounds": [
@@ -4026,6 +4100,597 @@
 		"subtitle": "subtitles.delversrealm.monster.trial_pharaoh.wings",
 		"sounds": [
 			"delversrealm:monster/trial_pharaoh/wings"
+		]
+	},
+	"monster.void.boulder": {
+		"subtitle": "subtitles.delversrealm.monster.void.boulder",
+		"sounds": [
+			"delversrealm:monster/void/boulder_1",
+			"delversrealm:monster/void/boulder_2",
+			"delversrealm:monster/void/boulder_3"
+		]
+	},
+	"monster.void.ceiling": {
+		"subtitle": "subtitles.delversrealm.monster.void.ceiling",
+		"sounds": [
+			"delversrealm:monster/void/ceiling"
+		]
+	},
+	"monster.void.crash": {
+		"subtitle": "subtitles.delversrealm.monster.void.crash",
+		"sounds": [
+			"delversrealm:monster/void/crash_1",
+			"delversrealm:monster/void/crash_2"
+		]
+	},
+	"monster.void.death": {
+		"subtitle": "subtitles.delversrealm.monster.void.death",
+		"sounds": [
+			"delversrealm:monster/void/death"
+		]
+	},
+	"monster.void.glance": {
+		"subtitle": "subtitles.delversrealm.monster.void.glance",
+		"sounds": [
+			"delversrealm:monster/void/glance_1",
+			"delversrealm:monster/void/glance_2",
+			"delversrealm:monster/void/glance_3"
+		]
+	},
+	"monster.void.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.void.hurt",
+		"sounds": [
+			"delversrealm:monster/void/hurt_1",
+			"delversrealm:monster/void/hurt_2",
+			"delversrealm:monster/void/hurt_3"
+		]
+	},
+	"monster.void.idle": {
+		"subtitle": "subtitles.delversrealm.monster.void.idle",
+		"sounds": [
+			"delversrealm:monster/void/idle_1",
+			"delversrealm:monster/void/idle_2",
+			"delversrealm:monster/void/idle_3"
+		]
+	},
+	"monster.void.roar": {
+		"subtitle": "subtitles.delversrealm.monster.void.roar",
+		"sounds": [
+			"delversrealm:monster/void/roar_1",
+			"delversrealm:monster/void/roar_2"
+		]
+	},
+	"monster.void.strain": {
+		"subtitle": "subtitles.delversrealm.monster.void.strain",
+		"sounds": [
+			"delversrealm:monster/void/strain_1",
+			"delversrealm:monster/void/strain_2"
+		]
+	},
+	"monster.void.thud": {
+		"subtitle": "subtitles.delversrealm.monster.void.thud",
+		"sounds": [
+			"delversrealm:monster/void/thud_1",
+			"delversrealm:monster/void/thud_2",
+			"delversrealm:monster/void/thud_3"
+		]
+	},
+	"monster.void_cannon.fire": {
+		"subtitle": "subtitles.delversrealm.monster.void_cannon.fire",
+		"sounds": [
+			"delversrealm:monster/void_cannon/fire_1",
+			"delversrealm:monster/void_cannon/fire_2"
+		]
+	},
+	"monster.void_giant.clap.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.clap.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/clap/tell"
+		]
+	},
+	"monster.void_giant.collapse.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.collapse.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/collapse/tell"
+		]
+	},
+	"monster.void_giant.emerge.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.emerge.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/emerge/tell"
+		]
+	},
+	"monster.void_giant.laser.burn": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.laser.burn",
+		"sounds": [
+			"delversrealm:monster/void_giant/laser/burn"
+		]
+	},
+	"monster.void_giant.laser.sear": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.laser.sear",
+		"sounds": [
+			"delversrealm:monster/void_giant/laser/sear_1",
+			"delversrealm:monster/void_giant/laser/sear_2",
+			"delversrealm:monster/void_giant/laser/sear_3"
+		]
+	},
+	"monster.void_giant.laser.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.laser.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/laser/tell"
+		]
+	},
+	"monster.void_giant.rubble.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.rubble.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/rubble/tell"
+		]
+	},
+	"monster.void_giant.slam.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.slam.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/slam/tell"
+		]
+	},
+	"monster.void_giant.sweep.pass": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.sweep.pass",
+		"sounds": [
+			"delversrealm:monster/void_giant/sweep/pass"
+		]
+	},
+	"monster.void_giant.sweep.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.sweep.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/sweep/tell"
+		]
+	},
+	"monster.void_giant.throw.cast": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.throw.cast",
+		"sounds": [
+			"delversrealm:monster/void_giant/throw/cast"
+		]
+	},
+	"monster.void_giant.throw.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_giant.throw.tell",
+		"sounds": [
+			"delversrealm:monster/void_giant/throw/tell"
+		]
+	},
+	"monster.void_king.appear.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.appear.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/appear/tell"
+		]
+	},
+	"monster.void_king.backstab.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.backstab.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/backstab/blow_1",
+			"delversrealm:monster/void_king/backstab/blow_2"
+		]
+	},
+	"monster.void_king.behind.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.behind.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/behind/tell"
+		]
+	},
+	"monster.void_king.burst": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.burst",
+		"sounds": [
+			"delversrealm:monster/void_king/burst_1",
+			"delversrealm:monster/void_king/burst_2",
+			"delversrealm:monster/void_king/burst_3"
+		]
+	},
+	"monster.void_king.cast.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.cast.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/cast/tell"
+		]
+	},
+	"monster.void_king.cast.throw": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.cast.throw",
+		"sounds": [
+			"delversrealm:monster/void_king/cast/throw_1",
+			"delversrealm:monster/void_king/cast/throw_2",
+			"delversrealm:monster/void_king/cast/throw_3"
+		]
+	},
+	"monster.void_king.combo.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.combo.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/combo/blow"
+		]
+	},
+	"monster.void_king.combo.cut": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.combo.cut",
+		"sounds": [
+			"delversrealm:monster/void_king/combo/cut_1",
+			"delversrealm:monster/void_king/combo/cut_2"
+		]
+	},
+	"monster.void_king.combo.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.combo.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/combo/tell"
+		]
+	},
+	"monster.void_king.counter.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.counter.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/counter/tell"
+		]
+	},
+	"monster.void_king.counter_hit.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.counter_hit.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/counter_hit/blow"
+		]
+	},
+	"monster.void_king.dash.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.dash.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/dash/blow_1",
+			"delversrealm:monster/void_king/dash/blow_2",
+			"delversrealm:monster/void_king/dash/blow_3"
+		]
+	},
+	"monster.void_king.dash.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.dash.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/dash/tell"
+		]
+	},
+	"monster.void_king.death": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.death",
+		"sounds": [
+			"delversrealm:monster/void_king/death"
+		]
+	},
+	"monster.void_king.delay_slash.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.delay_slash.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/delay_slash/blow_1",
+			"delversrealm:monster/void_king/delay_slash/blow_2"
+		]
+	},
+	"monster.void_king.delay_slash.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.delay_slash.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/delay_slash/tell"
+		]
+	},
+	"monster.void_king.emerge.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.emerge.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/emerge/blow"
+		]
+	},
+	"monster.void_king.emerge.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.emerge.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/emerge/tell"
+		]
+	},
+	"monster.void_king.found": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.found",
+		"sounds": [
+			"delversrealm:monster/void_king/found"
+		]
+	},
+	"monster.void_king.hurt": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.hurt",
+		"sounds": [
+			"delversrealm:monster/void_king/hurt_1",
+			"delversrealm:monster/void_king/hurt_2",
+			"delversrealm:monster/void_king/hurt_3"
+		]
+	},
+	"monster.void_king.idle": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.idle",
+		"sounds": [
+			"delversrealm:monster/void_king/idle_1",
+			"delversrealm:monster/void_king/idle_2",
+			"delversrealm:monster/void_king/idle_3"
+		]
+	},
+	"monster.void_king.land": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.land",
+		"sounds": [
+			"delversrealm:monster/void_king/land"
+		]
+	},
+	"monster.void_king.parry": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.parry",
+		"sounds": [
+			"delversrealm:monster/void_king/parry_1",
+			"delversrealm:monster/void_king/parry_2"
+		]
+	},
+	"monster.void_king.seed.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.seed.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/seed/tell_1",
+			"delversrealm:monster/void_king/seed/tell_2"
+		]
+	},
+	"monster.void_king.shade.pop": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.shade.pop",
+		"sounds": [
+			"delversrealm:monster/void_king/shade/pop_1",
+			"delversrealm:monster/void_king/shade/pop_2"
+		]
+	},
+	"monster.void_king.shatter": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.shatter",
+		"sounds": [
+			"delversrealm:monster/void_king/shatter"
+		]
+	},
+	"monster.void_king.slash.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.slash.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/slash/blow_1",
+			"delversrealm:monster/void_king/slash/blow_2",
+			"delversrealm:monster/void_king/slash/blow_3"
+		]
+	},
+	"monster.void_king.slash.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.slash.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/slash/tell"
+		]
+	},
+	"monster.void_king.split.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.split.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/split/blow"
+		]
+	},
+	"monster.void_king.split.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.split.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/split/tell"
+		]
+	},
+	"monster.void_king.step": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.step",
+		"sounds": [
+			"delversrealm:monster/void_king/step_1",
+			"delversrealm:monster/void_king/step_2",
+			"delversrealm:monster/void_king/step_3"
+		]
+	},
+	"monster.void_king.storm.burn": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm.burn",
+		"sounds": [
+			"delversrealm:monster/void_king/storm/burn_1",
+			"delversrealm:monster/void_king/storm/burn_2"
+		]
+	},
+	"monster.void_king.storm.halt.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm.halt.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/storm/halt/tell"
+		]
+	},
+	"monster.void_king.storm.lie": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm.lie",
+		"sounds": [
+			"delversrealm:monster/void_king/storm/lie"
+		]
+	},
+	"monster.void_king.storm.ring": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm.ring",
+		"sounds": [
+			"delversrealm:monster/void_king/storm/ring_1",
+			"delversrealm:monster/void_king/storm/ring_2"
+		]
+	},
+	"monster.void_king.storm.safe": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm.safe",
+		"sounds": [
+			"delversrealm:monster/void_king/storm/safe"
+		]
+	},
+	"monster.void_king.storm_burst.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm_burst.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/storm_burst/blow"
+		]
+	},
+	"monster.void_king.storm_burst.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm_burst.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/storm_burst/tell"
+		]
+	},
+	"monster.void_king.storm_idle.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm_idle.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/storm_idle/tell"
+		]
+	},
+	"monster.void_king.storm_rise.blow": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm_rise.blow",
+		"sounds": [
+			"delversrealm:monster/void_king/storm_rise/blow"
+		]
+	},
+	"monster.void_king.storm_rise.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.storm_rise.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/storm_rise/tell"
+		]
+	},
+	"monster.void_king.tired": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.tired",
+		"sounds": [
+			"delversrealm:monster/void_king/tired_1",
+			"delversrealm:monster/void_king/tired_2"
+		]
+	},
+	"monster.void_king.vanish.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_king.vanish.tell",
+		"sounds": [
+			"delversrealm:monster/void_king/vanish/tell"
+		]
+	},
+	"monster.void_shell.burst": {
+		"subtitle": "subtitles.delversrealm.monster.void_shell.burst",
+		"sounds": [
+			"delversrealm:monster/void_shell/burst_1",
+			"delversrealm:monster/void_shell/burst_2"
+		]
+	},
+	"monster.void_titan.beam.aim.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam.aim.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam/aim/tell"
+		]
+	},
+	"monster.void_titan.beam.aim_long.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam.aim_long.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam/aim_long/tell"
+		]
+	},
+	"monster.void_titan.beam.fire": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam.fire",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam/fire_1",
+			"delversrealm:monster/void_titan/beam/fire_2"
+		]
+	},
+	"monster.void_titan.beam.lock": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam.lock",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam/lock"
+		]
+	},
+	"monster.void_titan.beam.melt": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam.melt",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam/melt_1",
+			"delversrealm:monster/void_titan/beam/melt_2"
+		]
+	},
+	"monster.void_titan.beam.open": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam.open",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam/open"
+		]
+	},
+	"monster.void_titan.beam_end.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam_end.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam_end/tell"
+		]
+	},
+	"monster.void_titan.beam_ready.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.beam_ready.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/beam_ready/tell"
+		]
+	},
+	"monster.void_titan.crack": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.crack",
+		"sounds": [
+			"delversrealm:monster/void_titan/crack_1",
+			"delversrealm:monster/void_titan/crack_2"
+		]
+	},
+	"monster.void_titan.eye.burst": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.eye.burst",
+		"sounds": [
+			"delversrealm:monster/void_titan/eye/burst_1",
+			"delversrealm:monster/void_titan/eye/burst_2"
+		]
+	},
+	"monster.void_titan.eyes.close": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.eyes.close",
+		"sounds": [
+			"delversrealm:monster/void_titan/eyes/close"
+		]
+	},
+	"monster.void_titan.eyes.open": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.eyes.open",
+		"sounds": [
+			"delversrealm:monster/void_titan/eyes/open"
+		]
+	},
+	"monster.void_titan.kneel.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.kneel.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/kneel/tell"
+		]
+	},
+	"monster.void_titan.kneel_rise.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.kneel_rise.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/kneel_rise/tell"
+		]
+	},
+	"monster.void_titan.push": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.push",
+		"sounds": [
+			"delversrealm:monster/void_titan/push"
+		]
+	},
+	"monster.void_titan.quake.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.quake.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/quake/tell"
+		]
+	},
+	"monster.void_titan.rain.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.rain.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/rain/tell"
+		]
+	},
+	"monster.void_titan.ring": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.ring",
+		"sounds": [
+			"delversrealm:monster/void_titan/ring_1",
+			"delversrealm:monster/void_titan/ring_2"
+		]
+	},
+	"monster.void_titan.rise.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.rise.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/rise/tell"
+		]
+	},
+	"monster.void_titan.shrink.burst": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.shrink.burst",
+		"sounds": [
+			"delversrealm:monster/void_titan/shrink/burst"
+		]
+	},
+	"monster.void_titan.shrink.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.shrink.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/shrink/tell"
+		]
+	},
+	"monster.void_titan.stomp.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.stomp.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/stomp/tell"
+		]
+	},
+	"monster.void_titan.sweep.pass": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.sweep.pass",
+		"sounds": [
+			"delversrealm:monster/void_titan/sweep/pass"
+		]
+	},
+	"monster.void_titan.sweep.tell": {
+		"subtitle": "subtitles.delversrealm.monster.void_titan.sweep.tell",
+		"sounds": [
+			"delversrealm:monster/void_titan/sweep/tell"
 		]
 	},
 	"monster.warded.unleash.blow": {

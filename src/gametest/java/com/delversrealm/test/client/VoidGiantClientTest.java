@@ -16,6 +16,7 @@ import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.VoidGiant;
 import com.delversrealm.enemy.VoidPart;
 import com.delversrealm.ruins.AbyssSites;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -35,7 +36,8 @@ public class VoidGiantClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!CavernsClientTest.enabled("giant")) {
+		boolean film = CavernsClientTest.enabled("film_giant");
+		if (!CavernsClientTest.enabled("giant") && !film) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -47,8 +49,13 @@ public class VoidGiantClientTest implements FabricClientGameTest {
 			BlockPos base = site.altar();
 			Direction facing = site.facing();
 			HollowClientTest.key(context, server, base, facing);
+			Ear ear = Ear.open(context);
 			HollowClientTest.go(context, server);
 			server.runOnServer(s -> companions(player(s).level()).forEach(Entity::discard));
+			if (film) {
+				films(context, server);
+				return;
+			}
 			emerge(context, server);
 			slam(context, server);
 			sweep(context, server);
@@ -58,7 +65,30 @@ public class VoidGiantClientTest implements FabricClientGameTest {
 			rubble(context, server);
 			angry(context, server);
 			watch(context, server);
+			ear.close(context, "giant", Set.of("monster.void_giant.collapse.tell"), "monster.void_giant.", "monster.void.roar", "monster.void.thud", "monster.void.crash", "monster.void.strain", "monster.void.ceiling", "monster.void.boulder");
 		}
+	}
+
+	/** Only on demand: what tools/sound_film.py makes films of. */
+	private static void films(ClientGameTestContext context, TestServerContext server) {
+		context.runOnClient(client -> client.options.hideGui = true);
+		server.runCommand("attribute @p minecraft:knockback_resistance base set 1");
+		waitUntil(context, server, 400, "he comes", s -> giant(s) != null);
+		SoundFilm.of(context, server, "void_giant_appears", () -> view(server, 0.0, Hollow.CHAMBER, KING - 24.0, 0.0f, -14.0f), 150, s -> {});
+		film(context, server, "SLAM", 8.0, KING - 25.0, -8.0f, 90);
+		film(context, server, "SWEEP", 0.0, KING - 34.0, -8.0f, 70);
+		film(context, server, "LASER", 0.0, KING - 34.0, -8.0f, 90);
+		film(context, server, "THROW", 6.0, KING - 34.0, -8.0f, 95);
+		film(context, server, "RUBBLE", 6.0, KING - 34.0, -8.0f, 90);
+	}
+
+	private static void film(ClientGameTestContext context, TestServerContext server, String deed, double x, double z, float pitch, int ticks) {
+		waitUntil(context, server, 400, "he has time", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return !giant(s).busy();
+		});
+		view(server, x, Hollow.CHAMBER, z, 0.0f, pitch);
+		SoundFilm.of(context, server, "void_giant_" + deed.toLowerCase(java.util.Locale.ROOT), () -> server.runOnServer(s -> giant(s).rather(deed)), ticks, s -> player(s).setHealth(player(s).getMaxHealth()));
 	}
 
 	private static void emerge(ClientGameTestContext context, TestServerContext server) {

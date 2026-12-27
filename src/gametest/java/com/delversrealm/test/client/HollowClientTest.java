@@ -57,12 +57,14 @@ public class HollowClientTest implements FabricClientGameTest {
 			AbyssSites.Site site = server.computeOnServer(s -> AbyssSites.castle(kingdom(s), 0, 0));
 			BlockPos base = site.altar();
 			Direction facing = site.facing();
+			Ear ear = Ear.open(context);
 			key(context, server, base, facing);
 			chamber(context, server);
 			collapse(context, server);
 			cavern(context, world, server);
 			home(context, server, base);
 			again(context, server, base, facing);
+			ear.close(context, "hollow", Set.of("monster.hollow.thrown", "monster.hollow.rock"), "monster.sealed_gate.open", "monster.hollow.", "monster.void_giant.collapse", "monster.void_titan.rise", "monster.void_titan.shrink");
 		}
 	}
 

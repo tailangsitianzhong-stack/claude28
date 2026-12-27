@@ -1,11 +1,11 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.dungeon.Hollow;
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -75,6 +75,16 @@ public class VoidShade extends VoidBlade {
 		return isStill() ? STILL_AT : super.shownActionTicks(partialTick);
 	}
 
+	/** What only stands there must not sound as if it were about to dash. */
+	@Override
+	protected ModSounds.Entry own(String what) {
+		return isStill() ? null : super.own(what);
+	}
+
+	/** Only he himself breathes. */
+	@Override
+	public void playAmbientSound() {}
+
 	/** Is gone for so long, and at that tick comes to be somewhere else. */
 	void vanishes(int ticks, int moves, Vec3 at) {
 		comesOut = at;
@@ -139,7 +149,7 @@ public class VoidShade extends VoidBlade {
 
 	void pop(ServerLevel level) {
 		puff(level, this.position());
-		loud(SoundEvents.ILLUSIONER_MIRROR_MOVE, this.position(), 0.8f, 1.4f);
+		sounds("shade.pop", this.position(), 1.6f);
 		this.discard();
 	}
 

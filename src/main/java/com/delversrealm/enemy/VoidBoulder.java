@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -116,7 +115,7 @@ public class VoidBoulder extends Entity {
 		}
 		VoidKing.spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_BRICKS.defaultBlockState()), at.x, at.y + 0.8, at.z, 90, 1.6, 0.6, 1.6, 0.2);
 		VoidKing.spray(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.4, at.z, 10, 1.6, 0.2, 1.6, 0.03);
-		giant.loud(SoundEvents.MACE_SMASH_GROUND_HEAVY, at, 1.6f, 0.6f);
+		giant.both("boulder", at, 2.0f);
 		giant.shake(at, 14.0, 0.8f, 10);
 		Hollow hollow = giant.hollow();
 		if (hollow != null) {

@@ -19,6 +19,7 @@ import com.delversrealm.enemy.VoidMark;
 import com.delversrealm.enemy.VoidShade;
 import com.delversrealm.ruins.AbyssSites;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -36,7 +37,8 @@ public class VoidLordClientTest implements FabricClientGameTest {
 		boolean blows = CavernsClientTest.enabled("lord");
 		boolean tricks = CavernsClientTest.enabled("lord_tricks");
 		boolean storm = CavernsClientTest.enabled("lord_storm");
-		if (!blows && !tricks && !storm) {
+		boolean film = CavernsClientTest.enabled("film_lord");
+		if (!blows && !tricks && !storm && !film) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -53,16 +55,33 @@ public class VoidLordClientTest implements FabricClientGameTest {
 			waitUntil(context, server, 300, "falling", s -> !hollow(s).inChamber(player(s).position()));
 			waitUntil(context, server, 500, "the titan stands", s -> titan(s) != null && !titan(s).isRising());
 			server.runCommand("attribute @p minecraft:max_health base set 200");
+			if (film) {
+				films(context, server);
+				return;
+			}
+			Ear ear = Ear.open(context);
 			comes(context, server, blows);
 			if (blows) {
 				blows(context, server);
+				waitUntil(context, server, 900, "he breathes", s -> {
+					player(s).setHealth(player(s).getMaxHealth());
+					if (!lord(s).busy()) {
+						lord(s).playAmbientSound();
+						return true;
+					}
+					return false;
+				});
+				context.waitTicks(3);
+				ear.close(context, "lord", Set.of(), "monster.void_king.idle", "monster.void_king.emerge", "monster.void_king.land", "monster.void_king.slash", "monster.void_king.delay", "monster.void_king.combo", "monster.void_king.dash", "monster.void_king.seed", "monster.void_king.burst", "monster.void_king.cast", "monster.void_king.backstab", "monster.void_king.behind", "monster.void_king.vanish", "monster.void_king.step", "monster.void_titan.shrink", "monster.hollow.closes");
 			}
 			if (tricks) {
 				tricks(context, server);
+				ear.close(context, "lord_tricks", Set.of(), "monster.void_king.hurt", "monster.void_king.split", "monster.void_king.appear", "monster.void_king.shade", "monster.void_king.found", "monster.void_king.counter", "monster.void_king.parry", "monster.void_king.tired");
 			}
 			if (storm) {
 				storm(context, server);
 				ends(context, server);
+				ear.close(context, "lord_storm", Set.of(), "monster.void_king.storm", "monster.void_king.death", "monster.void_king.shatter", "monster.hollow.opens");
 			}
 			System.out.println("[lord] done");
 		}
@@ -83,6 +102,53 @@ public class VoidLordClientTest implements FabricClientGameTest {
 
 	private static Vec3 of(MinecraftServer s, Vec3 at) {
 		return at.subtract(hollow(s).point(0.0, 0.0, 0.0));
+	}
+
+	/** Only on demand: what tools/sound_film.py makes films of. */
+	private static void films(ClientGameTestContext context, TestServerContext server) {
+		context.runOnClient(client -> client.options.hideGui = true);
+		server.runCommand("attribute @p minecraft:knockback_resistance base set 1");
+		view(server, 0.0, 0.0, -30.0, 0.0f, -14.0f);
+		SoundFilm.of(context, server, "void_king_appears", () -> server.runOnServer(s -> titan(s).setHealth(1.0f)), 270, s -> {
+			if (lord(s) != null && lord(s).actionTicks() == 1) {
+				player(s).teleportTo(hollow(s).point(0.0, 0.0, -2.0).x, hollow(s).point(0.0, 0.0, -2.0).y, hollow(s).point(0.0, 0.0, -2.0).z);
+				look(s);
+			}
+		});
+		waitUntil(context, server, 100, "he is there", s -> !lord(s).isEmerging());
+		film(context, server, "SLASH", Action.SLASH, 40);
+		film(context, server, "DELAY", Action.DELAY_SLASH, 60);
+		film(context, server, "COMBO", Action.COMBO, 60);
+		film(context, server, "DASH", Action.DASH, 80);
+		film(context, server, "BACKSTAB", Action.VANISH, 60);
+		film(context, server, "CAST", Action.CAST, 80);
+		film(context, server, "SPLIT", Action.SPLIT, 150);
+		film(context, server, "COUNTER", Action.COUNTER, 60);
+		film(context, server, "STORM", Action.STORM_RISE, 440);
+		SoundFilm.of(context, server, "void_king_dies", () -> server.runOnServer(s -> {
+			lord(s).setHealth(0.05f);
+			lord(s).invulnerableTime = 0;
+			player(s).attack(lord(s));
+		}), 200, s -> {});
+	}
+
+	private static void film(ClientGameTestContext context, TestServerContext server, String deed, Action first, int ticks) {
+		begins(context, server, deed, first, 0.0, -12.0); // the way to him is not worth seeing: once for that
+		waitUntil(context, server, 700, "he has time", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			if (lord(s).isDone() && shades(s).isEmpty()) {
+				lord(s).rather(deed);
+				return true;
+			}
+			return false;
+		});
+		SoundFilm.of(context, server, "void_king_" + deed.toLowerCase(java.util.Locale.ROOT), () -> {}, ticks, s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			if (lord(s) != null && lord(s).isGuarding() && lord(s).actionTicks() > 24) {
+				player(s).attack(lord(s));
+			}
+			look(s);
+		});
 	}
 
 	/** Out of the titan; whoever is far away is drawn in by the dark. */
@@ -316,7 +382,7 @@ public class VoidLordClientTest implements FabricClientGameTest {
 		});
 	}
 
-	private static void look(MinecraftServer s) {
+	static void look(MinecraftServer s) {
 		player(s).lookAt(EntityAnchorArgument.Anchor.EYES, lord(s).position().add(0.0, 1.6, 0.0));
 	}
 

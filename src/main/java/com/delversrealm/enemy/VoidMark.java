@@ -9,7 +9,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -41,6 +40,8 @@ public class VoidMark extends Entity {
 	}
 
 	/** Half as wide as a crack is, and how far the light in it gets in a tick. */
+	/** Ticks for which the sound of something that will burst grows. */
+	private static final int SEED = 24;
 	public static final float CRACK_WIDE = 1.5f;
 	public static final float CRACK_FAST = 2.6f;
 	/** So long the light stands there. */
@@ -86,6 +87,7 @@ public class VoidMark extends Entity {
 	/** A circle that bursts by itself when its time is over. */
 	static void blast(ServerLevel level, DungeonMonster giant, Vec3 at, double radius, int ticks, float strength) {
 		put(level, giant, Shape.CIRCLE, at, ticks, radius, 0.0, 0.0, 0.0).strength = strength;
+		giant.sounds("seed.tell", at, 1.2f, (float) SEED / ticks);
 	}
 
 	static void safe(ServerLevel level, DungeonMonster giant, Vec3 at, double radius, int ticks, boolean real) {
@@ -202,7 +204,7 @@ public class VoidMark extends Entity {
 		for (LivingEntity e : giant.foesNear(level, at, a())) {
 			giant.hit(level, e, strength, at, 0.4, 0.45);
 		}
-		giant.loud(SoundEvents.GENERIC_EXPLODE.value(), at, 1.0f, 1.3f);
+		giant.sounds("burst", at, 1.5f);
 		VoidKing.spray(level, ParticleTypes.EXPLOSION, at.x, at.y + 0.6, at.z, 2, a() * 0.3, 0.2, a() * 0.3, 0.0);
 		VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.5, at.z, 30, a() * 0.4, 0.5, a() * 0.4, 0.25);
 	}

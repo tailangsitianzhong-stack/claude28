@@ -13,6 +13,7 @@ import com.delversrealm.enemy.VoidMark;
 import com.delversrealm.enemy.VoidTitan;
 import com.delversrealm.item.SealedKey;
 import com.delversrealm.network.ShakePayload;
+import com.delversrealm.sound.ModSounds;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -25,13 +26,15 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
@@ -187,7 +190,7 @@ final class SealedThrone {
 			}
 			gate = SealedGate.raise(level, this, at, facing());
 			if (dungeon.hollow == SHUT) {
-				play(at, SoundEvents.WITHER_SPAWN, 0.7f, 0.5f);
+				play(at, "sealed_gate.rise", 2.0f);
 				level.getPlayers(p -> p.position().closerThan(at, 24.0)).forEach(p -> tell(p, "rises", ChatFormatting.LIGHT_PURPLE));
 			}
 		}
@@ -197,7 +200,7 @@ final class SealedThrone {
 				rise(at, age);
 			} else if (age == SealedGate.RISES) {
 				panels(Blocks.BARRIER.defaultBlockState(), Blocks.BARRIER.defaultBlockState());
-				play(at, SoundEvents.ANVIL_LAND, 1.0f, 0.5f);
+				play(at, "sealed_gate.stand", 2.0f);
 				shake(at, 24.0, 1.4f, 12);
 			}
 			return;
@@ -208,7 +211,7 @@ final class SealedThrone {
 		}
 		if (gate.state() == SealedGate.State.UNLOCKING && dungeon.hollow >= READY && gate.ticks(0.0f) >= SealedGate.UNLOCKS) {
 			gate.state(SealedGate.State.OPEN);
-			play(at, SoundEvents.END_PORTAL_SPAWN, 0.6f, 0.6f);
+			play(at, "sealed_gate.open", 2.0f);
 			shake(at, 24.0, 1.2f, 20);
 		}
 		if (gate.state() == SealedGate.State.OPEN && gate.ticks(0.0f) >= SealedGate.OPENS && !level.getBlockState(place().above()).is(ModBlocks.DUNGEON_GATE)) {
@@ -226,7 +229,6 @@ final class SealedThrone {
 		if (age % 4 == 0) {
 			level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.2, at.z, 5, 1.8, 0.1, 1.8, 0.02);
 			level.sendParticles(ParticleTypes.PORTAL, at.x, at.y + 1.0, at.z, 20, 1.6, 0.8, 1.6, 0.4);
-			play(at, SoundEvents.DEEPSLATE_BREAK, 1.0f, 0.5f);
 		}
 		if (age % 10 == 0) {
 			shake(at, 24.0, 0.5f, 14);
@@ -250,14 +252,13 @@ final class SealedThrone {
 		}
 		if (!SealedKey.is(with)) {
 			tell(player, "needs_key", ChatFormatting.LIGHT_PURPLE);
-			play(gate.position(), SoundEvents.CHAIN_HIT, 1.0f, 0.6f);
+			play(gate.position(), "sealed_gate.locked", 1.0f);
 			return;
 		}
 		level.getPlayers(p -> dungeon.players.contains(p.getUUID())).forEach(SealedKey::learn);
 		remember(DungeonData.get(level.getServer()), BUILDING);
 		gate.state(SealedGate.State.UNLOCKING);
-		play(gate.position(), SoundEvents.VAULT_OPEN_SHUTTER, 1.0f, 0.5f);
-		play(gate.position(), SoundEvents.CHAIN_BREAK, 1.0f, 0.5f);
+		play(gate.position(), "sealed_gate.unlock", 2.0f);
 		shake(gate.position(), 24.0, 0.8f, SealedGate.UNLOCKS);
 		level.getPlayers(p -> dungeon.players.contains(p.getUUID())).forEach(p -> tell(p, "unlocked", ChatFormatting.LIGHT_PURPLE));
 	}
@@ -400,7 +401,7 @@ final class SealedThrone {
 		Vec3 middle = hollow.point(0.0, 0.0, 0.0);
 		if (time == 1) {
 			dark = VoidMark.wall(level, middle, Hollow.NARROW, DARK - 10);
-			play(middle, SoundEvents.WARDEN_SONIC_CHARGE, 6.0f, 0.5f);
+			play(middle, "hollow.closes", 6.0f);
 			players.forEach(p -> tell(p, "closes", ChatFormatting.LIGHT_PURPLE));
 		}
 		if (time <= DARK) {
@@ -435,6 +436,7 @@ final class SealedThrone {
 			dark.sink();
 			dark = null;
 			hollow.wall(false);
+			play(hollow.point(0.0, 0.0, 0.0), "hollow.opens", 6.0f);
 		}
 	}
 
@@ -482,16 +484,13 @@ final class SealedThrone {
 		if (blow >= 0) {
 			hollow.crack(220 * (blow + 1));
 			shake(null, 0.0, 1.6f + blow, blow == 2 ? 50 : 16);
-			for (ServerPlayer player : players) {
-				level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.0f, 0.5f - blow * 0.05f);
-				level.playSound(null, player.blockPosition(), SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 1.0f, 0.5f);
-			}
+			hear(players, "hollow.break");
 		}
 		int last = BLOWS.getLast();
 		if (time > last) {
 			hollow.breakFloor((double) (time - last) / GONE);
-			if ((time - last) % 5 == 0) {
-				players.forEach(p -> level.playSound(null, p.blockPosition(), SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 1.0f, 0.5f));
+			if (time - last == 10) {
+				hear(players, "hollow.break");
 			}
 		}
 		if (time >= last + GONE) {
@@ -502,11 +501,14 @@ final class SealedThrone {
 
 	/** Until all are down. */
 	private void fall(List<ServerPlayer> players) {
+		if (time == 1) {
+			hear(players, "hollow.fall");
+		}
 		for (ServerPlayer player : players) {
 			boolean down = player.onGround() && !hollow.inChamber(player.position()) && player.getY() < hollow.point(0.0, 8.0, 0.0).y;
 			if (down && landed.add(player.getUUID())) {
 				level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 0.1, player.getZ(), 40, 0.8, 0.05, 0.8, 0.12);
-				level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_BIG_FALL, SoundSource.PLAYERS, 1.0f, 0.6f);
+				play(player.position(), "hollow.land", 1.0f);
 				ServerPlayNetworking.send(player, new ShakePayload(2.0f, 12));
 			}
 		}
@@ -544,7 +546,7 @@ final class SealedThrone {
 		who.setDeltaMovement(0.0, THROWN, 0.0);
 		who.hurtMarked = true;
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.3, at.z, 60, 0.6, 0.3, 0.6, 0.15);
-		play(at, SoundEvents.WIND_CHARGE_BURST.value(), 1.0f, 0.6f);
+		play(at, "hollow.thrown", 1.0f);
 	}
 
 	/** All as it was before anybody came; what they left lies at the altar. */
@@ -597,8 +599,16 @@ final class SealedThrone {
 		}
 	}
 
-	private void play(Vec3 at, SoundEvent sound, float volume, float pitch) {
-		level.playSound(null, at.x, at.y + 1.0, at.z, sound, SoundSource.BLOCKS, volume, pitch);
+	private void play(Vec3 at, String sound, float volume) {
+		level.playSound(null, at.x, at.y + 1.0, at.z, ModSounds.get("monster." + sound), SoundSource.BLOCKS, volume, 1.0f);
+	}
+
+	/** Something that is all around: each hears it at their own ears, and not that of the others as well. */
+	private void hear(List<ServerPlayer> players, String sound) {
+		Holder<SoundEvent> what = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(ModSounds.get("monster." + sound));
+		for (ServerPlayer p : players) {
+			p.connection.send(new ClientboundSoundPacket(what, SoundSource.HOSTILE, p.getX(), p.getY() + 1.0, p.getZ(), 1.0f, 1.0f, level.getRandom().nextLong()));
+		}
 	}
 
 	private static void tell(ServerPlayer player, String key, ChatFormatting colour) {

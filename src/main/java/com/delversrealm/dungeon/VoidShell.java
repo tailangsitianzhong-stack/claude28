@@ -5,10 +5,10 @@ import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.VoidKing;
 import com.delversrealm.enemy.VoidPart;
 import com.delversrealm.enemy.VoidTitan;
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -86,6 +86,6 @@ public class VoidShell extends Projectile {
 	private static void burst(ServerLevel level, Vec3 at) {
 		VoidKing.spray(level, ParticleTypes.EXPLOSION, at.x, at.y, at.z, 2, 0.4, 0.4, 0.4, 0.0);
 		VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.4);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3.0f, 1.2f);
+		level.playSound(null, at.x, at.y, at.z, ModSounds.get("monster.void_shell.burst"), SoundSource.PLAYERS, 3.0f, 1.0f);
 	}
 }

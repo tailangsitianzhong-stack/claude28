@@ -43,7 +43,7 @@ public abstract class VoidBlade extends DungeonMonster {
 	private final Set<UUID> cut = new HashSet<>();
 
 	protected VoidBlade(EntityType<? extends VoidBlade> type, Level level) {
-		super(type, level, new Look(SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH));
+		super(type, level, new Look(SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH, 0.0, 0.0f, "void_king"));
 	}
 
 	public static AttributeSupplier.Builder attributes() {
@@ -53,6 +53,17 @@ public abstract class VoidBlade extends DungeonMonster {
 
 	@Override
 	protected void registerGoals() {}
+
+	/** Heard everywhere between the walls of dark. His shapes sound just as he does. */
+	@Override
+	protected float loudness() {
+		return 2.2f;
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return loudness();
+	}
 
 	/** What they do next; every tick while they do nothing. */
 	protected abstract void next(ServerLevel level);
@@ -129,7 +140,6 @@ public abstract class VoidBlade extends DungeonMonster {
 	protected void dash() {
 		cut.clear();
 		startAction(Action.DASH, DASH, DASHES);
-		loud(SoundEvents.TRIDENT_RIPTIDE_1.value(), this.position(), 0.8f, 1.5f);
 	}
 
 	@Override
@@ -200,9 +210,6 @@ public abstract class VoidBlade extends DungeonMonster {
 	protected void tickHeadTurn(float yaw) {
 		this.yBodyRot = this.getYRot();
 	}
-
-	@Override
-	public void playAmbientSound() {}
 
 	@Override
 	public boolean shouldBeSaved() {

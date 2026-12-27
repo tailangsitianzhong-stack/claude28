@@ -547,6 +547,19 @@ public abstract class DungeonMonster extends Monster {
 		return true;
 	}
 
+	/** One of its own sounds, from there and heard that many times sixteen blocks away. */
+	void sounds(String what, Vec3 at, float volume) {
+		sounds(what, at, volume, 0.97f + this.random.nextFloat() * 0.06f);
+	}
+
+	void sounds(String what, Vec3 at, float volume, float pitch) {
+		ModSounds.Entry sound = own(what);
+		if (sound == null) {
+			throw new IllegalArgumentException(this.getType() + " has no sound for " + what);
+		}
+		loud(sound.event(), at, volume, pitch);
+	}
+
 	void loud(SoundEvent sound, Vec3 at, float volume, float pitch) {
 		this.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
 	}

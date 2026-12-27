@@ -19,7 +19,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -269,13 +268,22 @@ public class VoidGiant extends VoidKing {
 		}
 	}
 
+	@Override
+	protected float depth() {
+		return 1.0f;
+	}
+
+	@Override
+	protected float loudness() {
+		return 4.0f;
+	}
+
 	/** He no longer waits: three blows, and the floor is gone, and he with it. The one who sees to the floor calls this. */
 	public void collapse() {
 		then = null;
 		aim = 0.0f;
 		this.entityData.set(GAZE, new Vector3f());
 		startAction(Action.PIT_COLLAPSE, COLLAPSE, COLLAPSES.getFirst());
-		loud(SoundEvents.WARDEN_ROAR, where("eye"), 4.0f, 0.5f);
 	}
 
 	@Override
@@ -288,7 +296,7 @@ public class VoidGiant extends VoidKing {
 			case PIT_SLAM_RIGHT, PIT_SLAM_LEFT -> slam(level, what, ticks);
 			case PIT_DOWN_RIGHT, PIT_DOWN_LEFT -> {
 				if (ticks % 30 == 5) {
-					loud(SoundEvents.WARDEN_SNIFF, where("face"), 2.0f, 0.5f);
+					both("strain", where("face"), 3.0f);
 				}
 			}
 			case PIT_SWEEP_RIGHT, PIT_SWEEP_LEFT -> sweep(level, ticks);
@@ -302,15 +310,12 @@ public class VoidGiant extends VoidKing {
 	}
 
 	private void emerge(ServerLevel level, int ticks) {
-		if (ticks == 2) {
-			loud(SoundEvents.WARDEN_EMERGE, this.position(), 4.0f, 0.5f);
-		}
 		if (GRIPS.contains(ticks)) {
 			Vec3 at = where(ticks == GRIPS.get(0) ? "right_palm" : "left_palm");
 			thud(level, new Vec3(at.x, this.getY(), at.z), 1.4f);
 		}
 		if (ticks == ROARS) {
-			loud(SoundEvents.WARDEN_ROAR, where("eye"), 5.0f, 0.5f);
+			both("roar", where("eye"), 6.0f);
 			shake(this.position(), 90.0, 2.2f, 36);
 			Vec3 mouth = where("eye");
 			spray(level, ParticleTypes.SONIC_BOOM, mouth.x, mouth.y - 2.0, mouth.z - 2.0, 4, 1.5, 1.0, 1.5, 0.0);
@@ -333,7 +338,6 @@ public class VoidGiant extends VoidKing {
 		}
 		if (ticks == AIMED) {
 			VoidMark.circle(level, this, landing(lands), PALM, SLAMS - AIMED);
-			loud(SoundEvents.WARDEN_ATTACK_IMPACT, where(hand + "palm"), 3.0f, 0.5f);
 		} else if (ticks == SLAMS) {
 			turn = aim;
 			blow(level, world(lands), PALM, 1.2f, 17.0);
@@ -355,13 +359,12 @@ public class VoidGiant extends VoidKing {
 		int side = right ? 1 : -1;
 		if (ticks == 1) {
 			VoidMark.sector(level, this, SWEEP_NEAR, SWEEP_FAR, SWEEP_BEGINS * side, SWEEP_ENDS * side, SWEEP_FROM);
-			loud(SoundEvents.WARDEN_ANGRY, where("eye"), 4.0f, 0.5f);
 		}
 		if (ticks < SWEEP_FROM || ticks > SWEEP_TO) {
 			return;
 		}
 		if (ticks == SWEEP_FROM) {
-			loud(SoundEvents.ENDER_DRAGON_FLAP, where(right ? "right_palm" : "left_palm"), 5.0f, 0.5f);
+			sounds("sweep.pass", where("face"), 5.0f);
 			shake(this.position(), 60.0, 0.9f, 24);
 		}
 		double now = side * angle(where(right ? "right_palm" : "left_palm"));
@@ -405,7 +408,6 @@ public class VoidGiant extends VoidKing {
 		int half = (LASER_TO - LASER_FROM) / 2;
 		if (ticks == 4) {
 			VoidMark.band(level, this, this.position().add(0.0, 0.0, -lines[0]), Hollow.SIDE, BEAM_DEEP, LASER_FROM - ticks);
-			loud(SoundEvents.WARDEN_SONIC_CHARGE, where("eye"), 4.0f, 0.5f);
 			doubled = isAngry();
 			if (doubled) {
 				VoidMark.band(level, this, this.position().add(0.0, 0.0, -lines[1]), Hollow.SIDE, BEAM_DEEP, LASER_FROM + half - ticks);
@@ -428,14 +430,14 @@ public class VoidGiant extends VoidKing {
 			return;
 		}
 		if (ticks == LASER_FROM) {
-			loud(SoundEvents.WARDEN_SONIC_BOOM, eye, 5.0f, 0.5f);
+			sounds("laser.burn", eye, 5.0f);
 			shake(this.position(), 90.0, 0.9f, LASER_TO - LASER_FROM);
 		}
 		if (doubled && ticks == LASER_FROM + half) {
 			hit.clear();
 		}
-		if (ticks % 6 == 0) {
-			loud(SoundEvents.BEACON_DEACTIVATE, end, 2.5f, 0.5f);
+		if ((ticks - LASER_FROM) % 7 == 3) { // where it is, for those who look elsewhere
+			sounds("laser.sear", end, 2.0f);
 		}
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(BEAM + 1.0), this::isFoe)) {
 			double off = off(e.getBoundingBox().getCenter(), eye, end);
@@ -458,7 +460,7 @@ public class VoidGiant extends VoidKing {
 		if (ticks == THROWS) {
 			Vec3 to = target == null ? hollow.onFloor(this.position()) : target;
 			VoidBoulder.hurl(level, this, where("rock"), to, FLIES);
-			loud(SoundEvents.ENDER_DRAGON_FLAP, where("rock"), 4.0f, 0.5f);
+			sounds("throw.cast", where("rock"), 5.0f);
 			if (isAngry()) {
 				for (int i = 0; i < 3; i++) {
 					double angle = this.random.nextDouble() * Math.PI * 2.0;
@@ -470,12 +472,9 @@ public class VoidGiant extends VoidKing {
 
 	private void rubble(ServerLevel level, int ticks) {
 		boolean again = isAngry() && ticks == RUBBLES + 20;
-		if (ticks == 4) {
-			loud(SoundEvents.WARDEN_ANGRY, where("eye"), 4.0f, 0.6f);
-		}
 		if (ticks == RUBBLES) {
 			Vec3 above = this.position().add(0.0, Hollow.HEIGHT - 1.0, 0.0);
-			loud(SoundEvents.GENERIC_EXPLODE.value(), above, 5.0f, 0.5f);
+			both("ceiling", above, 6.0f);
 			shake(this.position(), 90.0, 1.8f, 30);
 			spray(level, ParticleTypes.EXPLOSION, above.x, above.y, above.z, 20, 5.0, 0.3, 2.0, 0.0);
 		}
@@ -531,7 +530,7 @@ public class VoidGiant extends VoidKing {
 		boolean open = isOpen(part.which());
 		boolean hurt = take(level, source, open ? damage : damage * (part.which() == VoidPart.Which.FACE ? FACE : HAND));
 		if (hurt && !open) {
-			loud(SoundEvents.HEAVY_CORE_HIT, part.position(), 1.5f, 0.7f);
+			both("glance", part.position(), 1.5f);
 			if (source.getEntity() instanceof ServerPlayer player && told.add(player.getUUID())) {
 				player.sendSystemMessage(Component.translatable("dungeon.delversrealm.sealed.shell").withStyle(ChatFormatting.LIGHT_PURPLE), true);
 			}

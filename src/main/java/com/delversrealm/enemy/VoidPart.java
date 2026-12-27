@@ -29,7 +29,7 @@ public class VoidPart extends BossPart {
 	private Which which;
 
 	public VoidPart(EntityType<? extends VoidPart> type, Level level) {
-		super(type, level, new Look(SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH));
+		super(type, level, new Look(SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH, 0.0, 0.0f, "void"));
 	}
 
 	static VoidPart of(VoidKing giant, EntityType<VoidPart> type, Which which, ServerLevel level) {

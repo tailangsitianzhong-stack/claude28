@@ -15,7 +15,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -346,6 +345,12 @@ public class VoidLord extends VoidBlade {
 		}
 	}
 
+	/** He hardly ever rests. */
+	@Override
+	public int getAmbientSoundInterval() {
+		return 40;
+	}
+
 	/** Gets as near as it takes and does it; false while he is still on his way. */
 	private boolean begin(ServerLevel level, Deed what) {
 		double away = prey.position().subtract(this.position()).horizontalDistance();
@@ -366,7 +371,6 @@ public class VoidLord extends VoidBlade {
 				case DELAY -> startAction(Action.DELAY_SLASH, DELAY, DELAYED);
 				default -> startAction(Action.COMBO, COMBO, CUTS.getLast());
 			}
-			loud(SoundEvents.PLAYER_ATTACK_SWEEP, this.position(), 0.7f, 0.6f);
 			return true;
 		}
 		face(prey.position());
@@ -380,7 +384,6 @@ public class VoidLord extends VoidBlade {
 			}
 			case CAST -> {
 				startAction(Action.CAST, CAST, CASTS.getFirst());
-				loud(SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, this.position(), 1.2f, 1.2f);
 			}
 			case SPLIT -> split();
 			case COUNTER -> {
@@ -389,7 +392,6 @@ public class VoidLord extends VoidBlade {
 					return false;
 				}
 				startAction(Action.COUNTER, COUNTER, 0);
-				loud(SoundEvents.ILLUSIONER_PREPARE_MIRROR, this.position(), 1.2f, 0.7f);
 				then.add(() -> tired(FOOLED));
 			}
 			default -> storm();
@@ -411,7 +413,7 @@ public class VoidLord extends VoidBlade {
 
 	private void tired(int ticks) {
 		startAction(Action.TIRED, ticks, 0);
-		loud(SoundEvents.WARDEN_HEARTBEAT, this.position(), 1.5f, 0.7f);
+		sounds("tired", this.position(), 1.8f);
 	}
 
 	// ---------------------------------------------------------------- what happens meanwhile
@@ -441,8 +443,6 @@ public class VoidLord extends VoidBlade {
 			case DELAY_SLASH -> {
 				if (ticks >= DELAYED - 3 && ticks <= DELAYED) {
 					lunge(0.6);
-				} else if (ticks == 10) { // the eye in his hand
-					loud(SoundEvents.AMETHYST_BLOCK_CHIME, this.position(), 1.4f, 0.6f);
 				}
 			}
 			case COMBO -> {
@@ -453,6 +453,7 @@ public class VoidLord extends VoidBlade {
 				}
 				if (CUTS.indexOf(ticks) == 0 || CUTS.indexOf(ticks) == 1) {
 					cut(level, REACH, 75.0, 0.6f, 0.15);
+					sounds("combo.cut", this.position(), loudness());
 				}
 			}
 			case VANISH -> vanishing(level, ticks);
@@ -481,7 +482,7 @@ public class VoidLord extends VoidBlade {
 			case STORM_BURST -> gathers(level, ticks);
 			case STORM_END -> {
 				if (ticks == 16) {
-					loud(SoundEvents.MACE_SMASH_GROUND, this.position(), 1.5f, 0.6f);
+					sounds("land", this.position(), 1.5f);
 				}
 			}
 			default -> {}
@@ -495,8 +496,6 @@ public class VoidLord extends VoidBlade {
 				for (LivingEntity e : foesNear(level, this.position(), EMERGE_REACH)) {
 					hit(level, e, 1.0f, this.position(), 0.9, 0.4);
 				}
-				loud(SoundEvents.PLAYER_ATTACK_SWEEP, this.position(), 3.0f, 0.5f);
-				loud(SoundEvents.WARDEN_ROAR, this.position(), 3.0f, 1.3f);
 			}
 			case SLASH -> cut(level, REACH, 65.0, 0.75f, 0.35);
 			case DELAY_SLASH -> cut(level, REACH + 0.4, 65.0, 1.2f, 0.7);
@@ -513,7 +512,6 @@ public class VoidLord extends VoidBlade {
 		for (LivingEntity e : foesInFront(level, reach, arc)) {
 			hit(level, e, strength, this.position(), push, 0.15);
 		}
-		loud(SoundEvents.PLAYER_ATTACK_SWEEP, this.position(), 1.4f, strength > 0.9f ? 0.7f : 1.1f);
 		Vec3 at = before(1.8, 0.0);
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1.2, at.z, 14, 0.9, 0.4, 0.9, 0.08);
 	}
@@ -523,7 +521,7 @@ public class VoidLord extends VoidBlade {
 		if (ticks < LANDS) {
 			VoidKing.spray(level, ParticleTypes.PORTAL, at.x, at.y + 3.0, at.z, 20, 0.5, 0.5, 0.5, 1.5);
 		} else if (ticks == LANDS) {
-			loud(SoundEvents.MACE_SMASH_GROUND_HEAVY, at, 3.0f, 0.7f);
+			sounds("land", at, 3.0f);
 			shake(at, 60.0, 2.0f, 16);
 			VoidKing.spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), at.x, at.y + 0.3, at.z, 80, 1.5, 0.3, 1.5, 0.3);
 			VoidMark.circle(level, this, at, EMERGE_REACH, EMERGE_CUTS - LANDS);
@@ -539,9 +537,7 @@ public class VoidLord extends VoidBlade {
 				face(prey.position());
 			}
 			startAction(Action.BACKSTAB, BACKSTAB, STABS);
-			loud(SoundEvents.ENDERMAN_TELEPORT, this.position(), 1.0f, 0.6f);
 		});
-		loud(SoundEvents.ILLUSIONER_MIRROR_MOVE, this.position(), 1.0f, 0.8f);
 	}
 
 	/** Only when he does that alone: among his shapes he comes out where it was arranged. */
@@ -565,7 +561,7 @@ public class VoidLord extends VoidBlade {
 		this.setPos(at);
 		face(prey.position());
 		VoidMark.circle(level, this, at, 1.2, VANISH - CHOSEN + 2);
-		loud(SoundEvents.AMETHYST_BLOCK_CHIME, at, 1.5f, 0.5f);
+		sounds("behind.tell", at, 2.2f, 1.0f);
 	}
 
 	// ---------------------------------------------------------------- lights that come late
@@ -575,14 +571,13 @@ public class VoidLord extends VoidBlade {
 		for (LivingEntity e : foes.subList(0, Math.min(5, foes.size()))) {
 			VoidMark.blast(level, this, hollow.within(e.position(), ROOM), CAST_RADIUS, CAST_RIPE, 0.8f);
 		}
-		loud(SoundEvents.EVOKER_CAST_SPELL, this.position(), 1.0f, 1.4f);
+		sounds("cast.throw", this.position(), 1.6f);
 	}
 
 	// ---------------------------------------------------------------- among his shapes
 
 	private void split() {
 		startAction(Action.SPLIT, SPLIT, SPLITS);
-		loud(SoundEvents.ILLUSIONER_CAST_SPELL, this.position(), 1.5f, 0.7f);
 	}
 
 	/** They leap out of him to the sides. */
@@ -624,7 +619,6 @@ public class VoidLord extends VoidBlade {
 			hidesFor = SHOWN + turns.get(all - 1) * DASH_EVERY;
 			startAction(Action.APPEAR, APPEAR, 0);
 			then.addFirst(this::dash);
-			loud(SoundEvents.ILLUSIONER_MIRROR_MOVE, stage, 1.5f, 0.6f);
 		});
 		Vec3 mine = place(begins, places.get(all - 1), all);
 		then.addFirst(() -> {
@@ -652,7 +646,7 @@ public class VoidLord extends VoidBlade {
 		then.clear();
 		hidesFor = -1;
 		tired(FOUND);
-		loud(SoundEvents.WARDEN_HURT, this.position(), 2.0f, 1.4f);
+		sounds("found", this.position(), 3.0f);
 	}
 
 	// ---------------------------------------------------------------- the storm
@@ -673,13 +667,11 @@ public class VoidLord extends VoidBlade {
 
 	private void rise(ServerLevel level, int ticks) {
 		if (ticks == 1) {
-			loud(SoundEvents.WARDEN_SONIC_CHARGE, this.position(), 4.0f, 0.6f);
 			for (ServerPlayer player : level.getPlayers(p -> hollow.bounds().contains(p.position()))) {
 				player.sendSystemMessage(Component.translatable("dungeon.delversrealm.sealed.storm").withStyle(ChatFormatting.LIGHT_PURPLE), true);
 			}
 		} else if (ticks == WINDS) {
 			wind(level, 9.0, 0.9);
-			loud(SoundEvents.WIND_CHARGE_BURST.value(), this.position(), 3.0f, 0.5f);
 			shake(this.position(), 60.0, 1.2f, 14);
 		}
 	}
@@ -732,18 +724,16 @@ public class VoidLord extends VoidBlade {
 				burn(level, now, many);
 			}
 			if (ticks == LIT || ticks == BACK) {
-				loud(SoundEvents.WARDEN_SONIC_BOOM, this.position(), 2.5f, 1.4f);
+				sounds("storm.burn", this.position(), 2.5f, 1.0f);
 			} else if (ticks == STANDS) { // they will turn back
-				loud(SoundEvents.BEACON_DEACTIVATE, this.position(), 3.0f, 1.3f);
-			} else if (burns && ticks % 8 == 0) {
-				loud(SoundEvents.BEACON_AMBIENT, this.position(), 3.0f, 1.8f);
+				sounds("storm.halt.tell", this.position(), 3.0f, 1.0f);
 			}
 		} else if (ticks == OUT) {
 			this.entityData.set(BEAMS, 0);
 		}
 		if ((angry ? RINGS_ANGRY : RINGS).contains(ticks)) {
 			VoidMark.wave(level, this, this.position(), 1.5, Hollow.NARROW, RING_TAKES, 0.6f);
-			loud(SoundEvents.WIND_CHARGE_BURST.value(), this.position(), 3.0f, 0.7f);
+			sounds("storm.ring", this.position(), 2.5f);
 		}
 	}
 
@@ -775,8 +765,9 @@ public class VoidLord extends VoidBlade {
 				safe.add(real);
 				VoidMark.safe(level, this, real, SAFE, BURSTS - 1, true);
 				VoidMark.safe(level, this, lie, SAFE, BURSTS - 1, false);
+				sounds("storm.safe", real, 1.5f, 1.0f); // one can hear where it is, and which of them
+				sounds("storm.lie", lie, 1.5f, 1.0f);
 			}
-			loud(SoundEvents.WARDEN_SONIC_CHARGE, this.position(), 4.0f, 0.8f);
 		}
 		if (ticks < BURSTS && ticks % 3 == 0) {
 			VoidKing.spray(level, ParticleTypes.PORTAL, this.getX(), this.getY() + 2.4, this.getZ(), 40, 0.6, 0.6, 0.6, 3.0);
@@ -814,8 +805,6 @@ public class VoidLord extends VoidBlade {
 				hit(level, e, 1.6f, at, 0.7, 0.6);
 			}
 		}
-		loud(SoundEvents.GENERIC_EXPLODE.value(), at, 6.0f, 0.6f);
-		loud(SoundEvents.WARDEN_SONIC_BOOM, at, 5.0f, 0.6f);
 		shake(at, 60.0, 3.5f, 24);
 		VoidKing.spray(level, ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 2.0, at.z, 2, 0.5, 0.5, 0.5, 0.0);
 		for (int i = 0; i < 26; i++) {
@@ -864,8 +853,7 @@ public class VoidLord extends VoidBlade {
 		}
 		face(by.position());
 		startAction(Action.COUNTER_HIT, COUNTER_HIT, COUNTERS);
-		loud(SoundEvents.TRIDENT_HIT_GROUND, this.position(), 2.0f, 0.7f);
-		loud(SoundEvents.SHIELD_BLOCK.value(), this.position(), 1.5f, 0.6f);
+		sounds("parry", this.position(), loudness());
 	}
 
 	@Override
@@ -879,7 +867,6 @@ public class VoidLord extends VoidBlade {
 		this.entityData.set(BEAMS, 0);
 		if (this.level() instanceof ServerLevel level) {
 			List.copyOf(shapes).forEach(shape -> shape.pop(level));
-			loud(SoundEvents.WARDEN_DEATH, this.position(), 4.0f, 0.8f);
 		}
 	}
 
@@ -894,8 +881,7 @@ public class VoidLord extends VoidBlade {
 			VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 6 + this.deathTime / 4, 0.3, 0.6, 0.3, 0.1 + this.deathTime * 0.002);
 			VoidKing.spray(level, ParticleTypes.END_ROD, at.x, at.y, at.z, 1 + this.deathTime / 20, 0.3, 0.6, 0.3, 0.06);
 		} else if (this.deathTime == SHATTERS) {
-			loud(SoundEvents.GENERIC_EXPLODE.value(), at, 4.0f, 0.7f);
-			loud(SoundEvents.GLASS_BREAK, at, 4.0f, 0.5f);
+			sounds("shatter", at, 5.0f);
 			shake(at, 60.0, 2.6f, 30);
 			VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 400, 0.4, 0.8, 0.4, 1.0);
 			VoidKing.spray(level, ParticleTypes.END_ROD, at.x, at.y, at.z, 120, 0.4, 0.8, 0.4, 0.35);

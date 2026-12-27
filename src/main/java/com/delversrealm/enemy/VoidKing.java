@@ -1,6 +1,7 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.dungeon.Hollow;
+import com.delversrealm.sound.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
@@ -46,7 +47,7 @@ public abstract class VoidKing extends DungeonMonster {
 	protected boolean spent;
 
 	protected VoidKing(EntityType<? extends VoidKing> type, Level level) {
-		super(type, level, new Look(SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH));
+		super(type, level, new Look(SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH, 0.0, 0.0f, "void"));
 		this.setNoGravity(true);
 		this.noPhysics = true;
 	}
@@ -225,9 +226,36 @@ public abstract class VoidKing extends DungeonMonster {
 		return Integer.MAX_VALUE / 2; // he turns in his own way
 	}
 
+	/** Right or left, and whether he looks out of his pit: that sounds the same. */
+	@Override
+	protected ModSounds.Entry own(String what) {
+		return super.own(what.replace("pit_", "").replace("_right", "").replace("_left", ""));
+	}
+
+	/** One he has in common with his other form is deeper the larger he is. */
+	protected abstract float depth();
+
+	private float pitched() {
+		return depth() * (0.96f + this.random.nextFloat() * 0.08f);
+	}
+
+	/** What both of his forms have: his voice, and what it is like when he strikes something. */
+	void both(String what, Vec3 at, float volume) {
+		sounds(what, at, volume, pitched());
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return loudness();
+	}
+
+	@Override
+	public float getVoicePitch() {
+		return pitched();
+	}
+
 	protected void thud(ServerLevel level, Vec3 at, float strength) {
-		loud(SoundEvents.MACE_SMASH_GROUND_HEAVY, at, 4.0f, 0.5f);
-		loud(SoundEvents.GENERIC_EXPLODE.value(), at, 2.0f, 0.5f);
+		sounds(strength < 2.0f ? "thud" : "crash", at, loudness(), pitched());
 		shake(at, 60.0, strength, 16);
 		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.4, at.z, 3, 3.0, 0.2, 3.0, 0.0);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), at.x, at.y + 0.3, at.z, 120, 3.0, 0.3, 3.0, 0.3);
@@ -303,7 +331,17 @@ public abstract class VoidKing extends DungeonMonster {
 	}
 
 	@Override
-	public void playAmbientSound() {}
+	public int getAmbientSoundInterval() {
+		return 100;
+	}
+
+	/** Out of his face, while he does nothing else. */
+	@Override
+	public void playAmbientSound() {
+		if (!busy() && this.level() instanceof ServerLevel) {
+			both("idle", where("face"), loudness());
+		}
+	}
 
 	@Override
 	public boolean shouldBeSaved() {

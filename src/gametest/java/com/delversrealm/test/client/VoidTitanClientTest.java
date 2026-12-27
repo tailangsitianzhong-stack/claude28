@@ -19,6 +19,7 @@ import com.delversrealm.enemy.VoidTitan;
 import com.delversrealm.ruins.AbyssSites;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -44,7 +45,8 @@ public class VoidTitanClientTest implements FabricClientGameTest {
 		boolean attacks = CavernsClientTest.enabled("titan");
 		boolean eyes = CavernsClientTest.enabled("titan_eyes");
 		boolean beam = CavernsClientTest.enabled("titan_beam");
-		if (!attacks && !eyes && !beam) {
+		boolean film = CavernsClientTest.enabled("film_titan");
+		if (!attacks && !eyes && !beam && !film) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -62,6 +64,11 @@ public class VoidTitanClientTest implements FabricClientGameTest {
 			HollowClientTest.tire(context, server);
 			waitUntil(context, server, 300, "falling", s -> !hollow(s).inChamber(player(s).position()));
 			waitUntil(context, server, 300, "he comes", s -> titan(s) != null);
+			if (film) {
+				films(context, server);
+				return;
+			}
+			Ear ear = Ear.open(context);
 			rise(context, server);
 			if (attacks) {
 				sweep(context, server);
@@ -72,19 +79,65 @@ public class VoidTitanClientTest implements FabricClientGameTest {
 				does(context, server, "SWEEP", "sweep", 0.0, -30.0, 0.0f, -10.0f, 60, 74);
 				does(context, server, "STOMP", "stomp", 0.0, -20.0, 0.0f, -10.0f, 60, 74);
 				does(context, server, "QUAKE", "quake", 0.0, -38.0, 0.0f, 0.0f, 60, 74);
+				waitUntil(context, server, 900, "he breathes", s -> {
+					player(s).setHealth(player(s).getMaxHealth());
+					if (!titan(s).busy()) {
+						titan(s).playAmbientSound();
+						return true;
+					}
+					return false;
+				});
+				context.waitTicks(3);
+				ear.close(context, "titan", Set.of(), "monster.void.idle", "monster.void_titan.sweep.", "monster.void_titan.stomp.", "monster.void_titan.ring", "monster.void_titan.quake.", "monster.void_titan.crack", "monster.void_titan.rain.", "monster.void.c", "monster.void.roar", "monster.void.boulder");
 			}
 			if (eyes) {
 				one(context, server);
 				all(context, server);
+				ear.close(context, "titan_eyes", Set.of(), "monster.void_titan.eye", "monster.void_titan.kneel", "monster.void_titan.push", "monster.void_cannon.", "monster.void_shell.", "monster.void.strain", "monster.void.glance", "monster.void.hurt");
 			}
 			if (beam) {
 				stared(context, server);
 				runs(context, server);
 				whole(context, server);
 				enraged(context, server);
+				ear.close(context, "titan_beam", Set.of(), "monster.void_titan.beam", "monster.hollow.thrown");
 			}
 			System.out.println("[titan] done");
 		}
+	}
+
+	/** Only on demand: what tools/sound_film.py makes films of. */
+	private static void films(ClientGameTestContext context, TestServerContext server) {
+		context.runOnClient(client -> client.options.hideGui = true);
+		server.runCommand("attribute @p minecraft:max_health base set 200");
+		server.runCommand("attribute @p minecraft:knockback_resistance base set 1");
+		SoundFilm.of(context, server, "void_titan_appears", () -> view(server, 0.0, 0.0, -40.0, 0.0f, -14.0f), 140, s -> {});
+		film(context, server, "SWEEP", 90, 0.0f);
+		film(context, server, "STOMP", 100, 0.0f);
+		film(context, server, "QUAKE", 90, 0.0f);
+		film(context, server, "RAIN", 110, 0.0f);
+		film(context, server, "BEAM", 330, 0.0f);
+		waitUntil(context, server, 400, "his eyes are open", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return titan(s).isDoing(Action.TIRED);
+		});
+		view(server, 0.0, 0.0, -40.0, 0.0f, -16.0f);
+		SoundFilm.of(context, server, "void_titan_eyes", () -> {}, 150, s -> {
+			if (titan(s).isDoing(Action.TIRED) && titan(s).actionTicks() > 25 && !titan(s).openEyes().isEmpty()) {
+				Vec3 at = titan(s).eye(titan(s).openEyes().getFirst());
+				Vec3 from = player(s).getEyePosition();
+				titan(s).shot((net.minecraft.server.level.ServerLevel) player(s).level(), from, at.add(at.subtract(from).normalize()), player(s));
+			}
+		});
+	}
+
+	private static void film(ClientGameTestContext context, TestServerContext server, String deed, int ticks, float yaw) {
+		waitUntil(context, server, 900, "he has time", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return !titan(s).busy() && titan(s).openEyes().isEmpty();
+		});
+		view(server, 6.0, 0.0, -36.0, yaw, -14.0f);
+		SoundFilm.of(context, server, "void_titan_" + deed.toLowerCase(java.util.Locale.ROOT), () -> server.runOnServer(s -> titan(s).rather(deed)), ticks, s -> player(s).setHealth(player(s).getMaxHealth()));
 	}
 
 	private static void rise(ClientGameTestContext context, TestServerContext server) {

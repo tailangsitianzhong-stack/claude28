@@ -2,10 +2,10 @@ package com.delversrealm.dungeon;
 
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.VoidTitan;
+import com.delversrealm.sound.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
@@ -69,7 +69,6 @@ public class VoidCannon extends ClockCannon {
 		VoidShell.shoot(level, gunner, mouth, way);
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, mouth.x, mouth.y - 0.3, mouth.z, 20, 0.2, 0.2, 0.2, 0.2);
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, mouth.x, mouth.y - 0.4, mouth.z, 6, 0.3, 0.1, 0.3, 0.02);
-		this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 3.0f, 0.8f);
-		this.playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.5f, 1.4f);
+		this.playSound(ModSounds.get("monster.void_cannon.fire"), 3.0f, 1.0f);
 	}
 }
