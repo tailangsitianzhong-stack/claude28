@@ -957,4 +957,4 @@ export JAVA_HOME=/path/to/jdk-25
 - [x] 1 ロゴ(A 石と水晶)とアイコン → `tools/gen_logo.py`, `docs/logo/`
 - [x] 2 10秒の試し撮り → 1920×1080・毎秒60コマで撮れる(1コマ0.1〜0.4秒)。撮影は `FilmClientTest`(`DR_CLIENT_TEST=film DR_FILM=場面名 DR_FILM_OUT=フォルダ DR_FILM_WIDTH=1920 DR_FILM_FPS=60`)、編集は `tools/film/edit.py`(切り替わりの表は json)
 - [x] 3 本撮影と編集 → 切り替わりの表は `tools/film/trailer.json`、ロゴの動きは `tools/film/ending.py`。場面ごとに書き出すので、直した場面だけ作り直せる
-- [ ] 4 直し → 第2版でボスとアスレチックを増やし、第3版でゾーンごとに分けた(アスレチックは仕掛けだけ。`FilmClientTest.device`)
+- [x] 4 直し → 第2版でボスとアスレチックを増やし、第3版でゾーンごとに分けた(アスレチックは仕掛けだけ。`FilmClientTest.device`)。第3版で完成
