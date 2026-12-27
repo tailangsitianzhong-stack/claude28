@@ -509,7 +509,13 @@ public class VoidLordClientTest implements FabricClientGameTest {
 		picture(context, 10, "15_tired");
 		// once more, standing still
 		begins(context, server, "STORM", Action.STORM_IDLE, 0.0, -12.0);
-		context.waitTicks(165);
+		context.waitTicks(22);
+		server.runOnServer(s -> { // where one of them is about to burn: some places are never crossed
+			double angle = Math.toRadians(lord(s).spin(0.0f));
+			Vec3 at = lord(s).position().add(new Vec3(Math.sin(angle), 0.0, -Math.cos(angle)).scale(12.0));
+			player(s).teleportTo(at.x, at.y, at.z);
+		});
+		context.waitTicks(143);
 		check(lost(server, "standing still in the beams") > 10.0f, "they hit");
 		view(server, 0.0, 0.0, -12.0, 0.0f, 0.0f);
 		waitUntil(context, server, 200, "once more", s -> lord(s).isDoing(Action.STORM_BURST));
@@ -523,13 +529,20 @@ public class VoidLordClientTest implements FabricClientGameTest {
 
 	private static void ends(ClientGameTestContext context, TestServerContext server) {
 		waitUntil(context, server, 100, "tired again", s -> lord(s).isDoing(Action.TIRED));
-		view(server, 0.0, 0.0, -5.0, 0.0f, 5.0f);
-		server.runOnServer(s -> {
+		begins(context, server, "DASH", Action.DASH, 0.0, -5.0); // he falls with those of him around that only stand there
+		waitUntil(context, server, 40, "what a dash leaves behind", s -> {
+			if (shades(s).stream().noneMatch(VoidShade::isStill)) {
+				return false;
+			}
 			lord(s).setHealth(0.05f);
 			lord(s).invulnerableTime = 0;
 			player(s).attack(lord(s));
 			check(!lord(s).isAlive(), "he falls");
+			return true;
 		});
+		context.waitTicks(2);
+		server.runOnServer(s -> check(shades(s).isEmpty(), "and they go with him"));
+		view(server, 0.0, 0.0, -5.0, 0.0f, 5.0f);
 		int last = 0;
 		for (int t : new int[] {20, 60, 88, 96, 112}) {
 			picture(context, t - last, "16_death_" + t);

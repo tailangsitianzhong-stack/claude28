@@ -5,6 +5,7 @@ import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.item.Infusion;
 import com.delversrealm.sound.ModSounds;
 import java.util.List;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -555,7 +556,10 @@ public abstract class DungeonMonster extends Monster {
 	void sounds(String what, Vec3 at, float volume, float pitch) {
 		ModSounds.Entry sound = own(what);
 		if (sound == null) {
-			throw new IllegalArgumentException(this.getType() + " has no sound for " + what);
+			if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+				throw new IllegalArgumentException(this.getType() + " has no sound for " + what);
+			}
+			return; // nobody's world is to end for a sound
 		}
 		loud(sound.event(), at, volume, pitch);
 	}

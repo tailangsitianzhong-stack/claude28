@@ -503,7 +503,8 @@ final class Fighter {
 		VoidGiant giant = pit ? HollowClientTest.giant(s) : null;
 		VoidTitan titan = pit ? null : HollowClientTest.titan(s);
 		VoidLord lord = VoidLordClientTest.lord(s);
-		if (lord != null && !lord.isAlive()) {
+		VoidLord falls = lord != null && !lord.isAlive() ? lord : null;
+		if (falls != null) {
 			lord = null;
 		}
 		narrow = lord != null;
@@ -610,6 +611,14 @@ final class Fighter {
 			calm = true;
 			looks = pit ? at(0.0, 20.0).add(0.0, 6.0, 0.0) : at(0.0, 22.0).add(0.0, 12.0, 0.0);
 			why = "waits";
+			if (falls != null) { // it is his end one wants to see
+				Vec3 away = me.at.subtract(falls.position()).multiply(1.0, 0.0, 1.0);
+				goal = falls.position().add((away.lengthSqr() < 0.01 ? new Vec3(0.0, 0.0, -1.0) : away.normalize()).scale(6.0));
+				looks = falls.position().add(0.0, 1.6, 0.0);
+				near = 1.0;
+				calm = false;
+				why = "looks";
+			}
 		}
 		Vec3 eye = me.at.add(0.0, 1.62, 0.0);
 		boolean attack = false;

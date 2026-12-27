@@ -178,7 +178,7 @@ public class VoidKingFightClientTest implements FabricClientGameTest {
 				String told = tell(s, o, health, taken);
 				if (told != null) {
 					System.out.printf(Locale.ROOT, "[fight] %5d %s%n", now, told);
-				} else if (now % 100 == 0 || titan(s) != null && now % 2 == 0 && o.why().startsWith("beam") && titan(s).isDoing(DungeonMonster.Action.BEAM_AIM)) {
+				} else if (now % 100 == 0) {
 					System.out.printf(Locale.ROOT, "[fight] %5d . %s%n", now, state(s, o));
 				}
 				return o;
@@ -202,6 +202,15 @@ public class VoidKingFightClientTest implements FabricClientGameTest {
 			}
 		}
 		if (camera != null) {
+			if ("won".equals(end)) { // what one has got for it
+				obey(context, still());
+				context.getInput().pressKey(options -> options.keyInventory);
+				for (int i = 0; i < 70; i++) {
+					context.waitTick();
+					camera.tick(context, yaw, pitch, yaw, pitch);
+				}
+				context.setScreen(() -> null);
+			}
 			camera.close(context);
 		}
 		String how = end;
@@ -209,6 +218,10 @@ public class VoidKingFightClientTest implements FabricClientGameTest {
 		for (String name : java.util.List.copyOf(held)) {
 			held.remove(name);
 		}
+	}
+
+	private Fighter.Order still() {
+		return new Fighter.Order(Double.NaN, false, false, yaw, pitch, false, 0, false, false, false, Fighter.TWIN, "still");
 	}
 
 	private static DungeonMonster boss(MinecraftServer s) {

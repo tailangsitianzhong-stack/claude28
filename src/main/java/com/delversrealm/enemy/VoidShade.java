@@ -149,7 +149,9 @@ public class VoidShade extends VoidBlade {
 
 	void pop(ServerLevel level) {
 		puff(level, this.position());
-		sounds("shade.pop", this.position(), 2.5f);
+		if (!isStill()) { // what only stands there has no sounds
+			sounds("shade.pop", this.position(), 2.5f);
+		}
 		this.discard();
 	}
 
