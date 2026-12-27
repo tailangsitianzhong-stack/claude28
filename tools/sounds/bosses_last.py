@@ -188,7 +188,7 @@ def gong(sec, pitch=138.0):
 
 def gold(sec, many, pitch=1.0):
     """Jewellery and coins."""
-    return scatter(sec, many, lambda p: unit(modes(0.16, [(rnd(2400, 5200) * pitch * r, 0.03 / r ** 0.5, g) for r, g in ((1.0, 1.0), (1.53, 0.7), (2.28, 0.5))])), 1.1)
+    return kit.clutter(sec, many, lambda p: unit(modes(0.1, [(rnd(2800, 5200) * pitch * r, 0.016 / r ** 0.5, g) for r, g in ((1.0, 1.0), (1.31, 0.8), (1.74, 0.6))])), 1.1, 5200.0)
 
 
 def pharaoh_voice(sec, *pitches, shape, rough=0.3):

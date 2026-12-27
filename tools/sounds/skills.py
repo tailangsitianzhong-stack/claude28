@@ -37,16 +37,17 @@ def sand(sec, shape=None, grain=900.0):
 
 def creak(sec, low=90.0, high=260.0):
     """Wood and tough plants under strain: it gives in little jerks, and fibres snap."""
+    way = rnd(0.0, 1.0, 4)  # the pitch wanders with the strain; thrown about at random the jerks would be a marimba
     def jerk(p):
-        f = rnd(low, high) * 1.8
+        f = low * (high / low) ** np.interp(p, np.linspace(0, 1, 4), way) * 1.8 * rnd(0.95, 1.05)
         return mix((0.0, 1.0, modes(0.06, [(f, 0.014, 1.0), (f * 2.4, 0.008, 0.6), (f * 5.3, 0.005, 0.4)])), (0.0, 0.5 * rnd(), snap()))
     return unit(scatter(sec, int(sec * 60), jerk, 1.0))
 
 
 def crystals(v, sec=0.9, pitch=392.0):
-    """Amethyst: clear, glittering notes that belong to no scale."""
+    """Amethyst: a glassy shimmer of a great many tones. A handful of them would be a chime."""
     base = (pitch + 24 * v) * 2.0
-    return unit(mix((0.0, 1.0, unit(modes(sec, [(base * r, 0.22 / r ** 0.5, 0.84 ** i) for i, r in enumerate((1.0, 1.51, 2.32, 3.13, 3.87, 5.1, 6.7))]))), (0.0, 0.3, sparkle(sec, 300, 0.12, 4000))))
+    return unit(mix((0.0, 1.0, shing(sec, base * 1.5, 10500, 0.2, 64)), (0.0, 0.35, unit(air(sec, base * 3.0, 0.7) * fall(sec, 0.001, 0.05))), (0.0, 0.3, sparkle(sec, 300, 0.12, 4000))))
 
 
 def wind(sec, low, high, peak=None):

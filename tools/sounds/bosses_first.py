@@ -13,7 +13,7 @@ def king_voice(sec, *pitches, shape, rough=0.5):
 
 
 def armour(sec, many, pitch=1.0):
-    return scatter(sec, many, lambda p: kit.clank(0.2, rnd(380, 900) * pitch, rnd(0.02, 0.05), 0.72, 1.0), 1.2)
+    return kit.clutter(sec, many, lambda p: kit.clank(0.12, rnd(420, 900) * pitch, rnd(0.012, 0.03), 0.8, 1.0), 1.2, 1900.0 * pitch)
 
 
 @king.tell("slash", 16, "城塞の王が剣を引く", "Lord draws back his sword")

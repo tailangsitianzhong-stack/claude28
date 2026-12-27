@@ -165,17 +165,36 @@ def tone(sec, pitch, shape="sine", drift=0.0):
     raise ValueError(shape)
 
 
-def modes(sec, partials, spread=0.004):
-    """Something that rings: (pitch, seconds to fade, loudness) each, slightly doubled so that it beats and lives."""
+def modes(sec, partials, spread=0.004, pure=False):
+    """
+    Something that rings: (pitch, seconds to fade, loudness) each, slightly doubled so that it beats and lives.
+    What fades at once is not given a note: a few clean tones that are struck and gone are a xylophone, and many of them, one after
+    the other, a wind chime. Such a partial becomes a crowd of tones around its pitch, which is heard as a knock of that colour.
+    pure: leaves it alone, where the note itself is what is wanted.
+    """
     t = clock(sec)
     out = np.zeros(len(t))
     for pitch, decay, loud in partials:
         if pitch > 12000.0:
             continue
-        for share in (0.6, 0.4):
-            f = pitch * (1 + rnd(-spread, spread))
-            out += share * loud * np.sin(2 * np.pi * f * t + rnd(0, 6.28)) * np.exp(-t / decay)
+        rough = 0.0 if pure else min(1.0, max(0.0, (0.15 - decay) / 0.08))
+        if rough < 1.0:
+            for share in (0.6, 0.4):
+                f = pitch * (1 + rnd(-spread, spread))
+                out += (1 - rough) * share * loud * np.sin(2 * np.pi * f * t + rnd(0, 6.28)) * np.exp(-t / decay)
+        if rough > 0.0:
+            out += rough * loud * crowd_of(t, pitch, decay)
     return out * np.minimum(1.0, t / 0.0006)
+
+
+def crowd_of(t, pitch, decay, many=14, wide=0.34):
+    """Tones so close around a pitch that none of them is a note; the high ones are gone first, as in everything solid."""
+    f = np.minimum(pitch * 2.0 ** _rng.normal(0.0, wide, many), 14000.0)
+    gone = decay * rnd(0.35, 0.95, many) * (pitch / f) ** 0.6
+    n = min(len(t), size(gone.max() * 8))
+    x = np.zeros(len(t))
+    x[:n] = (rnd(0.4, 1.0, many)[:, None] * np.sin(2 * np.pi * (f[:, None] * t[:n] + rnd(0, 1, many)[:, None])) * np.exp(-t[:n] / gone[:, None])).sum(0) * (1.5 / many ** 0.5)
+    return x
 
 
 @level
@@ -191,6 +210,20 @@ def scatter(sec, many, make, density=1.6, start=0.0):
         progress = rnd() ** density
         parts.append((start + progress * (sec - start) * 0.92, rnd(0.25, 1.0) * (1 - 0.7 * progress), make(progress)))
     return pad(mix(*parts), sec)
+
+
+def dull(x, corner, left):
+    """Takes the hiss off, so that what is heavy stays heavy: above the corner only `left` of it remains."""
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(np.fft.rfft(x) * (left + (1 - left) / (1 + (f / corner) ** 4)), len(x))
+
+
+def clutter(sec, many, make, density, centre):
+    """Many hard things that knock against each other: more and smaller ones than one could count, and the rustle they make together."""
+    x = unit(scatter(sec, int(many * 2.5), lambda p: make(p) * rnd(0.15, 1.0) ** 1.3, density))
+    n = size(0.05)
+    env = np.sqrt(np.convolve(x ** 2, np.hanning(n) / np.hanning(n).sum(), "same"))
+    return dull(x + 0.45 * unit(air(sec, centre, 0.75) * env * (0.3 + 0.7 * wander(sec, 60.0))), centre * 0.6, 0.3)
 
 
 # ------------------------------------------------------------------ air
@@ -227,8 +260,20 @@ PLATE = (1.0, 1.52, 2.31, 2.89, 3.77, 4.61, 5.83, 7.12, 8.4)
 
 @level
 def metal(sec, pitch, ring, bright=0.7, shape=PLATE):
-    """Struck metal: partials that are no multiples of one another, the high ones gone first."""
-    return modes(sec, [(pitch * r * (1 + rnd(-0.015, 0.015)), ring / r ** 0.65, bright ** i) for i, r in enumerate(shape)])
+    """
+    Struck metal: a sheet has a tone every hundred hertz or so, none louder than its neighbours, the high ones gone first.
+    With only the few of shape it would be a tin cup; they are where it is loudest.
+    """
+    t = clock(sec)
+    x = np.zeros(len(t))
+    top = min(pitch * 14.0, 11000.0)
+    step = min(110.0, pitch * 0.3)
+    for f in np.arange(pitch * 0.8, top, max(step, (top - pitch) / 70)):
+        f = f + rnd(-0.5, 0.5) * step
+        r = max(1.0, f / pitch)
+        place = np.interp(r, shape, np.arange(len(shape)))
+        x += bright ** place * rnd(0.35, 1.0) * np.sin(2 * np.pi * (f * t + rnd())) * np.exp(-t / (ring * rnd(0.4, 1.0) / r ** 0.55))
+    return x * np.minimum(1.0, t / 0.0006) + 0.5 * unit(moving(noise(sec), min(pitch * 3.0, 5000.0), 0.9)) * np.exp(-t / (0.006 + ring * 0.12))
 
 
 @level
@@ -242,7 +287,7 @@ def scrape(sec, low, high, rough=60.0):
     path = curve(sec, (0, low), (sec, high), log=True)
     stutter = 0.45 + 0.55 * wander(sec, rough) ** 2
     ring = sum(tone(sec, path * r, drift=0.004) * g for r, g in ((1.0, 0.10), (1.52, 0.07), (2.31, 0.04)))
-    return moving(noise(sec), path, 0.35) * 3.0 * stutter + ring * stutter
+    return moving(noise(sec), path, 0.35) * 3.0 * stutter + 0.45 * ring * (0.75 + 0.25 * stutter)  # chopped up as well, the tone would clatter
 
 
 BELL = ((0.5, 1.0, 0.7), (1.0, 0.75, 0.9), (1.19, 0.6, 0.8), (1.5, 0.45, 0.45), (2.0, 0.5, 1.0), (2.51, 0.3, 0.3), (2.66, 0.28, 0.3), (3.01, 0.25, 0.4), (4.17, 0.18, 0.25), (5.43, 0.12, 0.15))
@@ -251,7 +296,24 @@ BELL = ((0.5, 1.0, 0.7), (1.0, 0.75, 0.9), (1.19, 0.6, 0.8), (1.5, 0.45, 0.45), 
 @level
 def bell(sec, pitch, ring, strike=1.0):
     x = modes(sec, [(pitch * r, ring * d, g) for r, d, g in BELL], 0.002) * 0.35
+    if pitch > 600.0 and ring < 0.35:  # so small a bell is a xylophone when it is struck clean: more of its metal, and the note only behind it
+        t = clock(sec)
+        return mix((0.0, 0.5, metal(sec, pitch * 1.5, ring * 0.5, 0.9)), 0.3 * unit(x) * (1 - np.exp(-t / 0.02)), (0.0, 0.25, unit(moving(noise(sec), 5200.0, 0.6) * np.exp(-t / (ring * 0.35)))))
     return mix((0.0, strike * 0.5, click(0.006, pitch * 2, 3500.0)), unit(x))
+
+
+def foam(sec, many, low, high, density=1.0):
+    """Air coming up through water. Each bubble wobbles and is half water itself, and they run into one another; clean, they would hop like marbles."""
+    def bubble(p):
+        long = rnd(0.05, 0.11)
+        t = clock(long)
+        f = curve(long, (0, low * (high / low) ** rnd()), (long, low * (high / low) ** rnd() * 1.7), log=True)
+        shape = np.sin(np.pi * t / long) ** 1.5
+        return (0.4 * tone(long, f * (1 + 0.12 * wander(long, 90.0, -1.0, 1.0))) + 1.1 * unit(moving(noise(long), f, 0.45))) * shape
+    x = unit(scatter(sec, int(many * 1.8), bubble, density))
+    n = size(0.06)
+    env = np.sqrt(np.convolve(x ** 2, np.hanning(n) / np.hanning(n).sum(), "same"))
+    return x + 0.5 * unit(moving(noise(sec), low * 1.8, 0.8) * env * (0.3 + 0.7 * wander(sec, 26.0)))
 
 
 # ------------------------------------------------------------------ clockwork
@@ -259,8 +321,9 @@ def bell(sec, pitch, ring, strike=1.0):
 @level
 def tick(pitch=1.0, heavy=0.0):
     """One tooth of a brass wheel against its catch."""
-    x = mix((0.0, 0.7, click(0.002, 900 * pitch, 6000.0)),
-            unit(modes(0.09, [(620 * pitch, 0.018, 0.8), (1480 * pitch, 0.012, 0.6), (2350 * pitch, 0.010, 0.4), (3380 * pitch, 0.007, 0.2)])))
+    x = mix((0.0, 1.0, click(0.002, 900 * pitch, 6000.0)),
+            0.6 * unit(modes(0.09, [(620 * pitch, 0.010, 0.8), (1480 * pitch, 0.008, 0.7), (2350 * pitch, 0.007, 0.6), (3380 * pitch, 0.005, 0.4)])),
+            0.35 * unit(band(noise(0.02), 700 * pitch, 5000.0)) * fall(0.02, 0.0004, 0.004))
     return mix(x, (0.0, heavy, thump(0.12, 180 * pitch, 80 * pitch, 0.04))) if heavy else x
 
 
@@ -292,13 +355,25 @@ def stone(sec=0.3, pitch=1.0, hard=1.0):
 
 @level
 def pebble(pitch=1.0):
+    """A bit of stone that lands: it has a colour but no note, and it touches the ground more than once."""
     f = rnd(700, 2300) * pitch
-    return modes(0.05, [(f, 0.009, 0.6), (f * 1.7, 0.006, 0.4)]) + pad(click(0.002, 800, 4500), 0.05) * 0.5
+    x = np.zeros(size(0.05))
+    at = 0.0
+    for loud in (1.0, rnd(0.2, 0.6), rnd(0.05, 0.3)):
+        s, n = size(at) - 1, size(0.018)
+        x[s:s + n] += loud * (band(_rng.standard_normal(n), f * 0.5, f * 2.4, 1) * np.exp(-np.arange(n) / SR / rnd(0.0015, 0.004)))
+        at += rnd(0.004, 0.014)
+    return x
 
 
 @level
 def rubble(sec, many, pitch=1.0):
-    return scatter(sec, many, lambda p: pebble(pitch) if rnd() < 0.7 else stone(0.15, pitch * rnd(0.9, 1.7)) * 0.5)
+    """What breaks off and comes down: a few pieces, many crumbs, and the dust and grit they run in, so that no piece is heard alone."""
+    pieces = scatter(sec, many, lambda p: pebble(pitch) if rnd() < 0.6 else stone(0.15, pitch * rnd(0.8, 1.3)) * 0.7)
+    crumbs = scatter(sec, int(many * 5 + 12), lambda p: pebble(pitch * rnd(1.0, 1.9)) * rnd() ** 2, 1.5)
+    n = size(sec)
+    grit = moving(_rng.standard_normal(n), 1300.0 * pitch, 0.9) * wander(sec, 90.0) ** 2 * fall(sec, 0.006, sec / 4.5)
+    return dull(mix((0.0, 0.7, unit(pieces)), (0.0, 0.7, unit(crumbs)), (0.0, 0.45, unit(grit))), 2700.0 * pitch ** 0.7, 0.35)
 
 
 @level
@@ -361,11 +436,30 @@ SCALE = (1.0, 1.125, 1.25, 1.5, 1.6667, 2.0, 2.25, 2.5, 3.0)
 
 @level
 def glimmer(sec, base=880.0, many=14, density=1.0, ring=0.16):
-    """Little lights: quiet, clear notes that fall together."""
-    def note(_):
-        f = base * SCALE[int(rnd(0, len(SCALE)))]
-        return modes(0.5, [(f, ring, 0.8), (f * 2.0, ring * 0.5, 0.25), (f * 3.01, ring * 0.3, 0.12)], 0.001) * 0.4
-    return scatter(sec, many, note, density)
+    """
+    Light that wells up: soft, high tones that come and go without being struck, over a breath of bright air. Struck one after the
+    other, and on a scale, they would be a music box.
+    """
+    def ray(_):
+        length = rnd(0.22, 0.42) + ring
+        t = clock(length)
+        shape = np.sin(np.pi * np.minimum(1.0, t / length) ** 0.8) ** 2
+        x = np.zeros(len(t))
+        for _ in range(4):
+            f = min(base * 2.0 ** rnd(0.6, 2.7), 7500.0)
+            x += rnd(0.4, 1.0) * np.sin(2 * np.pi * (f * t + 0.5 * f * rnd(-0.02, 0.02) * t ** 2 + rnd())) * (base / f) ** 0.5
+        return x * shape
+    # density says where most of them are, as before: below 1 toward the end, above it at the beginning
+    rays = scatter(sec, max(6, many * 2), ray, density)
+    bright = air(sec, 5200.0, 0.55) * (0.2 + 0.8 * wander(sec, 22.0) ** 2) * np.minimum(1.0, frames_of(rays, sec) * 1.6)
+    return unit(rays) + 0.8 * unit(bright)
+
+
+def frames_of(x, sec):
+    """How loud it is at every moment, from 0 to 1."""
+    n = size(0.03)
+    env = np.sqrt(np.convolve(x ** 2, np.hanning(n) / np.hanning(n).sum(), "same"))[:size(sec)]
+    return env / (env.max() + 1e-9)
 
 
 @level
@@ -379,10 +473,12 @@ def choir(sec, pitches, shape, motion=5.0):
 def shatter(sec, many, pitch=1.0):
     """Glass, or a wall of light, coming down in pieces."""
     def shard(progress):
-        f = rnd(1100, 3600) * pitch * (1.15 - 0.3 * progress)
-        return modes(0.3, [(f, rnd(0.02, 0.09), 0.7), (f * 1.47, 0.03, 0.4), (f * 2.09, 0.018, 0.2)]) * 0.6
+        """A splinter: thin and small, so its tones are high, many and short. It hisses rather than sings."""
+        f = min(rnd(2300, 5200) * pitch ** 0.6, 7000.0)
+        return modes(0.07, [(f, rnd(0.005, 0.015), 0.6), (f * 1.35, 0.009, 0.6), (f * 1.8, 0.006, 0.5)]) + 0.5 * pad(band(noise(0.012), 2500.0, 9000.0) * np.exp(-clock(0.012) / 0.0025), 0.07)
     burst = moving(noise(0.25), curve(0.25, (0, 3000 * pitch), (0.25, 900 * pitch), log=True), 0.9) * fall(0.25, 0.001, 0.05) * 3
-    return mix(burst, scatter(sec, many, shard, 2.0))
+    fine = moving(noise(sec), 5600.0, 0.6) * wander(sec, 110.0) ** 3 * fall(sec, 0.004, sec / 5.0) * 3
+    return dull(mix(burst, scatter(sec, int(many * 2.5), lambda p: shard(p) * rnd() ** 1.5, 2.0), (0.0, 0.8, fine)), 3600.0 * pitch ** 0.6, 0.4)
 
 
 # ------------------------------------------------------------------ finishing

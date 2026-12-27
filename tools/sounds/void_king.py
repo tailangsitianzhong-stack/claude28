@@ -107,13 +107,13 @@ def gate_stand(v):
 
 @gate.other("locked", -12.0, 1, "封じの鎖が鳴る", "The chains of the seal rattle")
 def gate_locked(v):
-    return room(mix((0.0, 1.0, kit.clank(0.6, 210, 0.12, 0.6, 1.3)), (0.02, 0.7, kit.scatter(0.5, 9, lambda p: kit.clank(0.12, rnd(800, 1500), 0.025, 0.7), 1.0)), (0.05, 0.4, gaze(0.7, fall(0.7, 0.05, 0.2), 220.0, 0.94))), 0.6, 0.22)
+    return room(mix((0.0, 1.0, kit.clank(0.6, 210, 0.12, 0.6, 1.3)), (0.02, 0.7, kit.clutter(0.5, 9, lambda p: kit.clank(0.09, rnd(800, 1500), 0.018, 0.8), 1.0, 2600.0)), (0.05, 0.4, gaze(0.7, fall(0.7, 0.05, 0.2), 220.0, 0.94))), 0.6, 0.22)
 
 
 @gate.other("unlock", -7.0, 1, "封じが解けていく", "The seal comes undone")
 def gate_unlock(v):
     sec = 2.6
-    chain = kit.scatter(1.7, 46, lambda p: kit.clank(0.16, rnd(500, 1300), rnd(0.02, 0.05), 0.7), 0.7)
+    chain = kit.clutter(1.7, 46, lambda p: kit.clank(0.11, rnd(560, 1300), rnd(0.012, 0.03), 0.8), 0.7, 2300.0)
     return room(mix((0.0, 1.0, kit.clank(0.7, 340, 0.12, 0.7, 1.5)), (0.12, 0.7, kit.ratchet(0.7, 7, 20, 0.6, 1.3, 0.4)), (0.7, 0.9, chain), (0.4, 0.8, gaze(sec - 0.4, rise(sec - 0.4, 1.3), 196.0, 1.335, (4.0, 14.0))), (0.4, 0.5, gathering(sec - 0.4, 50, 420))), 0.9, 0.24)
 
 
@@ -431,7 +431,7 @@ def titan_aim_long(v):
 @titan.other("beam.lock", -7.0, 1, "視線が止まる！ 今だ", "The gaze stands still. Now!")
 def titan_lock(v):
     """It no longer follows: the moment to run. Two hard, clear strokes that nothing else sounds like."""
-    stroke = mix((0.0, 0.8, snap(1.0)), (0.0, 1.0, kit.modes(0.5, [(1046, 0.09, 1.0), (1109, 0.09, 0.8), (1568, 0.06, 0.6), (2960, 0.03, 0.4)])))
+    stroke = mix((0.0, 0.8, snap(1.0)), (0.0, 1.0, kit.modes(0.5, [(1046, 0.09, 1.0), (1109, 0.09, 0.8), (1568, 0.06, 0.6), (2960, 0.03, 0.4)], pure=True)))
     return mix((0.0, 0.8, stroke), (0.11, 1.0, stroke))
 
 

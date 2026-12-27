@@ -169,7 +169,7 @@ def blood_gather(v):
 @tell("blood_golem.attack", 17, "鎖が唸りを上げる", "Chains whirl", "big_tell")
 def chain_tell(v):
     sec = 17 * T
-    links = unit(scatter(sec, 40, lambda p: kit.clank(0.1, rnd(1100, 2400), rnd(0.012, 0.03), 0.75), 0.7))
+    links = unit(kit.clutter(sec, 40, lambda p: kit.clank(0.08, rnd(1300, 2400), rnd(0.008, 0.02), 0.85), 0.7, 3600.0))
     return mix((0.0, 1.0, links * rise(sec, 1.2)), (0.0, 0.8, wind(sec, 180, 900, sec * 0.9) * rise(sec, 1.4)), (0.0, 0.4, wet(sec, 16, 0.6) * rise(sec, 1.0)))
 
 

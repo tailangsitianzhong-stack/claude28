@@ -98,7 +98,7 @@ swinging("prism_hammer", 1.0, 7, "大金槌が重くうなる", "Great hammer he
 
 
 def crystal(v, sec=1.0):
-    return modes(sec, [((880 + 50 * v) * r, 0.24 / r ** 0.5, 0.86 ** i) for i, r in enumerate((1.0, 1.51, 2.32, 3.13, 3.87, 5.1, 6.7))])
+    return shing(sec, 1350 + 80 * v, 10500, 0.2, 64)
 
 
 @sound(W + "prism_hammer.hit", -6.0, 3, ja="大金槌が打ち砕く", en="Great hammer crushes")

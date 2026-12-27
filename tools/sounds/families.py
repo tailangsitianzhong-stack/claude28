@@ -20,7 +20,7 @@ def vowels(a, b, c):
 
 def links(sec, many, pitch=1.0):
     """Links of a heavy chain that run over one another."""
-    return unit(scatter(sec, many, lambda p: kit.clank(0.13, rnd(700, 1600) * pitch, rnd(0.012, 0.035), 0.7, 1.0), 1.1))
+    return unit(kit.clutter(sec, many, lambda p: kit.clank(0.09, rnd(800, 1600) * pitch, rnd(0.008, 0.022), 0.8, 1.0), 1.1, 2700.0 * pitch))
 
 
 def chimes(sec, many, pitch=1.0):
@@ -28,7 +28,7 @@ def chimes(sec, many, pitch=1.0):
     def pane(p):
         f = rnd(1400, 3600) * pitch
         return kit.modes(0.22, [(f, rnd(0.02, 0.06), 1.0), (f * 2.76, 0.015, 0.35)])
-    return unit(scatter(sec, many, pane, 1.0))
+    return unit(kit.clutter(sec, many, pane, 1.0, min(4800.0 * pitch, 7000.0)))
 
 
 def silk(sec, pitch=1.0):
@@ -56,10 +56,7 @@ def wet(sec, many, pitch=1.0):
 
 
 def bubbles(sec, many, pitch=1.0):
-    def bubble(p):
-        low = rnd(250, 800) * pitch
-        return kit.tone(0.08, curve(0.08, (0, low), (0.08, low * 2.2), log=True)) * fall(0.08, 0.004, 0.022)
-    return unit(scatter(sec, many, bubble, 1.0))
+    return unit(kit.foam(sec, many, 220 * pitch, 700 * pitch))
 
 
 def chitter(sec, many, pitch=1.0):
@@ -71,7 +68,7 @@ def chitter(sec, many, pitch=1.0):
 
 
 def plates(sec, many, pitch=1.0):
-    return unit(scatter(sec, many, lambda p: kit.clank(0.16, rnd(520, 1300) * pitch, rnd(0.015, 0.045), 0.72, 1.0), 1.2))
+    return unit(kit.clutter(sec, many, lambda p: kit.clank(0.11, rnd(560, 1300) * pitch, rnd(0.010, 0.028), 0.8, 1.0), 1.2, 2300.0 * pitch))
 
 
 def gears(sec, many, pitch=1.0):
@@ -97,9 +94,9 @@ class Stuff:
 # ------------------------------------------------------------------ the materials
 
 crystal = Stuff(
-    voice=lambda sec, pitches, shape, v: mix((0.0, 0.7, cry(sec, pitches, 700, 1500, 2900, shape, 0.2, 0.15, 0.3)), (0.0, 0.8, kit.choir(sec, (pitches[0][1] * 5, pitches[0][1] * 7.5), shape, 11.0)), (0.05, 0.35, crystals(v, min(sec, 0.9), 330.0))),
+    voice=lambda sec, pitches, shape, v: mix((0.0, 0.7, cry(sec, pitches, 700, 1500, 2900, shape, 0.2, 0.15, 0.3)), (0.0, 0.8, kit.choir(sec, (pitches[0][1] * 5, pitches[0][1] * 7.5), shape, 4.0)), (0.05, 0.35, crystals(v, min(sec, 0.9), 330.0))),
     hit=lambda v: mix((0.0, 0.8, kit.shatter(0.45, 14, 1.3 + 0.1 * v)), (0.0, 0.5, crystals(v, 0.5, 420.0))),
-    warn=lambda sec: mix((0.0, 0.8, kit.glimmer(sec, 988.0, 18, 0.7, 0.1) * rise(sec, 1.4)), (0.0, 0.5, kit.choir(sec, (330, 495), rise(sec, 2.0), 12.0))),
+    warn=lambda sec: mix((0.0, 0.8, kit.glimmer(sec, 988.0, 18, 0.7, 0.1) * rise(sec, 1.4)), (0.0, 0.5, kit.choir(sec, (330, 495), rise(sec, 2.0), 4.0))),
     chip=lambda v: mix((0.0, 1.0, kit.shatter(0.3, 8, 1.4 + 0.1 * v)), (0.0, 0.5, crystals(v, 0.3, 500.0))),
     fall_=lambda sec: mix((0.0, 1.0, kit.shatter(sec, 34, 1.0)), (0.1, 0.7, crystals(0, sec, 294.0)), (0.3, 0.7, kit.shatter(sec * 0.7, 18, 0.8))),
     step=lambda v: crystals(v, 0.3, 520.0))

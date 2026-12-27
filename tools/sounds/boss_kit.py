@@ -45,7 +45,7 @@ def swell(sec, attack, holds):
 
 def inside(x, pitches, much=0.5, ring=0.035):
     """A voice inside of something hollow: a helmet, a chest of crystal."""
-    hollow = kit.through(x, modes(0.25, [(f, ring, 1.0 / (i + 1) ** 0.5) for i, f in enumerate(pitches)]))[:len(x)]
+    hollow = kit.through(x, modes(0.25, [(f, ring, 1.0 / (i + 1) ** 0.5) for i, f in enumerate(pitches)], pure=True))[:len(x)]
     return (1 - much) * unit(x) + much * unit(hollow)
 
 
@@ -54,8 +54,8 @@ def heartbeat(deep=1.0):
 
 
 def chain(sec, many, pitch=1.0, density=1.0):
-    """Links that run over one another."""
-    return scatter(sec, many, lambda p: kit.clank(0.12, rnd(1100, 2300) * pitch, rnd(0.012, 0.035), 0.75, 1.0), density)
+    """Links that run over one another: one rattling mass, not links one could count."""
+    return kit.clutter(sec, many, lambda p: kit.clank(0.08, rnd(1300, 2300) * pitch, rnd(0.008, 0.022), 0.85, 1.0), density, 3600.0 * pitch)
 
 
 def tramp(weight, ring, v, ring_much=0.35, dust=5):

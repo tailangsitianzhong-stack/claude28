@@ -9,10 +9,7 @@ leviathan = Of("ocean_leviathan")
 
 def bubbles(sec, rate, low=260.0, high=900.0, density=1.0):
     """Air coming up through water: every bubble a short tone that climbs."""
-    def one(_):
-        f, long = low * (high / low) ** rnd(), rnd(0.03, 0.08)
-        return tone(long, curve(long, (0, f), (long, f * rnd(1.4, 2.0)), log=True)) * np.exp(-clock(long) / (long * 0.35)) * np.minimum(1, clock(long) / 0.003)
-    return unit(scatter(sec, int(rate * sec), one, density))
+    return unit(kit.foam(sec, int(rate * sec), low, high, density))
 
 
 def surge(sec, peak, weight=1.0):
@@ -163,7 +160,7 @@ def charge(sec, power=1.6):
 
 
 def plates(sec, many):
-    return scatter(sec, many, lambda p: kit.clank(0.18, rnd(520, 1150), rnd(0.02, 0.05), 0.74, 1.0), 1.1)
+    return kit.clutter(sec, many, lambda p: kit.clank(0.12, rnd(560, 1150), rnd(0.012, 0.03), 0.8, 1.0), 1.1, 2400.0)
 
 
 @storm.tell("slash", 19, "騎士王の剣が雷を帯びる", "Lightning gathers on his sword")
