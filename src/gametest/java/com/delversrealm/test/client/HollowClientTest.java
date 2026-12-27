@@ -19,6 +19,7 @@ import com.delversrealm.dungeon.SealedGate;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.ModEnemies;
 import com.delversrealm.enemy.VoidGiant;
+import com.delversrealm.enemy.VoidTitan;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SealedKey;
 import com.delversrealm.ruins.AbyssSites;
@@ -118,6 +119,8 @@ public class HollowClientTest implements FabricClientGameTest {
 	}
 
 	static void go(ClientGameTestContext context, TestServerContext server) {
+		waitUntil(context, server, 60, "its doors are out of the way", s -> gate(s).ticks(0.0f) > SealedGate.OPENS + 2);
+		context.waitTicks(20); // whoever has just come through a gate and stands in the next one stays there
 		server.runOnServer(s -> {
 			player(s).setHealth(7.0f);
 			Vec3 at = gate(s).position();
@@ -159,7 +162,7 @@ public class HollowClientTest implements FabricClientGameTest {
 	}
 
 	/** Waits for him and takes from him what he can lose up there. */
-	private static void tire(ClientGameTestContext context, TestServerContext server) {
+	static void tire(ClientGameTestContext context, TestServerContext server) {
 		waitUntil(context, server, 400, "he has climbed up", s -> giant(s) != null && !giant(s).isEmerging());
 		server.runOnServer(s -> giant(s).setHealth(1.0f));
 		waitUntil(context, server, 300, "he has had enough", s -> {
@@ -186,16 +189,31 @@ public class HollowClientTest implements FabricClientGameTest {
 		context.takeScreenshot("hollow_6_falling");
 		context.waitTicks(25);
 		context.takeScreenshot("hollow_7_cavern_from_above");
-		waitUntil(context, server, 200, "landing", s -> player(s).onGround());
+		waitUntil(context, server, 200, "landing", s -> player(s).onGround() && Math.abs(player(s).getY() - hollow(s).point(0.0, 0.0, 0.0).y) < 0.1); // a tick before that he is said to be on the ground as well
 		System.out.println("[hollow] fell for " + (System.nanoTime() - start) / 1_000_000 + " ms");
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
 			check(p.getHealth() == p.getMaxHealth(), "the fall costs nothing: " + p.getHealth());
-			check(Math.abs(p.getY() - hollow(s).point(0.0, 0.0, 0.0).y) < 1.5, "on the ground of the cavern: " + p.getY());
 		});
 	}
 
+	static VoidTitan titan(MinecraftServer s) {
+		return s.getLevel(Dungeons.DUNGEON).getEntities(ModEnemies.VOID_TITAN, e -> e.isAlive()).stream().findFirst().orElse(null);
+	}
+
 	private static void cavern(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server) {
+		waitUntil(context, server, 300, "he stands there", s -> titan(s) != null && !titan(s).isRising());
+		server.runOnServer(s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			check(titan(s).getHealth() == titan(s).getMaxHealth(), "as strong as ever");
+			titan(s).setHealth(1.0f);
+			check(titan(s).isSpent() && Math.abs(titan(s).getHealth() * 2.0f - titan(s).getMaxHealth()) < 1.0f, "half of it he keeps");
+		});
+		waitUntil(context, server, 60, "he shrinks", s -> titan(s).isDoing(DungeonMonster.Action.SHRINK));
+		context.waitTicks(40);
+		context.takeScreenshot("hollow_7_shrink_40");
+		context.waitTicks(38);
+		context.takeScreenshot("hollow_7_shrink_78");
 		waitUntil(context, server, 300, "the way home", s -> player(s).level().getBlockState(hollow(s).at(0, 1, -Hollow.RADIUS + 8)).is(ModBlocks.DUNGEON_GATE)
 				|| player(s).level().getBlockState(hollow(s).at(1, 1, -Hollow.RADIUS + 8)).is(ModBlocks.DUNGEON_GATE));
 		server.runOnServer(s -> check(companions(player(s).level()).stream().anyMatch(c -> c.isAlive() && hollow(s).bounds().contains(c.position())), "the companion is alive too"));
@@ -254,6 +272,7 @@ public class HollowClientTest implements FabricClientGameTest {
 		go(context, server);
 		tire(context, server);
 		waitUntil(context, server, 300, "falling again", s -> !hollow(s).inChamber(player(s).position()));
+		waitUntil(context, server, 500, "he stands there again", s -> titan(s) != null && !titan(s).isRising());
 		context.waitTicks(20);
 		server.runOnServer(s -> player(s).kill(player(s).level()));
 		context.waitTicks(40);

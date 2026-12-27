@@ -63,7 +63,10 @@ public class ClockCannon extends Entity {
 	}
 
 	public static ClockCannon rise(ServerLevel level, Vec3 at, float yaw) {
-		ClockCannon cannon = new ClockCannon(ModEnemies.CLOCK_CANNON, level);
+		return put(new ClockCannon(ModEnemies.CLOCK_CANNON, level), level, at, yaw);
+	}
+
+	protected static <C extends ClockCannon> C put(C cannon, ServerLevel level, Vec3 at, float yaw) {
 		cannon.snapTo(at.x, at.y, at.z, yaw, -20.0f);
 		level.addFreshEntity(cannon);
 		level.sendParticles(ParticleTypes.POOF, at.x, at.y + 0.1, at.z, 24, 0.7, 0.1, 0.7, 0.03);
@@ -109,6 +112,21 @@ public class ClockCannon extends Entity {
 
 	public boolean isReady() {
 		return this.tickCount >= RISES && !this.entityData.get(SINKING);
+	}
+
+	/** Ticks from one shot to the next. */
+	public int reloads() {
+		return RELOAD;
+	}
+
+	/** What its gunner is told. */
+	protected String says() {
+		return "dungeon.delversrealm.cannon";
+	}
+
+	/** How far one sees along its barrel. */
+	protected double sight() {
+		return 40.0;
 	}
 
 	public static float pitch(float looks) {
@@ -160,21 +178,29 @@ public class ClockCannon extends Entity {
 		if (this.getFirstPassenger() != gunner || reload > 0 || !isReady() || !(this.level() instanceof ServerLevel level)) {
 			return false;
 		}
-		reload = RELOAD;
+		reload = reloads();
 		this.entityData.set(SHOTS, this.entityData.get(SHOTS) + 1);
 		Vec3 looks = Vec3.directionFromRotation(pitch(gunner.getXRot()), gunner.getYRot());
 		Vec3 mouth = this.position().add(0.0, PIVOT, 0.0).add(looks.scale(MOUTH));
 		Vec3 aim = aim(level, gunner.getEyePosition(), looks);
-		CannonBall.fire(level, gunner, mouth, aim.subtract(mouth));
+		launch(level, gunner, mouth, aim.subtract(mouth));
+		return true;
+	}
+
+	protected void launch(ServerLevel level, ServerPlayer gunner, Vec3 mouth, Vec3 way) {
+		CannonBall.fire(level, gunner, mouth, way);
 		level.sendParticles(ParticleTypes.POOF, mouth.x, mouth.y - 0.3, mouth.z, 5, 0.2, 0.1, 0.2, 0.02);
 		this.playSound(ModSounds.get("monster.clock_cannon.fire"), 2.0f, 1.0f);
-		return true;
 	}
 
 	/** The point the gunner looks at: as far away as the core next to that line, or at the wall. */
 	private Vec3 aim(ServerLevel level, Vec3 eye, Vec3 looks) {
-		Vec3 far = level.clip(new ClipContext(eye, eye.add(looks.scale(40.0)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation();
-		double away = Math.max(4.0, far.distanceTo(eye));
+		Vec3 far = level.clip(new ClipContext(eye, eye.add(looks.scale(sight())), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation();
+		return eye.add(looks.scale(nearest(level, eye, looks, Math.max(4.0, far.distanceTo(eye)))));
+	}
+
+	/** How far away the target next to that line is; {@code away} if there is none. */
+	protected double nearest(ServerLevel level, Vec3 eye, Vec3 looks, double away) {
 		double best = Math.cos(Math.toRadians(NEAR_CORE));
 		for (TimeCore core : level.getEntitiesOfClass(TimeCore.class, this.getBoundingBox().inflate(30.0), core -> !core.isShot())) {
 			Vec3 way = core.middle().subtract(eye);
@@ -184,7 +210,7 @@ public class ClockCannon extends Entity {
 				away = way.length();
 			}
 		}
-		return eye.add(looks.scale(away));
+		return away;
 	}
 
 	@Override
@@ -201,7 +227,7 @@ public class ClockCannon extends Entity {
 			this.playSound(ModSounds.get("monster.clock_cannon.reload"), 1.0f, 1.0f);
 		}
 		if (tells >= 0 && --tells < 0 && this.getFirstPassenger() instanceof ServerPlayer gunner) {
-			gunner.sendSystemMessage(Component.translatable("dungeon.delversrealm.cannon"), true);
+			gunner.sendSystemMessage(Component.translatable(says()), true);
 		}
 		if (sinks >= 0 && ++sinks > RISES) {
 			this.discard();

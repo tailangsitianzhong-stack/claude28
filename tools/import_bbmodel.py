@@ -70,7 +70,7 @@ WILD = ["moss_sentinel", "moss_arbalist", "tomb_warrior", "sand_archer", "mist_s
         "abyssal_glass_templar", "abyssal_prism_cantor", "abyssal_candle_deacon", "abyssal_rose_colossus", "abyssal_censer_canon", "abyssal_judgment_archbishop",
         "abyssal_masked_duelist", "abyssal_silhouette_archer", "abyssal_dirge_fiddler", "abyssal_fallen_chandelier", "abyssal_mirror_marchioness",
         "abyssal_light_eater", "abyssal_shade_thrall", "shadow_hand",
-        "void_giant", "void_boulder",
+        "void_giant", "void_boulder", "void_king", "void_cannon", "void_shell", "sealed_gate",
         "sunlight_altar", "abyss_altar"]  # no monsters but things, imported the same way
 MONSTERS += WILD
 # Armour is drawn as it is: what flickers has to be seen to by whoever makes it. Its bones are those of the player

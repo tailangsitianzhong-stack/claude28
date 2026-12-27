@@ -1882,5 +1882,17 @@
 	"dungeon.delversrealm.sealed.form1": "封じられた巨体",
 	"dungeon.delversrealm.sealed.bar1": "%s 〔封じられた巨体〕",
 	"dungeon.delversrealm.sealed.shell": "殻が硬い！ 床に置いた手か、下がった顔を狙おう",
-	"dungeon.delversrealm.sealed.title": "千眼の虚王"
+	"dungeon.delversrealm.sealed.title": "千眼の虚王",
+	"entity.delversrealm.void_titan": "千眼の虚王",
+	"entity.delversrealm.void_palm": "虚王の手",
+	"entity.delversrealm.void_cannon": "虚砕きの大砲",
+	"entity.delversrealm.void_shell": "虚砕きの砲弾",
+	"dungeon.delversrealm.sealed.form2": "完全体",
+	"dungeon.delversrealm.sealed.bar2": "%s 〔完全体〕",
+	"dungeon.delversrealm.sealed.eyes": "目が開いた！ 大砲に乗って撃ち抜け！",
+	"dungeon.delversrealm.sealed.closed": "目が閉じている。大技の後を待とう",
+	"dungeon.delversrealm.sealed.whole": "攻撃が効かない！ 開いた目を大砲で撃とう",
+	"dungeon.delversrealm.sealed.soft": "殻がゆるんだ！ 床の手に攻撃が効く。残りの目も狙え！",
+	"dungeon.delversrealm.sealed.blinded": "全部の目を潰した！ 膝をついたら頭と手を叩け！",
+	"dungeon.delversrealm.sealed.cannon": "狙った所へ飛ぶ。攻撃キーか使うキーで発射、しゃがむと降りる"
 }

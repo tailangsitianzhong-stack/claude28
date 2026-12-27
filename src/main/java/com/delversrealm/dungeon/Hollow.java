@@ -57,6 +57,8 @@ public final class Hollow {
 	public static final int PIT_SIDE = 13;
 	public static final int PIT = 12;
 	public static final int KING = 17;
+	/** Where he stands in the cavern. */
+	public static final int TITAN = 22;
 	/** Everything lies in whole chunks around the middle, so many to every side. */
 	private static final int CHUNKS = 3;
 	private static final int EXTENT = 48;
@@ -399,6 +401,28 @@ public final class Hollow {
 	public Vec3 onFloor(Vec3 at) {
 		Vec3 zero = point(0.0, CHAMBER, 0.0);
 		return zero.add(Math.clamp(at.x - zero.x, -SIDE + 3.0, SIDE - 3.0), 0.0, Math.clamp(at.z - zero.z, BACK + 3.0, PIT - 3.0));
+	}
+
+	/** The same for the ground of the cavern. */
+	public Vec3 onGround(Vec3 at) {
+		Vec3 middle = point(0.0, 0.0, 0.0);
+		Vec3 way = at.subtract(middle).multiply(1.0, 0.0, 1.0);
+		double far = way.length();
+		return middle.add(far < RADIUS - 4.0 ? way : way.scale((RADIUS - 4.0) / far));
+	}
+
+	/** How far it is from there to the wall of the cavern, {@code degrees} to the right of the way to the way in. */
+	public double toWall(Vec3 from, double degrees) {
+		Vec3 at = from.subtract(point(0.0, 0.0, 0.0));
+		double x = Math.sin(Math.toRadians(degrees));
+		double z = -Math.cos(Math.toRadians(degrees));
+		double along = at.x * x + at.z * z;
+		return Math.sqrt(Math.max(0.0, along * along - at.x * at.x - at.z * at.z + (RADIUS - 1.0) * (RADIUS - 1.0))) - along;
+	}
+
+	/** Where the cannons stand: far enough from him, and near enough to be with him while he is down. */
+	public List<Vec3> cannons() {
+		return List.of(point(30.0, 0.0, -2.0), point(-30.0, 0.0, -2.0), point(18.0, 0.0, -14.0), point(-18.0, 0.0, -14.0));
 	}
 
 	/** A heap as high as two men that stays where a boulder has come down. */

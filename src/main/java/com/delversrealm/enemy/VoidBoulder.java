@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
- * A rock as large as a hut on its way to a place that is marked from the beginning: out of the hand of the {@link VoidGiant}, or down from the
+ * A rock as large as a hut on its way to a place that is marked from the beginning: out of the hand of the {@link VoidKing}, or down from the
  * ceiling. This entity lies where it is going to land; where the rock itself is follows from the time, for the server and for the clients.
  */
 public class VoidBoulder extends Entity {
@@ -36,7 +36,7 @@ public class VoidBoulder extends Entity {
 	private static final EntityDataAccessor<Integer> LANDS = SynchedEntityData.defineId(VoidBoulder.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> THROWN = SynchedEntityData.defineId(VoidBoulder.class, EntityDataSerializers.BOOLEAN);
 
-	private VoidGiant giant;
+	private VoidKing giant;
 	private boolean stays;
 
 	public VoidBoulder(EntityType<? extends VoidBoulder> type, Level level) {
@@ -46,7 +46,7 @@ public class VoidBoulder extends Entity {
 	}
 
 	/** @param stays whether it lies there afterwards, so that one can hide behind it */
-	private static void send(ServerLevel level, VoidGiant giant, Vec3 from, Vec3 to, int ticks, boolean thrown, boolean stays) {
+	private static void send(ServerLevel level, VoidKing giant, Vec3 from, Vec3 to, int ticks, boolean thrown, boolean stays) {
 		VoidBoulder rock = new VoidBoulder(ModEnemies.VOID_BOULDER, level);
 		rock.giant = giant;
 		rock.stays = stays;
@@ -57,12 +57,12 @@ public class VoidBoulder extends Entity {
 		level.addFreshEntity(rock);
 	}
 
-	static void hurl(ServerLevel level, VoidGiant giant, Vec3 from, Vec3 to, int ticks) {
+	static void hurl(ServerLevel level, VoidKing giant, Vec3 from, Vec3 to, int ticks) {
 		send(level, giant, from, to, ticks, true, true);
 	}
 
-	static void drop(ServerLevel level, VoidGiant giant, Vec3 to, int ticks, boolean stays) {
-		send(level, giant, to.add(0.0, Hollow.HEIGHT - 2.0, 0.0), to, ticks, false, stays);
+	static void drop(ServerLevel level, VoidKing giant, Vec3 to, double from, int ticks, boolean stays) {
+		send(level, giant, to.add(0.0, from, 0.0), to, ticks, false, stays);
 	}
 
 	@Override
@@ -101,7 +101,7 @@ public class VoidBoulder extends Entity {
 		}
 		int lands = this.entityData.get(LANDS);
 		if (!this.entityData.get(THROWN) && this.tickCount % 4 == 0 && this.tickCount < lands - 4) {
-			level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.DEEPSLATE.defaultBlockState()), this.getX(), this.getY() + 9.0, this.getZ(), 8, 1.4, 4.0, 1.4, 0.0);
+			VoidKing.spray(level, new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.DEEPSLATE.defaultBlockState()), this.getX(), this.getY() + 9.0, this.getZ(), 8, 1.4, 4.0, 1.4, 0.0);
 		}
 		if (this.tickCount >= lands) {
 			land(level);
@@ -114,8 +114,8 @@ public class VoidBoulder extends Entity {
 		for (LivingEntity e : giant.foesNear(level, at, RADIUS)) {
 			giant.hit(level, e, 1.1f, at, 0.9, 0.4);
 		}
-		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_BRICKS.defaultBlockState()), at.x, at.y + 0.8, at.z, 90, 1.6, 0.6, 1.6, 0.2);
-		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.4, at.z, 10, 1.6, 0.2, 1.6, 0.03);
+		VoidKing.spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_BRICKS.defaultBlockState()), at.x, at.y + 0.8, at.z, 90, 1.6, 0.6, 1.6, 0.2);
+		VoidKing.spray(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.4, at.z, 10, 1.6, 0.2, 1.6, 0.03);
 		giant.loud(SoundEvents.MACE_SMASH_GROUND_HEAVY, at, 1.6f, 0.6f);
 		giant.shake(at, 14.0, 0.8f, 10);
 		Hollow hollow = giant.hollow();

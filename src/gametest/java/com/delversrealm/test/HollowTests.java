@@ -4,12 +4,15 @@ import com.delversrealm.dungeon.Hollow;
 import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.VoidGiant;
 import com.delversrealm.enemy.VoidPart;
+import com.delversrealm.enemy.VoidTitan;
 import com.delversrealm.enemy.VoidTrack;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 
 /** The place under the throne: built piece by piece, closed on all sides, and gone again without a trace. */
 public class HollowTests {
@@ -63,6 +66,7 @@ public class HollowTests {
 		}
 		rocks(ctx, level, hollow);
 		giant(ctx, level, hollow);
+		titan(ctx, level, hollow);
 		ctx.succeed();
 	}
 
@@ -116,6 +120,34 @@ public class HollowTests {
 		for (String side : new String[] {"right", "left"}) {
 			var palm = VoidTrack.at("pit_slam_" + side, side + "_palm", VoidGiant.SLAMS);
 			ctx.assertTrue(palm.y < 3.0 && palm.z < -20.0 && palm.z > -25.0, "the hand on the floor: " + palm);
+		}
+	}
+
+	/** On his feet: his shell is whole until he kneels, and half of him is left for what comes then. */
+	private static void titan(GameTestHelper ctx, ServerLevel level, Hollow hollow) {
+		VoidTitan titan = VoidTitan.wake(level, hollow, 1.0);
+		float all = titan.getMaxHealth();
+		VoidPart hand = titan.parts().stream().filter(p -> p.which() == VoidPart.Which.LEFT).findFirst().orElseThrow();
+		var blow = level.damageSources().generic();
+		titan.startAction(DungeonMonster.Action.QUAKE, 88, 46);
+		ctx.assertTrue(!hand.hurtServer(level, blow, 50.0f) && titan.getHealth() == all && !hand.canBeSeenAsEnemy(), "his shell is whole");
+		var middle = titan.position().add(0.0, 18.0, 0.0);
+		ctx.assertTrue(titan.shot(level, middle.add(0.0, 0.0, -8.0), middle.add(0.0, 0.0, 2.0), null) && titan.getHealth() == all, "it stops a shell as well");
+		ctx.assertTrue(!titan.shot(level, middle.add(20.0, 0.0, -8.0), middle.add(20.0, 0.0, 8.0), null), "one that misses flies on");
+		titan.startAction(DungeonMonster.Action.KNEEL_IDLE, 200, 0);
+		ctx.assertTrue(hand.hurtServer(level, blow, 50.0f) && titan.getHealth() < all - 30.0f, "on his knees he can be hurt: " + titan.getHealth());
+		titan.setHealth(1.0f);
+		ctx.assertTrue(titan.isSpent() && Math.abs(titan.getHealth() - all / 2.0f) < 1.0f, "half is left: " + titan.getHealth());
+		titan.discard();
+		titan.parts().forEach(Entity::discard);
+		// the cannons stand on the ground and see every eye
+		for (var at : hollow.cannons()) {
+			ctx.assertTrue(level.getBlockState(BlockPos.containing(at)).isAir() && !level.getBlockState(BlockPos.containing(at).below()).isAir(), "a place for a cannon");
+			for (int eye = 1; eye <= VoidTitan.EYES; eye++) {
+				var to = titan.position().add(VoidTrack.at("tired", "eye_" + eye, 0.0f));
+				var hit = level.clip(new ClipContext(at.add(0.0, 2.6, 0.0), to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, titan));
+				ctx.assertTrue(hit.getType() == HitResult.Type.MISS, "nothing between a cannon and eye " + eye);
+			}
 		}
 	}
 }

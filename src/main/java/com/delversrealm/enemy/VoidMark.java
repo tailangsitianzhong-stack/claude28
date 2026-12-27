@@ -3,6 +3,8 @@ package com.delversrealm.enemy;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -13,11 +15,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Violet light on the floor that shows what the {@link VoidGiant} is about to hit, or a wave that runs outwards after he did. */
+/** Violet light on the floor that shows what the {@link VoidKing} is about to hit, or a wave that runs outwards after he did. */
 public class VoidMark extends Entity {
 	public enum Shape {
 		/** Up to {@link #a()} blocks away. */
@@ -27,8 +30,16 @@ public class VoidMark extends Entity {
 		/** So many blocks to either side, and so many to the front and back. */
 		BAND,
 		/** A ring that grows from {@link #a()} to {@link #b()} blocks. Whoever stands in its way is hit, whoever jumps is not. */
-		WAVE
+		WAVE,
+		/** A crack in the floor from {@link #a()} to {@link #b()} blocks away, {@link #c()} degrees to his right; so many blocks to either side of it light breaks out, from the near end to the far one. */
+		CRACK
 	}
+
+	/** Half as wide as a crack is, and how far the light in it gets in a tick. */
+	public static final float CRACK_WIDE = 1.5f;
+	public static final float CRACK_FAST = 2.6f;
+	/** So long the light stands there. */
+	public static final int CRACK_LASTS = 10;
 
 	/** It is seen a little longer than it warns. */
 	public static final int FADES = 6;
@@ -39,7 +50,7 @@ public class VoidMark extends Entity {
 	private static final EntityDataAccessor<Float> C = SynchedEntityData.defineId(VoidMark.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> D = SynchedEntityData.defineId(VoidMark.class, EntityDataSerializers.FLOAT);
 
-	private VoidGiant giant;
+	private VoidKing giant;
 	private float strength;
 	private final Set<UUID> hit = new HashSet<>();
 
@@ -49,7 +60,7 @@ public class VoidMark extends Entity {
 		this.setNoGravity(true);
 	}
 
-	private static VoidMark put(ServerLevel level, VoidGiant giant, Shape shape, Vec3 at, int ticks, double a, double b, double c, double d) {
+	private static VoidMark put(ServerLevel level, VoidKing giant, Shape shape, Vec3 at, int ticks, double a, double b, double c, double d) {
 		VoidMark mark = new VoidMark(ModEnemies.VOID_MARK, level);
 		mark.giant = giant;
 		mark.entityData.set(SHAPE, shape.ordinal());
@@ -63,20 +74,24 @@ public class VoidMark extends Entity {
 		return mark;
 	}
 
-	static void circle(ServerLevel level, VoidGiant giant, Vec3 at, double radius, int ticks) {
+	static void circle(ServerLevel level, VoidKing giant, Vec3 at, double radius, int ticks) {
 		put(level, giant, Shape.CIRCLE, at, ticks, radius, 0.0, 0.0, 0.0);
 	}
 
-	static void sector(ServerLevel level, VoidGiant giant, double near, double far, double from, double to, int ticks) {
+	static void sector(ServerLevel level, VoidKing giant, double near, double far, double from, double to, int ticks) {
 		put(level, giant, Shape.SECTOR, giant.position(), ticks, near, far, from, to);
 	}
 
-	static void band(ServerLevel level, VoidGiant giant, Vec3 at, double aside, double deep, int ticks) {
+	static void band(ServerLevel level, VoidKing giant, Vec3 at, double aside, double deep, int ticks) {
 		put(level, giant, Shape.BAND, at, ticks, aside, deep, 0.0, 0.0);
 	}
 
-	static void wave(ServerLevel level, VoidGiant giant, Vec3 at, double from, double to, int ticks, float strength) {
+	static void wave(ServerLevel level, VoidKing giant, Vec3 at, double from, double to, int ticks, float strength) {
 		put(level, giant, Shape.WAVE, at, ticks, from, to, 0.0, 0.0).strength = strength;
+	}
+
+	static void crack(ServerLevel level, VoidKing giant, Vec3 at, double from, double to, double degrees, int ticks, float strength) {
+		put(level, giant, Shape.CRACK, at, ticks, from, to, degrees, 0.0).strength = strength;
 	}
 
 	@Override
@@ -109,6 +124,11 @@ public class VoidMark extends Entity {
 		return this.entityData.get(D);
 	}
 
+	/** Ticks since what it warns of has happened; less than 0 before. */
+	public float since(float partialTick) {
+		return this.tickCount + partialTick - this.entityData.get(TICKS);
+	}
+
 	/** How much of its time is over, from 0 to 1. */
 	public float ripe(float partialTick) {
 		return Mth.clamp((this.tickCount + partialTick) / this.entityData.get(TICKS), 0.0f, 1.0f);
@@ -126,7 +146,7 @@ public class VoidMark extends Entity {
 			return;
 		}
 		int ticks = this.entityData.get(TICKS);
-		if (giant == null || giant.isRemoved() || this.tickCount > ticks + (shape() == Shape.WAVE ? 0 : FADES)) {
+		if (giant == null || giant.isRemoved() || this.tickCount > ticks + (shape() == Shape.WAVE ? 0 : shape() == Shape.CRACK ? (int) ((b() - a()) / CRACK_FAST) + CRACK_LASTS : FADES)) {
 			this.discard();
 		} else if (shape() == Shape.WAVE) {
 			double step = (b() - a()) / ticks;
@@ -136,7 +156,29 @@ public class VoidMark extends Entity {
 					giant.hit(level, e, strength, this.position(), 0.5, 0.35);
 				}
 			}
+		} else if (shape() == Shape.CRACK && this.tickCount >= ticks) {
+			breaksOut(level, this.tickCount - ticks);
 		}
+	}
+
+	private void breaksOut(ServerLevel level, int since) {
+		double near = a() + since * CRACK_FAST;
+		if (near > b()) {
+			return;
+		}
+		Vec3 way = new Vec3(Math.sin(Math.toRadians(c())), 0.0, -Math.cos(Math.toRadians(c())));
+		double far = Math.min(b(), near + CRACK_FAST);
+		for (LivingEntity e : giant.foesNear(level, this.position(), far + 1.0)) {
+			Vec3 to = e.position().subtract(this.position());
+			double along = to.x * way.x + to.z * way.z;
+			double aside = Math.abs(to.x * way.z - to.z * way.x);
+			if (along > near - 1.0 && along <= far + 0.5 && aside < CRACK_WIDE + e.getBbWidth() / 2.0 && hit.add(e.getUUID())) {
+				giant.hit(level, e, strength, e.position().subtract(way), 0.4, 0.8);
+			}
+		}
+		Vec3 at = this.position().add(way.scale((near + far) / 2.0));
+		VoidKing.spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), at.x, at.y + 0.3, at.z, 12, 0.8, 0.4, 0.8, 0.2);
+		VoidKing.spray(level, ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.6, at.z, 8, 0.8, 0.8, 0.8, 0.2);
 	}
 
 	@Override

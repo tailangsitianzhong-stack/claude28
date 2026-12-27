@@ -1,7 +1,6 @@
 package com.delversrealm.enemy;
 
 import com.delversrealm.dungeon.Hollow;
-import com.delversrealm.network.ShakePayload;
 import com.delversrealm.world.ModDimensions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -12,9 +11,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -22,22 +19,15 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -51,9 +41,8 @@ import org.jspecify.annotations.Nullable;
  * hands, which are {@link VoidPart entities of their own} and follow his animations (see {@link VoidTrack}). His shell turns most of a blow aside,
  * except where he has laid his hand and his face on the floor after a slam. When a third of his health is left he breaks that floor.
  */
-public class VoidGiant extends DungeonMonster {
-	/** How many times as large as his model he is, and how far above the feet of it the floor is that he looks out of, in blocks. */
-	public static final float SIZE = 4.0f;
+public class VoidGiant extends VoidKing {
+	/** How far above the feet of his model the floor is that he looks out of, in blocks. */
 	public static final double PIT_FLOOR = 29.5;
 	private static final double HEALTH = 900.0;
 	/** The share of his health that is left when he breaks the floor, and that at which he becomes angry. */
@@ -94,29 +83,21 @@ public class VoidGiant extends DungeonMonster {
 	private static final int THROW = 64;
 	private static final int THROWS = 44;
 	private static final int FLIES = 22;
+	private static final double CEILING = Hollow.HEIGHT - 2.0;
 	private static final int RUBBLE = 60;
 	private static final int RUBBLES = 24;
 	private static final int COLLAPSE = 100;
 	private static final List<Integer> COLLAPSES = List.of(28, 48, 68);
-	/** Degrees he turns at most, and in a tick. */
-	private static final float TURNS = 26.0f;
-	private static final float TURN = 2.4f;
 
 	/** What his eye looks at, seen from where he stands; there while he uses it. */
 	private static final EntityDataAccessor<Vector3fc> GAZE = SynchedEntityData.defineId(VoidGiant.class, EntityDataSerializers.VECTOR3);
 
 	private enum Deed { SLAM, SWEEP, CLAP, LASER, THROW, RUBBLE }
 
-	private Hollow hollow;
-	private Vec3 home;
-	private final List<VoidPart> parts = new ArrayList<>();
 	private final Deque<Deed> deeds = new ArrayDeque<>();
 	/** What follows as soon as this is over. */
 	private Action then;
 	private int rest = 30;
-	private float turn;
-	private float aim;
-	private LivingEntity prey;
 	/** The hand he uses now. */
 	private boolean right;
 	/** Where the beam goes along, as steps from where he stands to the front, for each pass; and from which side the first one comes. */
@@ -130,16 +111,12 @@ public class VoidGiant extends DungeonMonster {
 	private Vec3 target;
 	private final Set<UUID> hit = new HashSet<>();
 	private final Set<UUID> told = new HashSet<>();
-	private boolean doomed;
-	private boolean spent;
 	/** Client side: where he looked a tick ago. */
 	private Vec3 lookedAt = Vec3.ZERO;
 	private Vec3 looksAt = Vec3.ZERO;
 
 	public VoidGiant(EntityType<? extends VoidGiant> type, Level level) {
-		super(type, level, new Look(SoundEvents.WARDEN_HURT, SoundEvents.WARDEN_DEATH));
-		this.setNoGravity(true);
-		this.noPhysics = true;
+		super(type, level);
 	}
 
 	public static AttributeSupplier.Builder attributes() {
@@ -150,18 +127,7 @@ public class VoidGiant extends DungeonMonster {
 	/** Lets him climb up into view, with so many times his usual health. */
 	public static VoidGiant wake(ServerLevel level, Hollow hollow, double tougher) {
 		VoidGiant giant = new VoidGiant(ModEnemies.VOID_GIANT, level);
-		giant.hollow = hollow;
-		giant.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH * tougher);
-		giant.setHealth(giant.getMaxHealth());
-		giant.setPersistenceRequired();
-		giant.home = hollow.point(0.0, Hollow.CHAMBER, Hollow.KING);
-		giant.snapTo(giant.home.x, giant.home.y, giant.home.z, 180.0f, 0.0f);
-		giant.face();
-		giant.startAction(Action.PIT_EMERGE, EMERGE, 0);
-		level.addFreshEntity(giant);
-		for (VoidPart.Which which : VoidPart.Which.values()) {
-			giant.parts.add(VoidPart.of(giant, which, level));
-		}
+		giant.begin(level, hollow, hollow.point(0.0, Hollow.CHAMBER, Hollow.KING), HEALTH * tougher, Action.PIT_EMERGE, EMERGE, ModEnemies.VOID_HAND);
 		return giant;
 	}
 
@@ -171,36 +137,22 @@ public class VoidGiant extends DungeonMonster {
 		builder.define(GAZE, new Vector3f());
 	}
 
-	@Override
-	protected void registerGoals() {}
-
-	public Hollow hollow() {
-		return hollow;
-	}
-
-	public List<VoidPart> parts() {
-		return List.copyOf(parts);
-	}
-
 	/** Whether he still climbs up. */
 	public boolean isEmerging() {
 		return isDoing(Action.PIT_EMERGE);
-	}
-
-	/** Whether he has lost so much that he will break the floor. */
-	public boolean isSpent() {
-		return spent;
 	}
 
 	public boolean isAngry() {
 		return this.getHealth() <= this.getMaxHealth() * ANGRY;
 	}
 
+	@Override
 	public boolean canBeHurt() {
 		return this.isAlive() && !spent && !isEmerging() && !isDoing(Action.PIT_COLLAPSE);
 	}
 
 	/** Whether that part of him lies on the floor, where his shell does not help him. */
+	@Override
 	public boolean isOpen(VoidPart.Which which) {
 		Action now = busy() ? shownAction() : null;
 		boolean one = now == Action.PIT_DOWN_RIGHT || now == Action.PIT_LIFT_RIGHT || now == Action.PIT_SLAM_RIGHT && actionTicks() > SLAMS;
@@ -210,25 +162,6 @@ public class VoidGiant extends DungeonMonster {
 			case RIGHT -> one;
 			case LEFT -> other;
 		};
-	}
-
-	// ---------------------------------------------------------------- where he is
-
-	/** From steps to his right, up and behind him to a place in the world. */
-	private Vec3 world(Vec3 local) {
-		double c = Math.cos(Math.toRadians(turn));
-		double s = Math.sin(Math.toRadians(turn));
-		return this.position().add(local.x * c - local.z * s, local.y, local.x * s + local.z * c);
-	}
-
-	/** Where that point of him is at this moment. */
-	Vec3 where(String point) {
-		return world(busy() ? VoidTrack.at(shownAction().animation(), point, actionTicks()) : VoidTrack.at("pit_idle", point, this.tickCount % 80));
-	}
-
-	/** Where that point will be when an action has gone on for so long. */
-	private Vec3 then(Action what, String point, int ticks) {
-		return VoidTrack.at(what.animation(), point, ticks);
 	}
 
 	/** Where his eye is while he looks at that place: his head turns after it. Both seen from where he stands. For clients as well. */
@@ -248,19 +181,6 @@ public class VoidGiant extends DungeonMonster {
 		return looksAt.lengthSqr() < 0.01 || lookedAt.lengthSqr() < 0.01 ? null : lookedAt.lerp(looksAt, partialTick);
 	}
 
-	private void face() {
-		float yaw = 180.0f + turn;
-		this.setYRot(yaw);
-		this.setYBodyRot(yaw);
-	}
-
-	/** Degrees he has to turn so that something of him that is there comes to where {@code at} is. */
-	private float aimed(Vec3 local, Vec3 at) {
-		Vec3 way = at.subtract(this.position());
-		double angle = Math.toDegrees(Math.atan2(way.x, -way.z) - Math.atan2(local.x, -local.z));
-		return Mth.clamp(Mth.wrapDegrees((float) angle), -TURNS, TURNS);
-	}
-
 	// ---------------------------------------------------------------- what he does
 
 	@Override
@@ -273,55 +193,22 @@ public class VoidGiant extends DungeonMonster {
 	}
 
 	@Override
-	public void aiStep() {
-		super.aiStep();
-		if (!(this.level() instanceof ServerLevel level) || !this.isAlive()) {
-			return;
-		}
-		if (hollow == null) { // he is nowhere but there
-			this.discard();
-			return;
-		}
-		this.setDeltaMovement(Vec3.ZERO);
-		if (this.position().distanceToSqr(home) > 1.0E-4) {
-			this.setPos(home);
-		}
-		if (prey != null && (!isFoe(prey) || prey.level() != level || !hollow.inChamber(prey.position()))) {
-			prey = null;
-		}
-		if (!busy()) {
-			next(level);
-		}
-		turn = Mth.approach(turn, aim, busy() ? TURN : TURN / 4.0f);
-		face();
-		look();
+	protected boolean reaches(Vec3 at) {
+		return hollow.inChamber(at);
 	}
 
-	/** His head follows whoever he is after. */
-	private void look() {
-		float yaw = 0.0f;
-		float nod = 0.0f;
-		if (prey != null) {
-			Vec3 way = prey.getEyePosition().subtract(where("eye"));
-			yaw = Mth.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(way.x, -way.z)) - turn), -35.0f, 35.0f);
-			nod = (float) Mth.clamp(-Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())) - 15.0, 0.0, 20.0);
-		}
-		this.setYHeadRot(Mth.approachDegrees(this.yHeadRot, this.getYRot() + yaw, 2.0f));
-		this.setXRot(Mth.approach(this.getXRot(), nod, 1.0f));
+	@Override
+	protected String resting() {
+		return "pit_idle";
 	}
 
-	private List<LivingEntity> foes(ServerLevel level) {
-		return level.getEntitiesOfClass(LivingEntity.class, hollow.bounds(), e -> isFoe(e) && hollow.inChamber(e.position()));
+	@Override
+	protected float least() {
+		return BREAKS;
 	}
 
-	private LivingEntity choose(ServerLevel level) {
-		List<LivingEntity> foes = foes(level);
-		List<LivingEntity> players = foes.stream().filter(Player.class::isInstance).toList();
-		List<LivingEntity> of = players.isEmpty() || this.random.nextInt(5) == 0 ? foes : players;
-		return of.isEmpty() ? null : of.get(this.random.nextInt(of.size()));
-	}
-
-	private void next(ServerLevel level) {
+	@Override
+	protected void next(ServerLevel level) {
 		if (then != null) {
 			Action what = then;
 			then = null;
@@ -392,11 +279,6 @@ public class VoidGiant extends DungeonMonster {
 	}
 
 	@Override
-	protected int committed(Action what) {
-		return Integer.MAX_VALUE / 2; // he turns in his own way
-	}
-
-	@Override
 	protected void windUp(ServerLevel level, Action what, int ticks) {
 		if (hollow == null) {
 			return;
@@ -431,7 +313,7 @@ public class VoidGiant extends DungeonMonster {
 			loud(SoundEvents.WARDEN_ROAR, where("eye"), 5.0f, 0.5f);
 			shake(this.position(), 90.0, 2.2f, 36);
 			Vec3 mouth = where("eye");
-			level.sendParticles(ParticleTypes.SONIC_BOOM, mouth.x, mouth.y - 2.0, mouth.z - 2.0, 4, 1.5, 1.0, 1.5, 0.0);
+			spray(level, ParticleTypes.SONIC_BOOM, mouth.x, mouth.y - 2.0, mouth.z - 2.0, 4, 1.5, 1.0, 1.5, 0.0);
 			for (LivingEntity e : foes(level)) {
 				Vec3 away = e.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 				e.push(away.x * 0.9, 0.25, away.z * 0.9);
@@ -458,15 +340,6 @@ public class VoidGiant extends DungeonMonster {
 		}
 	}
 
-	/** Where that will be when he has turned as far as he is going to. */
-	private Vec3 landing(Vec3 local) {
-		float now = turn;
-		turn = aim;
-		Vec3 at = world(local);
-		turn = now;
-		return at;
-	}
-
 	/** Something as large as a house comes down on the floor. */
 	private void blow(ServerLevel level, Vec3 at, double radius, float strength, double wave) {
 		for (LivingEntity e : foesNear(level, at, radius)) {
@@ -475,15 +348,6 @@ public class VoidGiant extends DungeonMonster {
 		hollow.crush(at, radius);
 		thud(level, at, 2.0f);
 		VoidMark.wave(level, this, at, radius, wave, (int) ((wave - radius) / 0.5), 0.5f);
-	}
-
-	private void thud(ServerLevel level, Vec3 at, float strength) {
-		loud(SoundEvents.MACE_SMASH_GROUND_HEAVY, at, 4.0f, 0.5f);
-		loud(SoundEvents.GENERIC_EXPLODE.value(), at, 2.0f, 0.5f);
-		shake(at, 60.0, strength, 16);
-		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.4, at.z, 3, 3.0, 0.2, 3.0, 0.0);
-		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), at.x, at.y + 0.3, at.z, 120, 3.0, 0.3, 3.0, 0.3);
-		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.3, at.z, 30, 3.5, 0.2, 3.5, 0.04);
 	}
 
 	/** One arm goes across the floor. Below it, close to the pit, there is room enough, and beyond its reach. */
@@ -518,12 +382,7 @@ public class VoidGiant extends DungeonMonster {
 		Vec3 palm = where(right ? "right_palm" : "left_palm");
 		Vec3 floor = new Vec3(palm.x, this.getY(), palm.z);
 		hollow.crush(floor, 4.0);
-		level.sendParticles(ParticleTypes.POOF, floor.x, floor.y + 0.4, floor.z, 24, 2.5, 0.3, 2.5, 0.1);
-	}
-
-	/** How many degrees to his right that is, if he looks straight ahead. */
-	private double angle(Vec3 at) {
-		return Math.toDegrees(Math.atan2(at.x - this.getX(), this.getZ() - at.z));
+		spray(level, ParticleTypes.POOF, floor.x, floor.y + 0.4, floor.z, 24, 2.5, 0.3, 2.5, 0.1);
 	}
 
 	private void clap(ServerLevel level, int ticks) {
@@ -584,15 +443,8 @@ public class VoidGiant extends DungeonMonster {
 				hit(level, e, 1.0f, end, 0.6, 0.35);
 			}
 		}
-		level.sendParticles(ParticleTypes.REVERSE_PORTAL, end.x, end.y + 0.3, end.z, 24, 0.8, 0.3, 0.8, 0.2);
-		level.sendParticles(ParticleTypes.LARGE_SMOKE, end.x, end.y + 0.2, end.z, 5, 0.8, 0.1, 0.8, 0.02);
-	}
-
-	/** How far that is from the line between those two. */
-	private static double off(Vec3 at, Vec3 a, Vec3 b) {
-		Vec3 way = b.subtract(a);
-		double t = Mth.clamp(at.subtract(a).dot(way) / way.lengthSqr(), 0.0, 1.0);
-		return at.distanceTo(a.add(way.scale(t)));
+		spray(level, ParticleTypes.REVERSE_PORTAL, end.x, end.y + 0.3, end.z, 24, 0.8, 0.3, 0.8, 0.2);
+		spray(level, ParticleTypes.LARGE_SMOKE, end.x, end.y + 0.2, end.z, 5, 0.8, 0.1, 0.8, 0.02);
 	}
 
 	private void hurl(ServerLevel level, int ticks) {
@@ -610,7 +462,7 @@ public class VoidGiant extends DungeonMonster {
 			if (isAngry()) {
 				for (int i = 0; i < 3; i++) {
 					double angle = this.random.nextDouble() * Math.PI * 2.0;
-					VoidBoulder.drop(level, this, hollow.onFloor(to.add(Math.cos(angle) * 7.0, 0.0, Math.sin(angle) * 7.0)), 34 + i * 6, false);
+					VoidBoulder.drop(level, this, hollow.onFloor(to.add(Math.cos(angle) * 7.0, 0.0, Math.sin(angle) * 7.0)), CEILING, 34 + i * 6, false);
 				}
 			}
 		}
@@ -625,7 +477,7 @@ public class VoidGiant extends DungeonMonster {
 			Vec3 above = this.position().add(0.0, Hollow.HEIGHT - 1.0, 0.0);
 			loud(SoundEvents.GENERIC_EXPLODE.value(), above, 5.0f, 0.5f);
 			shake(this.position(), 90.0, 1.8f, 30);
-			level.sendParticles(ParticleTypes.EXPLOSION, above.x, above.y, above.z, 20, 5.0, 0.3, 2.0, 0.0);
+			spray(level, ParticleTypes.EXPLOSION, above.x, above.y, above.z, 20, 5.0, 0.3, 2.0, 0.0);
 		}
 		if (ticks != RUBBLES && !again) {
 			return;
@@ -645,7 +497,7 @@ public class VoidGiant extends DungeonMonster {
 		}
 		for (int i = 0; i < places.size(); i++) {
 			// those that are meant for nobody stay as cover from the beam
-			VoidBoulder.drop(level, this, places.get(i), 28 + i * 3 + this.random.nextInt(4), !again && i >= more - 4);
+			VoidBoulder.drop(level, this, places.get(i), CEILING, 28 + i * 3 + this.random.nextInt(4), !again && i >= more - 4);
 		}
 	}
 
@@ -668,45 +520,16 @@ public class VoidGiant extends DungeonMonster {
 		}
 	}
 
-	// ---------------------------------------------------------------- for what he sends out
-
-	List<LivingEntity> foesNear(ServerLevel level, Vec3 at, double radius) {
-		return foesAround(level, at, radius);
-	}
-
-	/** One hit that throws them away from there. */
-	boolean hit(ServerLevel level, LivingEntity e, float strength, Vec3 from, double push, double up) {
-		if (!strike(level, e, strength, 0.0)) {
-			return false;
-		}
-		Vec3 away = e.position().subtract(from).multiply(1.0, 0.0, 1.0);
-		away = away.lengthSqr() < 0.01 ? new Vec3(0.0, 0.0, -1.0) : away.normalize();
-		e.push(away.x * push, up, away.z * push);
-		e.hurtMarked = true;
-		return true;
-	}
-
-	void loud(SoundEvent sound, Vec3 at, float volume, float pitch) {
-		this.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
-	}
-
-	void shake(Vec3 at, double within, float strength, int ticks) {
-		if (this.level() instanceof ServerLevel level) {
-			for (ServerPlayer player : level.getPlayers(p -> p.position().closerThan(at, within))) {
-				ServerPlayNetworking.send(player, new ShakePayload(strength, ticks));
-			}
-		}
-	}
-
 	// ---------------------------------------------------------------- what he takes
 
 	/** Somebody has hit his face or a hand. */
+	@Override
 	boolean throughPart(ServerLevel level, VoidPart part, DamageSource source, float damage) {
 		if (!canBeHurt()) {
 			return false;
 		}
 		boolean open = isOpen(part.which());
-		boolean hurt = super.hurtServer(level, source, open ? damage : damage * (part.which() == VoidPart.Which.FACE ? FACE : HAND));
+		boolean hurt = take(level, source, open ? damage : damage * (part.which() == VoidPart.Which.FACE ? FACE : HAND));
 		if (hurt && !open) {
 			loud(SoundEvents.HEAVY_CORE_HIT, part.position(), 1.5f, 0.7f);
 			if (source.getEntity() instanceof ServerPlayer player && told.add(player.getUUID())) {
@@ -714,69 +537,5 @@ public class VoidGiant extends DungeonMonster {
 			}
 		}
 		return hurt;
-	}
-
-	/** Nothing of him is here: only what ends everything reaches him. */
-	@Override
-	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-		if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return false;
-		}
-		doomed = true;
-		return super.hurtServer(level, source, damage);
-	}
-
-	/** He does not fall up here. */
-	@Override
-	public void setHealth(float health) {
-		float least = this.getMaxHealth() * BREAKS;
-		if (this.level().isClientSide() || doomed || health > least || hollow == null) {
-			super.setHealth(health);
-			return;
-		}
-		super.setHealth(least);
-		spent = true;
-	}
-
-	@Override
-	public boolean isPickable() {
-		return false;
-	}
-
-	@Override
-	public boolean canBeSeenAsEnemy() {
-		return false;
-	}
-
-	@Override
-	public boolean canBeAffected(MobEffectInstance effect) {
-		return false;
-	}
-
-	@Override
-	public boolean isPushable() {
-		return false;
-	}
-
-	@Override
-	protected void pushEntities() {}
-
-	@Override
-	protected void doPush(Entity entity) {}
-
-	@Override
-	public void knockback(double strength, double x, double z) {}
-
-	@Override
-	protected void tickHeadTurn(float yaw) {
-		this.yBodyRot = this.getYRot();
-	}
-
-	@Override
-	public void playAmbientSound() {}
-
-	@Override
-	public boolean shouldBeSaved() {
-		return false;
 	}
 }

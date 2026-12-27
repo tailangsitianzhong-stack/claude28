@@ -26,6 +26,8 @@ public class SealedGate extends Entity {
 	/** Ticks until it is out of the floor, and until its chains are gone and it may open. */
 	public static final int RISES = 60;
 	public static final int UNLOCKS = 52;
+	/** From then on its doors are no longer in the way. */
+	public static final int OPENS = 30;
 	private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SealedGate.class, EntityDataSerializers.INT);
 
 	/** Server side: who is told when a key is used on it. */

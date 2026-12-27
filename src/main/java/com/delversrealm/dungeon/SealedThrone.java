@@ -7,6 +7,7 @@ import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
 import com.delversrealm.enemy.VoidGiant;
+import com.delversrealm.enemy.VoidTitan;
 import com.delversrealm.item.SealedKey;
 import com.delversrealm.network.ShakePayload;
 import java.util.HashMap;
@@ -56,8 +57,8 @@ final class SealedThrone {
 	static final int READY = 2;
 	static final int BROKEN = 3;
 
-	/** How it goes on in there: whoever is late comes in, he looks out of his pit and is fought, he breaks the floor, and all fall. */
-	enum Stage { EMPTY, GATHERING, CHAMBER, COLLAPSE, FALL, CAVERN }
+	/** How it goes on in there: whoever is late comes in, he looks out of his pit and is fought, he breaks the floor, all fall, and there he stands on his feet. */
+	enum Stage { EMPTY, GATHERING, CHAMBER, COLLAPSE, FALL, TITAN, CAVERN }
 
 	private static final int GATHERING = 100;
 	/** How long everybody waits before the first of them stirs. */
@@ -85,6 +86,7 @@ final class SealedThrone {
 	private Stage stage = Stage.EMPTY;
 	private int time;
 	private VoidGiant giant;
+	private VoidTitan titan;
 	private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
 	/** Who has come in since it was last empty. */
 	private final Set<UUID> came = new HashSet<>();
@@ -197,9 +199,11 @@ final class SealedThrone {
 		}
 		if (gate.state() == SealedGate.State.UNLOCKING && dungeon.hollow >= READY && gate.ticks(0.0f) >= SealedGate.UNLOCKS) {
 			gate.state(SealedGate.State.OPEN);
-			panels(Blocks.BARRIER.defaultBlockState(), ModBlocks.DUNGEON_GATE.defaultBlockState().setValue(CrystalGateBlock.AXIS, facing().getClockWise().getAxis()));
 			play(at, SoundEvents.END_PORTAL_SPAWN, 0.6f, 0.6f);
 			shake(at, 24.0, 1.2f, 20);
+		}
+		if (gate.state() == SealedGate.State.OPEN && gate.ticks(0.0f) >= SealedGate.OPENS && !level.getBlockState(place().above()).is(ModBlocks.DUNGEON_GATE)) {
+			panels(Blocks.BARRIER.defaultBlockState(), ModBlocks.DUNGEON_GATE.defaultBlockState().setValue(CrystalGateBlock.AXIS, facing().getClockWise().getAxis()));
 		}
 	}
 
@@ -316,6 +320,7 @@ final class SealedThrone {
 			case CHAMBER -> chamber(alive);
 			case COLLAPSE -> collapse(data, alive);
 			case FALL -> fall(alive);
+			case TITAN -> titan(alive);
 			case CAVERN -> {
 				if (time == 60) {
 					hollow.openWayHome();
@@ -335,8 +340,7 @@ final class SealedThrone {
 			return;
 		}
 		if (time == STILL) {
-			int allies = Allies.in(level, hollow.bounds(), ally -> true).size();
-			giant = VoidGiant.wake(level, hollow, 1.0 + 0.5 * (players.size() - 1) + 0.1 * allies);
+			giant = VoidGiant.wake(level, hollow, tougher(players));
 			bar.setName(Component.translatable("dungeon.delversrealm.sealed.bar1", giant.getDisplayName()));
 		}
 		bar.setProgress(Math.clamp(giant.getHealth() / giant.getMaxHealth(), 0.0f, 1.0f));
@@ -350,6 +354,30 @@ final class SealedThrone {
 			}
 			bar.removeAllPlayers();
 			stage(Stage.COLLAPSE);
+		}
+	}
+
+	/** The more there are the more he can take. */
+	private double tougher(List<ServerPlayer> players) {
+		return 1.0 + 0.5 * (players.size() - 1) + 0.1 * Allies.in(level, hollow.bounds(), ally -> true).size();
+	}
+
+	/** He has come down with them, as strong as ever. */
+	private void titan(List<ServerPlayer> players) {
+		if (time < STILL) {
+			return;
+		}
+		if (time == STILL) {
+			titan = VoidTitan.wake(level, hollow, tougher(players));
+			bar.setName(Component.translatable("dungeon.delversrealm.sealed.bar2", titan.getDisplayName()));
+		}
+		bar.setProgress(Math.clamp(titan.getHealth() / titan.getMaxHealth(), 0.0f, 1.0f));
+		bar.setColor(titan.isAngry() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
+		if (!titan.isAlive() || titan.isRemoved()) {
+			bar.removeAllPlayers();
+			stage(Stage.CAVERN);
+		} else if (!titan.isRising()) {
+			players.forEach(bar::addPlayer);
 		}
 	}
 
@@ -391,7 +419,7 @@ final class SealedThrone {
 			}
 		}
 		if (players.stream().allMatch(p -> landed.contains(p.getUUID())) || time > LONGEST_FALL) {
-			stage(Stage.CAVERN);
+			stage(Stage.TITAN);
 		}
 	}
 
@@ -426,6 +454,10 @@ final class SealedThrone {
 		if (giant != null) {
 			giant.discard();
 			giant = null;
+		}
+		if (titan != null) {
+			titan.discard();
+			titan = null;
 		}
 		hollow.mend();
 		hollow.closeWayHome();

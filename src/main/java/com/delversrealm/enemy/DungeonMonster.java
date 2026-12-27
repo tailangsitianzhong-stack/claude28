@@ -67,24 +67,28 @@ public abstract class DungeonMonster extends Monster {
 		INCENSE, REFLECT,
 		/** Of the void king while he looks out of his pit. */
 		PIT_EMERGE, PIT_SLAM_RIGHT, PIT_SLAM_LEFT, PIT_DOWN_RIGHT, PIT_DOWN_LEFT, PIT_LIFT_RIGHT, PIT_LIFT_LEFT, PIT_SWEEP_RIGHT, PIT_SWEEP_LEFT,
-		PIT_CLAP, PIT_LASER, PIT_THROW, PIT_RUBBLE, PIT_COLLAPSE;
+		PIT_CLAP, PIT_LASER, PIT_THROW, PIT_RUBBLE, PIT_COLLAPSE,
+		/** Of the void king when he stands on his feet. */
+		RISE, SWEEP_RIGHT, SWEEP_LEFT, TREAD, QUAKE, RAIN, TIRED, FLINCH, KNEEL, KNEEL_IDLE, KNEEL_RISE, SHRINK;
 
 		public String animation() {
-			return name().toLowerCase(java.util.Locale.ROOT);
+			return this == TREAD ? "stomp" : name().toLowerCase(java.util.Locale.ROOT);
 		}
 
 		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
 		public boolean goesOn() {
 			return this == GUARD || this == UNLEASH || this == STAGGER || this == EMERGE || this == OPEN || this == FIRE
 					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND || this == APPEAR || this == EXPOSED || this == RECOVER
-					|| this == PIT_EMERGE || this == PIT_DOWN_RIGHT || this == PIT_DOWN_LEFT || this == PIT_LIFT_RIGHT || this == PIT_LIFT_LEFT;
+					|| this == PIT_EMERGE || this == PIT_DOWN_RIGHT || this == PIT_DOWN_LEFT || this == PIT_LIFT_RIGHT || this == PIT_LIFT_LEFT
+					|| this == RISE || this == TIRED || this == FLINCH || this == KNEEL || this == KNEEL_IDLE || this == KNEEL_RISE;
 		}
 
 		/** Whether it is seen in the last pose of its animation until something else follows. */
 		public boolean holds() {
 			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE || this == ASCEND || this == JUDGE_CALL
 					|| this == VANISH || this == BURNED || this == PIT_COLLAPSE
-					|| this == PIT_SLAM_RIGHT || this == PIT_SLAM_LEFT;
+					|| this == PIT_SLAM_RIGHT || this == PIT_SLAM_LEFT
+					|| this == SWEEP_RIGHT || this == SWEEP_LEFT || this == TREAD || this == QUAKE || this == RAIN || this == FLINCH || this == KNEEL || this == SHRINK;
 		}
 	}
 

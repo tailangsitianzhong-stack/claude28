@@ -35,7 +35,7 @@ final class CannonControl {
 		boolean pressed = client.screen == null && (clicked || client.options.keyAttack.isDown() || client.options.keyUse.isDown());
 		if (!pressed) {
 			ready = true;
-		} else if (ready && since >= 3 && cannon.shotTicks(0.0f) >= ClockCannon.RELOAD - 2) {
+		} else if (ready && since >= 3 && cannon.shotTicks(0.0f) >= cannon.reloads() - 2) {
 			since = 0;
 			clicked = false;
 			ClientPlayNetworking.send(new CannonPayload());

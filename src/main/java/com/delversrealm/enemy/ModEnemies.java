@@ -10,6 +10,8 @@ import com.delversrealm.dungeon.RiddleProp;
 import com.delversrealm.dungeon.SealedGate;
 import com.delversrealm.dungeon.SpiritLantern;
 import com.delversrealm.dungeon.TimeCore;
+import com.delversrealm.dungeon.VoidCannon;
+import com.delversrealm.dungeon.VoidShell;
 import com.delversrealm.dungeon.WaypointStele;
 import java.util.ArrayList;
 import java.util.List;
@@ -403,6 +405,14 @@ public final class ModEnemies {
 			EntityType.Builder.<VoidGiant>of(VoidGiant::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).eyeHeight(0.5f).fireImmune().clientTrackingRange(10).updateInterval(1));
 	public static final EntityType<VoidPart> VOID_FACE = part("void_face", VoidPart::new, 9.0f, 8.0f);
 	public static final EntityType<VoidPart> VOID_HAND = part("void_hand", VoidPart::new, 7.0f, 3.6f);
+	/** The same on his feet, in the cavern below. */
+	public static final EntityType<VoidTitan> VOID_TITAN = register("void_titan",
+			EntityType.Builder.<VoidTitan>of(VoidTitan::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).eyeHeight(0.5f).fireImmune().clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<VoidPart> VOID_PALM = part("void_palm", VoidPart::new, 7.0f, 7.0f);
+	public static final EntityType<VoidCannon> VOID_CANNON = register("void_cannon",
+			EntityType.Builder.<VoidCannon>of(VoidCannon::new, MobCategory.MISC).noSummon().sized(1.8f, 1.5f).clientTrackingRange(10).updateInterval(3));
+	public static final EntityType<VoidShell> VOID_SHELL = register("void_shell",
+			EntityType.Builder.<VoidShell>of(VoidShell::new, MobCategory.MISC).noSave().noSummon().sized(0.6f, 0.6f).clientTrackingRange(10).updateInterval(1));
 	public static final EntityType<VoidBoulder> VOID_BOULDER = register("void_boulder",
 			EntityType.Builder.<VoidBoulder>of(VoidBoulder::new, MobCategory.MISC).noSave().noSummon().sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
 	public static final EntityType<VoidMark> VOID_MARK = register("void_mark",
@@ -539,6 +549,7 @@ public final class ModEnemies {
 
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(VOID_GIANT, VoidGiant.attributes());
+		FabricDefaultAttributeRegistry.register(VOID_TITAN, VoidTitan.attributes());
 		for (EntityType<? extends DungeonMonster> type : WILD) {
 			SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules);
 		}

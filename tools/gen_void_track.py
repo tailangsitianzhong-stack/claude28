@@ -20,6 +20,11 @@ POINTS = {
     "left_palm": ("left_hand", (-35, 37, 2)), "left_wrist": ("left_hand", (-35, 51, 3)), "left_tips": ("left_f2c", (-32.4, 14, 2)), "left_elbow": ("left_forearm", (-35, 92, 3)),
     "rock": ("fx_rock", (35, 33, 14)),
 }
+# the middle of those bones themselves: only while he stands on his feet
+OWN = {"hips": "hips", "torso": "chest", "right_foot": "right_foot", "left_foot": "left_foot"}
+# where cannons are aimed: only in the animations in which these eyes are open or seen to close
+EYES = {f"eye_{n}": f"eye_{n}" for n in range(1, 8)}
+EYED = ("tired", "flinch", "kneel")
 
 
 def turn(x, y, z):
@@ -66,9 +71,15 @@ out = {}
 for name, animation in MODEL["animations"].items():
     floor = next((f for start, f in FLOOR.items() if name.startswith(start)), 0.0)
     ticks = round(animation["length"] * 20)
-    rows = {point: [] for point in POINTS}
+    own = {} if name.startswith("pit_") else OWN | (EYES if name in EYED else {})
+    rows = {point: [] for point in [*POINTS, *own] if point != "rock" or name.startswith("pit_")}
     for tick in range(0, ticks + STEP, STEP):
+        for point, bone in own.items():
+            _, at = pose(bone, animation["bones"], min(tick, ticks) / 20)
+            rows[point].append([round(float(v), 2) for v in (-at[0] / SCALE, (24 - at[1] - floor) / SCALE, at[2] / SCALE)])
         for point, (bone, rest) in POINTS.items():
+            if point not in rows:
+                continue
             m0, at0 = REST[bone]
             game = np.array([-rest[0], 24 - rest[1], rest[2]], float)
             m, at = pose(bone, animation["bones"], min(tick, ticks) / 20)

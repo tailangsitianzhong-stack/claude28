@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
-/** Draws the cannons of the clock tower: the base stays, the turret and the barrel turn to where the gunner looks. */
+/** Draws the cannons of the clock tower and those of the cavern under the throne: the base stays, the turret and the barrel turn to where the gunner looks. */
 public class ClockCannonRenderer extends PropRenderer<ClockCannon, ClockCannonRenderer.State> {
 	public static class State extends EntityRenderState {
 		float yaw;
@@ -21,16 +21,16 @@ public class ClockCannonRenderer extends PropRenderer<ClockCannon, ClockCannonRe
 		float risen;
 	}
 
-	public ClockCannonRenderer(EntityRendererProvider.Context context) {
-		super(context, "clock_cannon", geometry -> {
+	public ClockCannonRenderer(EntityRendererProvider.Context context, String name) {
+		super(context, name, geometry -> {
 			KeyframeAnimation fire = geometry.animation("fire", (part, channel) -> true);
 			float length = geometry.length("fire") * 20.0f;
 			ModelPart turret = geometry.find("turret");
 			ModelPart barrel = geometry.find("barrel");
 			return state -> {
 				if (state.shot < length) {
-					for (String name : new String[] {"fx_flash", "fx_smoke"}) { // animations add to how a part rests
-						ModelPart part = geometry.find(name);
+					for (String effect : new String[] {"fx_flash", "fx_smoke"}) { // animations add to how a part rests
+						ModelPart part = geometry.find(effect);
 						part.xScale = part.yScale = part.zScale = 1.0f;
 					}
 					fire.apply((long) (state.shot * 50.0f), 1.0f);

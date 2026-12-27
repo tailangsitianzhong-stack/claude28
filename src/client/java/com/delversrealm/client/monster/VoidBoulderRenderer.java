@@ -2,7 +2,7 @@ package com.delversrealm.client.monster;
 
 import com.delversrealm.client.LightQuads;
 import com.delversrealm.enemy.VoidBoulder;
-import com.delversrealm.enemy.VoidGiant;
+import com.delversrealm.enemy.VoidKing;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelPart;
@@ -66,7 +66,7 @@ public class VoidBoulderRenderer extends EntityRenderer<VoidBoulder, VoidBoulder
 			poses.translate(state.rock.x, state.rock.y, state.rock.z);
 			poses.mulPose(Axis.YP.rotationDegrees(state.id * 67.0f % 360.0f));
 			poses.mulPose(Axis.XP.rotationDegrees(180.0f + state.ageInTicks * 7.0f));
-			poses.scale(VoidGiant.SIZE, VoidGiant.SIZE, VoidGiant.SIZE);
+			poses.scale(VoidKing.SIZE, VoidKing.SIZE, VoidKing.SIZE);
 			collector.submitModelPart(part, poses, look, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
 			poses.popPose();
 		}
