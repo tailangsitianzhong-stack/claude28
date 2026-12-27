@@ -71,6 +71,8 @@ final class SealedThrone {
 	/** The part of all their health that a fall into the pit costs, and how fast it throws them up again. */
 	private static final float PIT_COSTS = 0.4f;
 	private static final double THROWN = 1.05;
+	/** So far one falls below the ground of the cavern. */
+	private static final double DEEP = 9.0;
 	/** Ticks after the king of the abyss is gone. */
 	private static final int RISES_AFTER = 60;
 
@@ -331,6 +333,9 @@ final class SealedThrone {
 		}
 		if (stage.ordinal() < Stage.COLLAPSE.ordinal()) {
 			outOfThePit();
+		} else if (stage.ordinal() >= Stage.TITAN.ordinal()) {
+			hollow.heal();
+			outOfTheHoles();
 		}
 	}
 
@@ -375,6 +380,7 @@ final class SealedThrone {
 		bar.setColor(titan.isAngry() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
 		if (!titan.isAlive() || titan.isRemoved()) {
 			bar.removeAllPlayers();
+			hollow.healSoon();
 			stage(Stage.CAVERN);
 		} else if (!titan.isRising()) {
 			players.forEach(bar::addPlayer);
@@ -429,6 +435,15 @@ final class SealedThrone {
 			if (e.getY() < hollow.point(0.0, Hollow.CHAMBER - 7.0, 0.0).y && !e.isSpectator() && !(e instanceof Player p && p.getAbilities().flying)) {
 				double x = Math.clamp(e.getX() - hollow.point(0.0, 0.0, 0.0).x, -Hollow.SIDE + 3.0, Hollow.SIDE - 3.0);
 				throwUp(e, hollow.point(x, Hollow.CHAMBER, Hollow.PIT - 5.0));
+			}
+		}
+	}
+
+	/** The same for whoever falls through the ground of the cavern where his light has melted it. */
+	private void outOfTheHoles() {
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, hollow.bounds(), e -> e instanceof Player || Allies.is(e))) {
+			if (e.getY() < hollow.point(0.0, -DEEP, 0.0).y && e.isAlive() && !e.isSpectator() && !(e instanceof Player p && p.getAbilities().flying)) {
+				throwUp(e, hollow.footing(e.position()));
 			}
 		}
 	}

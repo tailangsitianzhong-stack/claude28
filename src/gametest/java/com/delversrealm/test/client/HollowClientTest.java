@@ -261,6 +261,11 @@ public class HollowClientTest implements FabricClientGameTest {
 				check(level.getBlockState(hollow.at(x, Hollow.CHAMBER - 1, z)).isAir() == pit, "the floor is whole again at " + x + " " + z);
 			}
 		}
+		for (int x = -40; x <= 40; x++) {
+			for (int z = -40; z <= 40; z++) {
+				check(Math.hypot(x, z) > 40.0 || hollow.hasGround(x, z), "the ground is whole again at " + x + " " + z);
+			}
+		}
 		check(level.getBlockState(hollow.at(0, 1, -Hollow.RADIUS + 8)).isAir(), "the gate home is gone");
 		check(level.getEntities((Entity) null, hollow.bounds(), e -> !(e instanceof Player)).isEmpty(), "nothing is left in there");
 	}

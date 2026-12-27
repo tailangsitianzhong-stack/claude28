@@ -7,6 +7,10 @@ import com.delversrealm.enemy.VoidPart;
 import com.delversrealm.enemy.VoidTitan;
 import com.delversrealm.enemy.VoidTrack;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import java.util.Map;
+import java.util.HashMap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -67,6 +71,7 @@ public class HollowTests {
 		rocks(ctx, level, hollow);
 		giant(ctx, level, hollow);
 		titan(ctx, level, hollow);
+		melts(ctx, level, hollow);
 		ctx.succeed();
 	}
 
@@ -149,5 +154,38 @@ public class HollowTests {
 				ctx.assertTrue(hit.getType() == HitResult.Type.MISS, "nothing between a cannon and eye " + eye);
 			}
 		}
+	}
+
+	/** The ground of the cavern is gone where the light was, but not under the cannons and his feet, and later it is as it was. */
+	private static void melts(GameTestHelper ctx, ServerLevel level, Hollow hollow) {
+		Map<BlockPos, BlockState> was = new HashMap<>();
+		for (int x = -44; x <= 44; x++) {
+			for (int z = -44; z <= 44; z++) {
+				for (int y = -3; y < 0; y++) {
+					was.put(hollow.at(x, y, z), level.getBlockState(hollow.at(x, y, z)));
+				}
+			}
+		}
+		hollow.melt(hollow.point(0.0, 0.0, 14.0), hollow.point(0.0, 0.0, -30.0), 5.0, -200);
+		hollow.melt(hollow.point(24.0, 0.0, 6.0), hollow.point(34.0, 0.0, -8.0), 5.0, -200);
+		ctx.assertTrue(!hollow.hasGround(0, 0) && !hollow.hasGround(4, -10) && hollow.hasGround(8, 0), "a trench");
+		ctx.assertTrue(level.getBlockState(hollow.at(0, -3, 0)).isAir(), "all the way through");
+		for (var at : hollow.cannons()) {
+			ctx.assertTrue(!level.getBlockState(BlockPos.containing(at).below()).isAir(), "a cannon keeps its ground");
+		}
+		ctx.assertTrue(hollow.hasGround(0, Hollow.TITAN) && hollow.hasGround(0, Hollow.TITAN - 7), "and so does he");
+		var foot = hollow.footing(hollow.point(0.0, -9.0, -10.0));
+		ctx.assertTrue(foot.subtract(hollow.point(0.0, 0.0, -10.0)).horizontalDistance() < 10.0 && !level.getBlockState(BlockPos.containing(foot).below()).isAir(), "ground nearby: " + foot);
+		// no light falls nearer than his feet or beyond the wall, wherever he aims
+		for (int degrees = -78; degrees <= 78; degrees += 6) {
+			for (double far = 2.0; far < 70.0; far += 4.0) {
+				var way = VoidTitan.way(new Vec3(Math.sin(Math.toRadians(degrees)) * far, 0.0, -Math.cos(Math.toRadians(degrees)) * far));
+				double end = way.to().add(0.0, 0.0, Hollow.TITAN).horizontalDistance();
+				ctx.assertTrue(way.from().horizontalDistance() > 8.9 && end < Hollow.RADIUS && way.to().subtract(way.from()).horizontalDistance() > 10.0, "a way at " + degrees + " " + far + ": " + way);
+			}
+		}
+		hollow.heal();
+		ctx.assertTrue(hollow.holes() == 0, "all is over: " + hollow.holes());
+		was.forEach((pos, state) -> ctx.assertTrue(level.getBlockState(pos) == state, "as it was at " + pos + ": " + state + " " + level.getBlockState(pos)));
 	}
 }

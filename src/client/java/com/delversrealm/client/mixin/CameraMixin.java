@@ -41,8 +41,8 @@ public abstract class CameraMixin {
 		}
 		float above = SkyView.share(partialTick);
 		if (above > 0.0f) {
-			setRotation(yRot + Mth.wrapDegrees(SkyView.yaw() - yRot) * above, Mth.lerp(above, xRot, SkyView.pitch()));
-			setPosition(position.lerp(SkyView.position(), above));
+			setRotation(yRot + Mth.wrapDegrees(SkyView.yaw(partialTick) - yRot) * above, Mth.lerp(above, xRot, SkyView.pitch(partialTick)));
+			setPosition(position.lerp(SkyView.position(partialTick), above));
 			detached |= above > 0.04f; // before that it would see the inside of the player's head
 		}
 		float shakes = ScreenShake.turn(partialTick, false);
@@ -55,7 +55,7 @@ public abstract class CameraMixin {
 	private void delversrealm$wholeFloor(float partialTick, CallbackInfoReturnable<Float> cir) {
 		float above = SkyView.share(partialTick);
 		if (above > 0.0f) {
-			cir.setReturnValue(Mth.lerp(above, cir.getReturnValue(), SkyView.FOV));
+			cir.setReturnValue(Mth.lerp(above, cir.getReturnValue(), SkyView.fov()));
 		}
 	}
 }

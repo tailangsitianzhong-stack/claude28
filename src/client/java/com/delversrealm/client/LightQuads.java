@@ -58,6 +58,11 @@ public final class LightQuads {
 
 	/** A beam with six sides from one point to another. */
 	public static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, double radius, int colour, int colourAtEnd) {
+		cone(pose, buffer, from, to, radius, radius, 6, colour, colourAtEnd);
+	}
+
+	/** One that gets wider on its way, with so many sides. */
+	public static void cone(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, double radius, double radiusAtEnd, int sides, int colour, int colourAtEnd) {
 		Vec3 along = to.subtract(from);
 		if (along.lengthSqr() < 1.0E-4) {
 			return;
@@ -65,14 +70,15 @@ public final class LightQuads {
 		along = along.normalize();
 		Vec3 side = along.cross(Math.abs(along.y) > 0.95 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0)).normalize();
 		Vec3 up = along.cross(side);
-		for (int i = 0; i < 6; i++) {
-			Vec3 a = spoke(side, up, i).scale(radius);
-			Vec3 b = spoke(side, up, i + 1).scale(radius);
-			light(pose, buffer, from.add(a), to.add(a), to.add(b), from.add(b), colour, colourAtEnd);
+		for (int i = 0; i < sides; i++) {
+			Vec3 a = spoke(side, up, 6.0 * i / sides);
+			Vec3 b = spoke(side, up, 6.0 * (i + 1) / sides);
+			// this way around: the outside is its front, and the back of anything is dark
+			light(pose, buffer, from.add(b.scale(radius)), to.add(b.scale(radiusAtEnd)), to.add(a.scale(radiusAtEnd)), from.add(a.scale(radius)), colour, colourAtEnd);
 		}
 	}
 
-	private static Vec3 spoke(Vec3 side, Vec3 up, int i) {
+	private static Vec3 spoke(Vec3 side, Vec3 up, double i) {
 		double angle = Math.PI / 3.0 * i;
 		return side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
 	}

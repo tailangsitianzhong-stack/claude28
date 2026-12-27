@@ -4,7 +4,9 @@ import com.delversrealm.DelversRealm;
 import com.delversrealm.block.ModBlocks;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -376,6 +378,12 @@ public final class Hollow {
 	void mend() {
 		breaks = null;
 		rocks.clear();
+		holes.clear();
+		for (int x = -RADIUS; x <= RADIUS; x++) {
+			for (int z = -RADIUS; z <= RADIUS; z++) {
+				mendGround(x, z);
+			}
+		}
 		for (BlockPos pos : BlockPos.betweenClosed(at(-SIDE, CHAMBER, BACK), at(SIDE, CHAMBER + 5, KING + 2))) {
 			if (!level.getBlockState(pos).isAir() && !isPillar(pos.getX() - middle.getX(), pos.getZ() - middle.getZ())) {
 				level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
@@ -386,6 +394,129 @@ public final class Hollow {
 				floor(x, z);
 			}
 		}
+	}
+
+	// ---------------------------------------------------------------- holes in the ground of the cavern
+
+	/** Round the cannons, round the feet of the king and at the wall so much of the ground cannot melt. */
+	private static final double CANNON_STANDS = 3.2;
+	private static final double TITAN_STANDS = 8.0;
+	private static final double EDGE = 1.8;
+
+	/** The columns that have melted, or glow at the edge of what has, and when they are whole again. */
+	private final Map<Long, Long> holes = new HashMap<>();
+
+	private void mendGround(int x, int z) {
+		double r = Math.hypot(x, z);
+		if (r <= RADIUS + 0.5) {
+			ground(x, z, r, random(x, z));
+		}
+	}
+
+	/** Nothing is left of the ground as far as that from the line between those two, for so many ticks; and then it comes back bit by bit. */
+	public void melt(Vec3 from, Vec3 to, double wide, int ticks) {
+		Vec3 zero = point(0.0, 0.0, 0.0);
+		Vec3 a = from.subtract(zero);
+		Vec3 way = to.subtract(from).multiply(1.0, 0.0, 1.0);
+		RandomSource random = level.getRandom();
+		long now = level.getGameTime();
+		int rim = (int) Math.ceil(wide) + 1;
+		for (int x = (int) Math.floor(Math.min(a.x, a.x + way.x)) - rim; x <= Math.max(a.x, a.x + way.x) + rim; x++) {
+			for (int z = (int) Math.floor(Math.min(a.z, a.z + way.z)) - rim; z <= Math.max(a.z, a.z + way.z) + rim; z++) {
+				Vec3 at = new Vec3(x, 0.0, z);
+				double t = way.lengthSqr() < 1.0E-6 ? 0.0 : Mth.clamp(at.subtract(a).multiply(1.0, 0.0, 1.0).dot(way) / way.lengthSqr(), 0.0, 1.0);
+				double off = at.subtract(a.add(way.scale(t))).horizontalDistance();
+				if (off > wide + 1.0 || Math.hypot(x, z) > RADIUS - EDGE || Math.hypot(x, z - TITAN) < TITAN_STANDS || cannons().stream().anyMatch(c -> c.subtract(zero).subtract(at).horizontalDistance() < CANNON_STANDS)) {
+					continue;
+				}
+				BlockPos pos = at(x, -1, z);
+				BlockState was = level.getBlockState(pos);
+				if (off > wide) {
+					if (!was.isAir() && random.nextInt(3) > 0) {
+						level.setBlock(pos, Blocks.CRYING_OBSIDIAN.defaultBlockState(), FLAGS);
+						holes.put(pos.asLong(), now + ticks + 40);
+					}
+					continue;
+				}
+				holes.put(pos.asLong(), now + ticks + random.nextInt(30));
+				if (was.isAir()) {
+					continue;
+				}
+				for (int y = -3; y < -1; y++) {
+					set(x, y, z, Blocks.AIR);
+				}
+				if (random.nextInt(14) == 0) {
+					FallingBlockEntity.fall(level, pos, was).disableDrop();
+				} else {
+					set(x, -1, z, Blocks.AIR);
+				}
+			}
+		}
+	}
+
+	/** Every tick: gives back what has been away long enough, if nobody is in the way. */
+	public void heal() {
+		long now = level.getGameTime();
+		holes.entrySet().removeIf(hole -> {
+			if (hole.getValue() > now) {
+				return false;
+			}
+			BlockPos pos = BlockPos.of(hole.getKey());
+			if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).expandTowards(0.0, -3.0, 0.0), LivingEntity::isPickable).isEmpty()) {
+				return false;
+			}
+			boolean gone = level.getBlockState(pos).isAir();
+			mendGround(pos.getX() - middle.getX(), pos.getZ() - middle.getZ());
+			if (gone && level.getRandom().nextInt(8) == 0) {
+				level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 4, 0.4, 0.1, 0.4, 0.05);
+			}
+			return true;
+		});
+	}
+
+	/** All of it comes back within two seconds. */
+	public void healSoon() {
+		long now = level.getGameTime();
+		holes.replaceAll((pos, when) -> Math.min(when, now + level.getRandom().nextInt(40)));
+	}
+
+	public int holes() {
+		return holes.size();
+	}
+
+	/** Whether one can stand there. */
+	public boolean hasGround(int x, int z) {
+		return !level.getBlockState(at(x, -1, z)).isAir();
+	}
+
+	/** The nearest place to that with ground all around it. */
+	public Vec3 footing(Vec3 near) {
+		Vec3 zero = point(0.0, 0.0, 0.0);
+		Vec3 to = near.subtract(zero);
+		Vec3 best = null;
+		double nearest = Double.MAX_VALUE;
+		int most = RADIUS - 5;
+		for (int x = -most; x <= most; x++) {
+			for (int z = -most; z <= most; z++) {
+				double off = Math.hypot(x - to.x, z - to.z);
+				if (off < nearest && Math.hypot(x, z) <= most && Math.hypot(x, z - TITAN) > TITAN_STANDS + 6.0 && isFirm(x, z)) {
+					nearest = off;
+					best = zero.add(x, 0.0, z);
+				}
+			}
+		}
+		return best == null ? zero.add(0.0, 0.0, TITAN - 6.0) : best;
+	}
+
+	private boolean isFirm(int x, int z) {
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				if (!hasGround(x + dx, z + dz)) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	// ---------------------------------------------------------------- rocks

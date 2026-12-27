@@ -57,6 +57,7 @@ TEXT = {
     SEALED + "whole": ("攻撃が効かない！ 開いた目を大砲で撃とう", "Nothing gets through! Shoot his open eyes with a cannon"),
     SEALED + "soft": ("殻がゆるんだ！ 床の手に攻撃が効く。残りの目も狙え！", "His shell gives way! Strike the hands on the floor, or shoot the other eyes"),
     SEALED + "blinded": ("全部の目を潰した！ 膝をついたら頭と手を叩け！", "All eyes are shot! Strike his head and hands as he falls to his knees"),
+    SEALED + "beam": ("虚滅の魔眼！ 光から横へ走れ。通った床は抜け落ちる！", "The Eye of Ruin! Run aside from the light: it melts the floor!"),
     SEALED + "cannon": ("狙った所へ飛ぶ。攻撃キーか使うキーで発射、しゃがむと降りる", "It fires where you look: attack or use to fire, sneak to get off"),
     SEALED + "shell": ("殻が硬い！ 床に置いた手か、下がった顔を狙おう", "His shell is hard! Go for the hand on the floor, or his face when it comes down"),
     "entity.delversrealm.sealed_gate": ("封印の門", "Sealed Gate"),

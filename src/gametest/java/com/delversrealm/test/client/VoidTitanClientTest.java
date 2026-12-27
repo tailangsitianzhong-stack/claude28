@@ -9,6 +9,7 @@ import static com.delversrealm.test.client.HollowClientTest.hollow;
 import static com.delversrealm.test.client.HollowClientTest.titan;
 import static com.delversrealm.test.client.HollowClientTest.view;
 
+import com.delversrealm.client.SkyView;
 import com.delversrealm.dungeon.Hollow;
 import com.delversrealm.dungeon.VoidCannon;
 import com.delversrealm.enemy.DungeonMonster.Action;
@@ -27,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +43,8 @@ public class VoidTitanClientTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		boolean attacks = CavernsClientTest.enabled("titan");
 		boolean eyes = CavernsClientTest.enabled("titan_eyes");
-		if (!attacks && !eyes) {
+		boolean beam = CavernsClientTest.enabled("titan_beam");
+		if (!attacks && !eyes && !beam) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -73,6 +76,12 @@ public class VoidTitanClientTest implements FabricClientGameTest {
 			if (eyes) {
 				one(context, server);
 				all(context, server);
+			}
+			if (beam) {
+				stared(context, server);
+				runs(context, server);
+				whole(context, server);
+				enraged(context, server);
 			}
 			System.out.println("[titan] done");
 		}
@@ -177,6 +186,120 @@ public class VoidTitanClientTest implements FabricClientGameTest {
 
 	private static void rain(ClientGameTestContext context, TestServerContext server) {
 		check(does(context, server, "RAIN", "rain", 0.0, -28.0, 0.0f, -8.0f, 30, 44, 58, 66, 80) > 8.0f, "a rock from above");
+	}
+
+	// ---------------------------------------------------------------- the light of his great eye
+
+	private static void picture(ClientGameTestContext context, int wait, String name) {
+		context.waitTicks(wait);
+		context.takeScreenshot("titan_beam_" + name);
+	}
+
+	private static void until(ClientGameTestContext context, TestServerContext server, Action what) {
+		for (int t = 0; t < 90; t++) {
+			if (server.computeOnServer(s -> titan(s).isDoing(what))) {
+				return;
+			}
+			context.waitTick();
+		}
+		throw new AssertionError("he never does " + what);
+	}
+
+	/** Whoever stands still is hit, falls through the floor and is thrown up again; the view is that from behind, and the king is in its middle. */
+	private static void stared(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("attribute @p minecraft:max_health base set 200");
+		begins(context, server, "BEAM", "beam_ready", 6.0, -14.0, 90.0f, 40.0f);
+		picture(context, 6, "1_turns");
+		picture(context, 14, "1_stares");
+		context.runOnClient(client -> {
+			check(SkyView.isUp(), "seen from behind");
+			Vec3 to = client.level.getEntitiesOfClass(VoidTitan.class, client.player.getBoundingBox().inflate(100.0)).getFirst().position().subtract(client.gameRenderer.getMainCamera().position());
+			float off = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - client.gameRenderer.getMainCamera().yRot());
+			check(Math.abs(off) < 2.0f, "he is in the middle: " + off);
+		});
+		picture(context, 24, "1_torn");
+		until(context, server, Action.BEAM_AIM);
+		picture(context, 12, "2_aims");
+		picture(context, 12, "2_locked");
+		float before = server.computeOnServer(s -> player(s).getHealth());
+		until(context, server, Action.BEAM_FIRE);
+		picture(context, 4, "3_fires");
+		picture(context, 4, "3_fires");
+		picture(context, 4, "3_fires");
+		picture(context, 6, "3_fires");
+		context.waitTicks(4);
+		server.runOnServer(s -> {
+			check(player(s).getHealth() < before, "it hits: " + before + " " + player(s).getHealth());
+			check(titan(s).hollow().holes() > 150, "the floor melts: " + titan(s).hollow().holes());
+		});
+		// into the hole
+		float had = server.computeOnServer(s -> {
+			Vec3 way = titan(s).position().add(VoidTitan.way(titan(s).target()).at(0.6f));
+			check(player(s).level().getBlockState(BlockPos.containing(way).below()).isAir(), "nothing where it was");
+			player(s).setHealth(player(s).getMaxHealth());
+			player(s).teleportTo(way.x, way.y, way.z);
+			return player(s).getHealth();
+		});
+		picture(context, 7, "4_falls");
+		waitUntil(context, server, 40, "thrown up again", s -> player(s).getHealth() < had && player(s).getY() > hollow(s).point(0.0, 0.0, 0.0).y - 0.1);
+		context.takeScreenshot("titan_beam_4_thrown");
+		server.runOnServer(s -> check(player(s).getHealth() <= had - player(s).getMaxHealth() * 0.39f, "that costs much: " + player(s).getHealth()));
+		waitUntil(context, server, 400, "he is tired", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return titan(s).isDoing(Action.TIRED);
+		});
+		context.waitTicks(16);
+		context.takeScreenshot("titan_beam_5_tired");
+		context.runOnClient(client -> check(!SkyView.isAway(), "with their own eyes again"));
+		server.runOnServer(s -> check(titan(s).openEyes().size() == 3, "three eyes: " + titan(s).openEyes().size()));
+	}
+
+	/** Whoever runs aside in time is not hit. */
+	private static void runs(ClientGameTestContext context, TestServerContext server) {
+		begins(context, server, "BEAM", "beam_ready", 26.0, 0.0, 0.0f, 0.0f);
+		context.waitTicks(20);
+		for (int shot = 0; shot < 3; shot++) {
+			until(context, server, Action.BEAM_AIM);
+			context.waitTicks(shot == 2 ? 32 : 10);
+			context.getInput().holdKey(options -> options.keyRight);
+			context.getInput().holdKey(options -> options.keySprint);
+			until(context, server, Action.BEAM_FIRE);
+			picture(context, 6, "6_runs" + shot);
+			context.waitTicks(10);
+			context.getInput().releaseKey(options -> options.keyRight);
+			context.getInput().releaseKey(options -> options.keySprint);
+			lost(server, "running from beam " + shot);
+		}
+		check(lost(server, "running from three beams") == 0.0f, "whoever runs is not hit");
+	}
+
+	private static void whole(ClientGameTestContext context, TestServerContext server) {
+		view(server, 0.0, 34.0, 0.0, 180.0f, 88.0f);
+		server.runOnServer(s -> player(s).setNoGravity(true));
+		context.waitTicks(4);
+		context.takeScreenshot("titan_beam_7_holes");
+		server.runOnServer(s -> player(s).setNoGravity(false));
+		waitUntil(context, server, 700, "the floor is whole again", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return titan(s).hollow().holes() == 0;
+		});
+		server.runOnServer(s -> {
+			for (int x = -44; x <= 44; x++) {
+				for (int z = -44; z <= 44; z++) {
+					check(Math.hypot(x, z) > 44.0 || hollow(s).hasGround(x, z), "a hole is left at " + x + " " + z);
+				}
+			}
+		});
+	}
+
+	/** Without being told: as soon as he is angry. */
+	private static void enraged(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(s -> titan(s).setHealth(titan(s).getMaxHealth() * 0.7f));
+		waitUntil(context, server, 900, "he does it because he is angry", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return titan(s).isDoing(Action.BEAM_READY);
+		});
+		System.out.println("[titan] angry beams");
 	}
 
 	// ---------------------------------------------------------------- cannons

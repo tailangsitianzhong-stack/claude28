@@ -8,6 +8,7 @@ import com.delversrealm.enemy.VoidGiant;
 import com.delversrealm.enemy.VoidKing;
 import com.delversrealm.enemy.VoidTitan;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -31,6 +32,10 @@ public class VoidKingRenderer<E extends VoidKing> extends MonsterRenderer<E> {
 	public static class State extends MonsterRenderState {
 		final float[] lids = new float[VoidTitan.EYES];
 		final boolean[] shot = new boolean[VoidTitan.EYES];
+		/** Where his great eye is and whither he aims, while he aims or fires; else null. */
+		Vec3 eye;
+		Vec3 target;
+		float wide;
 	}
 
 	private static final class Model extends MonsterModel {
@@ -86,12 +91,19 @@ public class VoidKingRenderer<E extends VoidKing> extends MonsterRenderer<E> {
 				((State) state).lids[i] = titan.lid(i, partialTick);
 				((State) state).shot[i] = titan.isEyeShot(i);
 			}
+			boolean aims = state.action == DungeonMonster.Action.BEAM_AIM || state.action == DungeonMonster.Action.BEAM_FIRE;
+			((State) state).target = aims && titan.target().lengthSqr() > 1.0 ? titan.target() : null;
+			((State) state).eye = aims ? titan.greatEye(partialTick) : null;
+			((State) state).wide = titan.beamWide();
 		}
 	}
 
 	@Override
 	public void submit(MonsterRenderState state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		super.submit(state, poses, collector, camera);
+		if (((State) state).target != null) {
+			collector.submitCustomGeometry(poses, LightQuads.TYPE, (pose, buffer) -> greatLight(pose, buffer, (State) state));
+		}
 		if (state.gaze == null) {
 			return;
 		}
@@ -110,5 +122,53 @@ public class VoidKingRenderer<E extends VoidKing> extends MonsterRenderer<E> {
 			LightQuads.ring(pose, buffer, end.add(0.0, 0.12, 0.0), 0.0, 2.2 * wide, LightQuads.shade(PALE, 0.6f));
 			LightQuads.ring(pose, buffer, end.add(0.0, 0.10, 0.0), 2.2 * wide, 3.0 * wide, LightQuads.shade(VIOLET, 0.45f));
 		});
+	}
+
+	/** What he aims at, and then the light itself. */
+	private static void greatLight(PoseStack.Pose pose, VertexConsumer buffer, State state) {
+		VoidTitan.Way way = VoidTitan.way(state.target);
+		Vec3 along = way.to().subtract(way.from()).normalize();
+		Vec3 side = new Vec3(-along.z, 0.0, along.x);
+		float time = state.actionTime;
+		if (state.action == DungeonMonster.Action.BEAM_AIM) {
+			float left = VoidTitan.aims(state.wide) - time;
+			boolean locked = left <= VoidTitan.locks(state.wide);
+			float ripe = Mth.clamp(1.0f - left / VoidTitan.aims(state.wide), 0.0f, 1.0f);
+			float beat = locked ? 0.75f + 0.25f * Mth.sin(time * 1.9f) : 1.0f;
+			band(pose, buffer, way, side, -state.wide, state.wide, 0.06, LightQuads.shade(locked ? PALE : VIOLET, (locked ? 0.45f : 0.22f) * beat));
+			band(pose, buffer, way, side, -state.wide * ripe, state.wide * ripe, 0.08, LightQuads.shade(VIOLET, 0.3f));
+			for (int s = -1; s <= 1; s += 2) {
+				band(pose, buffer, way, side, s * state.wide - 0.18, s * state.wide + 0.18, 0.1, LightQuads.shade(locked ? WHITE : PALE, 0.9f));
+			}
+			Vec3 end = state.target.length() < way.from().length() ? way.from() : state.target;
+			LightQuads.beam(pose, buffer, state.eye, end, locked ? 0.3 : 0.12, LightQuads.shade(PALE, 0.9f), LightQuads.shade(VIOLET, 0.7f));
+			for (int i = 0; i < 6; i++) { // light is drawn into the eye
+				float t = (time * 0.06f + i / 6.0f) % 1.0f;
+				double angle = i * 2.4 + time * 0.05;
+				Vec3 off = new Vec3(Math.cos(angle), Math.sin(angle), -0.8).scale(9.0 * (1.0 - t));
+				LightQuads.beam(pose, buffer, state.eye.add(off), state.eye.add(off.scale(0.75)), 0.12, LightQuads.shade(PALE, 0.0f), LightQuads.shade(PALE, 0.8f));
+			}
+			return;
+		}
+		if (!VoidTitan.shines(time)) {
+			return;
+		}
+		Vec3 end = way.at(VoidTitan.run(time));
+		double pulse = 1.0 + 0.05 * Math.sin(state.ageInTicks * 2.3);
+		float opens = Mth.clamp((time - 1.0f) / 2.0f, 0.0f, 1.0f);
+		double wide = state.wide * pulse * opens;
+		Vec3 below = end.add(end.subtract(state.eye).normalize().scale(4.0)); // it goes through the floor
+		LightQuads.cone(pose, buffer, state.eye, below, 0.9 * opens, wide * 0.42, 12, LightQuads.shade(WHITE, 1.0f), LightQuads.shade(WHITE, 1.0f));
+		LightQuads.cone(pose, buffer, state.eye, below, 1.3 * opens, wide * 0.68, 14, LightQuads.shade(PALE, 0.55f), LightQuads.shade(PALE, 0.5f));
+		LightQuads.cone(pose, buffer, state.eye, below, 1.8 * opens, wide, 16, LightQuads.shade(VIOLET, 0.45f), LightQuads.shade(VIOLET, 0.35f));
+		LightQuads.ring(pose, buffer, end.add(0.0, 0.14, 0.0), 0.0, wide * 0.7, LightQuads.shade(WHITE, 0.8f));
+		LightQuads.ring(pose, buffer, end.add(0.0, 0.12, 0.0), wide * 0.7, wide * 1.15, LightQuads.shade(PALE, 0.6f));
+		LightQuads.ring(pose, buffer, end.add(0.0, 0.10, 0.0), wide * 1.15, wide * 1.7, LightQuads.shade(VIOLET, 0.35f));
+	}
+
+	private static void band(PoseStack.Pose pose, VertexConsumer buffer, VoidTitan.Way way, Vec3 side, double from, double to, double up, int colour) {
+		Vec3 high = new Vec3(0.0, up, 0.0);
+		LightQuads.light(pose, buffer, way.from().add(side.scale(from)).add(high), way.to().add(side.scale(from)).add(high), way.to().add(side.scale(to)).add(high),
+				way.from().add(side.scale(to)).add(high), colour, colour);
 	}
 }

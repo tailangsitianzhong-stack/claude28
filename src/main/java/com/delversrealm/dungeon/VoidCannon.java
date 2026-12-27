@@ -6,7 +6,10 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -20,6 +23,12 @@ public class VoidCannon extends ClockCannon {
 
 	public static VoidCannon rise(ServerLevel level, Vec3 at, float yaw) {
 		return put(new VoidCannon(ModEnemies.VOID_CANNON, level), level, at, yaw);
+	}
+
+	/** Whoever sits there cannot run; and nobody aims while he stares at everybody. */
+	@Override
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
+		return this.level().getEntitiesOfClass(VoidTitan.class, this.getBoundingBox().inflate(sight())).stream().anyMatch(VoidTitan::isStaring) ? InteractionResult.PASS : super.interact(player, hand, at);
 	}
 
 	@Override

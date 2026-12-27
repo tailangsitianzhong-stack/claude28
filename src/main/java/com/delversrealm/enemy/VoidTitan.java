@@ -32,12 +32,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 /**
  * All of the Void King, on his feet at the end of the cavern. Nothing gets through his shell. But each of his attacks, which reach across most of
  * the floor, tires him: then he leans on his hands, and some of the seven eyes in his body open. A {@link VoidCannon} can shoot them. Each eye
  * that is shot leaves his hands without protection for a while; if all that were open are shot he falls on his knees, with his head on the floor.
  * When half of his health is gone he shrinks into himself.
+ * <p>Now and then he tears the lids off the eye in his face: then everybody sees him in the middle of their view (see the client's SkyView), and
+ * light as wide as a house runs over the floor, which is gone for a while where it was.
  */
 public class VoidTitan extends VoidKing {
 	public static final int EYES = 7;
@@ -98,10 +102,39 @@ public class VoidTitan extends VoidKing {
 	private static final double EYE = 2.6;
 	private static final double BODY = 5.0;
 
+	private static final int BEAM_READY = 48;
+	private static final int BEAM_END = 36;
+	private static final int BEAM_FIRE = 28;
+	/** How often in a row, and how often when he is angry; the last one is wider, and takes longer. */
+	private static final int BEAMS = 3;
+	/** He begins with it after so many other attacks, and again after so many. */
+	private static final int BEAM_FIRST = 3;
+	private static final int BEAM_AGAIN = 4;
+	private static final float WIDE = 5.0f;
+	private static final float WIDEST = 7.0f;
+	/** While it fires the light runs over the floor from this tick on, for so many. */
+	private static final int RUNS_AT = 2;
+	private static final int RUNS = 20;
+	/** How far on this side of whom he aims at that begins, and how far beyond it ends. */
+	private static final double SHORT = 9.0;
+	private static final double BEYOND = 15.0;
+	/** Nearer to him than that no light falls, and he looks no further than so many degrees to the side; the storm blows whoever is there away. */
+	private static final double BLIND = 9.0;
+	private static final double BLOWN = 14.0;
+	private static final double ASIDE = 78.0;
+	/** So long there is no floor. */
+	private static final int GONE = 400;
+	/** After that the eyes stay open longer: the way to the cannons is. */
+	private static final int OPEN_LONG = 250;
+
 	/** Which eyes are open, and from {@link #EYES} on which have been shot. */
 	private static final EntityDataAccessor<Integer> SEEN = SynchedEntityData.defineId(VoidTitan.class, EntityDataSerializers.INT);
 
-	private enum Deed { SWEEP, STOMP, QUAKE, RAIN }
+	/** Whither he aims, seen from where he stands, and half as wide as the light is. */
+	private static final EntityDataAccessor<Vector3fc> TARGET = SynchedEntityData.defineId(VoidTitan.class, EntityDataSerializers.VECTOR3);
+	private static final EntityDataAccessor<Float> BEAM_WIDE = SynchedEntityData.defineId(VoidTitan.class, EntityDataSerializers.FLOAT);
+
+	private enum Deed { SWEEP, STOMP, QUAKE, RAIN, BEAM }
 
 	private final Deque<Deed> deeds = new ArrayDeque<>();
 	private final Deque<Action> then = new ArrayDeque<>();
@@ -124,6 +157,14 @@ public class VoidTitan extends VoidKing {
 	private int hardens;
 	/** Whether every eye that was open has been shot. */
 	private boolean blinded;
+	/** How many more beams there are; less than 0 while he does something else. */
+	private int beams = -1;
+	private boolean aiming;
+	private Vec3 target = new Vec3(0.0, 0.0, -30.0);
+	/** Other attacks until the next time, and whether he has already done it because he was angry. */
+	private int untilBeams = BEAM_FIRST;
+	private boolean enraged;
+	private int opens = OPEN;
 	/** Client side: how far each eye is open, from 0 to 1, now and a tick ago. */
 	private final float[] lids = new float[EYES];
 	private final float[] lidsBefore = new float[EYES];
@@ -148,6 +189,8 @@ public class VoidTitan extends VoidKing {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(SEEN, 0);
+		builder.define(TARGET, new Vector3f());
+		builder.define(BEAM_WIDE, WIDE);
 	}
 
 	@Override
@@ -347,11 +390,16 @@ public class VoidTitan extends VoidKing {
 			startAction(what, what == Action.KNEEL_IDLE ? KNEEL_IDLE : KNEEL_RISE, what == Action.KNEEL_RISE ? PUSHES : 0);
 			return;
 		}
+		if (beams >= 0) {
+			beam(level);
+			return;
+		}
 		if (worn) {
 			worn = false;
 			weary = true;
 			blinded = false;
-			shuts = this.tickCount + OPEN;
+			shuts = this.tickCount + opens;
+			opens = OPEN;
 			hardens = 0;
 			openEyes(attacks > 2 ? 3 : 2);
 			if (attacks == 1) {
@@ -390,26 +438,32 @@ public class VoidTitan extends VoidKing {
 			return;
 		}
 		if (deeds.isEmpty()) {
-			List<Deed> all = new ArrayList<>(List.of(Deed.values()));
+			List<Deed> all = new ArrayList<>(List.of(Deed.SWEEP, Deed.STOMP, Deed.QUAKE, Deed.RAIN));
 			do {
 				Collections.shuffle(all, new Random(this.random.nextLong()));
 			} while (all.getFirst() == last);
 			deeds.addAll(all);
 		}
+		if (untilBeams <= 0 || isAngry() && !enraged) {
+			deeds.addFirst(Deed.BEAM);
+		}
 		rest = isAngry() ? 6 : 20;
 		begin(deeds.poll());
 	}
 
-	/** Does that next, whatever it was going to do; for tests. */
+	/** Does that next, whatever it was going to do, and no beams in between; for tests. */
 	public void rather(String deed) {
+		untilBeams = 1000;
+		enraged = isAngry();
 		deeds.addFirst(Deed.valueOf(deed));
 		rest = 0;
 	}
 
 	private void begin(Deed deed) {
 		last = deed;
-		worn = true;
+		worn = deed != Deed.BEAM;
 		attacks++;
+		untilBeams--;
 		hit.clear();
 		double aside = prey.getX() - this.getX();
 		right = Math.abs(aside) < 3.0 ? this.random.nextBoolean() : aside > 0.0;
@@ -418,6 +472,13 @@ public class VoidTitan extends VoidKing {
 			case STOMP -> startAction(Action.TREAD, STOMP, STOMPS);
 			case QUAKE -> startAction(Action.QUAKE, QUAKE, QUAKES);
 			case RAIN -> startAction(Action.RAIN, RAIN, RAINS.getFirst());
+			case BEAM -> {
+				enraged = isAngry();
+				untilBeams = BEAM_AGAIN;
+				beams = BEAMS + (isAngry() ? 1 : 0);
+				aiming = false;
+				startAction(Action.BEAM_READY, BEAM_READY, 0);
+			}
 		}
 	}
 
@@ -451,6 +512,9 @@ public class VoidTitan extends VoidKing {
 				}
 			}
 			case KNEEL_RISE -> push(level, ticks);
+			case BEAM_READY -> ready(level, ticks);
+			case BEAM_AIM -> takesAim(level, ticks);
+			case BEAM_FIRE -> fire(level, ticks);
 			case SHRINK -> shrink(level, ticks);
 			default -> {}
 		}
@@ -630,6 +694,190 @@ public class VoidTitan extends VoidKing {
 			spray(level, ParticleTypes.POOF, middle.x, middle.y + 0.5, middle.z, 200, 9.0, 0.4, 9.0, 0.5);
 			shake(this.position(), 100.0, 1.6f, 16);
 		}
+	}
+
+	// ---------------------------------------------------------------- the light of his great eye
+
+	/** Whether he has torn it open: then everybody sees him in the middle of their view. */
+	public boolean isStaring() {
+		Action what = this.shownAction();
+		return this.isAlive() && (what == Action.BEAM_READY || what == Action.BEAM_AIM || what == Action.BEAM_FIRE);
+	}
+
+	/** Whether that is in the cavern with him. */
+	public boolean sees(Vec3 at) {
+		return at.subtract(middle()).horizontalDistance() < Hollow.RADIUS + 2.0 && Math.abs(at.y - this.getY() - 20.0) < 60.0;
+	}
+
+	/** The middle of the cavern. */
+	public Vec3 middle() {
+		return this.position().add(0.0, 0.0, -Hollow.TITAN);
+	}
+
+	@Override
+	protected boolean staresAhead() {
+		return isStaring();
+	}
+
+	/** The way of the light over the floor, seen from where he stands: straight away from him, past where he aims. */
+	public record Way(Vec3 from, Vec3 to) {
+		public Vec3 at(float share) {
+			return from.lerp(to, share);
+		}
+	}
+
+	public static Way way(Vec3 target) {
+		double far = Math.max(target.horizontalDistance(), BLIND + 1.0);
+		Vec3 along = target.multiply(1.0, 0.0, 1.0).normalize();
+		// as far as the wall: how far it is from the middle of the cavern, to which it is TITAN blocks from here
+		double ahead = -along.z * Hollow.TITAN;
+		double reach = Hollow.RADIUS - 3.0;
+		double wall = ahead + Math.sqrt(ahead * ahead - Hollow.TITAN * Hollow.TITAN + reach * reach);
+		double to = Math.min(far + BEYOND, wall);
+		return new Way(along.scale(Math.max(BLIND, Math.min(far - SHORT, to - SHORT - BEYOND))), along.scale(to));
+	}
+
+	public Vec3 target() {
+		return new Vec3(this.entityData.get(TARGET));
+	}
+
+	public float beamWide() {
+		return this.entityData.get(BEAM_WIDE);
+	}
+
+	/** How long he aims at that, and how long before the end he no longer follows. */
+	public static int aims(float wide) {
+		return wide > WIDE ? 64 : 32;
+	}
+
+	public static int locks(float wide) {
+		return wide > WIDE ? 22 : 14;
+	}
+
+	/** How much of its way the light has behind it. */
+	public static float run(float ticks) {
+		return Mth.clamp((ticks - RUNS_AT) / RUNS, 0.0f, 1.0f);
+	}
+
+	/** Whether there is light at that moment. */
+	public static boolean shines(float ticks) {
+		return ticks >= RUNS_AT && ticks < RUNS_AT + RUNS;
+	}
+
+	/** Client side: where his great eye is, seen from where he stands. */
+	public Vec3 greatEye(float partialTick) {
+		float ticks = this.shownActionTicks(partialTick);
+		return turned(VoidTrack.at(this.shownAction().animation(), "eye", ticks), Mth.rotLerp(partialTick, this.yRotO, this.getYRot()) - 180.0f);
+	}
+
+	/** What comes next: he aims and fires in turns, and then he is tired. */
+	private void beam(ServerLevel level) {
+		if (aiming) {
+			aiming = false;
+			startAction(Action.BEAM_FIRE, BEAM_FIRE, RUNS_AT);
+			return;
+		}
+		if (beams == 0) {
+			beams = -1;
+			worn = true;
+			opens = OPEN_LONG;
+			attacks = Math.max(attacks, 3);
+			aim = 0.0f;
+			startAction(Action.BEAM_END, BEAM_END, 0);
+			return;
+		}
+		beams--;
+		aiming = true;
+		hit.clear();
+		LivingEntity next = choose(level);
+		prey = next == null ? prey : next;
+		float wide = beams == 0 ? WIDEST : WIDE;
+		this.entityData.set(BEAM_WIDE, wide);
+		startAction(Action.BEAM_AIM, aims(wide), 0);
+	}
+
+	private void ready(ServerLevel level, int ticks) {
+		if (ticks == 1) {
+			for (VoidCannon cannon : cannons) {
+				cannon.ejectPassengers();
+			}
+			loud(SoundEvents.WARDEN_ANGRY, where("eye"), 8.0f, 0.5f);
+		} else if (ticks == 12) {
+			tell(level, "beam");
+			loud(SoundEvents.WARDEN_SONIC_CHARGE, where("eye"), 8.0f, 0.5f);
+		} else if (ticks == 41) { // the lids give way
+			loud(SoundEvents.WARDEN_ROAR, where("eye"), 8.0f, 0.5f);
+			shake(this.position(), 110.0, 1.6f, 24);
+		}
+		storm(level, ticks);
+	}
+
+	/** Nobody stays at his feet or behind him, where his eye does not reach. */
+	private void storm(ServerLevel level, int ticks) {
+		if (ticks % 4 != 0) {
+			return;
+		}
+		for (LivingEntity e : foes(level)) {
+			Vec3 to = e.position().subtract(this.position());
+			if (Math.abs(to.y) > 8.0 || to.z < -5.0 && to.horizontalDistance() > BLOWN) {
+				continue;
+			}
+			Vec3 push = to.z > -5.0 ? new Vec3(Math.signum(to.x) * (Math.abs(to.x) < 12.0 ? 0.3 : 0.0), 0.0, -0.65) : to.multiply(1.0, 0.0, 1.0).normalize().scale(0.65);
+			e.push(push.x, 0.12, push.z);
+			e.hurtMarked = true;
+			spray(level, ParticleTypes.POOF, e.getX(), e.getY() + 0.5, e.getZ(), 6, 0.6, 0.5, 0.6, 0.1);
+		}
+	}
+
+	private void takesAim(ServerLevel level, int ticks) {
+		float wide = beamWide();
+		int left = aims(wide) - ticks;
+		if (left > locks(wide) && prey != null) {
+			Vec3 to = prey.position().subtract(this.position());
+			double degrees = Mth.clamp(angle(prey.position()), -ASIDE, ASIDE);
+			Vec3 want = new Vec3(Math.sin(Math.toRadians(degrees)), 0.0, -Math.cos(Math.toRadians(degrees))).scale(Math.max(to.horizontalDistance(), 2.0));
+			target = ticks <= 1 ? want : target.add(want.subtract(target).scale(0.5));
+			this.entityData.set(TARGET, target.toVector3f());
+			aim = (float) Mth.clamp(degrees, -26.0, 26.0);
+		} else if (left == locks(wide)) {
+			loud(SoundEvents.BEACON_POWER_SELECT, where("eye"), 8.0f, 0.6f);
+			loud(SoundEvents.WARDEN_SONIC_CHARGE, where("eye"), 8.0f, 1.2f);
+		}
+		storm(level, ticks);
+	}
+
+	private void fire(ServerLevel level, int ticks) {
+		storm(level, ticks);
+		if (ticks == RUNS_AT) {
+			loud(SoundEvents.WARDEN_SONIC_BOOM, where("eye"), 10.0f, 0.5f);
+			loud(SoundEvents.GENERIC_EXPLODE.value(), this.position().add(target), 8.0f, 0.5f);
+			shake(this.position(), 110.0, 2.4f, 26);
+		}
+		if (ticks <= RUNS_AT || ticks > RUNS_AT + RUNS) {
+			return;
+		}
+		Way way = way(target);
+		float wide = beamWide();
+		Vec3 from = this.position().add(way.at(run(ticks - 1)));
+		Vec3 to = this.position().add(way.at(run(ticks)));
+		for (LivingEntity e : foes(level)) {
+			Vec3 at = new Vec3(e.getX(), this.getY(), e.getZ());
+			if (Math.abs(e.getY() - this.getY() - 2.0) < 6.0 && off(at, from, to) < wide + 0.3 && hit.add(e.getUUID())) {
+				// aside, and not along with it: beside the light there is still a floor
+				Vec3 along = to.subtract(from).normalize();
+				Vec3 middle = from.add(along.scale(at.subtract(from).dot(along)));
+				Vec3 aside = at.distanceTo(middle) < 0.05 ? new Vec3(-along.z, 0.0, along.x) : at.subtract(middle).normalize();
+				hit(level, e, 1.0f, at.subtract(aside), 1.5, 0.55);
+			}
+		}
+		hollow.melt(from, to, wide, GONE);
+		if (ticks % 5 == 0) {
+			loud(SoundEvents.DEEPSLATE_BREAK, to, 6.0f, 0.5f);
+			loud(SoundEvents.GENERIC_EXPLODE.value(), to, 4.0f, 0.7f);
+		}
+		spray(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()), to.x, to.y + 0.5, to.z, 50, wide * 0.5, 0.4, wide * 0.5, 0.4);
+		spray(level, ParticleTypes.REVERSE_PORTAL, to.x, to.y + 0.8, to.z, 40, wide * 0.5, 0.8, wide * 0.5, 0.5);
+		spray(level, ParticleTypes.LARGE_SMOKE, to.x, to.y + 0.5, to.z, 10, wide * 0.5, 0.3, wide * 0.5, 0.05);
 	}
 
 	private void shrink(ServerLevel level, int ticks) {

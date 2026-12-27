@@ -112,9 +112,13 @@ public abstract class VoidKing extends DungeonMonster {
 
 	/** From steps to his right, up and behind him to a place in the world. */
 	protected Vec3 world(Vec3 local) {
-		double c = Math.cos(Math.toRadians(turn));
-		double s = Math.sin(Math.toRadians(turn));
-		return this.position().add(local.x * c - local.z * s, local.y, local.x * s + local.z * c);
+		return this.position().add(turned(local, turn));
+	}
+
+	protected static Vec3 turned(Vec3 local, float degrees) {
+		double c = Math.cos(Math.toRadians(degrees));
+		double s = Math.sin(Math.toRadians(degrees));
+		return new Vec3(local.x * c - local.z * s, local.y, local.x * s + local.z * c);
 	}
 
 	/** Where that point of him is at this moment. */
@@ -192,11 +196,16 @@ public abstract class VoidKing extends DungeonMonster {
 		look();
 	}
 
+	/** Whether he keeps his head still now. */
+	protected boolean staresAhead() {
+		return false;
+	}
+
 	/** His head follows whoever he is after. */
 	private void look() {
 		float yaw = 0.0f;
 		float nod = 0.0f;
-		if (prey != null) {
+		if (prey != null && !staresAhead()) {
 			Vec3 way = prey.getEyePosition().subtract(where("eye"));
 			yaw = Mth.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(way.x, -way.z)) - turn), -35.0f, 35.0f);
 			nod = (float) Mth.clamp(-Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())) - 15.0, 0.0, 20.0);

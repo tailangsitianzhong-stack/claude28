@@ -69,7 +69,8 @@ public abstract class DungeonMonster extends Monster {
 		PIT_EMERGE, PIT_SLAM_RIGHT, PIT_SLAM_LEFT, PIT_DOWN_RIGHT, PIT_DOWN_LEFT, PIT_LIFT_RIGHT, PIT_LIFT_LEFT, PIT_SWEEP_RIGHT, PIT_SWEEP_LEFT,
 		PIT_CLAP, PIT_LASER, PIT_THROW, PIT_RUBBLE, PIT_COLLAPSE,
 		/** Of the void king when he stands on his feet. */
-		RISE, SWEEP_RIGHT, SWEEP_LEFT, TREAD, QUAKE, RAIN, TIRED, FLINCH, KNEEL, KNEEL_IDLE, KNEEL_RISE, SHRINK;
+		RISE, SWEEP_RIGHT, SWEEP_LEFT, TREAD, QUAKE, RAIN, TIRED, FLINCH, KNEEL, KNEEL_IDLE, KNEEL_RISE, SHRINK,
+		BEAM_READY, BEAM_AIM, BEAM_FIRE, BEAM_END;
 
 		public String animation() {
 			return this == TREAD ? "stomp" : name().toLowerCase(java.util.Locale.ROOT);
@@ -80,7 +81,8 @@ public abstract class DungeonMonster extends Monster {
 			return this == GUARD || this == UNLEASH || this == STAGGER || this == EMERGE || this == OPEN || this == FIRE
 					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND || this == APPEAR || this == EXPOSED || this == RECOVER
 					|| this == PIT_EMERGE || this == PIT_DOWN_RIGHT || this == PIT_DOWN_LEFT || this == PIT_LIFT_RIGHT || this == PIT_LIFT_LEFT
-					|| this == RISE || this == TIRED || this == FLINCH || this == KNEEL || this == KNEEL_IDLE || this == KNEEL_RISE;
+					|| this == RISE || this == TIRED || this == FLINCH || this == KNEEL || this == KNEEL_IDLE || this == KNEEL_RISE
+					|| this == BEAM_AIM || this == BEAM_FIRE || this == BEAM_END;
 		}
 
 		/** Whether it is seen in the last pose of its animation until something else follows. */
@@ -88,7 +90,8 @@ public abstract class DungeonMonster extends Monster {
 			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE || this == ASCEND || this == JUDGE_CALL
 					|| this == VANISH || this == BURNED || this == PIT_COLLAPSE
 					|| this == PIT_SLAM_RIGHT || this == PIT_SLAM_LEFT
-					|| this == SWEEP_RIGHT || this == SWEEP_LEFT || this == TREAD || this == QUAKE || this == RAIN || this == FLINCH || this == KNEEL || this == SHRINK;
+					|| this == SWEEP_RIGHT || this == SWEEP_LEFT || this == TREAD || this == QUAKE || this == RAIN || this == FLINCH || this == KNEEL || this == SHRINK
+					|| this == BEAM_READY || this == BEAM_FIRE || this == BEAM_END;
 		}
 	}
 
