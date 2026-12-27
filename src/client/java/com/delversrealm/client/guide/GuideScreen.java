@@ -405,14 +405,19 @@ public class GuideScreen extends Screen {
 			return;
 		}
 		Bestiary.Entry entry = page.section().boss();
-		String role = entry == Bestiary.Entry.ABYSS_KING ? "king" : entry.boss ? "master" : "guardian";
-		graphics.text(this.font, Component.translatable("guide.delversrealm.boss." + role, Component.translatable("dungeon.delversrealm." + entry.theme.id)), x, y + 16, INK, false);
+		Component where = entry.theme == null ? Component.translatable("guide.delversrealm.boss.void")
+				: Component.translatable("guide.delversrealm.boss." + (entry == Bestiary.Entry.ABYSS_KING ? "king" : entry.boss ? "master" : "guardian"),
+						Component.translatable("dungeon.delversrealm." + entry.theme.id));
+		graphics.text(this.font, where, x, y + 16, INK, false);
 		graphics.text(this.font, Component.translatable("guide.delversrealm.boss.health", entry.health), x, y + 26, INK, false);
 		int drops = bottom - SLOT;
 		graphics.fill(x, y + 38, x + pageWidth(), drops - 14, 0xFF4A4038);
 		page.picture().draw(graphics, x + 1, y + 39, x + pageWidth() - 1, drops - 15);
 		graphics.text(this.font, Component.translatable("guide.delversrealm.boss.drops"), x, drops - 11, INK, false);
 		if (Bestiary.hasBeaten(this.minecraft.player, entry)) {
+			if (entry.drops().isEmpty()) {
+				graphics.text(this.font, Component.translatable("guide.delversrealm.boss.nothing"), x, drops + 4, 0xFF8A7658, false);
+			}
 			int n = 0;
 			for (ItemStack drop : entry.drops()) {
 				slot(graphics, drop, x + n++ * (SLOT + 2), drops);
@@ -450,6 +455,11 @@ public class GuideScreen extends Screen {
 	private Attacks attacksInView() {
 		int right = spread * 2 + 1;
 		return right < pages.size() && pages.get(right) instanceof Attacks page ? page : null;
+	}
+
+	/** Whom the attacks in view are of, or null. */
+	public Bestiary.Entry bossInView() {
+		return attacksInView() == null ? null : attacksInView().section().boss();
 	}
 
 	/** A point on the name of the {@code n}th attack in view, for clicking. */

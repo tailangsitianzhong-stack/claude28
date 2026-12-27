@@ -86,9 +86,14 @@ public final class Bestiary {
 		JUDGMENT_ARCHBISHOP(DungeonTheme.CATHEDRAL, true, () -> ModEnemies.JUDGMENT_ARCHBISHOP, 576,
 				Bestiary::deepBoss, Attacks.ARCHBISHOP),
 		LIGHT_EATER(DungeonTheme.PALACE, true, () -> ModEnemies.LIGHT_EATER, 480,
-				Bestiary::deepBoss, Attacks.EATER);
+				Bestiary::deepBoss, Attacks.EATER),
+		// behind the sealed gate, of no dungeon; the book says nothing of them before they are met
+		VOID_GIANT(null, true, () -> ModEnemies.VOID_GIANT, 900, List::of, Attacks.VOID_GIANT),
+		VOID_TITAN(null, true, () -> ModEnemies.VOID_TITAN, 900, List::of, Attacks.VOID_TITAN),
+		VOID_LORD(null, true, () -> ModEnemies.VOID_LORD, 900, () -> List.of(new ItemStack(ModItems.THOUSAND_EYE_KEY)), Attacks.VOID_LORD);
 
 		public final String id = name().toLowerCase(Locale.ROOT);
+		/** Of which dungeon; null for the hidden boss behind the sealed gate. */
 		public final DungeonTheme theme;
 		/** The master of a dungeon, or else the guardian before its door. */
 		public final boolean boss;
@@ -116,8 +121,9 @@ public final class Bestiary {
 			return drops.get();
 		}
 
+		/** The three forms of the hidden boss go by the same name in the world, so the book tells them apart. */
 		public Component title() {
-			return type().getDescription();
+			return theme == null ? Component.translatable("guide.delversrealm.boss.name." + id) : type().getDescription();
 		}
 
 		private static Entry of(LivingEntity mob) {
@@ -159,6 +165,15 @@ public final class Bestiary {
 				new Attack("colours", Action.JUDGE_CALL));
 		static final List<Attack> EATER = List.of(new Attack("shroud", Action.EXPOSED), new Attack("claws", Action.ATTACK), new Attack("slam", Action.SLAM),
 				new Attack("lunge", Action.LUNGE), new Attack("devour", Action.DEVOUR), new Attack("vanish", Action.APPEAR), new Attack("thralls", null));
+		static final List<Attack> VOID_GIANT = List.of(new Attack("slam", Action.PIT_SLAM_RIGHT), new Attack("sweep", Action.PIT_SWEEP_RIGHT),
+				new Attack("clap", Action.PIT_CLAP), new Attack("pit_beam", Action.PIT_LASER), new Attack("boulder", Action.PIT_THROW),
+				new Attack("rubble", Action.PIT_RUBBLE));
+		static final List<Attack> VOID_TITAN = List.of(new Attack("half", Action.SWEEP_RIGHT), new Attack("stomp", Action.TREAD),
+				new Attack("quake", Action.QUAKE), new Attack("rain", Action.RAIN), new Attack("void_eyes", Action.KNEEL_IDLE),
+				new Attack("doom", Action.BEAM_AIM));
+		static final List<Attack> VOID_LORD = List.of(new Attack("blades", Action.DELAY_SLASH), new Attack("charge", Action.DASH),
+				new Attack("backstab", Action.BACKSTAB), new Attack("split", Action.SPLIT), new Attack("counter", Action.COUNTER),
+				new Attack("storm", Action.STORM_RISE));
 		static final List<Attack> KEEPER = List.of(new Attack("chop", Action.ATTACK), new Attack("charge", Action.CHARGE));
 		static final List<Attack> SOVEREIGN = List.of(new Attack("sweep", Action.SLASH), new Attack("volley", Action.VOLLEY), new Attack("blink", Action.BLINK),
 				new Attack("ordeal", Action.GUARD));
@@ -217,7 +232,7 @@ public final class Bestiary {
 	public static void remember(ServerPlayer player) {
 		List<String> conquered = DungeonRecord.of(player);
 		for (Entry entry : Entry.values()) {
-			if (conquered.contains(entry.theme.id) && !hasBeaten(player, entry)) {
+			if (entry.theme != null && conquered.contains(entry.theme.id) && !hasBeaten(player, entry)) {
 				note(player, entry, true);
 			}
 		}

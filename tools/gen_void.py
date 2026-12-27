@@ -3,6 +3,7 @@
 Run after gen_abyssal.py, which makes the key."""
 import json
 import os
+from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources")
 ASSETS = os.path.join(ROOT, "assets", "delversrealm")
@@ -32,9 +33,36 @@ biome["attributes"].update({
 write(f"{DATA}/worldgen/biome/hollow.json", biome)
 
 kept = read(f"{DATA}/tags/item/kept_from_dungeons.json")
-if "delversrealm:sealed_key" not in kept["values"]:
-    kept["values"].append("delversrealm:sealed_key")
-    write(f"{DATA}/tags/item/kept_from_dungeons.json", kept)
+for key in ("sealed_key", "thousand_eye_key"):
+    if f"delversrealm:{key}" not in kept["values"]:
+        kept["values"].append(f"delversrealm:{key}")
+write(f"{DATA}/tags/item/kept_from_dungeons.json", kept)
+
+# what the Void King leaves: black gold, with his great eye in its bow and two small ones beside it
+COLOURS = {".": (0, 0, 0, 0), "k": (20, 10, 30, 255), "g": (150, 104, 38, 255), "G": (224, 172, 66, 255), "L": (255, 226, 140, 255),
+           "v": (96, 34, 186, 255), "V": (200, 128, 255, 255), "Y": (252, 240, 255, 255)}
+ART = ["........kkkk....",
+       ".......kGLLGk...",
+       "......kGgkkgLk..",
+       ".....kGgkvvkgLk.",
+       ".....kGkvVVvkGk.",
+       "....kvkkVYYVkkvk",
+       "....kYvkvVVvkvYk",
+       ".....kkgkvvkgkk.",
+       "......kGggggGk..",
+       ".....kLGkkkkk...",
+       "....kLGgk.......",
+       "...kLGgk........",
+       "..kLGgk.........",
+       "kGLGgkGk........",
+       "kggGkggk........",
+       ".kk..kk........."]
+assert len(ART) == 16 and all(len(row) == 16 for row in ART), [len(row) for row in ART]
+image = Image.new("RGBA", (16, 16))
+image.putdata([COLOURS[c] for row in ART for c in row])
+image.save(f"{ASSETS}/textures/item/thousand_eye_key.png")
+write(f"{ASSETS}/models/item/thousand_eye_key.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": "delversrealm:item/thousand_eye_key"}})
+write(f"{ASSETS}/items/thousand_eye_key.json", {"model": {"type": "minecraft:model", "model": "delversrealm:item/thousand_eye_key"}})
 
 SEALED = "dungeon.delversrealm.sealed."
 TEXT = {
@@ -76,6 +104,10 @@ TEXT = {
     "entity.delversrealm.void_shade": ("虚王の影", "Shade of the Void King"),
     SEALED + "form3": ("凝縮体", "Condensed"),
     SEALED + "bar3": ("%s 〔凝縮体〕", "%s - Condensed"),
+    "item.delversrealm.thousand_eye_key": ("千眼の鍵", "Key of a Thousand Eyes"),
+    "item.delversrealm.thousand_eye_key.lore": ("虚王の最後の目から落ちた鍵。元の世界のどこかに、これを待つものがある…今はまだ眠っている",
+                                                 "It fell from the last eye of the Void King. Something in the Overworld waits for it... and still sleeps"),
+    SEALED + "reward": ("虚王の目から「千眼の鍵」が落ちた", "The Key of a Thousand Eyes falls from the Void King's eye"),
     SEALED + "closes": ("巨体が潰れ、闇が迫ってくる…！", "The colossus caves in, and the dark closes around you...!"),
     SEALED + "storm": ("千眼の嵐！ 光線は回って戻る。最後は光の柱が立つ円へ！", "The beams turn back! At the end, get to the pillar of light!"),
 }

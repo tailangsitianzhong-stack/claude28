@@ -8,6 +8,7 @@ import static com.delversrealm.test.client.DungeonClientTest.enter;
 import static com.delversrealm.test.client.DungeonClientTest.player;
 import static com.delversrealm.test.client.DungeonClientTest.waitUntil;
 
+import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.block.ModBlocks;
 import com.delversrealm.companion.CompanionContracts;
 import com.delversrealm.companion.CompanionJob;
@@ -230,6 +231,13 @@ public class HollowClientTest implements FabricClientGameTest {
 		waitUntil(context, server, 300, "the way home", s -> player(s).level().getBlockState(hollow(s).at(0, 1, -Hollow.RADIUS + 8)).is(ModBlocks.DUNGEON_GATE)
 				|| player(s).level().getBlockState(hollow(s).at(1, 1, -Hollow.RADIUS + 8)).is(ModBlocks.DUNGEON_GATE));
 		server.runOnServer(s -> check(companions(player(s).level()).stream().anyMatch(c -> c.isAlive() && hollow(s).bounds().contains(c.position())), "the companion is alive too"));
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			check(p.getInventory().countItem(ModItems.THOUSAND_EYE_KEY) == 1, "what he leaves: one key, " + p.getInventory().countItem(ModItems.THOUSAND_EYE_KEY));
+			for (Bestiary.Entry entry : new Bestiary.Entry[] {Bestiary.Entry.VOID_GIANT, Bestiary.Entry.VOID_TITAN, Bestiary.Entry.VOID_LORD}) {
+				check(Bestiary.hasBeaten(p, entry), "the guide knows: " + entry);
+			}
+		});
 		view(server, 0.0, 0.0, -30.0, 0.0f, -8.0f);
 		context.waitTicks(40);
 		context.takeScreenshot("hollow_8_cavern");

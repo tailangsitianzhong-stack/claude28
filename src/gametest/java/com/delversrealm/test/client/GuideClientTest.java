@@ -1,5 +1,6 @@
 package com.delversrealm.test.client;
 
+import com.delversrealm.client.guide.GuideContents;
 import com.delversrealm.client.guide.GuideScreen;
 import com.delversrealm.dungeon.Bestiary;
 import com.delversrealm.item.ArmorSet;
@@ -42,6 +43,7 @@ public class GuideClientTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.takeScreenshot("guide_en_back_one");
 
+			check(context.computeOnClient(client -> GuideContents.chapters().stream().noneMatch(c -> c.id().equals("void"))), "not a word about the hidden boss");
 			readThrough(context, "en");
 			recipes(context, world);
 			context.getInput().pressKey(options -> options.keyInventory);
@@ -58,7 +60,9 @@ public class GuideClientTest implements FabricClientGameTest {
 					}
 				}
 			});
-			context.waitFor(client -> Bestiary.hasBeaten(client.player, Bestiary.Entry.ABYSS_KING));
+			context.waitFor(client -> Bestiary.hasBeaten(client.player, Bestiary.Entry.VOID_LORD));
+			context.runOnClient(client -> check(GuideContents.chapters().getLast().id().equals("void") && GuideContents.chapters().getLast().sections().size() == 6,
+					"the chapter about him, with how to fight each form"));
 			context.runOnClient(client -> check(Bestiary.has(client.player, Bestiary.Entry.EMBER_FORGE_MASTER)
 					&& !Bestiary.hasBeaten(client.player, Bestiary.Entry.EMBER_FORGE_MASTER), "met only"));
 
@@ -169,6 +173,14 @@ public class GuideClientTest implements FabricClientGameTest {
 	private static void attacks(ClientGameTestContext context) {
 		Bestiary.Entry[] entries = Bestiary.Entry.values();
 		for (int i = entries.length - 1; i >= 0; i--) {
+			Bestiary.Entry entry = entries[i];
+			// how to fight the hidden boss lies between his pages
+			while (context.computeOnClient(client -> book(client).bossInView()) != entry) {
+				check(context.computeOnClient(client -> book(client).spread()) > 0, "no page about " + entry);
+				context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
+				context.waitTick();
+			}
+			context.waitTick();
 			for (int n = 0; n < entries[i].attacks.size(); n++) {
 				if (entries[i].attacks.get(n).action() == null) {
 					continue;
@@ -181,8 +193,6 @@ public class GuideClientTest implements FabricClientGameTest {
 				context.takeScreenshot("guide_attack_" + entries[i].id + "_" + entries[i].attacks.get(n).id());
 				sleep(1500);
 			}
-			context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
-			context.waitTicks(2);
 		}
 	}
 

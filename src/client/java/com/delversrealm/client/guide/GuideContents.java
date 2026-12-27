@@ -152,11 +152,20 @@ public final class GuideContents {
 				// three chapters, as one page of the contents would not hold them all
 				new Chapter("bosses", bosses(theme -> !theme.isForgotten() && !theme.isDeep())),
 				new Chapter("bosses_forgotten", bosses(DungeonTheme::isForgotten)),
-				new Chapter("bosses_deep", bosses(DungeonTheme::isDeep)))).flatMap(part -> part).toList();
+				new Chapter("bosses_deep", bosses(DungeonTheme::isDeep))), hidden()).flatMap(part -> part).toList();
 	}
 
 	private static List<Section> bosses(Predicate<DungeonTheme> where) {
-		return Arrays.stream(Bestiary.Entry.values()).filter(entry -> where.test(entry.theme)).map(Section::boss).toList();
+		return Arrays.stream(Bestiary.Entry.values()).filter(entry -> entry.theme != null && where.test(entry.theme)).map(Section::boss).toList();
+	}
+
+	/** About the hidden boss: not a word before it has been met, and only about the forms that have been. Each with how to fight it. */
+	private static Stream<Chapter> hidden() {
+		List<Section> sections = Arrays.stream(Bestiary.Entry.values())
+				.filter(entry -> entry.theme == null && Bestiary.has(Minecraft.getInstance().player, entry))
+				.flatMap(entry -> Stream.of(Section.boss(entry), new Section(entry.id + "_guide", ModItems.SEALED_KEY)))
+				.toList();
+		return sections.isEmpty() ? Stream.empty() : Stream.of(new Chapter("void", sections));
 	}
 
 	/** The sets the book has words about. */

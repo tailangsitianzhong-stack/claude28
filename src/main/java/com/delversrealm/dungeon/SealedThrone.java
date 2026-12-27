@@ -11,6 +11,7 @@ import com.delversrealm.enemy.VoidKing;
 import com.delversrealm.enemy.VoidLord;
 import com.delversrealm.enemy.VoidMark;
 import com.delversrealm.enemy.VoidTitan;
+import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SealedKey;
 import com.delversrealm.network.ShakePayload;
 import com.delversrealm.sound.ModSounds;
@@ -103,6 +104,8 @@ final class SealedThrone {
 	/** Who has come in since it was last empty. */
 	private final Set<UUID> came = new HashSet<>();
 	private final Set<UUID> landed = new HashSet<>();
+	/** Whether he has been beaten and what he leaves handed out. */
+	private boolean won;
 
 	private SealedThrone(ServerLevel level, Dungeon dungeon) {
 		this.level = level;
@@ -361,12 +364,14 @@ final class SealedThrone {
 		bar.setColor(giant.isAngry() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
 		if (!giant.isEmerging()) {
 			players.forEach(bar::addPlayer);
+			players.forEach(p -> Bestiary.meet(p, Bestiary.Entry.VOID_GIANT));
 		}
 		if (!giant.isAlive() || giant.isRemoved() || giant.isSpent() && !giant.busy()) {
 			if (giant.isAlive() && !giant.isRemoved()) {
 				giant.collapse();
 			}
 			bar.removeAllPlayers();
+			players.forEach(p -> Bestiary.beat(p, Bestiary.Entry.VOID_GIANT));
 			stage(Stage.COLLAPSE);
 		}
 	}
@@ -389,10 +394,12 @@ final class SealedThrone {
 		bar.setColor(titan.isAngry() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
 		if (!titan.isAlive() || titan.isRemoved()) {
 			bar.removeAllPlayers();
+			players.forEach(p -> Bestiary.beat(p, Bestiary.Entry.VOID_TITAN));
 			hollow.healSoon();
 			stage(Stage.LORD);
 		} else if (!titan.isRising()) {
 			players.forEach(bar::addPlayer);
+			players.forEach(p -> Bestiary.meet(p, Bestiary.Entry.VOID_TITAN));
 		}
 	}
 
@@ -421,6 +428,9 @@ final class SealedThrone {
 		// he begins with what the titan has kept
 		bar.setProgress(Math.clamp(lord.getHealth() / lord.getMaxHealth() * VoidTitan.KEEPS, 0.0f, 1.0f));
 		bar.setColor(lord.isAngry() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
+		if (lord.isDeadOrDying()) {
+			win();
+		}
 		if (lord.isRemoved()) {
 			stage(Stage.CAVERN);
 		} else if (!lord.isAlive()) {
@@ -428,6 +438,33 @@ final class SealedThrone {
 			lightAgain();
 		} else if (!lord.isEmerging()) {
 			players.forEach(bar::addPlayer);
+			players.forEach(p -> Bestiary.meet(p, Bestiary.Entry.VOID_LORD));
+		}
+	}
+
+	/**
+	 * The moment he falls, so that nothing that happens afterwards can take it away: everybody who fought and is still in the
+	 * game gets the key he leaves, the fallen as well.
+	 */
+	private void win() {
+		if (won) {
+			return;
+		}
+		won = true;
+		for (UUID who : came) {
+			ServerPlayer player = level.getServer().getPlayerList().getPlayer(who);
+			if (player == null) {
+				continue;
+			}
+			Bestiary.meet(player, Bestiary.Entry.VOID_LORD);
+			Bestiary.beat(player, Bestiary.Entry.VOID_LORD);
+			if (!player.getInventory().contains(stack -> stack.is(ModItems.THOUSAND_EYE_KEY))) {
+				ItemStack key = new ItemStack(ModItems.THOUSAND_EYE_KEY);
+				if (!player.getInventory().add(key)) {
+					player.drop(key, false);
+				}
+				tell(player, "reward", ChatFormatting.GOLD);
+			}
 		}
 	}
 
@@ -553,6 +590,7 @@ final class SealedThrone {
 	private void reset(DungeonData data) {
 		stage(Stage.EMPTY);
 		came.clear();
+		won = false;
 		bar.removeAllPlayers();
 		if (giant != null) {
 			giant.discard();

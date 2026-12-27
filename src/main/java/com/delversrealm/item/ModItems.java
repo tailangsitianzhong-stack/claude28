@@ -179,6 +179,8 @@ public final class ModItems {
 	public static final Item ABYSS_SOUL = material("abyss_soul", 64, Rarity.RARE);
 	/** What an abyssal key leaves when all three dungeons are conquered in their harder form (see {@link SealedKey}). */
 	public static final Item SEALED_KEY = material("sealed_key", 1, Rarity.EPIC);
+	/** What the Void King leaves behind: a key to something in the Overworld, which still sleeps. */
+	public static final Item THOUSAND_EYE_KEY = register("thousand_eye_key", props -> new Item(lore(props.stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "item.delversrealm.thousand_eye_key.lore")));
 	/** In the chests of the sunlit Clocktower, Trial Corridor and Mist Corridor: all three go into the key to the Abyssal Kingdom. */
 	public static final Item SUN_CORE = material("sun_core", 16, Rarity.EPIC);
 	public static final Item SUN_CROWN = material("sun_crown", 16, Rarity.EPIC);
@@ -268,6 +270,7 @@ public final class ModItems {
 			output.accept(ABYSS_KEY);
 			output.accept(ABYSS_DUNGEON_KEY);
 			output.accept(SEALED_KEY);
+			output.accept(THOUSAND_EYE_KEY);
 			output.accept(RECALL_STONE);
 			output.accept(HEALING_INCENSE);
 		});

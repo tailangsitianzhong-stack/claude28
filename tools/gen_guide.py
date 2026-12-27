@@ -63,6 +63,12 @@ TEXT = {
     "guide.delversrealm.chapter.bosses": ("ボス図鑑", "Bestiary"),
     "guide.delversrealm.chapter.bosses_forgotten": ("忘却の主", "Forgotten Bosses"),
     "guide.delversrealm.chapter.bosses_deep": ("深淵の主", "Bosses of the Deep"),
+    "guide.delversrealm.chapter.void": ("虚の主", "The Void"),
+    "guide.delversrealm.boss.name.void_giant": ("封じられた虚王", "Sealed Void King"),
+    "guide.delversrealm.boss.name.void_titan": ("完全なる虚王", "Unbound Void King"),
+    "guide.delversrealm.boss.name.void_lord": ("凝縮した虚王", "Condensed Void King"),
+    "guide.delversrealm.boss.void": ("封印の門の向こうの主", "Beyond the Sealed Gate"),
+    "guide.delversrealm.boss.nothing": ("何も落とさない", "Leaves nothing"),
     "guide.delversrealm.met": ("冒険の手引きの図鑑に「%s」が加わった", "Added to your guide: %s"),
     "guide.delversrealm.beaten": ("冒険の手引きに「%s」の落とし物が加わった", "Your guide now lists what is left by: %s"),
     "guide.delversrealm.boss.unknown": ("？？？", "???"),
@@ -226,14 +232,14 @@ section_with_allies("deep", ("封印の下の迷宮", "Depths of the Seals"), (
     "道には謎解きが3つ。間違えると炎か敵の波が来る(三つの扉は別)。仲間は連れて行ける。回復は合計50まで。敵はとても手強い。\n\n"
     "主を倒すと宝箱に深淵魂。\n\n"
     "【冥魂の迷宮】\n深淵の祭台で、深淵の迷宮の鍵に深淵魂を5個注ぐと「冥魂の鍵」になる。同じ祭壇で使うと、より険しい迷宮が開く。\n\n"
-    "・鍵は失敗しても残り、制した迷宮を覚える\n・敵は体力1.4倍・攻撃1.25倍。回復は30まで。謎は1段難しい\n・宝箱の深淵魂が増える\n・3つ制すと鍵が「封印の玉座の鍵」になる(使い道はまだわからない)\n\n"
+    "・鍵は失敗しても残り、制した迷宮を覚える\n・敵は体力1.4倍・攻撃1.25倍。回復は30まで。謎は1段難しい\n・宝箱の深淵魂が増える\n・3つ制すと鍵が「封印の玉座の鍵」になる。王城の王を倒すと玉座の間に封印の門が現れ、この鍵で開く。一度開けた鍵は、王城の祭壇から直接行ける\n\n"
     "主の新しい攻撃:\n・看守の巨王: 床の鎖の線の間に立つ。2度目はずれる\n・裁きの大司教: 回る聖十字と一緒に走る\n・灯喰らい: 影の手は動き続けるか、灯の中へ",
     "Sealed Altars rise by the seal towers of the Abyssal Kingdom. Use an Abyss Dungeon Key (3 abyss shards, a Dungeon Key, castle soul iron). The tower picks the dungeon:\n- Abyssal Gaol\n- Cathedral of Coloured Light\n- Lightless Palace\n\n"
     "Use the key in the air for the nearest altar, sneaking for all three. One key per run.\n\n"
     "Three riddles wait; a wrong answer brings fire or foes (not at the three doors). Companions may come. Healing: 50. Foes are fierce.\n\n"
     "Abyss Souls lie in the reward chest.\n\n"
     "[Abyssal Trials]\nPour 5 Abyss Souls into an Abyss Dungeon Key on an Abyss Altar. At the same altars this Abyssal Key opens harder dungeons.\n\n"
-    "- It stays until all three are conquered\n- Foes: 1.4x health, 1.25x damage. Healing: 30. Harder riddles\n- More souls in the chest\n- After all three it becomes the Key of the Sealed Throne\n\n"
+    "- It stays until all three are conquered\n- Foes: 1.4x health, 1.25x damage. Healing: 30. Harder riddles\n- More souls in the chest\n- After all three it becomes the Key of the Sealed Throne. Beat the King of the Abyss and a sealed gate rises in his hall; the key opens it, and afterwards leads there straight from a castle altar\n\n"
     "New attacks:\n- Gaoler King: stand between the chains; they shift\n- Archbishop: run with the turning cross\n- Eater of Lights: keep moving from the hands, or stay in the light"),
     (("仲間は連れて行ける。", ""), ("Companions may come. ", "")))
 section("abyssal", ("冥魂の強化", "Abyssal Gear"), (
@@ -459,7 +465,12 @@ for attack, names in {"slash": ("斬り払い", "Slash"), "judgment": ("裁き",
                       "eyes": ("壁の目", "Eyes in the walls"), "crosier": ("司教杖", "Crosier"), "pillars": ("降る光", "Falling light"),
                       "rays": ("四色の光線", "Four rays"), "colours": ("四色の裁き", "Judgment of colours"),
                       "shroud": ("闇の衣", "Shroud of darkness"), "claws": ("爪", "Claws"), "lunge": ("跳びかかり", "Lunge"), "devour": ("腹の口", "The mouth in his belly"),
-                      "vanish": ("床に沈む", "Through the floor"), "thralls": ("影の手下", "Shades")}.items():
+                      "vanish": ("床に沈む", "Through the floor"), "thralls": ("影の手下", "Shades"),
+                      "clap": ("挟み込み", "Clap"), "pit_beam": ("払う光線", "Sweeping beam"), "boulder": ("岩投げ", "Boulders"), "rubble": ("落石", "Falling rock"),
+                      "half": ("半面なぎ払い", "Half sweep"), "quake": ("両拳の地割れ", "Cracking fists"), "rain": ("瓦礫の雨", "Rain of rubble"),
+                      "void_eyes": ("開く目", "Opening eyes"), "doom": ("虚滅の魔眼", "Eye of Ruin"), "blades": ("虚の太刀", "Void blades"),
+                      "backstab": ("背後取り", "From behind"), "split": ("分身", "Doubles"), "counter": ("返しの構え", "Counter stance"),
+                      "storm": ("千眼の嵐", "Storm of Eyes")}.items():
     TEXT[f"guide.delversrealm.attack.{attack}"] = names
 
 SWEEP = ("前を広く薙ぐ。2回続く。後ろへ回るか、離れる。", "Wide, twice in a row. Get behind it or back off.")
@@ -574,7 +585,38 @@ ATTACKS = {
         "devour": ("吸って噛む。柱の陰へ。", "Hide behind a pillar."),
         "vanish": ("炎の輪から出る。", "Leave the burning ring."),
         "thralls": ("半分から。灯りで焼ける。", "At half. Light burns them.")},
+    "void_giant": {
+        "slam": ("円を出て、広がる輪は跳ぶ。", "Leave it, jump the ring."),
+        "sweep": ("穴の縁に寄れば腕の下。", "Safe by the pit's edge."),
+        "clap": ("2つの円を避け、輪は跳ぶ。", "Leave both, jump the ring."),
+        "pit_beam": ("光る帯の外か、岩の陰へ。", "Leave the band or hide."),
+        "boulder": ("外れた岩は残り、盾になる。", "Missed rocks are cover."),
+        "rubble": ("床の影の印から出る。", "Leave the shadows.")},
+    "void_titan": {
+        "half": ("足元か、一番遠くへ逃げる。", "At his feet, or far off."),
+        "stomp": ("円を出て、3つの輪を跳ぶ。", "Jump all three rings."),
+        "quake": ("割れ目の間へ逃げる。", "Stand between cracks."),
+        "rain": ("床の印を避けて走り回る。", "Keep off the marks."),
+        "void_eyes": ("開いた目を大砲で撃つ。", "Shoot them by cannon."),
+        "doom": ("音が2回したら走る。", "Two thumps: run!")},
+    "void_lord": {
+        "blades": ("遅れて来る斬りに注意。", "Some cuts come late."),
+        "charge": ("線を避ける。残像は爆発する。", "Afterimages burst."),
+        "backstab": ("光った床に出るので離れる。", "Leave the lit floor."),
+        "split": ("影がある方が本物。", "Only he casts a shadow."),
+        "counter": ("構えている間は手を出さない。", "Do not strike his guard."),
+        "storm": ("回る光線、輪、本物の光の円へ。", "Beams, rings, true light.")},
 }
+section("void_giant_guide", ("巨体の攻略", "Against the Colossus"), (
+    "攻撃が通るのは顔と手だけ。ふだんは殻が硬く、手は3割、顔は半分しか効かない。\n\n叩きつけの後の6秒は殻が割れ、全部通る。床の手か、下がった顔を狙おう。\n\n外れた岩は残る(5つまで)。光線を防ぐ盾になる。\n\n体力を2/3削ると床が崩れる。落ちても傷は受けない。",
+    "Only his face and hands can be hit. The shell lets through 30% on a hand, 50% on the face.\n\nFor 6 seconds after a slam it cracks. Go for the hand on the floor or the lowered face.\n\nRocks that miss stay (up to 5) and block the beam.\n\nAt two thirds of his health the floor breaks. The fall does not hurt."))
+section("void_titan_guide", ("完全体の攻略", "Against the Unbound"), (
+    "剣も弓も効かない。攻撃の後、膝に手をつく間に目が開く。4つの大砲で撃とう(装填1.5秒)。目を1つ撃つごとに傷を与え、手も攻撃できる。開いた目を全部撃つと膝をつき、頭と手を長く攻撃できる。\n\n足元と背後では風に押し返される。\n\n【虚滅の魔眼】視点が固定され、太い光線を3回(怒ると4回)撃つ。撃つ直前に狙いが止まる。音が2回したら横へ走る。当たった床は20秒抜け、落ちると大きな傷を受けて吹き上げられる。撃ち終わると目が開く。\n\n体力を半分削ると姿が変わる。",
+    "Swords and bows do nothing. After each attack he leans on his knees and eyes open: shoot them with the 4 cannons (1.5 s to load). Each eye hurts him and opens his hands for a while. Shoot every open eye and he kneels, head and hands open to you.\n\nA wind pushes you back near his feet and behind him.\n\n[Eye of Ruin] The view is held while he fires 3 great beams (4 when angry). The aim stops just before. Two thumps: run aside. Floor that is hit falls away for 20 s; falling in hurts badly and throws you back up. Then eyes open.\n\nAt half health he changes."))
+section("void_lord_guide", ("凝縮体の攻略", "Against the Condensed"), (
+    "剣も弓もふつうに効く。体力は完全体の残り(半分)から。\n\n・返しの構えに攻撃すると反撃される。構えが解けた隙を狙う\n・分身は影がある方が本物。当てると膝をつく\n・続けて何度も当てると背後へ回る\n・体力を半分削ると怒る\n\n【千眼の嵐】宙に浮いて無敵になる。回る光線は止まって戻る。次に輪を跳び、最後は部屋中が爆発する。本物の光の柱(澄んだ音)の円に入ろう。終わると疲れて隙ができる。\n\n倒すと壁が消え、帰りの門が開く。",
+    "Weapons work as usual; he goes on from the half he has left.\n\n- Strike his counter stance and he pays you back. Wait for the opening\n- Among doubles only he casts a shadow; hit him and he kneels\n- Hit him many times running and he is behind you\n- At half health he is angry\n\n[Storm of Eyes] He rises, untouchable. The turning beams stop and turn back. Then jump the rings, and at last the whole room bursts: stand in the true pillar of light (it rings clear). Then he is spent.\n\nWhen he falls the walls go and the way home opens."))
+
 for boss, attacks in ATTACKS.items():
     for attack, text in attacks.items():
         TEXT[f"guide.delversrealm.boss.{boss}.{attack}"] = text

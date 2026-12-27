@@ -35,6 +35,10 @@ public class BestiaryTests {
 			LootParams.Builder params = new LootParams.Builder(ctx.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO);
 			LootTable table;
 			LootParams given;
+			if (entry.theme == null) { // what the hidden boss leaves is handed out, not found
+				ctx.assertTrue(Math.abs(DefaultAttributes.getSupplier(entry.type()).getBaseValue(Attributes.MAX_HEALTH) - entry.health) < 0.01, "health of " + entry);
+				continue;
+			}
 			if (entry.boss) {
 				String chest = entry.theme == DungeonTheme.ABYSS ? "chests/abyss_reward" : "chests/dungeon_reward_" + entry.theme.id;
 				table = tables.getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DelversRealm.id(chest)));

@@ -59,8 +59,18 @@ final class BossPortrait {
 		}
 		// wings reach beyond the hitbox, raised hammers and fists farther, and the beast is longer than it is high
 		float room = entry == Bestiary.Entry.EMBER_SIEGE_BEAST ? 2.1f : entry == Bestiary.Entry.OCEAN_SERAPH || entry == Bestiary.Entry.STORM_SERAPH || entry == Bestiary.Entry.BLOOD_SERAPH ? 1.9f : entry.boss ? 1.85f : entry == Bestiary.Entry.ABYSS_ROYAL_GUARD ? 1.7f : 1.45f;
-		float scale = (y1 - y0) / (state.boundingBoxHeight * room);
-		graphics.entity(state, scale, new Vector3f(0.0f, state.boundingBoxHeight / 2.0f + 0.0625f, 0.0f),
+		float shown = state.boundingBoxHeight * room;
+		float middle = state.boundingBoxHeight / 2.0f + 0.0625f;
+		// the giants' boxes say nothing of how large they are: of the sealed one what is above the rim of his pit, of the other all
+		if (entry == Bestiary.Entry.VOID_GIANT) {
+			shown = 34.0f;
+			middle = 8.0f;
+		} else if (entry == Bestiary.Entry.VOID_TITAN) {
+			shown = 56.0f;
+			middle = 24.0f;
+		}
+		float scale = (y1 - y0) / shown;
+		graphics.entity(state, scale, new Vector3f(0.0f, middle, 0.0f),
 				new Quaternionf().rotateZ((float) Math.PI).rotateX(0.12f), null, x0, y0, x1, y1);
 	}
 }
