@@ -21,7 +21,7 @@
   {"take": "spears", "in": 37.49, "flash": 0.22, "punch": 0.03, "light": 1.0},
   {"take": "boulder", "in": 38.94, "punch": 0.03, "flash": 0.22},
   {"take": "bridge", "in": 40.42, "punch": 0.03, "flash": 0.22, "light": 1.25},
-  {"take": "flames", "in": 41.86, "flash": 0.22, "trim": 0.05, "punch": 0.03, "speed": 0.75},
+  {"take": "flames", "in": 41.86, "flash": 0.22, "trim": 0.05, "punch": 0.03, "speed": 0.55},
   {"take": "ranks", "in": 43.24, "flash": 0.22, "light": 1.15},
   {"take": "guard", "in": 44.6, "flash": 0.22, "light": 1.35, "trim": 0.1},
   {"take": "beast", "in": 45.93, "flash": 0.1, "trim": 0.4},
