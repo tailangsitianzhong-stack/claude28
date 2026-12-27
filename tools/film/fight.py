@@ -79,25 +79,27 @@ def main():
     sound = mix(folder, seconds)
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         wav = os.path.join(tmp, "a.f32")
+        films = ["-i", str(film)]
         if parts:
-            pieces, chain = [], []
+            pieces, chain, films = [], [], []
             for i, (a, b) in enumerate(parts):
                 p = sound[int(a * SR):int(b * SR)].copy()
                 n = int(FADE * SR)
                 p[:n] *= np.linspace(0, 1, n)[:, None]
                 p[-n:] *= np.linspace(1, 0, n)[:, None]
                 pieces.append(p)
-                chain.append(f"[0:v]trim={a}:{b},setpts=PTS-STARTPTS,fade=in:0:4,fade=out:st={b - a - 0.13:.3f}:d=0.13[v{i}]")
+                films += ["-threads", "1", "-ss", str(a), "-t", f"{b - a:.3f}", "-i", str(film)]  # one each: to split one would keep all of it in memory
+                chain.append(f"[{i}:v]setpts=PTS-STARTPTS,fade=in:0:4,fade=out:st={b - a - 0.13:.3f}:d=0.13[v{i}]")
             sound = np.concatenate(pieces)
             chain.append("".join(f"[v{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=1,format=yuv420p[v]")
             seconds = sum(b - a for a, b in parts)
-            video = ["-filter_complex", ";".join(chain), "-map", "[v]", "-map", "1:a"]
+            video = ["-filter_complex", ";".join(chain), "-map", "[v]", "-map", f"{len(parts)}:a"]
         else:
             video = ["-map", "0:v", "-map", "1:a", "-pix_fmt", "yuv420p"]
-        sound.tofile(wav)
+        (sound * 0.75).astype(np.float32).tofile(wav)  # aac swings a little higher than what it is given
         rate = f"{int(megabytes * 8000 / seconds - 135)}k" if megabytes else None
         size = ["-b:v", rate, "-maxrate", f"{int(rate[:-1]) * 2}k", "-bufsize", f"{int(rate[:-1]) * 4}k"] if rate else ["-crf", "22"]
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", wav, *video, "-c:v", "libx264", "-preset", "medium", *size,
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *films, "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", wav, *video, "-c:v", "libx264", "-preset", "medium", *size,
                         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-shortest", target], check=True)
     print(target, f"{seconds:.1f} s", round(os.path.getsize(target) / 1e6, 1), "MB")
 
