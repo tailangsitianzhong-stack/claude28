@@ -64,7 +64,10 @@ public abstract class DungeonMonster extends Monster {
 		/** Of the light eater. */
 		DEVOUR, LUNGE, SNUFF, VANISH, APPEAR, BURNED, EXPOSED, RECOVER,
 		/** Of those who hold the halls before the masters of the abyssal dungeons, see {@link Overseer}. */
-		INCENSE, REFLECT;
+		INCENSE, REFLECT,
+		/** Of the void king while he looks out of his pit. */
+		PIT_EMERGE, PIT_SLAM_RIGHT, PIT_SLAM_LEFT, PIT_DOWN_RIGHT, PIT_DOWN_LEFT, PIT_LIFT_RIGHT, PIT_LIFT_LEFT, PIT_SWEEP_RIGHT, PIT_SWEEP_LEFT,
+		PIT_CLAP, PIT_LASER, PIT_THROW, PIT_RUBBLE, PIT_COLLAPSE;
 
 		public String animation() {
 			return name().toLowerCase(java.util.Locale.ROOT);
@@ -73,18 +76,20 @@ public abstract class DungeonMonster extends Monster {
 		/** Whether its animation starts just as the one before it ends, so that nothing is blended. */
 		public boolean goesOn() {
 			return this == GUARD || this == UNLEASH || this == STAGGER || this == EMERGE || this == OPEN || this == FIRE
-					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND || this == APPEAR || this == EXPOSED || this == RECOVER;
+					|| this == JUDGE_IDLE || this == JUDGE_CALL || this == DESCEND || this == APPEAR || this == EXPOSED || this == RECOVER
+					|| this == PIT_EMERGE || this == PIT_DOWN_RIGHT || this == PIT_DOWN_LEFT || this == PIT_LIFT_RIGHT || this == PIT_LIFT_LEFT;
 		}
 
 		/** Whether it is seen in the last pose of its animation until something else follows. */
 		public boolean holds() {
 			return this == POSE || this == TRANSFORM || this == RETREAT || this == CLOSE || this == ASCEND || this == JUDGE_CALL
-					|| this == VANISH || this == BURNED;
+					|| this == VANISH || this == BURNED || this == PIT_COLLAPSE
+					|| this == PIT_SLAM_RIGHT || this == PIT_SLAM_LEFT;
 		}
 	}
 
 	/** So many actions there can be at most. */
-	private static final int MOST = 128;
+	private static final int MOST = 256;
 	/** Which action started last: a running number times {@link #MOST}, plus the action. */
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(DungeonMonster.class, EntityDataSerializers.INT);
 	/** What the key was full of that opened its dungeon: 0 for nothing, else one more than the number of the {@link Infusion}. */

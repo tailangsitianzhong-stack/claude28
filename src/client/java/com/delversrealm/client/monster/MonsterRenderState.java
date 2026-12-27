@@ -11,6 +11,8 @@ public class MonsterRenderState extends LivingEntityRenderState {
 	public boolean grown;
 	/** Where a line of light or chains end, seen from where they begin; null if there are none. */
 	public Vec3 line;
+	/** What the void king looks at while a beam comes out of his eye, seen from where he stands; otherwise null. */
+	public Vec3 gaze;
 	/** For chains: where each of them starts (right, up, behind) and how far to the side of the line it ends. */
 	public float[][] chains;
 	/** How wide that line is, and how clearly it is seen, from 0 to 1. */

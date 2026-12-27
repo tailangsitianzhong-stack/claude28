@@ -6,6 +6,7 @@ import com.delversrealm.block.ModBlocks;
 import com.delversrealm.dungeon.DungeonData.Dungeon;
 import com.delversrealm.dungeon.DungeonLayout.Room;
 import com.delversrealm.dungeon.DungeonLayout.Type;
+import com.delversrealm.enemy.VoidGiant;
 import com.delversrealm.item.SealedKey;
 import com.delversrealm.network.ShakePayload;
 import java.util.HashMap;
@@ -22,12 +23,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -53,11 +56,12 @@ final class SealedThrone {
 	static final int READY = 2;
 	static final int BROKEN = 3;
 
-	/** How it goes on in there. The king himself is not made yet: until he is, the floor breaks by itself after a while. */
+	/** How it goes on in there: whoever is late comes in, he looks out of his pit and is fought, he breaks the floor, and all fall. */
 	enum Stage { EMPTY, GATHERING, CHAMBER, COLLAPSE, FALL, CAVERN }
 
 	private static final int GATHERING = 100;
-	private static final int CHAMBER = 160;
+	/** How long everybody waits before the first of them stirs. */
+	private static final int STILL = 30;
 	/** The three blows that break the floor, and from the last of them on how long it takes to be gone. */
 	private static final List<Integer> BLOWS = List.of(28, 48, 68);
 	private static final int GONE = 26;
@@ -80,6 +84,8 @@ final class SealedThrone {
 	private int cleared;
 	private Stage stage = Stage.EMPTY;
 	private int time;
+	private VoidGiant giant;
+	private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.empty(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
 	/** Who has come in since it was last empty. */
 	private final Set<UUID> came = new HashSet<>();
 	private final Set<UUID> landed = new HashSet<>();
@@ -274,6 +280,7 @@ final class SealedThrone {
 	private void fight(DungeonData data) {
 		AABB inside = hollow.bounds();
 		List<ServerPlayer> players = level.getPlayers(p -> inside.contains(p.position()));
+		List.copyOf(bar.getPlayers()).stream().filter(p -> !players.contains(p)).forEach(bar::removePlayer);
 		List<ServerPlayer> alive = players.stream().filter(p -> p.isAlive() && !p.isSpectator()).toList();
 		if (alive.isEmpty()) {
 			if (stage != Stage.EMPTY || dungeon.hollow == BROKEN) {
@@ -296,6 +303,7 @@ final class SealedThrone {
 		}
 		if (stage == Stage.EMPTY) {
 			stage(Stage.GATHERING);
+			hollow.mend(); // rocks may lie there if the game was closed in the middle of it
 			alive.forEach(p -> tell(p, "stirs", ChatFormatting.LIGHT_PURPLE));
 		}
 		time++;
@@ -305,14 +313,7 @@ final class SealedThrone {
 					stage(Stage.CHAMBER);
 				}
 			}
-			case CHAMBER -> {
-				if (time % 50 == 0) {
-					shake(null, 0.0, 0.4f + time * 0.004f, 24);
-				}
-				if (time >= CHAMBER) {
-					stage(Stage.COLLAPSE);
-				}
-			}
+			case CHAMBER -> chamber(alive);
 			case COLLAPSE -> collapse(data, alive);
 			case FALL -> fall(alive);
 			case CAVERN -> {
@@ -325,6 +326,30 @@ final class SealedThrone {
 		}
 		if (stage.ordinal() < Stage.COLLAPSE.ordinal()) {
 			outOfThePit();
+		}
+	}
+
+	/** He is fought where he looks out of the pit. */
+	private void chamber(List<ServerPlayer> players) {
+		if (time < STILL) {
+			return;
+		}
+		if (time == STILL) {
+			int allies = Allies.in(level, hollow.bounds(), ally -> true).size();
+			giant = VoidGiant.wake(level, hollow, 1.0 + 0.5 * (players.size() - 1) + 0.1 * allies);
+			bar.setName(Component.translatable("dungeon.delversrealm.sealed.bar1", giant.getDisplayName()));
+		}
+		bar.setProgress(Math.clamp(giant.getHealth() / giant.getMaxHealth(), 0.0f, 1.0f));
+		bar.setColor(giant.isAngry() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
+		if (!giant.isEmerging()) {
+			players.forEach(bar::addPlayer);
+		}
+		if (!giant.isAlive() || giant.isRemoved() || giant.isSpent() && !giant.busy()) {
+			if (giant.isAlive() && !giant.isRemoved()) {
+				giant.collapse();
+			}
+			bar.removeAllPlayers();
+			stage(Stage.COLLAPSE);
 		}
 	}
 
@@ -397,6 +422,11 @@ final class SealedThrone {
 	private void reset(DungeonData data) {
 		stage(Stage.EMPTY);
 		came.clear();
+		bar.removeAllPlayers();
+		if (giant != null) {
+			giant.discard();
+			giant = null;
+		}
 		hollow.mend();
 		hollow.closeWayHome();
 		for (Entity e : level.getEntities((Entity) null, hollow.bounds(), e -> !(e instanceof Player))) {

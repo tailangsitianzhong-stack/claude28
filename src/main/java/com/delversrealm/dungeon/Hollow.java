@@ -13,8 +13,11 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -45,15 +48,15 @@ public final class Hollow {
 	private static final int DOME = 30;
 	/** The floor of the chamber, above the ground of the cavern, and how high the chamber is. */
 	public static final int CHAMBER = 162;
-	public static final int HEIGHT = 27;
+	public static final int HEIGHT = 31;
 	/** The chamber reaches so far to either side, and from here to there. */
 	public static final int SIDE = 22;
-	public static final int BACK = -10;
-	public static final int FRONT = 36;
-	/** The pit: so far to either side, and from there to the wall. The axis of the king is {@link #KING}. */
+	public static final int BACK = -20;
+	public static final int FRONT = 39;
+	/** The pit: so far to either side, and from there to the wall; behind the axis of the king, {@link #KING}, from one wall to the other, as he leans back there. */
 	public static final int PIT_SIDE = 13;
-	public static final int PIT = 22;
-	public static final int KING = 27;
+	public static final int PIT = 12;
+	public static final int KING = 17;
 	/** Everything lies in whole chunks around the middle, so many to every side. */
 	private static final int CHUNKS = 3;
 	private static final int EXTENT = 48;
@@ -111,8 +114,8 @@ public final class Hollow {
 		return Math.abs(x) <= SIDE && z >= BACK && z <= FRONT;
 	}
 
-	static boolean inPit(int x, int z) {
-		return Math.abs(x) <= PIT_SIDE && z >= PIT && z <= FRONT;
+	public static boolean inPit(int x, int z) {
+		return z <= FRONT && (Math.abs(x) <= PIT_SIDE && z >= PIT || Math.abs(x) <= SIDE && z > KING + 2);
 	}
 
 	/** Whether the chamber has a floor there. */
@@ -260,11 +263,13 @@ public final class Hollow {
 		set(x, CHAMBER - 2, z, brick(random));
 	}
 
+	private static boolean isPillar(int x, int z) {
+		return Math.abs(x) == SIDE && Math.floorMod(z, 8) <= 1 || (z == BACK || z == FRONT) && Math.abs(x) >= 5 && Math.floorMod(Math.abs(x), 8) <= 1;
+	}
+
 	/** Pillars half in the walls, lamps between them, and the chains that held him. */
 	private void furnish(int x, int z, RandomSource random) {
-		boolean side = Math.abs(x) == SIDE && Math.floorMod(z, 8) <= 1;
-		boolean back = (z == BACK || z == FRONT) && Math.abs(x) >= 5 && Math.floorMod(Math.abs(x), 8) <= 1;
-		if (side || back) {
+		if (isPillar(x, z)) {
 			for (int y = CHAMBER; y < CHAMBER + HEIGHT; y++) {
 				set(x, y, z, y == CHAMBER || y == CHAMBER + HEIGHT - 1 ? ModBlocks.CHISELED_ABYSS_BRICKS : y == CHAMBER + 5 || y == CHAMBER + 15 ? ModBlocks.ABYSS_LAMP : ModBlocks.ABYSS_BRICKS);
 			}
@@ -365,14 +370,81 @@ public final class Hollow {
 		}
 	}
 
-	/** The floor is whole again. */
+	/** The floor is whole again, and nothing lies on it. */
 	void mend() {
 		breaks = null;
+		rocks.clear();
+		for (BlockPos pos : BlockPos.betweenClosed(at(-SIDE, CHAMBER, BACK), at(SIDE, CHAMBER + 5, KING + 2))) {
+			if (!level.getBlockState(pos).isAir() && !isPillar(pos.getX() - middle.getX(), pos.getZ() - middle.getZ())) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+			}
+		}
 		for (int x = -SIDE; x <= SIDE; x++) {
 			for (int z = BACK; z <= FRONT; z++) {
 				floor(x, z);
 			}
 		}
+	}
+
+	// ---------------------------------------------------------------- rocks
+
+	/** So many lie there at most. */
+	private static final int MOST_ROCKS = 5;
+
+	private record Rock(Vec3 at, List<BlockPos> blocks) {}
+
+	private final List<Rock> rocks = new ArrayList<>();
+
+	/** The nearest place to that where a rock can lie on the floor of the chamber. */
+	public Vec3 onFloor(Vec3 at) {
+		Vec3 zero = point(0.0, CHAMBER, 0.0);
+		return zero.add(Math.clamp(at.x - zero.x, -SIDE + 3.0, SIDE - 3.0), 0.0, Math.clamp(at.z - zero.z, BACK + 3.0, PIT - 3.0));
+	}
+
+	/** A heap as high as two men that stays where a boulder has come down. */
+	public void rock(Vec3 at) {
+		BlockPos foot = BlockPos.containing(at);
+		RandomSource random = level.getRandom();
+		List<BlockPos> blocks = new ArrayList<>();
+		for (int x = -2; x <= 2; x++) {
+			for (int z = -2; z <= 2; z++) {
+				int height = (int) Math.round(4.6 - 1.25 * Math.hypot(x, z) + random.nextDouble() * 0.8);
+				for (int y = 0; y < height; y++) {
+					BlockPos pos = foot.offset(x, y, z);
+					if (level.getBlockState(pos).isAir() && level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) {
+						level.setBlock(pos, (random.nextInt(4) == 0 ? ModBlocks.CRACKED_ABYSS_BRICKS : random.nextInt(3) == 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.DEEPSLATE).defaultBlockState(), FLAGS);
+						blocks.add(pos);
+					}
+				}
+			}
+		}
+		rocks.add(new Rock(at, blocks));
+		if (rocks.size() > MOST_ROCKS) {
+			crumble(rocks.removeFirst());
+		}
+	}
+
+	public int rocks() {
+		return rocks.size();
+	}
+
+	/** Breaks the rocks within that distance. */
+	public void crush(Vec3 at, double radius) {
+		rocks.removeIf(rock -> {
+			boolean hit = rock.at.subtract(at).horizontalDistance() < radius + 1.5;
+			if (hit) {
+				crumble(rock);
+			}
+			return hit;
+		});
+	}
+
+	private void crumble(Rock rock) {
+		for (BlockPos pos : rock.blocks) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+		}
+		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), rock.at.x, rock.at.y + 1.5, rock.at.z, 80, 1.2, 1.0, 1.2, 0.15);
+		level.playSound(null, rock.at.x, rock.at.y, rock.at.z, SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 2.0f, 0.5f);
 	}
 
 	// ---------------------------------------------------------------- the way home, and the end
@@ -391,7 +463,7 @@ public final class Hollow {
 	}
 
 	/** Takes away one chunk of it; false when there is none with that number. */
-	boolean clear(int number) {
+	public boolean clear(int number) {
 		if (number >= chunks()) {
 			return false;
 		}

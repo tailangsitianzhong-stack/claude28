@@ -2,6 +2,7 @@ package com.delversrealm.client.monster;
 
 import com.delversrealm.client.RealmGeometry;
 import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.VoidGiant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,6 +50,7 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 
 	private final Map<String, Motion> motions = new HashMap<>();
 	private final Motion idle;
+	private final Motion hurt;
 	private final Motion walk;
 	private final ModelPart head;
 	/** Of an eye without a head: it turns, whatever else it does. */
@@ -61,6 +63,15 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 	}
 
 	public MonsterModel(RealmGeometry geometry, Show show) {
+		this(geometry, show, "");
+	}
+
+	/** @param form what the names of the animations of this form begin with */
+	MonsterModel(RealmGeometry geometry, String form) {
+		this(geometry, Show.ALL, form);
+	}
+
+	private MonsterModel(RealmGeometry geometry, Show show, String form) {
 		super(geometry.root(), geometry.isTranslucent() ? RenderTypes::entityTranslucent : RenderTypes::entityCutout);
 		this.show = show;
 		for (String name : geometry.animations()) {
@@ -68,7 +79,8 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 					geometry.animation(name, (part, channel) -> channel.equals("scale")), geometry.length(name) * 20.0f, geometry.glow(name), geometry.loops(name)));
 		}
 		INSTEAD.forEach((name, others) -> others.stream().filter(motions::containsKey).findFirst().ifPresent(other -> motions.putIfAbsent(name, motions.get(other))));
-		this.idle = motions.containsKey("idle") ? motions.get("idle") : motions.get("rest");
+		this.hurt = motions.get(form + "hurt");
+		this.idle = motions.containsKey(form + "idle") ? motions.get(form + "idle") : motions.get("rest");
 		Motion moves = motions.containsKey("walk") ? motions.get("walk") : motions.get("move");
 		this.walk = moves == null ? idle : moves; // what never leaves its place
 		this.head = geometry.find("head");
@@ -137,7 +149,6 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		if (acting > 0) {
 			action.play(state.actionTime, acting);
 		}
-		Motion hurt = motions.get("hurt");
 		if (hurt != null && acting == 0 && state.hurtTime >= 0 && state.hurtTime < hurt.lengthInTicks()) {
 			hurt.play(state.hurtTime, 1.0f);
 		}
@@ -152,6 +163,8 @@ public class MonsterModel extends EntityModel<MonsterRenderState> {
 		if (head != null && acting == 0) {
 			head.yRot += Mth.clamp(state.yRot, -45, 45) * Mth.DEG_TO_RAD;
 			head.xRot += Mth.clamp(state.xRot, -20, 20) * Mth.DEG_TO_RAD;
+		} else if (head != null && state.gaze != null) {
+			head.yRot += VoidGiant.gazeTurn(state.gaze) * Mth.DEG_TO_RAD * acting;
 		}
 	}
 

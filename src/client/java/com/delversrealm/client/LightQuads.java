@@ -45,7 +45,7 @@ public final class LightQuads {
 	}
 
 	/** A ring lying on the floor. */
-	public static void ring(PoseStack.Pose pose, VertexConsumer buffer, Vec3 centre, float inner, float outer, int colour) {
+	public static void ring(PoseStack.Pose pose, VertexConsumer buffer, Vec3 centre, double inner, double outer, int colour) {
 		int pieces = 28;
 		for (int i = 0; i < pieces; i++) {
 			double one = Math.PI * 2.0 * i / pieces;

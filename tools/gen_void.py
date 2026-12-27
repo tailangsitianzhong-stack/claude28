@@ -38,6 +38,15 @@ if "delversrealm:sealed_key" not in kept["values"]:
 
 SEALED = "dungeon.delversrealm.sealed."
 TEXT = {
+    "entity.delversrealm.void_giant": ("千眼の虚王", "Void King of a Thousand Eyes"),
+    "entity.delversrealm.void_face": ("虚王の顔", "Face of the Void King"),
+    "entity.delversrealm.void_hand": ("虚王の手", "Hand of the Void King"),
+    "entity.delversrealm.void_boulder": ("瓦礫", "Boulder"),
+    "entity.delversrealm.void_mark": ("虚ろの光", "Void Light"),
+    SEALED + "title": ("千眼の虚王", "The Void King"),
+    SEALED + "form1": ("封じられた巨体", "The Sealed Colossus"),
+    SEALED + "bar1": ("%s 〔封じられた巨体〕", "%s - The Sealed Colossus"),
+    SEALED + "shell": ("殻が硬い！ 床に置いた手か、下がった顔を狙おう", "His shell is hard! Go for the hand on the floor, or his face when it comes down"),
     "entity.delversrealm.sealed_gate": ("封印の門", "Sealed Gate"),
     "item.delversrealm.sealed_key.unsealed": ("封印の門を開けた鍵。王の城の祭壇で使うと、門の前へ直接行ける。負けてもなくならない",
                                               "It has opened the Sealed Gate. Used on a castle's altar it leads straight there. It is not lost with a fight"),
@@ -49,7 +58,7 @@ TEXT = {
     SEALED + "fighting": ("門の向こうで戦いが続いている", "There is a fight going on behind the gate"),
     SEALED + "stirs": ("足の下で、とてつもなく大きな何かが目を覚まそうとしている…", "Below your feet something immense is about to wake..."),
     SEALED + "breaks": ("床が崩れる！", "The floor is breaking!"),
-    SEALED + "asleep": ("それはまだ眠っている…帰りの門が開いた", "It is still asleep... A gate home has opened"),
+    SEALED + "asleep": ("虚王は闇の底へ姿を消した…帰りの門が開いた", "The Void King has vanished into the dark below... A gate home has opened"),
 }
 for i, lang in enumerate(("ja_jp", "en_us")):
     names = read(f"{ASSETS}/lang/{lang}.json")

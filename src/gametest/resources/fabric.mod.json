@@ -71,6 +71,7 @@
 			"com.delversrealm.test.client.AbyssClientTest",
 			"com.delversrealm.test.client.CastleClientTest",
 			"com.delversrealm.test.client.HollowClientTest",
+			"com.delversrealm.test.client.VoidGiantClientTest",
 			"com.delversrealm.test.client.MonsterClientTest",
 			"com.delversrealm.test.client.AbyssDungeonFoesClientTest",
 			"com.delversrealm.test.client.WildClientTest",

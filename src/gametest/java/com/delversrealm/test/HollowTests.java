@@ -1,10 +1,15 @@
 package com.delversrealm.test;
 
 import com.delversrealm.dungeon.Hollow;
+import com.delversrealm.enemy.DungeonMonster;
+import com.delversrealm.enemy.VoidGiant;
+import com.delversrealm.enemy.VoidPart;
+import com.delversrealm.enemy.VoidTrack;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 
 /** The place under the throne: built piece by piece, closed on all sides, and gone again without a trace. */
 public class HollowTests {
@@ -12,6 +17,7 @@ public class HollowTests {
 	public void builtAndTakenDown(GameTestHelper ctx) {
 		ServerLevel level = ctx.getLevel();
 		Hollow hollow = new Hollow(level, new BlockPos(-600_000, 0, 0));
+		for (int i = 0; hollow.clear(i); i++) { } // what an earlier run has left
 		Hollow.Work work = hollow.new Work();
 		long all = 0;
 		long worst = 0;
@@ -51,10 +57,65 @@ public class HollowTests {
 		ctx.assertTrue(chamber, "the pit leads down to the cavern");
 		for (int x = -Hollow.SIDE; x <= Hollow.SIDE; x++) {
 			for (int z = Hollow.BACK; z <= Hollow.FRONT; z++) {
-				boolean pit = Math.abs(x) <= Hollow.PIT_SIDE && z >= Hollow.PIT;
+				boolean pit = Hollow.inPit(x, z);
 				ctx.assertTrue(level.getBlockState(hollow.at(x, Hollow.CHAMBER - 1, z)).isAir() == pit, "floor or pit at " + x + " " + z);
 			}
 		}
+		rocks(ctx, level, hollow);
+		giant(ctx, level, hollow);
 		ctx.succeed();
+	}
+
+	private static int blocks(ServerLevel level, Hollow hollow) {
+		int n = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(hollow.at(-Hollow.SIDE + 2, Hollow.CHAMBER, Hollow.BACK + 2), hollow.at(Hollow.SIDE - 2, Hollow.CHAMBER + 5, Hollow.PIT - 1))) {
+			n += level.getBlockState(pos).isAir() ? 0 : 1;
+		}
+		return n;
+	}
+
+	/** They lie where they have come down, never too many of them, and leave nothing. */
+	private static void rocks(GameTestHelper ctx, ServerLevel level, Hollow hollow) {
+		for (int i = 0; i < 8; i++) {
+			hollow.rock(hollow.onFloor(hollow.point(-15.0 + 5.0 * i, Hollow.CHAMBER, -30.0 + 6.0 * i)));
+		}
+		ctx.assertTrue(hollow.rocks() == 5, "five at most: " + hollow.rocks());
+		int all = blocks(level, hollow);
+		ctx.assertTrue(all > 5 * 20, "there they are: " + all);
+		hollow.crush(hollow.point(0.0, Hollow.CHAMBER, 0.0), 100.0);
+		ctx.assertTrue(hollow.rocks() == 0 && blocks(level, hollow) == 0, "nothing is left: " + blocks(level, hollow));
+	}
+
+	/** What reaches him where, and that he does not fall up there. */
+	private static void giant(GameTestHelper ctx, ServerLevel level, Hollow hollow) {
+		VoidGiant giant = VoidGiant.wake(level, hollow, 1.0);
+		float all = giant.getMaxHealth();
+		VoidPart face = giant.parts().stream().filter(p -> p.which() == VoidPart.Which.FACE).findFirst().orElseThrow();
+		VoidPart hand = giant.parts().stream().filter(p -> p.which() == VoidPart.Which.RIGHT).findFirst().orElseThrow();
+		var blow = level.damageSources().generic();
+		ctx.assertTrue(!face.hurtServer(level, blow, 20.0f) && giant.getHealth() == all, "not while he climbs up");
+		giant.startAction(DungeonMonster.Action.PIT_CLAP, 56, 30);
+		ctx.assertTrue(!giant.hurtServer(level, blow, 20.0f), "only where he can be hit");
+		face.hurtServer(level, blow, 20.0f);
+		float shell = all - giant.getHealth();
+		giant.invulnerableTime = 0;
+		giant.startAction(DungeonMonster.Action.PIT_DOWN_RIGHT, 100, 0);
+		float before = giant.getHealth();
+		hand.hurtServer(level, blow, 20.0f);
+		float open = before - giant.getHealth();
+		ctx.assertTrue(shell > 0.0f && open > shell * 1.8f, "his shell: " + shell + " of " + open);
+		giant.setHealth(all * 0.5f);
+		ctx.assertTrue(giant.isAngry() && !giant.isSpent(), "angry");
+		giant.setHealth(1.0f);
+		ctx.assertTrue(giant.isSpent() && giant.isAlive() && Math.abs(giant.getHealth() - all / 3.0f) < 1.0f, "a third is left: " + giant.getHealth());
+		giant.invulnerableTime = 0;
+		ctx.assertTrue(!hand.hurtServer(level, blow, 500.0f) && giant.isAlive(), "nothing more reaches him");
+		giant.discard();
+		giant.parts().forEach(Entity::discard);
+		// at the moment of the blow the hand is where he hits
+		for (String side : new String[] {"right", "left"}) {
+			var palm = VoidTrack.at("pit_slam_" + side, side + "_palm", VoidGiant.SLAMS);
+			ctx.assertTrue(palm.y < 3.0 && palm.z < -20.0 && palm.z > -25.0, "the hand on the floor: " + palm);
+		}
 	}
 }

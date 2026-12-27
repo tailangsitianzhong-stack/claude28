@@ -1873,5 +1873,14 @@
 	"dungeon.delversrealm.sealed.fighting": "門の向こうで戦いが続いている",
 	"dungeon.delversrealm.sealed.stirs": "足の下で、とてつもなく大きな何かが目を覚まそうとしている…",
 	"dungeon.delversrealm.sealed.breaks": "床が崩れる！",
-	"dungeon.delversrealm.sealed.asleep": "それはまだ眠っている…帰りの門が開いた"
+	"dungeon.delversrealm.sealed.asleep": "虚王は闇の底へ姿を消した…帰りの門が開いた",
+	"entity.delversrealm.void_giant": "千眼の虚王",
+	"entity.delversrealm.void_face": "虚王の顔",
+	"entity.delversrealm.void_hand": "虚王の手",
+	"entity.delversrealm.void_boulder": "瓦礫",
+	"entity.delversrealm.void_mark": "虚ろの光",
+	"dungeon.delversrealm.sealed.form1": "封じられた巨体",
+	"dungeon.delversrealm.sealed.bar1": "%s 〔封じられた巨体〕",
+	"dungeon.delversrealm.sealed.shell": "殻が硬い！ 床に置いた手か、下がった顔を狙おう",
+	"dungeon.delversrealm.sealed.title": "千眼の虚王"
 }

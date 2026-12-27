@@ -398,6 +398,15 @@ public final class ModEnemies {
 	public static final EntityType<LightPillar> LIGHT_PILLAR = register("light_pillar",
 			EntityType.Builder.<LightPillar>of(LightPillar::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE));
 	/** What only the abyssal gaoler king and light eater bring up through the floor. */
+	/** What lies under the throne of the king of the abyss; it is there only while somebody fights it. He is larger than the box of any entity: what can be hit are his face and hands. */
+	public static final EntityType<VoidGiant> VOID_GIANT = register("void_giant",
+			EntityType.Builder.<VoidGiant>of(VoidGiant::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).eyeHeight(0.5f).fireImmune().clientTrackingRange(10).updateInterval(1));
+	public static final EntityType<VoidPart> VOID_FACE = part("void_face", VoidPart::new, 9.0f, 8.0f);
+	public static final EntityType<VoidPart> VOID_HAND = part("void_hand", VoidPart::new, 7.0f, 3.6f);
+	public static final EntityType<VoidBoulder> VOID_BOULDER = register("void_boulder",
+			EntityType.Builder.<VoidBoulder>of(VoidBoulder::new, MobCategory.MISC).noSave().noSummon().sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
+	public static final EntityType<VoidMark> VOID_MARK = register("void_mark",
+			EntityType.Builder.<VoidMark>of(VoidMark::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
 	public static final EntityType<ChainLattice> CHAIN_LATTICE = register("chain_lattice",
 			EntityType.Builder.<ChainLattice>of(ChainLattice::new, MobCategory.MISC).noSave().noSummon().sized(1.0f, 1.0f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE));
 	public static final EntityType<ShadowHand> SHADOW_HAND = register("shadow_hand",
@@ -512,8 +521,8 @@ public final class ModEnemies {
 		return type;
 	}
 
-	/** What reaches through the walls of a master who has outgrown his room: its place is told every tick, as it moves fast. (Nobody could be held by a type that is not saved, see {@link KingPart#shouldBeSaved}.) */
-	private static <T extends KingPart> EntityType<T> part(String name, EntityType.EntityFactory<T> factory, float width, float height) {
+	/** What reaches through the walls of a master who has outgrown his room: its place is told every tick, as it moves fast. (Nobody could be held by a type that is not saved, see {@link BossPart#shouldBeSaved}.) */
+	private static <T extends BossPart> EntityType<T> part(String name, EntityType.EntityFactory<T> factory, float width, float height) {
 		EntityType<T> type = register(name, EntityType.Builder.of(factory, MobCategory.MISC).noSummon().sized(width, height).clientTrackingRange(10).updateInterval(1));
 		FabricDefaultAttributeRegistry.register(type, stats(1000, 0, 0.0, 0));
 		return type;
@@ -529,6 +538,7 @@ public final class ModEnemies {
 	}
 
 	public static void init() {
+		FabricDefaultAttributeRegistry.register(VOID_GIANT, VoidGiant.attributes());
 		for (EntityType<? extends DungeonMonster> type : WILD) {
 			SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules);
 		}

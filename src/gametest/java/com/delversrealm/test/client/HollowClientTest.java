@@ -16,7 +16,9 @@ import com.delversrealm.dungeon.DungeonData;
 import com.delversrealm.dungeon.Dungeons;
 import com.delversrealm.dungeon.Hollow;
 import com.delversrealm.dungeon.SealedGate;
+import com.delversrealm.enemy.DungeonMonster;
 import com.delversrealm.enemy.ModEnemies;
+import com.delversrealm.enemy.VoidGiant;
 import com.delversrealm.item.ModItems;
 import com.delversrealm.item.SealedKey;
 import com.delversrealm.ruins.AbyssSites;
@@ -63,7 +65,7 @@ public class HollowClientTest implements FabricClientGameTest {
 		}
 	}
 
-	private static Hollow hollow(MinecraftServer s) {
+	static Hollow hollow(MinecraftServer s) {
 		return new Hollow(s.getLevel(Dungeons.DUNGEON), dungeon(s).origin());
 	}
 
@@ -75,14 +77,14 @@ public class HollowClientTest implements FabricClientGameTest {
 		return dungeon(s) != null && player(s).level().dimension() == Dungeons.DUNGEON && hollow(s).bounds().contains(player(s).position());
 	}
 
-	private static void view(TestServerContext server, double x, double y, double z, float yaw, float pitch) {
+	static void view(TestServerContext server, double x, double y, double z, float yaw, float pitch) {
 		server.runOnServer(s -> {
 			Vec3 at = hollow(s).point(x, y, z);
 			player(s).teleportTo(player(s).level(), at.x, at.y, at.z, Set.of(), yaw, pitch, true);
 		});
 	}
 
-	private static void key(ClientGameTestContext context, TestServerContext server, BlockPos base, Direction facing) {
+	static void key(ClientGameTestContext context, TestServerContext server, BlockPos base, Direction facing) {
 		BlockPos altar = DungeonAltars.altarBlock(base, facing);
 		server.runOnServer(s -> {
 			BlockPos spot = base.relative(facing, 2);
@@ -115,7 +117,7 @@ public class HollowClientTest implements FabricClientGameTest {
 		context.takeScreenshot("hollow_1_antechamber");
 	}
 
-	private static void go(ClientGameTestContext context, TestServerContext server) {
+	static void go(ClientGameTestContext context, TestServerContext server) {
 		server.runOnServer(s -> {
 			player(s).setHealth(7.0f);
 			Vec3 at = gate(s).position();
@@ -135,10 +137,10 @@ public class HollowClientTest implements FabricClientGameTest {
 		});
 		context.waitTicks(30);
 		context.takeScreenshot("hollow_2_chamber");
-		view(server, 9.0, Hollow.CHAMBER, 19.0, -35.0f, 32.0f);
+		view(server, 9.0, Hollow.CHAMBER, 9.0, 35.0f, 32.0f);
 		context.waitTicks(20);
 		context.takeScreenshot("hollow_3_pit");
-		view(server, 0.0, Hollow.CHAMBER, 27.0, 0.0f, 20.0f);
+		view(server, 0.0, Hollow.CHAMBER, 15.0, 0.0f, 20.0f);
 		float before = server.computeOnServer(s -> player(s).getHealth());
 		waitUntil(context, server, 100, "thrown out of the pit", s -> player(s).getHealth() < before);
 		context.waitTicks(3);
@@ -152,14 +154,33 @@ public class HollowClientTest implements FabricClientGameTest {
 		server.runOnServer(s -> check(player(s).onGround(), "standing again"));
 	}
 
+	static VoidGiant giant(MinecraftServer s) {
+		return s.getLevel(Dungeons.DUNGEON).getEntities(ModEnemies.VOID_GIANT, e -> e.isAlive()).stream().findFirst().orElse(null);
+	}
+
+	/** Waits for him and takes from him what he can lose up there. */
+	private static void tire(ClientGameTestContext context, TestServerContext server) {
+		waitUntil(context, server, 400, "he has climbed up", s -> giant(s) != null && !giant(s).isEmerging());
+		server.runOnServer(s -> giant(s).setHealth(1.0f));
+		waitUntil(context, server, 300, "he has had enough", s -> {
+			player(s).setHealth(player(s).getMaxHealth());
+			return giant(s) != null && giant(s).isDoing(DungeonMonster.Action.PIT_COLLAPSE);
+		});
+	}
+
 	private static void collapse(ClientGameTestContext context, TestServerContext server) {
-		view(server, 0.0, Hollow.CHAMBER, -7.0, 0.0f, 22.0f);
+		view(server, 0.0, Hollow.CHAMBER, -14.0, 0.0f, 0.0f);
+		tire(context, server);
+		context.waitTicks(29);
+		context.takeScreenshot("hollow_4_first_blow");
+		view(server, 0.0, Hollow.CHAMBER, -14.0, 0.0f, 12.0f);
 		waitUntil(context, server, 500, "the floor cracks", s -> hollow(s).point(0.0, Hollow.CHAMBER, 0.0).y > 0
 				&& player(s).level().getBlockState(hollow(s).at(0, Hollow.CHAMBER - 1, Hollow.PIT - 1)).isAir());
 		context.takeScreenshot("hollow_4_breaking");
 		context.waitTicks(8);
 		context.takeScreenshot("hollow_5_breaking");
 		waitUntil(context, server, 100, "falling", s -> !hollow(s).inChamber(player(s).position()));
+		server.runOnServer(s -> player(s).setHealth(player(s).getMaxHealth()));
 		long start = System.nanoTime();
 		context.waitTicks(30);
 		context.takeScreenshot("hollow_6_falling");
@@ -218,7 +239,7 @@ public class HollowClientTest implements FabricClientGameTest {
 		Hollow hollow = hollow(s);
 		for (int x = -Hollow.SIDE; x <= Hollow.SIDE; x++) {
 			for (int z = Hollow.BACK; z <= Hollow.FRONT; z++) {
-				boolean pit = Math.abs(x) <= Hollow.PIT_SIDE && z >= Hollow.PIT;
+				boolean pit = Hollow.inPit(x, z);
 				check(level.getBlockState(hollow.at(x, Hollow.CHAMBER - 1, z)).isAir() == pit, "the floor is whole again at " + x + " " + z);
 			}
 		}
@@ -231,7 +252,8 @@ public class HollowClientTest implements FabricClientGameTest {
 		enter(context, server, base, facing);
 		waitUntil(context, server, 200, "the gate is still open", s -> gate(s) != null && gate(s).state() == SealedGate.State.OPEN);
 		go(context, server);
-		waitUntil(context, server, 700, "falling again", s -> !hollow(s).inChamber(player(s).position()));
+		tire(context, server);
+		waitUntil(context, server, 300, "falling again", s -> !hollow(s).inChamber(player(s).position()));
 		context.waitTicks(20);
 		server.runOnServer(s -> player(s).kill(player(s).level()));
 		context.waitTicks(40);

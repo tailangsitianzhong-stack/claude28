@@ -1873,5 +1873,14 @@
 	"dungeon.delversrealm.sealed.fighting": "There is a fight going on behind the gate",
 	"dungeon.delversrealm.sealed.stirs": "Below your feet something immense is about to wake...",
 	"dungeon.delversrealm.sealed.breaks": "The floor is breaking!",
-	"dungeon.delversrealm.sealed.asleep": "It is still asleep... A gate home has opened"
+	"dungeon.delversrealm.sealed.asleep": "The Void King has vanished into the dark below... A gate home has opened",
+	"entity.delversrealm.void_giant": "Void King of a Thousand Eyes",
+	"entity.delversrealm.void_face": "Face of the Void King",
+	"entity.delversrealm.void_hand": "Hand of the Void King",
+	"entity.delversrealm.void_boulder": "Boulder",
+	"entity.delversrealm.void_mark": "Void Light",
+	"dungeon.delversrealm.sealed.form1": "The Sealed Colossus",
+	"dungeon.delversrealm.sealed.bar1": "%s - The Sealed Colossus",
+	"dungeon.delversrealm.sealed.shell": "His shell is hard! Go for the hand on the floor, or his face when it comes down",
+	"dungeon.delversrealm.sealed.title": "The Void King"
 }
