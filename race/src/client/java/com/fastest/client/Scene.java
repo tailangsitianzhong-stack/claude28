@@ -97,8 +97,13 @@ public final class Scene {
 	/** For the tests: whether the land around the camera and what it looks at is there. */
 	public static boolean near() {
 		Shot shot = script.shot(time(1));
+		Vec3 him = at(steve, time(1));
+		var drawn = Minecraft.getInstance().levelRenderer;
+		if (!drawn.isSectionCompiledAndVisible(BlockPos.containing(shot.eye())) || him != null && clock < Field.BANG && !drawn.isSectionCompiledAndVisible(BlockPos.containing(him))) {
+			return false;
+		}
 		Vec3 ahead = Vec3.directionFromRotation(0, shot.yaw());
-		for (int far = 0; far <= 130; far += 16) {
+		for (int far = 0; far <= 96; far += 16) {
 			Vec3 at = shot.eye().add(ahead.scale(far));
 			if (!level.getChunkSource().hasChunk(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4)) {
 				return false;
@@ -197,9 +202,9 @@ public final class Scene {
 			Field.Being flyer = script.field.being(Field.Who.FLYER, now);
 			particle(ParticleTypes.FIREWORK, flyer.at().add(-1.1, 0.1, 0), 3, 0.12, new Vec3(0.5, 0, 0));
 			Field.Being boat = script.field.being(Field.Who.BOAT, now);
-			particle(ParticleTypes.SNOWFLAKE, boat.at().add(-0.8, 0.1, 0), 5, 0.4, new Vec3(1.2, 0.06, 0));
+			particle(ParticleTypes.SNOWFLAKE, boat.at().add(-0.8, 0.1, 0), 5, 0.4, new Vec3(0.3, 0.06, 0));
 		} else if (now >= Field.BANG && now < Field.BANG + 2) {
-			particle(ParticleTypes.EXPLOSION, new Vec3(208, Field.GROUND + 1, 0), 7, 4, Vec3.ZERO);
+			particle(ParticleTypes.EXPLOSION, new Vec3(208, Field.GROUND + 1, 0), 3, 4, Vec3.ZERO);
 			particle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT_PATH.defaultBlockState()), new Vec3(208, Field.GROUND + 0.2, 0), 90, 5, new Vec3(0.3, 0.6, 0));
 		} else if (now >= Field.AGAIN && now < Script.OFF) {
 			Field.Being boat = script.field.being(Field.Who.BOAT, now);

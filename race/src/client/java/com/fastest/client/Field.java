@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 final class Field {
 	/** Slowest first. Speeds in blocks per second, as measured in the game. */
 	enum Who {
-		RABBIT("Rabbit", 3.9, 0.6), WALKER("Walking", 4.3, -0.5), JUMPER("Sprint-jumping", 7.1, 0.9), CART("Minecart", 8.0, -2.5),
+		RABBIT("Rabbit", 3.9, 0.6), WALKER("Steve, walking", 4.3, -0.5), JUMPER("Sprint-jumping", 7.1, 0.9), CART("Minecart", 8.0, -2.5),
 		CAT("Cat", 11.9, 0.8), HORSE("Horse", 14.6, -0.6), FLYER("Elytra + rockets", 34.7, 0.4), BOAT("Boat on blue ice", 72.2, 4.0);
 
 		final String name;

@@ -15,7 +15,7 @@ public class Steve implements FabricClientGameTest {
 	static void land(ClientGameTestContext context) {
 		context.runOnClient(client -> Scene.held = true);
 		int still = 0;
-		for (int i = 0; i < 160 && still < 4; i++) {
+		for (int i = 0; i < 120 && still < 6; i++) {
 			context.waitTick();
 			java.util.concurrent.locks.LockSupport.parkNanos(8_000_000);
 			still = context.computeOnClient(client -> client.levelRenderer.hasRenderedAllSections() && Scene.near()) ? still + 1 : 0;

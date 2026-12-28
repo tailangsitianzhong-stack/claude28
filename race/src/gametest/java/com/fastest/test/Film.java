@@ -88,7 +88,8 @@ final class Film {
 		Deque<CompletableFuture<Void>> writing = new ArrayDeque<>();
 		long start = System.nanoTime();
 		int ticks = 0;
-		int many = 0;
+		int[] many = {0};
+		int[] waited = {-99};
 		Vec3[] last = {null};
 		for (int i = 0; ; i++) {
 			int due = i * 20 / FPS;
@@ -109,11 +110,12 @@ final class Film {
 				boolean cut = context.computeOnClient(client -> {
 					client.gameRenderer.update(new Moment(part), true);
 					Vec3 eye = client.gameRenderer.getMainCamera().position();
-					boolean far = last[0] == null || last[0].distanceTo(eye) > 6 * Math.min(every, 3) || !Scene.near();
+					boolean far = last[0] == null || last[0].distanceTo(eye) > 5 * Math.min(every, 9) || many[0] - waited[0] > 8 && !Scene.near();
 					last[0] = eye;
 					return far;
 				});
 				if (cut) {
+					waited[0] = many[0];
 					Steve.land(context);
 				}
 				writing.add(context.computeOnClient(client -> picture(client, new Moment(part)).thenAcceptAsync(image -> {
@@ -123,7 +125,7 @@ final class Film {
 						throw new UncheckedIOException(e);
 					}
 				})));
-				many++;
+				many[0]++;
 				while (writing.size() > 6) {
 					writing.removeFirst().join();
 				}
@@ -138,7 +140,7 @@ final class Film {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
-		System.out.printf(Locale.ROOT, "[film] %d pictures, %.2f s each, %d ticks%n", many, (System.nanoTime() - start) / 1e9 / Math.max(1, many), ticks);
+		System.out.printf(Locale.ROOT, "[film] %d pictures, %.2f s each, %d ticks%n", many[0], (System.nanoTime() - start) / 1e9 / Math.max(1, many[0]), ticks);
 	}
 
 	private static CompletableFuture<NativeImage> picture(Minecraft client, DeltaTracker moment) {

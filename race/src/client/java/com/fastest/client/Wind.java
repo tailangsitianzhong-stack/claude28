@@ -88,11 +88,12 @@ final class Wind {
 				if (a == null || b == null || strong[band][i] + strong[band][i + 1] <= 0) {
 					continue;
 				}
+				float close = Mth.clamp((float) (a.distanceTo(eye) - 1.5) / 4, 0, 1); // not all over the picture
 				Vec3 across = across(band, i, eye);
 				Vec3 acrossNext = across(band, i + 1, eye);
 				float width = times * (band % 3 == 0 ? 0.07f : band % 3 == 1 ? 0.045f : 0.026f);
-				quad(pose, buffer, a, b, across.scale(width * 2.3), acrossNext.scale(width * 2.3), blue ? 0x18b4c4 : 0xdcecf4, 0.20f * strong[band][i], 0.20f * strong[band][i + 1]);
-				quad(pose, buffer, a, b, across.scale(width), acrossNext.scale(width), blue ? 0x9df0f4 : 0xffffff, 0.88f * strong[band][i], 0.88f * strong[band][i + 1]);
+				quad(pose, buffer, a, b, across.scale(width * 2.3), acrossNext.scale(width * 2.3), blue ? 0x18b4c4 : 0xdcecf4, 0.20f * close * strong[band][i], 0.20f * close * strong[band][i + 1]);
+				quad(pose, buffer, a, b, across.scale(width), acrossNext.scale(width), blue ? 0x9df0f4 : 0xffffff, 0.88f * close * strong[band][i], 0.88f * close * strong[band][i + 1]);
 			}
 		}
 	}

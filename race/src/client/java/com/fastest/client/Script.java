@@ -21,10 +21,10 @@ final class Script {
 	private static final float SEA = Beat.at(37);
 	private static final float WIDE = Beat.at(41);
 	static final float SKY = Beat.at(43);
-	private static final Vec3 HIGH = new Vec3(170.5, 201, 0.5);
+	private static final Vec3 HIGH = new Vec3(170.5, 199, 0.5);
 
 	/** Where the player has to be so that what is seen is loaded: from which tick on, and at which x. */
-	static final int[][] STANDS = {{-9999, 150}, {330, 260}, {355, 400}, {402, 640}, {430, 800}, {456, 960}, {470, 1080}, {497, 1250}, {516, 1400}, {533, 170}};
+	static final int[][] STANDS = {{-9999, 150}, {330, 260}, {355, 420}, {374, 560}, {402, 640}, {430, 800}, {456, 960}, {470, 1040}, {484, 1180}, {497, 1250}, {512, 1400}, {531, 170}};
 
 	/** One run without a cut: where he is, how high, and how far his legs have gone. */
 	private record Leg(float from, DoubleUnaryOperator x, DoubleUnaryOperator y, DoubleUnaryOperator z, double cadence) {}
@@ -53,7 +53,7 @@ final class Script {
 				side(Field.Who.FLYER), 0.6, boat - 12, 1.6, boat, 1.7, boat + 60, 0);
 		Curve plain = new Curve(OFF, 508, PAST, 580, WATER, 668);
 		Curve river = new Curve(WATER, 668, CLIFF, 768);
-		Curve cliff = new Curve(CLIFF, 850, CLIFF + 17, 938, CLIFF + 21, 962, LEAP, 1040);
+		Curve cliff = new Curve(CLIFF, 886, CLIFF + 7, 930, CLIFF + 21, 966, LEAP, 1006);
 		Curve leap = new Curve(LEAP, 1062, LEAP + 6, 1096, SEA, 1262);
 		Curve air = new Curve(1062, 124.6, 1075, 125.6, 1092, 125.9, 1130, 128, 1165, 124.5, 1205, 107, 1240, 78, 1262, 63);
 		Curve sea = new Curve(SEA, 1262, SEA + 12, 1352, Field.LAP, 1476);
@@ -163,7 +163,7 @@ final class Script {
 			pose.spray = 1;
 		} else if (leg == legs[3]) {
 			pose.lean -= (float) Math.toDegrees(Math.atan2(climb, Math.max(0.1, speed))) * 0.95f;
-			pose.windWide = 5;
+			pose.windWide = 4;
 			pose.windStays = 16;
 			pose.spray = 0.6f;
 			pose.sprayColor = 0xb8a888;
@@ -255,9 +255,9 @@ final class Script {
 			return Shot.of(at.add(6.2 * Math.cos(around), 0.9 + 0.8 * part, 6.2 * Math.sin(around)), at.add(-0.7, 0.9, 0), 66);
 		}
 		if (t < LEAP) {
-			Vec3 eye = new Vec3(872, 108, 62);
-			Vec3 watched = new Vec3(Mth.lerp(0.62, 938, at.x), Mth.lerp(0.62, 98, at.y), 0);
-			return Shot.of(eye, watched, 52);
+			Vec3 eye = new Vec3(884, 101, 46);
+			Vec3 watched = new Vec3(Mth.lerp(0.9, 945, at.x), Mth.lerp(0.9, 98, at.y + 1), 0.5);
+			return Shot.of(eye, watched, 40);
 		}
 		if (t < SEA) {
 			float part = (t - LEAP) / (SEA - LEAP);
@@ -275,12 +275,12 @@ final class Script {
 		}
 		if (t < SKY) {
 			float part = (t - WIDE) / (SKY - WIDE);
-			return Shot.of(new Vec3(212.5 + 3 * part, Field.GROUND + 2.0, 15.5), new Vec3(212 + 3 * part, Field.GROUND + 5.0 - 0.8 * part, 0), 64);
+			return Shot.of(new Vec3(213.5 + 3 * part, Field.GROUND + 2.0, 14.5), new Vec3(213.5 + 3 * part, Field.GROUND + 5.0 - 0.8 * part, 0), 64);
 		}
 		float part = Shot.smooth(SKY - 30, END + 30, t);
 		double around = Mth.lerp(part, -0.1, 0.75);
 		double far = Mth.lerp(part, 2.6, 4.3);
-		return Shot.of(HIGH.add(far * Math.cos(around), Mth.lerp(part, 1.7, 2.9), far * Math.sin(around)), HIGH.add(0, 0.85, 0), 56);
+		return Shot.of(HIGH.add(far * Math.cos(around), Mth.lerp(part, 0.9, 1.75), far * Math.sin(around)), HIGH.add(0, 0.85, 0), 56);
 	}
 
 	private Shot ranking(float t) {
