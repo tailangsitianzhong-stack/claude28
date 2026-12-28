@@ -35,12 +35,19 @@ public final class LaserGame {
 	private int ticks;
 	private int next = COUNTDOWN;
 	private int dodged;
+	/** The one that comes next, chosen ahead as some have to wait for room. */
+	private Wave.Kind chosen;
+	private Wave.Kind last;
+	/** New kinds are shown as soon as their level is reached. */
+	private final java.util.Deque<Wave.Kind> fresh = new java.util.ArrayDeque<>();
+	private int boom = -1;
 
 	private LaserGame(ServerPlayer player, boolean practice) {
 		this.level = player.level();
 		this.practice = practice;
-		// the middle of a block, looking straight along one of the four ways
-		this.square = new Square(new Vec3(Math.floor(player.getX()) + 0.5, player.getY(), Math.floor(player.getZ()) + 0.5), player.getDirection());
+		// that of the stage one stands on, or else the middle of the block, looking straight along one of the four ways
+		this.square = Arena.find(player).map(Arena.Stage::square)
+				.orElseGet(() -> new Square(new Vec3(Math.floor(player.getX()) + 0.5, player.getY(), Math.floor(player.getZ()) + 0.5), player.getDirection()));
 	}
 
 	private static final Map<java.util.UUID, LaserGame> GAMES = new HashMap<>();
@@ -60,7 +67,8 @@ public final class LaserGame {
 	/** Sends a single one at the player. */
 	public static LaserGame practice(ServerPlayer player, Wave.Kind kind) {
 		LaserGame game = begin(player, true);
-		game.launch(player, kind);
+		// a late level for those that only then are what they are
+		game.launch(player, kind, kind == Wave.Kind.NET ? 5 : Math.max(1, kind.level));
 		return game;
 	}
 
@@ -129,8 +137,10 @@ public final class LaserGame {
 			sound(player, SoundEvents.PLAYER_LEVELUP, 1.4f);
 		}
 		if (!practice && ticks >= next) {
-			launch(player, Wave.Kind.values()[level.getRandom().nextInt(Wave.Kind.values().length)]);
-			next = ticks + gap(level());
+			send(player);
+		}
+		if (ticks == boom) {
+			sound(player, SoundEvents.WARDEN_SONIC_BOOM, 1.2f);
 		}
 		int before = level();
 		for (Iterator<Map.Entry<Integer, Integer>> i = coming.entrySet().iterator(); i.hasNext(); ) {
@@ -150,17 +160,58 @@ public final class LaserGame {
 			return;
 		}
 		if (level() > before) {
-			title(player, null, Component.translatable("laserdodge.level", level()).withStyle(ChatFormatting.AQUA), 24);
+			Component news = Component.translatable("laserdodge.level", level()).withStyle(ChatFormatting.AQUA);
+			for (Wave.Kind kind : Wave.Kind.values()) {
+				if (kind.level == level()) {
+					fresh.add(kind);
+					news = Component.translatable("laserdodge.new", level(), Component.translatable("laserdodge.kind." + kind.name().toLowerCase(java.util.Locale.ROOT))).withStyle(ChatFormatting.LIGHT_PURPLE);
+				}
+			}
+			title(player, null, news, 24);
 			sound(player, SoundEvents.PLAYER_LEVELUP, 1.0f);
 		}
 		player.sendSystemMessage(Component.translatable("laserdodge.count", level(), dodged), true);
 	}
 
-	private void launch(ServerPlayer player, Wave.Kind kind) {
-		Wave wave = Wave.of(ids++, kind, speed(level()), square.inside(player.position()).x, level.getRandom());
+	/** Chooses the next one, and sends it off when there is room for it. */
+	private void send(ServerPlayer player) {
+		if (chosen == null) {
+			if (!fresh.isEmpty()) {
+				chosen = fresh.poll();
+			} else {
+				java.util.List<Wave.Kind> known = java.util.Arrays.stream(Wave.Kind.values()).filter(k -> k.level <= level()).toList();
+				do {
+					chosen = known.get(level.getRandom().nextInt(known.size()));
+				} while (chosen.alone() && chosen == last);
+			}
+			if (chosen == Wave.Kind.NET && last == Wave.Kind.SIDE) {
+				next = ticks + 8; // time to stand again
+				return;
+			}
+		}
+		if (chosen.alone() && !coming.isEmpty()) {
+			return;
+		}
+		Wave wave = launch(player, chosen, level());
+		next = ticks + (chosen.alone() ? wave.passes() + 8 : chosen == Wave.Kind.NET ? gap(level()) + 12 : gap(level()));
+		last = chosen;
+		chosen = null;
+	}
+
+	private Wave launch(ServerPlayer player, Wave.Kind kind, int of) {
+		Wave wave = Wave.of(ids++, kind, of, square.inside(player.position()).x, level.getRandom());
 		coming.put(wave.id(), wave.passes() + GRACE);
 		ServerPlayNetworking.send(player, new Payloads.Launch(wave));
-		sound(player, SoundEvents.BEACON_POWER_SELECT, kind == Wave.Kind.LOW ? 0.8f : kind == Wave.Kind.HIGH ? 1.6f : 1.2f);
+		switch (kind) {
+			case SPIN -> sound(player, SoundEvents.BEACON_ACTIVATE, 1.8f);
+			case BIG -> {
+				sound(player, SoundEvents.WARDEN_SONIC_CHARGE, 1.3f);
+				boom = ticks + wave.warn();
+			}
+			case NET -> sound(player, SoundEvents.BEACON_POWER_SELECT, 0.6f);
+			default -> sound(player, SoundEvents.BEACON_POWER_SELECT, kind == Wave.Kind.LOW ? 0.8f : kind == Wave.Kind.HIGH ? 1.6f : 1.2f);
+		}
+		return wave;
 	}
 
 	static void hit(ServerPlayer player, int wave) {

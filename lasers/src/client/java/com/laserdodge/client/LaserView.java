@@ -47,23 +47,89 @@ final class LaserView {
 	}
 
 	private static void wave(PoseStack.Pose pose, VertexConsumer buffer, Square square, Wave wave, float age) {
+		switch (wave.kind()) {
+			case SPIN -> spin(pose, buffer, square, wave, age);
+			case BIG -> big(pose, buffer, square, wave, age);
+			default -> across(pose, buffer, square, wave, age);
+		}
+	}
+
+	private static void across(PoseStack.Pose pose, VertexConsumer buffer, Square square, Wave wave, float age) {
 		double ahead = wave.ahead(age);
 		float shines = Mth.clamp(age / GROWS, 0.0f, 1.0f) * (float) Mth.clamp(1.0 - (-ahead - FADES) / 4.0, 0.0, 1.0);
-		float flicker = 1.0f + 0.12f * Mth.sin(age * 2.1f);
-		int colour = wave.kind().colour;
-		for (Beam beam : wave.beams()) {
-			Vec3 from = square.at(beam.x0(), beam.y0(), ahead);
-			Vec3 to = square.at(beam.x1(), beam.y1(), ahead);
-			bar(pose, buffer, from, to, Beam.RADIUS, colour(0xFFFFFF, shines));
-			bar(pose, buffer, from, to, Beam.RADIUS * 1.7f * flicker, colour(colour, 0.85f * shines));
-			bar(pose, buffer, from, to, Beam.RADIUS * 3.2f * flicker, colour(colour, 0.28f * shines));
-			bar(pose, buffer, from, to, Beam.RADIUS * 5.5f * flicker, colour(colour, 0.10f * shines));
+		boolean net = wave.kind() == Wave.Kind.NET;
+		for (int i = 0; i < wave.beams().size(); i++) {
+			Beam beam = wave.beams().get(i);
+			// the frame of the hole is green
+			int colour = net && i < 3 ? 0x40FF60 : wave.kind().colour;
+			beam(pose, buffer, square.at(beam.x0(), beam.y0(), ahead), square.at(beam.x1(), beam.y1(), ahead), colour, shines, age, !net || i < 3);
+			if (net && beam.y0() > 0.0f) {
+				continue;
+			}
 			// its light on the floor tells how far away it is
 			double x0 = Math.min(beam.x0(), beam.x1()) - 0.12;
 			double x1 = Math.max(beam.x0(), beam.x1()) + 0.12;
 			floor(pose, buffer, square, x0, x1, ahead - 0.15, ahead + 0.15, colour(colour, 0.55f * shines), colour(colour, 0.55f * shines));
 			floor(pose, buffer, square, x0, x1, ahead + 0.15, ahead + 1.6, colour(colour, 0.35f * shines), colour(colour, 0.0f));
 		}
+	}
+
+	private static void spin(PoseStack.Pose pose, VertexConsumer buffer, Square square, Wave wave, float age) {
+		float turns = wave.warn() + 360.0f / wave.speed();
+		float shines = (float) Mth.clamp(age / GROWS, 0.0, 1.0) * Mth.clamp(1.0f - (age - turns) / 4.0f, 0.0f, 1.0f);
+		if (age < wave.warn()) {
+			shines *= 0.55f + 0.45f * Mth.sin(age * 1.3f); // blinks until it starts
+		}
+		Beam arm = wave.arm(age);
+		Vec3 from = square.at(arm.x0(), Wave.KNEE, arm.y0());
+		Vec3 to = square.at(arm.x1(), Wave.KNEE, arm.y1());
+		beam(pose, buffer, from, to, wave.kind().colour, shines, age, true);
+		bar(pose, buffer, square.at(0.0, 0.0, Wave.PIVOT), square.at(0.0, Wave.KNEE + 0.25, Wave.PIVOT), 0.18f, colour(wave.kind().colour, 0.8f * shines));
+		floor(pose, buffer, square.at(arm.x0(), 0.03, arm.y0()), square.at(arm.x1(), 0.03, arm.y1()), 0.25, colour(wave.kind().colour, 0.45f * shines));
+	}
+
+	private static void big(PoseStack.Pose pose, VertexConsumer buffer, Square square, Wave wave, float age) {
+		double x = wave.from();
+		double lane = Wave.LANE;
+		int colour = wave.kind().colour;
+		if (age < wave.warn()) {
+			// blinks faster the nearer it is
+			float nearer = age / wave.warn();
+			float shines = 0.18f + 0.22f * nearer + 0.18f * Mth.sin(age * (0.6f + nearer));
+			floor(pose, buffer, square, x - lane, x + lane, -Square.HALF, Wave.STARTS, colour(colour, shines), colour(colour, shines * 0.4f));
+			for (double side : new double[] {x - lane, x + lane}) {
+				bar(pose, buffer, square.at(side, 0.05, -Square.HALF), square.at(side, 0.05, Wave.STARTS), 0.04f, colour(colour, 0.9f));
+			}
+			return;
+		}
+		float shines = Mth.clamp(1.0f - (age - wave.warn() - Wave.FIRES) / 6.0f, 0.0f, 1.0f);
+		float grown = Mth.clamp((age - wave.warn()) / 2.0f, 0.2f, 1.0f);
+		Vec3 from = square.at(x, 1.3, Wave.STARTS);
+		Vec3 to = square.at(x, 1.3, -Square.HALF);
+		float flicker = 1.0f + 0.08f * Mth.sin(age * 3.0f);
+		bar(pose, buffer, from, to, 0.45f * grown * flicker, colour(0xFFFFFF, 0.85f * shines));
+		bar(pose, buffer, from, to, 0.8f * grown * flicker, colour(colour, 0.5f * shines));
+		bar(pose, buffer, from, to, (float) lane * grown * flicker, colour(colour, 0.22f * shines));
+		floor(pose, buffer, square, x - lane, x + lane, -Square.HALF, Wave.STARTS, colour(colour, 0.6f * shines), colour(colour, 0.6f * shines));
+	}
+
+	/** A white core in coloured light. */
+	private static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, int colour, float shines, float age, boolean wide) {
+		float flicker = 1.0f + 0.12f * Mth.sin(age * 2.1f);
+		// the bars of a net stand close together and would be one white wall
+		bar(pose, buffer, from, to, Beam.RADIUS * (wide ? 1.0f : 0.5f), colour(0xFFFFFF, (wide ? 1.0f : 0.45f) * shines));
+		bar(pose, buffer, from, to, Beam.RADIUS * 1.7f * flicker, colour(colour, (wide ? 0.85f : 0.6f) * shines));
+		bar(pose, buffer, from, to, Beam.RADIUS * 3.2f * flicker, colour(colour, (wide ? 0.28f : 0.14f) * shines));
+		if (wide) {
+			bar(pose, buffer, from, to, Beam.RADIUS * 5.5f * flicker, colour(colour, 0.10f * shines));
+		}
+	}
+
+	/** A strip on the floor along any line. */
+	private static void floor(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, double width, int colour) {
+		Vec3 along = to.subtract(from).normalize();
+		Vec3 side = new Vec3(-along.z, 0.0, along.x).scale(width / 2.0);
+		quad(pose, buffer, from.add(side), from.subtract(side), to.subtract(side), to.add(side), colour, colour);
 	}
 
 	private static void edge(PoseStack.Pose pose, VertexConsumer buffer, Square square) {

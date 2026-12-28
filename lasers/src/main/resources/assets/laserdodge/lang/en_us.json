@@ -8,5 +8,16 @@
 	"laserdodge.stopped": "Stopped: %s dodged",
 	"laserdodge.not_running": "There is no game to stop",
 	"laserdodge.safe": "Dodged!",
-	"laserdodge.hit": "Hit!"
+	"laserdodge.hit": "Hit!",
+	"laserdodge.new": "LEVEL %s - NEW: %s",
+	"laserdodge.kind.low": "low laser",
+	"laserdodge.kind.high": "high laser",
+	"laserdodge.kind.side": "upright lasers",
+	"laserdodge.kind.net": "laser net",
+	"laserdodge.kind.spin": "turning laser",
+	"laserdodge.kind.big": "giant beam",
+	"laserdodge.arena.built": "Stage built. /laser start to play, /laser remove to take it away",
+	"laserdodge.arena.no_room": "No room for the stage up there",
+	"laserdodge.arena.removed": "Stage removed",
+	"laserdodge.arena.none": "You are not on a stage"
 }

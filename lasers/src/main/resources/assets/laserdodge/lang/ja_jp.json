@@ -8,5 +8,16 @@
 	"laserdodge.stopped": "終了: %s本よけた",
 	"laserdodge.not_running": "ゲームは始まっていません",
 	"laserdodge.safe": "よけた!",
-	"laserdodge.hit": "当たった!"
+	"laserdodge.hit": "当たった!",
+	"laserdodge.new": "レベル %s　新登場: %s",
+	"laserdodge.kind.low": "足元レーザー",
+	"laserdodge.kind.high": "頭上レーザー",
+	"laserdodge.kind.side": "縦レーザー",
+	"laserdodge.kind.net": "レーザー網",
+	"laserdodge.kind.spin": "回転レーザー",
+	"laserdodge.kind.big": "極太ビーム",
+	"laserdodge.arena.built": "ステージができました。/laser start で開始、/laser remove で片付けます",
+	"laserdodge.arena.no_room": "上空にステージを置く場所がありません",
+	"laserdodge.arena.removed": "ステージを片付けました",
+	"laserdodge.arena.none": "ステージの上にいません"
 }

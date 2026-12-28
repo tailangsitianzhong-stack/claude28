@@ -37,6 +37,13 @@ public final class LaserDodgeClient implements ClientModInitializer {
 	private static int looksOn;
 	private static AABB before;
 
+	/** How often something has hit, ever; the tests look at it. */
+	private static int hits;
+
+	public static int hits() {
+		return hits;
+	}
+
 	public static List<Coming> waves() {
 		return List.copyOf(WAVES);
 	}
@@ -99,6 +106,7 @@ public final class LaserDodgeClient implements ClientModInitializer {
 		for (Coming coming : WAVES) {
 			if (!over && !coming.spent && coming.wave.hits(was, now, coming.age)) {
 				coming.spent = true;
+				hits++;
 				ClientPlayNetworking.send(new Payloads.Hit(coming.wave.id()));
 			}
 			coming.age++;

@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
-/** /laser start, /laser stop, and /laser test with low, high or side for a single one. */
+/** /laser start and stop, /laser arena and remove for the stage, and /laser test with a kind for a single one. */
 public final class LaserDodge implements ModInitializer {
 	public static final String ID = "laserdodge";
 
@@ -28,7 +28,10 @@ public final class LaserDodge implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(Payloads.Hit.TYPE, (payload, context) -> LaserGame.hit(context.player(), payload.wave()));
 		ServerTickEvents.END_SERVER_TICK.register(LaserGame::tickAll);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LaserGame.stop(handler.getPlayer()));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LaserGame.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			LaserGame.clear();
+			Arena.clear();
+		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> {
 			LiteralArgumentBuilder<CommandSourceStack> test = Commands.literal("test");
 			for (Wave.Kind kind : Wave.Kind.values()) {
@@ -50,6 +53,26 @@ public final class LaserDodge implements ModInitializer {
 							return 0;
 						}
 						context.getSource().sendSuccess(() -> Component.translatable("laserdodge.stopped", game.dodged()), false);
+						return 1;
+					}))
+					.then(Commands.literal("arena").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(context -> {
+						ServerPlayer player = context.getSource().getPlayerOrException();
+						LaserGame.stop(player);
+						if (!Arena.build(player)) {
+							context.getSource().sendFailure(Component.translatable("laserdodge.arena.no_room"));
+							return 0;
+						}
+						context.getSource().sendSuccess(() -> Component.translatable("laserdodge.arena.built"), false);
+						return 1;
+					}))
+					.then(Commands.literal("remove").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(context -> {
+						ServerPlayer player = context.getSource().getPlayerOrException();
+						LaserGame.stop(player);
+						if (!Arena.remove(player)) {
+							context.getSource().sendFailure(Component.translatable("laserdodge.arena.none"));
+							return 0;
+						}
+						context.getSource().sendSuccess(() -> Component.translatable("laserdodge.arena.removed"), false);
 						return 1;
 					}))
 					.then(test));
