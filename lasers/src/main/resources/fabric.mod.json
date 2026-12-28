@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "laserdodge",
+	"version": "${version}",
+	"name": "Laser Dodge",
+	"description": "Lasers come at you, faster and faster. Jump, duck, step aside: one touch and you are out.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.laserdodge.LaserDodge"
+		],
+		"client": [
+			"com.laserdodge.client.LaserDodgeClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

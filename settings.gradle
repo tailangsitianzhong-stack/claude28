@@ -13,3 +13,6 @@ rootProject.name = 'delversrealm'
 
 // Delvers' Companions, a mod of its own that works with and without this one
 include 'companions'
+
+// Laser Dodge, a small game that has nothing to do with the other two
+include 'lasers'

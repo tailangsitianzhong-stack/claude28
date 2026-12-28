@@ -1,0 +1,12 @@
+{
+	"laserdodge.go": "スタート!",
+	"laserdodge.level": "レベル %s",
+	"laserdodge.out": "OUT",
+	"laserdodge.score": "レベル %s・%s本よけた",
+	"laserdodge.left": "枠の外に出た",
+	"laserdodge.count": "レベル %s　よけた数 %s",
+	"laserdodge.stopped": "終了: %s本よけた",
+	"laserdodge.not_running": "ゲームは始まっていません",
+	"laserdodge.safe": "よけた!",
+	"laserdodge.hit": "当たった!"
+}

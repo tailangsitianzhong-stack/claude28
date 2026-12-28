@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "laserdodge-test",
+	"version": "1.0.0",
+	"name": "Laser Dodge tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.laserdodge.test.LaserClientTest"
+		]
+	},
+	"depends": {
+		"laserdodge": "*"
+	}
+}

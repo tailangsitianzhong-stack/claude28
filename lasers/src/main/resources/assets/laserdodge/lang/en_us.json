@@ -1,0 +1,12 @@
+{
+	"laserdodge.go": "GO!",
+	"laserdodge.level": "LEVEL %s",
+	"laserdodge.out": "OUT",
+	"laserdodge.score": "Level %s - %s dodged",
+	"laserdodge.left": "You left the square",
+	"laserdodge.count": "Level %s   Dodged %s",
+	"laserdodge.stopped": "Stopped: %s dodged",
+	"laserdodge.not_running": "There is no game to stop",
+	"laserdodge.safe": "Dodged!",
+	"laserdodge.hit": "Hit!"
+}
