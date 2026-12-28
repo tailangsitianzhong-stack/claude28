@@ -26,20 +26,20 @@ final class Script {
 
 	/** How many run, one after the other. */
 	static final int RUNNERS = 9;
-	/** How far an arrow gets in a tick: as fast as from a player's bow. */
-	private static final double SPEED = 3.0;
-	static final Hit FIRST = Hit.of(80, 8);
+	/** How far an arrow gets in a tick: slowly enough to follow it with the eyes. */
+	private static final double SPEED = 2.2;
+	static final Hit FIRST = Hit.of(80, 12);
 	/** The first arrow goes past the player, and from here on the camera is on its own. */
-	static final int PASSES = FIRST.shot + 3;
-	static final Hit SECOND = Hit.of(FIRST.to + 20, 14);
+	static final int PASSES = FIRST.shot + 4;
+	static final Hit SECOND = Hit.of(FIRST.to + 20, 18);
 	/** The cave is one brawl from here to the third arrow. */
 	static final int BRAWL = SECOND.to;
-	static final Hit THIRD = Hit.of(BRAWL + 66, 16);
+	static final Hit THIRD = Hit.of(BRAWL + 66, 22);
 	/** That one and its friends make for the portal. */
 	static final int HELL = THIRD.to;
 	/** Out of it they come, into the cave, and at everybody who is there. */
 	static final int OUT = HELL + 18;
-	static final Hit LAST = Hit.of(OUT + 80, 20);
+	static final Hit LAST = Hit.of(OUT + 80, 28);
 	/** It turns round to see who that was, and comes. */
 	static final int RISES = LAST.to;
 	static final int RUSH = RISES + 26;
@@ -118,13 +118,15 @@ final class Script {
 		int aside = SECOND.shot + 1;
 		a.stays(aside).at(aside + 5, -1.6, 3.4).hops(aside, 0.8f);
 		second = fly(b, SECOND.shot, SECOND.hits, c, null, false);
+		follows(me, second);
+		a.looks(aside + 5, second::line);
 		i = 0;
 		for (Actor looker : List.of(a, b, me)) {
 			looker.looks(SECOND.hits + 2 + 2 * i++, c);
 		}
 
 		// everybody against everybody
-		me.ducks(BRAWL + 22, THIRD.to);
+		me.ducks(BRAWL + 22, THIRD.shot - 4);
 		wanders(me, BRAWL + 2, 1.8, 4.6, -2.2, 3.6);
 		c.stays(SECOND.hits);
 		wanders(a, BRAWL, -3.0, 6.4, -1.0, 8.0, -2.6, 10.6);
@@ -139,6 +141,7 @@ final class Script {
 		d.stays(THIRD.shot + 1).at(THIRD.shot + 6, 3.2, 17.6).hops(THIRD.shot + 1, 0.8f);
 		w1.looks(THIRD.shot + 6, hell(-9, 1.5, 34));
 		third = fly(b, THIRD.shot, THIRD.hits, w1, null, true);
+		follows(me, third);
 		w1.looks(THIRD.hits + 4, hell(0, 1.5, 0));
 
 		// it is not going to stand for that, nor are its friends: through the portal they come
@@ -174,6 +177,7 @@ final class Script {
 		w2.looks(shot - 16, e);
 		w2.stays(shot + 1).at(shot + 6, -0.6, 17.4).hops(shot + 1, 0.8f);
 		last = fly(e, LAST.shot, LAST.hits, wither, null, true);
+		follows(me, last);
 		for (Flight followed : List.of(first, second, third, last)) {
 			followed.plain = true;
 		}
@@ -234,6 +238,11 @@ final class Script {
 		Flight flight = new Flight(by, from, to, hits, end, through);
 		flights.add(flight);
 		return flight;
+	}
+
+	/** Follows it with the eyes, and once it has gone into the portal, looks at that. */
+	private static void follows(Actor who, Flight arrow) {
+		who.looks(arrow.from, t -> arrow.through && arrow.line(t).z > Terrain.GATE ? new Vec3(0, 1.5, Terrain.GATE) : arrow.line(t));
 	}
 
 	/** Goes from one place to the next, in even steps up to the next stray arrow, and stops there. */
@@ -297,8 +306,13 @@ final class Script {
 			return null;
 		}
 		if (t < FIRST.hits - 0.3f) {
-			// round with the arrow and after it, out of the player's own eyes
-			return own.towards(first.chase(stage, t, 66), smooth(PASSES, PASSES + 3.5f, t));
+			// the player's own eyes go round with it, and then after it
+			float passes = Shot.of(own.eye(), Flight.world(stage, first.line(PASSES)), 70).yaw();
+			Shot sees = Shot.of(own.eye(), Flight.world(stage, first.line(t + 0.6f)), own.fov());
+			float turned = Mth.wrapDegrees(passes - own.yaw()) + Mth.wrapDegrees(sees.yaw() - passes);
+			float round = smooth(PASSES - 0.5f, PASSES + 3.5f, t);
+			Shot looks = new Shot(own.eye(), own.yaw() + turned * round, Mth.lerp(round, own.pitch(), sees.pitch()), own.fov());
+			return looks.towards(first.chase(stage, t, 66), smooth(PASSES + 2.5f, FIRST.hits - 1.0f, t));
 		}
 		if (t < FIRST.to) {
 			return front(stage, b, first, t, FIRST);

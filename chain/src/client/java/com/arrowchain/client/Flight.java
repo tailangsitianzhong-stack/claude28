@@ -17,7 +17,7 @@ final class Flight {
 	/** The camera follows it: no sparks, which would be all there is to see. */
 	boolean plain;
 	/** Whether what comes out of the one portal has gone into the other. */
-	private final boolean through;
+	final boolean through;
 	/** For one that hits nobody: where it ends, and what it goes past on its way. */
 	private Vec3 end;
 	Vec3 past;

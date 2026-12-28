@@ -173,10 +173,10 @@ final class ChainFilm {
 		switch (t) {
 			case 6, 47 -> input.holdKey(o -> o.keyUp);
 			case 17, 58 -> input.releaseKey(o -> o.keyUp);
-			case 35 -> input.holdKey(o -> o.keyLeft);
-			case 44 -> input.releaseKey(o -> o.keyLeft);
-			case 71 -> input.holdKey(o -> o.keyRight);
-			case 83 -> input.releaseKey(o -> o.keyRight);
+			case 35 -> input.holdKey(o -> o.keyRight);
+			case 44 -> input.releaseKey(o -> o.keyRight);
+			case 71 -> input.holdKey(o -> o.keyLeft);
+			case 84 -> input.releaseKey(o -> o.keyLeft);
 			default -> {}
 		}
 		if (t == 53 || t == 62) {
@@ -194,7 +194,13 @@ final class ChainFilm {
 		if (foe == null || Scene.directs()) {
 			return;
 		}
-		Vec3 way = foe.getPosition(part).add(0, 1.25, 0).subtract(player.getEyePosition(part));
+		Vec3 at = foe.getPosition(part).add(0, 1.25, 0);
+		Entity arrow = client.level.getEntity(-7100);
+		float t = Scene.clock() - 1 + part;
+		if (arrow != null && t > 38 && t < 50) { // a glance at the one that has just missed
+			at = at.lerp(arrow.getPosition(part), 0.55 * Math.sin((t - 38) / 12 * Math.PI));
+		}
+		Vec3 way = at.subtract(player.getEyePosition(part));
 		float wants = (float) Math.toDegrees(Math.atan2(-way.x, way.z)) + (float) (1.6 * Math.sin(seconds * 2.3) + 0.8 * Math.sin(seconds * 5.1));
 		float high = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())) + (float) (1.0 * Math.sin(seconds * 1.7 + 1));
 		if (Float.isNaN(yaw)) {

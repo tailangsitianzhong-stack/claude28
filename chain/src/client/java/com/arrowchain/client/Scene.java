@@ -199,7 +199,7 @@ public final class Scene {
 			Vec3 at = script.wither.place(clock);
 			bursts(new Vec3((clock * 5 % 9 - 4) * 0.8, 0, at.z - 3.5));
 		}
-		boolean leaves = clock == Script.THIRD.hits() - 9 || clock == Script.LAST.hits() - 16;
+		boolean leaves = clock == Script.THIRD.hits() - 12 || clock == Script.LAST.hits() - 23;
 		if (leaves || clock == Script.OUT + 5 || clock == Script.BACK) {
 			sound(SoundEvents.PORTAL_TRAVEL, new Vec3(0, leaves ? Terrain.ABOVE + 1.5 : 1.5, Terrain.GATE), 0.25f, 1.5f);
 		}
