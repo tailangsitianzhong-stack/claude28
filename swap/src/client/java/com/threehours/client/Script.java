@@ -144,9 +144,9 @@ final class Script {
 
 		Actor one = plant(40.5, 678.5, 0.85);
 		Actor two = plant(38.5, 679.5, 0.85);
-		Actor farmer = being("farmer", Being.Kind.WHEAT, 40.5, 679.9, 1.25, Items.IRON_HOE);
-		Actor other = being("other farmer", Being.Kind.WHEAT, 38.6, 680.9, 1.25, Items.IRON_HOE);
-		Actor third = being("third farmer", Being.Kind.WHEAT, 34.2, 681.5, 1.25, Items.IRON_HOE);
+		Actor farmer = being("farmer", Being.Kind.WHEAT, 40.5, 679.9, 1.55, Items.IRON_HOE);
+		Actor other = being("other farmer", Being.Kind.WHEAT, 38.6, 680.9, 1.55, Items.IRON_HOE);
+		Actor third = being("third farmer", Being.Kind.WHEAT, 34.2, 681.5, 1.55, Items.IRON_HOE);
 		third.walks(OFF + 30, 0.09, 33.5, 676, 33.0, 672);
 		harvests(farmer, one, PULL, t -> COMPOSTER.add(0, -0.7, 0), true);
 		harvests(other, two, PULL2, t -> new Vec3(34.6, Terrain.floor(34.6, 679.4, 67) + 0.55, 679.4), false);
@@ -278,12 +278,13 @@ final class Script {
 			Vec3 goes = steve.place(t + 2).subtract(steve.place(t - 2)).multiply(1, 0, 1);
 			return goes.length() < 0.01 ? new Vec3(-1, 0, 0) : goes.normalize();
 		};
-		pig.flies(0, 9999, t -> steve.place(t).subtract(way.apply(t).scale(0.28)).add(0, 1.02 + 0.05 * Math.abs(Mth.sin(t * 0.7f)), 0));
-		pig.tilt = t -> new Tilt(-24, 0, 0.2f);
+		pig.flies(0, 9999, t -> steve.place(t).subtract(way.apply(t).scale(0.14)).add(0, 1.02 + 0.05 * Math.abs(Mth.sin(t * 0.7f)), 0));
+		pig.upright = true;
+		pig.tilt = t -> new Tilt(-84 + 3 * Mth.sin(t * 0.7f), 0, 0.53f);
 		pig.looks(0, (Function<Float, Vec3>) null).looks(RIDER + 10, me).looks(RIDER + 46, (Function<Float, Vec3>) null);
 		thing(Items.CARROT_ON_A_STICK, t -> {
 			Vec3 goes = way.apply(t);
-			return new Thing.Pose(steve.place(t).add(goes.scale(1.15)).add(0, 2.05 + 0.05 * Mth.sin(t * 0.7f), 0), Shot.yaw(Vec3.ZERO, goes) + 90, 0, -12, 1.5f);
+			return new Thing.Pose(steve.place(t).add(goes.scale(0.86)).add(-goes.z * 0.14, 2.2 + 0.05 * Mth.sin(t * 0.7f), goes.x * 0.14), Shot.yaw(Vec3.ZERO, goes) + 90, 0, -12, 1.2f);
 		});
 		for (int t = RIDER - 30; t < RIDER + 70; t += 29) {
 			int now = t;
@@ -514,7 +515,8 @@ final class Script {
 			body.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(holds));
 		}
 		Actor who = actor(name, body, x, z);
-		who.nods = kind == Being.Kind.STEVE ? 60 : 16;
+		who.whole = kind != Being.Kind.STEVE;
+		who.nods = who.whole ? 14 : 60;
 		scale(who, scale);
 		return who;
 	}

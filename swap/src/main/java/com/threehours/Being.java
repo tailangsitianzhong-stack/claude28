@@ -4,7 +4,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
 
-/** Somebody the game does not have: wheat on two legs, an ore with a pickaxe, or Steve himself. They only ever are in a player's own game. */
+/** Somebody the game does not have: wheat with a hoe, an ore with a pickaxe, or Steve himself. They only ever are in a player's own game. */
 public final class Being extends PathfinderMob {
 	public enum Kind {
 		WHEAT, ORE, STEVE

@@ -32,10 +32,14 @@ final class Actor {
 	Function<Float, Tilt> tilt;
 	/** How far both arms are up. */
 	Function<Float, Float> arms;
+	/** Something on four legs that sits like somebody on two. */
+	boolean upright;
 	/** How far a step reaches, for its sound. */
 	double steps = 1.4;
 	/** How far the head goes up and down. */
 	float nods = 60;
+	/** All of one piece: turns as a whole, and hops where others walk. */
+	boolean whole;
 	private final TreeMap<Integer, Vec3> path = new TreeMap<>();
 	private final List<Flies> flies = new ArrayList<>();
 	private final List<Span> away = new ArrayList<>();
@@ -137,6 +141,9 @@ final class Actor {
 				up += 4.0 * hop.getValue() * part * (1 - part);
 			}
 		}
+		if (whole && goes != Vec3.ZERO) {
+			up += 0.2 * Math.abs(Mth.sin(t * 0.55f));
+		}
 		return new Vec3(at.x, up, at.z);
 	}
 
@@ -174,7 +181,7 @@ final class Actor {
 			if (going || Math.abs(off) > 40 || Math.abs(off) > 6 && body.tickCount % 60 < 12) {
 				bodyYaw += Mth.clamp(off * 0.3f, -30, 30);
 			}
-			bodyYaw = yaw - Mth.clamp(Mth.wrapDegrees(yaw - bodyYaw), -75, 75);
+			bodyYaw = whole ? yaw : yaw - Mth.clamp(Mth.wrapDegrees(yaw - bodyYaw), -75, 75);
 		}
 		float before = atOnce ? yaw : body.yHeadRotO;
 		body.setYHeadRot(before + Mth.wrapDegrees(yaw - before));

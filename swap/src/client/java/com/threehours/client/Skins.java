@@ -75,7 +75,6 @@ final class Skins {
 				part(to, i * 16, 0, 16, 16, wheat, 0, 0, 16, 16);
 			}
 			other(block("hay_block_side"), hay -> part(to, 0, 16, 64, 32, hay, 0, 0, 16, 8));
-			eyes(to);
 		});
 		make(ORE, 64, 64, block("diamond_ore"), (to, ore) -> {
 			for (int i = 0; i < 4; i++) {
@@ -87,17 +86,7 @@ final class Skins {
 					part(to, i * 16, 32, 16, 16, stone, 0, 0, 16, 16);
 				}
 			});
-			eyes(to);
 		});
-	}
-
-	/** White at 0, 56 and black at 8, 56. */
-	private static void eyes(NativeImage to) {
-		for (int x = 0; x < 16; x++) {
-			for (int y = 56; y < 64; y++) {
-				to.setPixel(x, y, x < 8 ? 0xfff4f4f4 : 0xff101014);
-			}
-		}
 	}
 
 	private static Identifier block(String name) {

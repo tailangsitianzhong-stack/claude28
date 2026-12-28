@@ -37,6 +37,8 @@ public final class Scene {
 	public static final RenderStateDataKey<Vector3f> TILT = RenderStateDataKey.create(() -> "threehours tilt");
 	public static final RenderStateDataKey<Float> ARMS = RenderStateDataKey.create(() -> "threehours arms");
 	public static final RenderStateDataKey<Boolean> HEADLESS = RenderStateDataKey.create(() -> "threehours headless");
+	/** Sits like somebody on two legs. */
+	public static final RenderStateDataKey<Boolean> UPRIGHT = RenderStateDataKey.create(() -> "threehours upright");
 	private static final int BLACK = 14;
 
 	private static Script script;
@@ -231,6 +233,7 @@ public final class Scene {
 		float t = actor == null ? 0 : Math.max(0, time());
 		state.setData(SKIN, actor == null ? null : actor.skin);
 		state.setData(ARMS, actor == null || actor.arms == null ? 0.0f : actor.arms.apply(t));
+		state.setData(UPRIGHT, actor != null && actor.upright);
 		state.setData(HEADLESS, actor != null && actor.headless.apply(t));
 		Actor.Tilt tilt = actor == null || actor.tilt == null ? null : actor.tilt.apply(t);
 		if (actor != null && entity instanceof AbstractFish) {
