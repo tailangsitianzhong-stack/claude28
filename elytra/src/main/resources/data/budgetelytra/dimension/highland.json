@@ -1,0 +1,13 @@
+{
+	"type": "budgetelytra:highland",
+	"generator": {
+		"type": "minecraft:flat",
+		"settings": {
+			"biome": "budgetelytra:highland",
+			"lakes": false,
+			"features": false,
+			"layers": [],
+			"structure_overrides": []
+		}
+	}
+}

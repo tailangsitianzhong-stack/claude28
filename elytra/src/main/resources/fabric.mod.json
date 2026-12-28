@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "budgetelytra",
+	"version": "${version}",
+	"name": "Budget Elytra",
+	"description": "Somebody hits a wall, is flat from then on, and makes himself useful.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.budgetelytra.BudgetElytra"
+		],
+		"client": [
+			"com.budgetelytra.client.BudgetClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "budgetelytra.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

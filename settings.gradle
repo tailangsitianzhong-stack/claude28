@@ -22,3 +22,4 @@ include 'chain'
 
 // Three Hours of Sleep, a comic walk through a village where everybody has changed places
 include 'swap'
+include 'elytra'

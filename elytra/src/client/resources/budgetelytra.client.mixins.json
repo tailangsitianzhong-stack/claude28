@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "com.budgetelytra.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"ClientLevelMixin",
+		"EntityRenderDispatcherMixin",
+		"GameRendererMixin",
+		"KeyboardInputMixin",
+		"MouseHandlerMixin",
+		"ToastManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
