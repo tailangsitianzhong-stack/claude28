@@ -94,7 +94,9 @@ final class Film {
 		Vec3[] last = {null};
 		for (int i = 0; ; i++) {
 			int due = i * 20 / FPS;
+			float part = (i * 20 % FPS) / (float) FPS;
 			ear.now = i / (double) FPS;
+			context.runOnClient(client -> Scene.fixed = part); // or what the game draws in between is already in the next shot
 			while (ticks < due) {
 				context.waitTick();
 				ticks++;
@@ -102,7 +104,6 @@ final class Film {
 			if (!context.computeOnClient(client -> Scene.plays())) {
 				break;
 			}
-			float part = (i * 20 % FPS) / (float) FPS;
 			double seconds = i / (double) FPS;
 			int clock = context.computeOnClient(client -> Scene.clock());
 			boolean wanted = i % every == 0 && clock >= from && clock < to;
@@ -139,7 +140,10 @@ final class Film {
 			where.add(context.computeOnClient(client -> String.format(Locale.ROOT, "%.4f\t%d\t%.2f", seconds, clock, client.gameRenderer.getMainCamera().position().y)));
 		}
 		writing.forEach(CompletableFuture::join);
-		context.runOnClient(client -> client.getSoundManager().removeListener(ear));
+		context.runOnClient(client -> {
+			Scene.fixed = -1;
+			client.getSoundManager().removeListener(ear);
+		});
 		try {
 			Files.write(folder.resolve("sounds.tsv"), ear.heard);
 			Files.write(folder.resolve("where.tsv"), where);

@@ -28,6 +28,8 @@ public final class Scene {
 	private static ClientLevel level;
 	private static Runner steve;
 	private static final List<Entity> CAST = new ArrayList<>();
+	/** For the film: the part of the tick at which everything is, whatever the game itself thinks; or less than nothing. */
+	public static float fixed = -1;
 	/** For the tests: stands still, until all of the land is there. */
 	public static boolean held;
 	private static int clock;
@@ -131,7 +133,7 @@ public final class Scene {
 
 	/** The moment that is drawn: always from what is being drawn, or they are at another one than the camera. */
 	static float time(float partialTick) {
-		return Mth.clamp(clock - 1 + partialTick, 0, Script.END);
+		return Mth.clamp(clock - 1 + (fixed < 0 ? partialTick : fixed), 0, Script.END);
 	}
 
 	private static Pose held(Entity who, float t) {
