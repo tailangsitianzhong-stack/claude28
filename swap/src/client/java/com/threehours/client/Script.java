@@ -410,7 +410,10 @@ final class Script {
 		creeper.walks(CUT - 16, 0.26, 40.2, 689.9);
 		creeper.walks(stops + 2, 0.001, 40.19, 689.9); // as if it had not moved at all
 		creeper.walks(stops + 17, 0.36, 35, 690.1, 29.5, 690.8, 27.1, 692.5);
-		at(HISS, () -> ((Creeper) creeper.body).setSwellDir(1));
+		at(HISS, () -> {
+			((Creeper) creeper.body).setSwellDir(1);
+			sound(SoundEvents.CREEPER_PRIMED, creeper.place(HISS), 1.0f, 0.5f);
+		});
 		gaze(HISS + 5, 6, of(creeper, 0));
 	}
 
