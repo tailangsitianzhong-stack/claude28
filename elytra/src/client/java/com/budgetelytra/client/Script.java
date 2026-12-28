@@ -195,7 +195,6 @@ final class Script {
 			look.legsX = up * 6 * Mth.sin(t * 0.3f) + wild * 38 * Mth.sin(t * 1.0f);
 			look.legsX2 = -look.legsX;
 			look.legsOut = 4;
-			look.shocked = t > LIFTS - 5 && t < 352 || t > SEES + 6;
 			look.wings = Look.Wings.STEVE;
 			look.open = Shot.smooth(OUT + 14, OUT + 20, t) * (1 - 0.2f * Shot.smooth(376, 384, t) * (1 - Shot.smooth(420, 428, t)));
 			float beats = Shot.smooth(OUT + 16, OUT + 22, t) * (1 - Shot.smooth(346, 362, t)) + Shot.smooth(446, 452, t) * (1 - Shot.smooth(486, 496, t)) + 1.5f * panics;
@@ -231,7 +230,6 @@ final class Script {
 		look.spreads((steve ? 104 : 84) + 26 * drags, 28 - 10 * drags);
 		look.roll = steve ? 17 + 5 * drags : -7 - 3 * drags;
 		look.headZ = steve ? -14 : 9;
-		look.shocked = t < CRASH + 60 || t % 16 > 2 && steve;
 		return look;
 	}
 
@@ -272,7 +270,6 @@ final class Script {
 			look.armsOut = 14 + 60 * wild + 25 * wild * Mth.sin(t);
 			look.legsX = (10 + 25 * wild) * Mth.sin(t * 0.8f);
 			look.legsX2 = -look.legsX;
-			look.shocked = t > 58;
 			look.wings = Look.Wings.ELYTRA;
 			look.open = 0.95f + 0.05f * Mth.sin(t * 0.7f);
 			return look;
@@ -336,7 +333,6 @@ final class Script {
 			look.headZ = goes * 9 * Mth.sin(t * 0.37f) + 6 * shivers;
 			look.roll = goes * 5 * Mth.sin(t * 0.34f);
 			look.flat(0.05f, 1.1f + 0.35f * strains + 0.05f * shivers, 1.02f - 0.36f * strains);
-			look.shocked = strains > 0.4f;
 			return look;
 		}
 		if (t < ON) {
@@ -352,7 +348,6 @@ final class Script {
 			look.open = 1.15f * springs((t - POP) / 7);
 			look.beat = 30 * Mth.sin((t - POP) * (0.62f + 0.5f * darts));
 			look.neckY = 10 * Mth.sin((t - POP) * 0.4f);
-			look.shocked = t < POP + 5;
 			return look;
 		}
 		if (t < CRASH) {

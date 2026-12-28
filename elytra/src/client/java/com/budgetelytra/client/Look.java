@@ -36,7 +36,6 @@ final class Look {
 	boolean body = true;
 	/** The camera is in it. */
 	boolean headless;
-	boolean shocked;
 	Wings wings = Wings.NONE;
 	/** 0 is folded, 1 as wide as they go. */
 	float open;

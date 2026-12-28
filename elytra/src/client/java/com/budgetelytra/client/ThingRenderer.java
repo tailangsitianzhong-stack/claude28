@@ -39,20 +39,20 @@ final class ThingRenderer extends EntityRenderer<Thing, ThingRenderer.State> {
 
 	@Override
 	public boolean shouldRender(Thing entity, Frustum culler, double camX, double camY, double camZ) {
-		return Scene.plays() && entity.pose.apply(Scene.time()) != null;
+		return Scene.plays() && entity.pose.apply(Scene.time(0)) != null;
 	}
 
 	@Override
 	public void extractRenderState(Thing entity, State state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
-		state.pose = entity.pose.apply(Scene.time());
+		state.pose = entity.pose.apply(Scene.time(partialTicks));
 		state.end = null;
 		if (state.pose == null) {
 			return;
 		}
 		state.off = state.pose.at().subtract(state.x, state.y, state.z);
 		if (entity.end != null) {
-			state.end = entity.end.apply(Scene.time());
+			state.end = entity.end.apply(Scene.time(partialTicks));
 		}
 		items.updateForNonLiving(state.item, entity.stack, ItemDisplayContext.NONE, entity);
 	}

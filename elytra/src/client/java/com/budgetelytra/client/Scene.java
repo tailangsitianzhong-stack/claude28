@@ -105,14 +105,14 @@ public final class Scene {
 		return Script.END + BLACK;
 	}
 
-	/** The moment that is drawn. */
-	public static float time() {
-		return Mth.clamp(clock - 1 + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), 0, Script.END);
+	/** The moment that is drawn: always from what is being drawn, or they are at another one than the camera. */
+	static float time(float partialTick) {
+		return Mth.clamp(clock - 1 + partialTick, 0, Script.END);
 	}
 
 	/** How they hold themselves now; null while they are not there. */
-	static Look look(Entity who) {
-		return script == null ? null : who == steve ? script.steve(time()) : who == alex ? script.alex(time()) : null;
+	static Look look(Entity who, float partialTick) {
+		return script == null ? null : who == steve ? script.steve(time(partialTick)) : who == alex ? script.alex(time(partialTick)) : null;
 	}
 
 	static boolean steve(Entity who) {

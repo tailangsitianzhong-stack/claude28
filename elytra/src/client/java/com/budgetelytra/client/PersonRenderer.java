@@ -131,13 +131,13 @@ final class PersonRenderer extends EntityRenderer<Person, PersonRenderer.State> 
 
 	@Override
 	public boolean shouldRender(Person entity, Frustum culler, double camX, double camY, double camZ) {
-		return Scene.look(entity) != null;
+		return Scene.look(entity, 0) != null;
 	}
 
 	@Override
 	public void extractRenderState(Person entity, State state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
-		state.look = Scene.look(entity);
+		state.look = Scene.look(entity, partialTicks);
 		if (state.look != null && state.look.thick < 0.5f && state.look.lean == 0) { // the light in front of the wall, not that in it
 			state.lightCoords = LevelRenderer.getLightCoords(entity.level(), BlockPos.containing(state.look.at.add(-0.6, state.look.high == 0 ? 1 : 0, 0)));
 		}
@@ -164,13 +164,13 @@ final class PersonRenderer extends EntityRenderer<Person, PersonRenderer.State> 
 		poses.scale(0.9375f, 0.9375f, 0.9375f);
 		poses.translate(0, -1.501f, 0);
 		if (look.body) {
-			Identifier skin = state.steve ? look.shocked ? Skins.STEVE_SHOCKED : Skins.STEVE : look.shocked ? Skins.ALEX_SHOCKED : Skins.ALEX;
+			Identifier skin = state.steve ? Skins.STEVE : Skins.ALEX;
 			nodes.submitModel(state.steve ? steve : alex, state, poses, skin, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		}
 		if (look.wings != Look.Wings.NONE) {
 			poses.translate(0, 0, 0.125f);
 			boolean real = look.wings == Look.Wings.ELYTRA;
-			nodes.submitModel(real ? elytra : wings, state, poses, real ? Skins.ELYTRA : look.shocked ? Skins.WINGS_SHOCKED : Skins.WINGS, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+			nodes.submitModel(real ? elytra : wings, state, poses, real ? Skins.ELYTRA : Skins.WINGS, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		}
 		poses.popPose();
 		super.submit(state, poses, nodes, camera);

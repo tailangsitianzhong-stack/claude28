@@ -9,15 +9,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
-/** What they look like. The faces and the wings are put together from the pictures of the player's own game, none of which are in the mod. */
+/** What they look like. The wings are put together from the picture of the player's own game, which is not in the mod. */
 final class Skins {
 	static final Identifier STEVE = Identifier.withDefaultNamespace("textures/entity/player/wide/steve.png");
 	static final Identifier ALEX = Identifier.withDefaultNamespace("textures/entity/player/slim/alex.png");
 	static final Identifier ELYTRA = Identifier.withDefaultNamespace("textures/entity/equipment/wings/elytra.png");
-	static final Identifier STEVE_SHOCKED = id("steve_shocked");
-	static final Identifier ALEX_SHOCKED = id("alex_shocked");
 	static final Identifier WINGS = id("wings");
-	static final Identifier WINGS_SHOCKED = id("wings_shocked");
 	/** Which part of each row of a wing is there, from its front edge on: the shape of an elytra. */
 	private static final int[][] SHAPE = {{0, 6}, {0, 7}, {0, 8}, {0, 8}, {0, 8}, {0, 9}, {0, 9}, {0, 9}, {0, 10}, {0, 10}, {0, 10}, {0, 10}, {0, 10}, {0, 10}, {1, 10}, {1, 10}, {1, 10}, {2, 10}, {2, 10}, {3, 10}};
 
@@ -29,38 +26,7 @@ final class Skins {
 
 	/** Anew each time, as the player may have other pictures by now. */
 	static void make() {
-		reads(STEVE, steve -> {
-			NativeImage shocked = copy(steve);
-			shock(shocked, 0xff3a2596, 5);
-			wings(WINGS, steve);
-			wings(WINGS_SHOCKED, shocked);
-			keep(STEVE_SHOCKED, shocked);
-		});
-		reads(ALEX, alex -> {
-			NativeImage shocked = copy(alex);
-			shock(shocked, 0xff1f5c22, 6);
-			keep(ALEX_SHOCKED, shocked);
-		});
-	}
-
-	private static NativeImage copy(NativeImage from) {
-		NativeImage image = new NativeImage(64, 64, true);
-		part(image, 0, 0, 64, 64, from, 0, 0, 64, 64);
-		return image;
-	}
-
-	/** Eyes as large as they go, and the mouth open. */
-	private static void shock(NativeImage skin, int pupil, int mouth) {
-		for (int side = 0; side < 2; side++) {
-			int x = side == 0 ? 9 : 13;
-			for (int i = 0; i < 4; i++) {
-				skin.setPixel(x + i % 2, 11 + i / 2, 0xffffffff);
-			}
-			skin.setPixel(side == 0 ? 10 : 13, 12, pupil);
-		}
-		for (int i = 0; i < 4; i++) {
-			skin.setPixel(11 + i % 2, 8 + mouth + i / 2, 0xff3a0d10);
-		}
+		reads(STEVE, steve -> wings(WINGS, steve));
 	}
 
 	/** An arm along the front edge, half of the shirt and half of the trousers; and the head on its own. */
