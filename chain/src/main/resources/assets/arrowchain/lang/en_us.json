@@ -1,0 +1,6 @@
+{
+	"arrowchain.arena.built": "The stage is ready. /chain remove takes it away.",
+	"arrowchain.arena.no_room": "No room for the stage here. Try somewhere with open sky.",
+	"arrowchain.arena.none": "You are not on a stage.",
+	"arrowchain.arena.removed": "The stage is gone."
+}

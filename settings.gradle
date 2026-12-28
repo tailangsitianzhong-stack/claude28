@@ -16,3 +16,6 @@ include 'companions'
 
 // Laser Dodge, a small game that has nothing to do with the other two
 include 'lasers'
+
+// Arrow Chain, a short comic scene: one stray arrow after another, from a cave through a portal to the Wither
+include 'chain'

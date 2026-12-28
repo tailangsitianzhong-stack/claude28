@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "arrowchain",
+	"version": "${version}",
+	"name": "Arrow Chain",
+	"description": "One stray arrow, and then another, until it hits the worst one of all.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.arrowchain.ArrowChain"
+		]
+	},
+	"mixins": [
+		"arrowchain.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

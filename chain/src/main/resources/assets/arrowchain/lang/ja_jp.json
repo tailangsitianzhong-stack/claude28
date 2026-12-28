@@ -1,0 +1,6 @@
+{
+	"arrowchain.arena.built": "ステージができました。/chain remove で片付けられます。",
+	"arrowchain.arena.no_room": "ここにはステージを建てる場所がありません。空が開けた所で試してください。",
+	"arrowchain.arena.none": "ステージの上にいません。",
+	"arrowchain.arena.removed": "ステージを片付けました。"
+}

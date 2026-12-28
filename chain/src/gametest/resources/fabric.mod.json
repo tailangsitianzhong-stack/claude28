@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "arrowchain-test",
+	"version": "1.0.0",
+	"name": "Arrow Chain tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.arrowchain.test.ChainClientTest"
+		]
+	},
+	"depends": {
+		"arrowchain": "*"
+	}
+}
