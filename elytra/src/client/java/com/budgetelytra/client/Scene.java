@@ -145,7 +145,7 @@ public final class Scene {
 		}
 		clock++;
 		shakeBefore = shake;
-		shake = shake < 0.03f ? 0 : shake * 0.8f;
+		shake = shake < 0.03f ? 0 : shake * 0.76f;
 		if (clock >= Script.END + BLACK) {
 			stop();
 			client.player.connection.sendCommand("budget stop");
@@ -210,7 +210,7 @@ public final class Scene {
 	}
 
 	private static float wobble(float t, int axis) {
-		return Mth.sin(t * 2.9f + axis * 1.7f) + 0.5f * Mth.sin(t * 5.3f + axis * 4.1f);
+		return Mth.sin(t * 1.25f + axis * 1.7f) + 0.35f * Mth.sin(t * 2.1f + axis * 4.1f);
 	}
 
 	/** Whether an entity is not to be seen now. */

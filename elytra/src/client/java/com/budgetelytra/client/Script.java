@@ -491,7 +491,7 @@ final class Script {
 			slap(WALL, Blocks.COBBLESTONE.defaultBlockState());
 			Scene.sound(SoundEvents.ITEM_BREAK.value(), WALL, 0.7f, 0.8f);
 		});
-		shakes.put(SPLAT, 1.3f);
+		shakes.put(SPLAT, 0.9f);
 		slides(SLIPS, DOWN, 11);
 		sound(PEELS, SoundEvents.BOOK_PAGE_TURN, WALL, 1, 0.7f);
 		sound(PEELS + 11, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.7f, 0.9f);
@@ -527,7 +527,6 @@ final class Script {
 			Scene.near(SoundEvents.ARMOR_EQUIP_ELYTRA.value(), 0.9f, 0.9f);
 			Scene.near(SoundEvents.WOOL_PLACE, 0.7f, 1);
 		});
-		shakes.put(ON, 1.6f);
 		at(OUT + 15, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.36f, 1.26f));
 		for (int t = LIFTS - 2; t < 356; t += 10) {
 			at(t, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.36f, 1.33f));
@@ -553,7 +552,7 @@ final class Script {
 		}
 		at(CRASH, () -> slap(CLIFF, Blocks.STONE.defaultBlockState()));
 		at(CRASH + 1, () -> Scene.near(SoundEvents.SLIME_BLOCK_PLACE, 0.9f, 0.6f));
-		shakes.put(CRASH, 4.5f);
+		shakes.put(CRASH, 3.2f);
 		slides(CRASH + 17, END - 8, 13);
 	}
 
