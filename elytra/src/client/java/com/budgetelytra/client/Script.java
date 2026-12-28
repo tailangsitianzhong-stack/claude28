@@ -469,6 +469,19 @@ final class Script {
 
 	// ---------------------------------------------------------------- what is heard
 
+	/** How loud and how high the air is; tools/film_sound.py knows the same. */
+	float[] wind(float t) {
+		if (t < SPLAT) {
+			return new float[] {0.75f * Shot.smooth(14, OVER + 2, t) - 0.3f * Shot.smooth(OVER + 4, SPLAT, t), 1.35f - 0.3f * Shot.smooth(OVER - 4, SPLAT, t)};
+		}
+		if (t < LIFTS || t >= CRASH) {
+			return new float[] {0, 1};
+		}
+		float dives = Shot.smooth(380, 415, t) * (1 - Shot.smooth(440, 465, t));
+		float ends = Shot.smooth(SEES, CRASH, t);
+		return new float[] {0.4f * Shot.smooth(LIFTS, 345, t) + 0.15f * dives + 0.35f * ends, 0.95f + 0.15f * dives + 0.25f * ends};
+	}
+
 	private void sounds() {
 		for (int t = 4; t < 160; t += 1) {
 			if (Math.floor(gone[t] / 1.5) > Math.floor(gone[t - 1] / 1.5)) {
@@ -476,15 +489,15 @@ final class Script {
 				sound(t, SoundEvents.GRASS_STEP, at, 0.3f, 1);
 			}
 		}
-		at(24, () -> Scene.sound(SoundEvents.ELYTRA_FLYING, COMING.at(OVER), 0.9f, 1.25f));
-		at(OVER - 3, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.5f, 0.7f));
+		at(1, () -> net.minecraft.client.Minecraft.getInstance().getSoundManager().play(new Wind(this)));
+		at(OVER - 3, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.30f, 0.98f));
 		sound(60, SoundEvents.PLAYER_HURT, COMING.at(60), 0.8f, 1.35f);
 		at(SPLAT, () -> {
 			slap(WALL, Blocks.COBBLESTONE.defaultBlockState());
 			Scene.sound(SoundEvents.ITEM_BREAK.value(), WALL, 0.7f, 0.8f);
 		});
 		shakes.put(SPLAT, 1.3f);
-		slides(SLIPS, DOWN, 11, WALL.add(0, -4, 0));
+		slides(SLIPS, DOWN, 11);
 		sound(PEELS, SoundEvents.BOOK_PAGE_TURN, WALL, 1, 0.7f);
 		sound(PEELS + 11, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.7f, 0.9f);
 		sound(PEELS + 21, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.7f, 1);
@@ -500,10 +513,10 @@ final class Script {
 			int now = t;
 			at(t, () -> Scene.sound(SoundEvents.BOOK_PAGE_TURN, steve(now).at, 0.75f, 1.35f + now % 4 * 0.08f));
 		}
-		at(205, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.3f, 0.6f));
+		at(205, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.18f, 0.84f));
 		for (int t = STRAINS; t < POP; t += 3) {
 			int now = t;
-			at(t, () -> Scene.sound(SoundEvents.HONEY_BLOCK_SLIDE, steve(now).at, 0.8f, 0.9f + (now - STRAINS) * 0.06f));
+			at(t, () -> Scene.near(SoundEvents.SPONGE_ABSORB, 0.5f, 0.9f + (now - STRAINS) * 0.06f));
 		}
 		at(POP, () -> {
 			Vec3 at = steve(POP).at;
@@ -513,20 +526,19 @@ final class Script {
 		});
 		for (int t = POP + 5; t < ON; t += 10) {
 			int now = t;
-			at(t, () -> Scene.sound(SoundEvents.PHANTOM_FLAP, steve(Math.min(now, ON - 1)).at, 0.7f, 1.3f));
+			at(t, () -> Scene.sound(SoundEvents.ENDER_DRAGON_FLAP, steve(Math.min(now, ON - 1)).at, 0.45f, 1.8f));
 		}
 		at(ON, () -> {
 			Scene.near(SoundEvents.ARMOR_EQUIP_ELYTRA.value(), 0.9f, 0.9f);
 			Scene.near(SoundEvents.WOOL_PLACE, 0.7f, 1);
 		});
 		shakes.put(ON, 1.6f);
-		at(OUT + 15, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.6f, 0.9f));
+		at(OUT + 15, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.36f, 1.26f));
 		for (int t = LIFTS - 2; t < 356; t += 10) {
-			at(t, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.6f, 0.95f));
+			at(t, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.36f, 1.33f));
 		}
 		sound(LIFTS + 3, SoundEvents.PLAYER_HURT, stands(OUT), 0.7f, 1.6f);
-		at(BEHIND + 6, () -> Scene.near(SoundEvents.ELYTRA_FLYING, 0.55f, 1));
-		at(380, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.4f, 0.6f));
+		at(380, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.24f, 0.84f));
 		for (int t = 418; t < 436; t++) {
 			int now = t;
 			at(t, () -> {
@@ -538,31 +550,35 @@ final class Script {
 			});
 		}
 		for (int t = 450; t < 490; t += 10) {
-			at(t, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.45f, 0.95f));
+			at(t, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.27f, 1.33f));
 		}
 		at(SEES + 6, () -> Scene.near(SoundEvents.PLAYER_HURT, 0.6f, 1.5f));
 		for (int t = SEES + 8; t < CRASH - 1; t += 3) {
-			at(t, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.55f, 1.35f));
+			at(t, () -> Scene.near(SoundEvents.ENDER_DRAGON_FLAP, 0.33f, 1.89f));
 		}
 		at(CRASH, () -> slap(CLIFF, Blocks.STONE.defaultBlockState()));
 		at(CRASH + 1, () -> Scene.near(SoundEvents.SLIME_BLOCK_PLACE, 0.9f, 0.6f));
 		shakes.put(CRASH, 4.5f);
-		slides(CRASH + 17, END, 13, CLIFF);
+		slides(CRASH + 17, END - 8, 13);
 	}
 
 	private void slap(Vec3 at, net.minecraft.world.level.block.state.BlockState wall) {
-		Scene.sound(SoundEvents.SLIME_BLOCK_PLACE, at, 1.6f, 0.75f);
-		Scene.sound(SoundEvents.MUD_FALL, at, 1.6f, 0.8f);
-		Scene.sound(SoundEvents.PLAYER_BIG_FALL, at, 1.2f, 0.9f);
-		Scene.sound(SoundEvents.PLAYER_HURT, at, 1, 0.9f);
+		Scene.near(SoundEvents.SLIME_ATTACK, 0.9f, 0.8f);
+		Scene.near(SoundEvents.MUD_BREAK, 0.8f, 0.7f);
+		Scene.near(SoundEvents.PLAYER_BIG_FALL, 0.9f, 0.8f);
+		Scene.near(SoundEvents.PLAYER_HURT, 0.6f, 0.9f);
 		Scene.particles(new BlockParticleOption(ParticleTypes.BLOCK, wall), at.add(-0.3, 0, 0), 45, 1.0);
 		Scene.particles(ParticleTypes.POOF, at.add(-0.4, 0, 0), 6, 1.3);
 	}
 
 	/** The squeak of somebody flat on something hard. */
-	private void slides(int from, int to, int every, Vec3 at) {
+	private void slides(int from, int to, int every) {
 		for (int t = from; t < to; t += every) {
-			sound(t, SoundEvents.HONEY_BLOCK_SLIDE, at, 1, 1.25f - 0.35f * (t - from) / (to - from));
+			float pitch = 1.7f - 0.6f * (t - from) / (to - from);
+			at(t, () -> {
+				Scene.near(SoundEvents.SPONGE_ABSORB, 0.75f, pitch);
+				Scene.near(SoundEvents.HONEY_BLOCK_SLIDE, 1, pitch);
+			});
 		}
 	}
 

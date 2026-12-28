@@ -34,7 +34,7 @@ long = times[-1] + 0.02
 mix = np.zeros((int((long + 12) * SR), 2), np.float32)
 for line in open(take / "sounds.tsv", encoding="utf-8").read().splitlines():
     at, name, volume, pitch, x, y, z, ex, ey, ez, yaw, reach, kind = line.split("\t")
-    if kind == "loop" or "/music/" in name:
+    if kind == "loop" or "/music/" in name or "elytra_loop" in name:
         continue
     pan, loud = np.ones(2), min(float(volume), 1.0)
     data = sound(name)
@@ -53,6 +53,22 @@ for line in open(take / "sounds.tsv", encoding="utf-8").read().splitlines():
     k = int(float(at) * SR)
     data = data[:len(mix) - k]
     mix[k:k + len(data)] += (data * loud * pan).astype(np.float32)
+
+
+
+def smooth(a, b, t):
+    p = np.clip((t - a) / (b - a), 0, 1)
+    return p * p * (3 - 2 * p)
+
+
+# the air around who flies is one long sound; as in Script.wind
+t = np.interp(np.arange(len(mix)) / SR, times, times * 20)
+dives, ends = smooth(380, 415, t) * (1 - smooth(440, 465, t)), smooth(522, 552, t)
+loud = np.select([t < 72, t < 304, t < 552], [0.75 * smooth(14, 52, t) - 0.3 * smooth(54, 72, t), 0, 0.4 * smooth(304, 345, t) + 0.15 * dives + 0.35 * ends], 0)
+pitch = np.select([t < 72, t < 304, t < 552], [1.35 - 0.3 * smooth(46, 72, t), 1, 0.95 + 0.15 * dives + 0.25 * ends], 1)
+air = sound("minecraft:item/elytra/elytra_loop")
+place = np.cumsum(pitch) % (len(air) - 1)
+mix += (np.stack([np.interp(place, np.arange(len(air)), air[:, c]) for c in (0, 1)], 1) * loud[:, None]).astype(np.float32)
 
 mix = mix[:int(long * SR)]
 print(f"loudest {np.abs(mix).max():.2f}, on average {20 * np.log10(np.sqrt((mix ** 2).mean()) + 1e-9):.1f} dB")

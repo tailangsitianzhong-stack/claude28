@@ -86,6 +86,10 @@ public final class Scene {
 		return script != null;
 	}
 
+	static boolean plays(Script which) {
+		return script != null && script == which;
+	}
+
 	static void again(Minecraft client) {
 		if (known && script == null && client.player != null) {
 			client.player.connection.sendCommand("budget start");
