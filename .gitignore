@@ -9,3 +9,6 @@ out/
 *.log
 dist/
 __pycache__/
+
+# made from a clip that is not ours to publish: chain/tools/gen_reaction.py
+chain/clip/

@@ -43,6 +43,9 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// the clip for the reactions, if it is there: tools/gen_reaction.py
+sourceSets.client.resources.srcDir("clip")
+
 processResources {
 	def version = project.version
 	inputs.property "version", version

@@ -1,0 +1,259 @@
+package com.arrowchain.client;
+
+import com.arrowchain.Arena;
+import com.arrowchain.Payloads;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/** Plays the script in the player's own game: who comes and goes, what flies, what is heard, and what the camera sees. */
+public final class Scene {
+	private static final int BLACK = 12;
+
+	private static Script script;
+	private static Arena.Stage stage;
+	private static ClientLevel level;
+	private static int clock;
+	/** What the player saw when the camera left them, and where they stood. */
+	private static Shot own;
+	private static Vec3 stood;
+	private static CameraType cameraBefore;
+	private static float shake;
+	private static float shakeBefore;
+
+	private Scene() {}
+
+	static void begin(Payloads.Start start) {
+		stop();
+		Minecraft client = Minecraft.getInstance();
+		stage = new Arena.Stage(start.middle(), start.facing());
+		level = client.level;
+		clock = -start.in();
+		own = null;
+		shake = shakeBefore = 0.0f;
+		stood = new Vec3(0, 0, 0);
+		script = new Script(Scene::player);
+		cameraBefore = client.options.getCameraType();
+		client.options.setCameraType(CameraType.FIRST_PERSON);
+		int id = -7000;
+		for (Actor actor : script.all) {
+			actor.body = Props.body(actor, level);
+			actor.body.setId(id--);
+			Props.snap(actor);
+			level.addEntity(actor.body);
+		}
+		Reaction.ready(script);
+	}
+
+	static void stop() {
+		if (script == null) {
+			return;
+		}
+		for (Actor actor : script.all) {
+			actor.body.discard();
+		}
+		for (Flight flight : script.flights) {
+			if (flight.body != null) {
+				flight.body.discard();
+			}
+		}
+		Minecraft.getInstance().options.setCameraType(cameraBefore);
+		script = null;
+		level = null;
+	}
+
+	public static boolean plays() {
+		return script != null;
+	}
+
+	/** Whether the camera is on its own. */
+	public static boolean directs() {
+		return script != null && clock >= Script.PASSES;
+	}
+
+	/** For the tests: how far it is, and how long it is. */
+	public static int clock() {
+		return clock;
+	}
+
+	public static int length() {
+		return Script.END + BLACK;
+	}
+
+	static Arena.Stage stage() {
+		return stage;
+	}
+
+	/** Where the player is on the stage; once the camera has left them, where they were then. */
+	private static Vec3 player() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (own == null && player != null) {
+			Vec3 off = player.position().subtract(stage.point(0, 0, 0));
+			var ahead = stage.facing().getUnitVec3i();
+			var right = stage.facing().getClockWise().getUnitVec3i();
+			stood = new Vec3(Mth.clamp(off.x * right.getX() + off.z * right.getZ(), -4.5, 4.5), Mth.clamp(off.y, 0, 1.3),
+					Mth.clamp(off.x * ahead.getX() + off.z * ahead.getZ(), -1.4, 7.0));
+		}
+		return stood;
+	}
+
+	/** Before everything else moves. */
+	static void tick(Minecraft client) {
+		if (script == null || client.isPaused()) {
+			return;
+		}
+		if (client.level != level || client.player == null || !client.player.isAlive()) {
+			stop();
+			return;
+		}
+		clock++;
+		shakeBefore = shake;
+		shake = shake < 0.04f ? 0.0f : shake * 0.85f;
+		if (clock >= Script.END + BLACK) {
+			stop();
+			return;
+		}
+		if (clock == 38) { // the first arrow only frightens them
+			Vec3 at = player();
+			script.flights.getFirst().aim(new Vec3(at.x + (at.x > 0 ? -0.7 : 0.7), 0.05, at.z + 2.0));
+		}
+		if (clock == Script.FIRST.shot()) {
+			// close past the head, on the side to which they are not going
+			Vec3 at = player();
+			Vec3 goes = client.player.getDeltaMovement();
+			var right = stage.facing().getClockWise().getUnitVec3i();
+			double side = goes.x * right.getX() + goes.z * right.getZ() > 0.02 ? -0.55 : 0.55;
+			script.first.past = new Vec3(at.x + side, at.y + 1.45, at.z);
+		}
+		if (clock == Script.PASSES) {
+			LocalPlayer player = client.player;
+			player();
+			own = new Shot(player.getEyePosition(), player.getYRot(), player.getXRot(), client.options.fov().get());
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		}
+		for (Flight flight : script.flights) {
+			flies(flight);
+		}
+		for (Script.Blow blow : script.blows) {
+			if (clock == blow.t() - 2) {
+				blow.by().body.swing(InteractionHand.MAIN_HAND);
+			}
+			if (clock == blow.t()) {
+				sound(SoundEvents.PLAYER_ATTACK_STRONG, blow.at().chest(clock), 0.8f, 0.9f);
+				hurt(blow.at());
+			}
+		}
+		if (clock == Script.LAST.hits()) {
+			sound(SoundEvents.ITEM_BREAK.value(), script.wither.face(clock), 1.0f, 1.5f);
+		}
+		if (clock == Script.RISES) {
+			sound(SoundEvents.WITHER_SPAWN, script.wither.face(clock), 1.6f, 1.0f);
+			shake = 1.6f;
+		}
+		if (clock > Script.FLEE + 6 && clock < Script.CAVE && clock % 9 == 0) {
+			// it is not far behind them
+			Vec3 at = new Vec3((clock * 7 % 11 - 5) * 0.7, 0.8, 42.0 - (clock - Script.FLEE) * 0.12);
+			particles(ParticleTypes.EXPLOSION, at, 3, 0.8);
+			sound(SoundEvents.GENERIC_EXPLODE.value(), at, 1.0f, 0.9f);
+			sound(SoundEvents.WITHER_SHOOT, script.wither.face(clock), 1.0f, 1.0f);
+			shake = 1.8f;
+		}
+		if (clock == Script.THIRD.hits() - 12 || clock == Script.CAVE + 2 || clock == Script.BACK) {
+			sound(SoundEvents.PORTAL_TRAVEL, new Vec3(0, 1.5, clock == Script.THIRD.hits() - 12 ? Arena.NETHER_GATE : Arena.CAVE_GATE), 0.25f, 1.5f);
+		}
+		if (clock == Script.BACK + 14) {
+			sound(SoundEvents.WITHER_AMBIENT, new Vec3(0, 3, 17), 1.0f, 0.7f);
+		}
+		Reaction.tick(script, clock);
+	}
+
+	private static void flies(Flight flight) {
+		if (clock == flight.from) {
+			flight.body = new Props.Shaft(level, flight);
+			flight.body.setId(-7100 - script.flights.indexOf(flight));
+			level.addEntity(flight.body);
+			sound(SoundEvents.SKELETON_SHOOT, flight.by.chest(clock), 1.0f, 1.0f + (flight.from % 5 - 2) * 0.05f);
+		}
+		if (clock == flight.to) {
+			Vec3 at = flight.real(flight.line(clock));
+			sound(SoundEvents.ARROW_HIT, at, 1.0f, 1.1f);
+			if (flight.hits != null && flight.hits != script.wither) {
+				hurt(flight.hits);
+			}
+		}
+		boolean stays = flight == script.first || flight == script.second || flight == script.third || flight == script.last || flight.hits == null;
+		if (flight.body != null && !stays && clock == flight.to + 14 || flight == script.last && flight.body != null && clock == Script.CAVE + 2) {
+			flight.body.discard();
+		}
+	}
+
+	static void hurt(Actor who) {
+		who.body.hurtTime = who.body.hurtDuration = 10;
+		sound(who.kind == Actor.Kind.SKELETON ? SoundEvents.SKELETON_HURT : SoundEvents.WITHER_SKELETON_HURT, who.chest(clock), 1.0f, 0.95f + (clock % 5) * 0.04f);
+	}
+
+	private static void sound(SoundEvent sound, Vec3 at, float volume, float pitch) {
+		Vec3 world = Flight.world(stage, at);
+		level.playLocalSound(world.x, world.y, world.z, sound, SoundSource.HOSTILE, volume, pitch, false);
+	}
+
+	private static void particles(ParticleOptions what, Vec3 at, int many, double wide) {
+		Vec3 world = Flight.world(stage, at);
+		for (int i = 0; i < many; i++) {
+			level.addParticle(what, world.x + (level.getRandom().nextDouble() - 0.5) * 2 * wide, world.y + level.getRandom().nextDouble() * wide,
+					world.z + (level.getRandom().nextDouble() - 0.5) * 2 * wide, 0, 0, 0);
+		}
+	}
+
+	public static Shot shot(float partialTick) {
+		if (!directs() || own == null) {
+			return null;
+		}
+		float t = Math.max(Script.PASSES, clock - 1 + partialTick);
+		Shot shot = script.shot(stage, Math.min(t, Script.END), own);
+		float shakes = Mth.lerp(partialTick, shakeBefore, shake);
+		return shakes == 0.0f ? shot : new Shot(shot.eye(), shot.yaw() + shakes * wobble(t, 0), shot.pitch() + shakes * wobble(t, 1), shot.fov());
+	}
+
+	private static float wobble(float t, int axis) {
+		return Mth.sin(t * 2.9f + axis * 1.7f) + 0.5f * Mth.sin(t * 5.3f + axis * 4.1f);
+	}
+
+	/** Whether an entity is not to be seen now. */
+	public static boolean hides(Entity entity) {
+		if (script == null) {
+			return false;
+		}
+		if (entity == Minecraft.getInstance().player) {
+			return directs();
+		}
+		if (entity instanceof Props.Prop prop) {
+			return script.hidden(prop.actor(), clock);
+		}
+		return entity instanceof Props.Shaft shaft && shaft.flight().hits != null && clock > shaft.flight().to && script.hidden(shaft.flight().hits, clock);
+	}
+
+	static void draw(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+		if (script == null) {
+			return;
+		}
+		float t = clock - 1 + delta.getGameTimeDeltaPartialTick(false);
+		Reaction.draw(graphics, script, t);
+		float black = Mth.clamp((t - Script.END) / 3.0f, 0, 1);
+		if (black > 0) {
+			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (black * 255) << 24);
+		}
+	}
+}

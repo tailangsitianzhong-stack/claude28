@@ -1,0 +1,5 @@
+{
+	"reaction.skeleton": {"sounds": ["arrowchain:reaction/skeleton"]},
+	"reaction.wither_skeleton": {"sounds": ["arrowchain:reaction/wither_skeleton"]},
+	"reaction.wither": {"sounds": ["arrowchain:reaction/wither"]}
+}

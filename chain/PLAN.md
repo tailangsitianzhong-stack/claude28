@@ -19,8 +19,9 @@ camera follows the arrow from the moment it misses; large words in English.
 ## Rounds
 
 1. The stage and `/chain arena`, `/chain remove` — **done** (0.1.0)
-2. The chain: arrows, brawls, the Wither, the flight
-3. Camera, round eyes and the other staging, sounds
+2. The chain: arrows, brawls, the Wither, the flight, a camera for all of it, and the clip for those who are hit; `/chain start`,
+   `/chain stop` — **done** (0.2.0)
+3. Round eyes and the other staging, sounds, large words, a key to try again
 4. The video, from the user's recording
 
 ## How it works
@@ -28,4 +29,10 @@ camera follows the arrow from the moment it misses; large words in English.
 - Everything is run by a script, so that each take is the same.
 - The nether is a set in the same world: what goes into the cave's portal comes out of the set's (`Gates`), with no loading screen.
   Portals marked with a lodestone under the frame take nobody to the real Nether (`NetherPortalBlockMixin`).
-- Test: `xvfb-run -a ./gradlew :chain:runClientGameTest -Pchain`
+- `Script` says who is where and what is shot when, in ticks and in the stage's own places; `Scene` plays it in the player's own game with
+  bodies that only exist there (`Props`). Only the first arrow asks where the player stands: it always goes just past them.
+- Wither skeletons fight with stone swords (the user), so the arrow that wakes the Wither is a skeleton's that misses one of them.
+- Whoever is hit by one of the four stray arrows is replaced by a cut-out clip from the user (`Reaction`): as it is for skeletons, black for
+  wither skeletons, black with three heads for the Wither. The clip is not ours, so neither it nor a jar with it is in the repository:
+  `python3 -I chain/tools/gen_reaction.py CLIP` writes it to `chain/clip`, and a build then has it. Without it they are only hit.
+- Test: `xvfb-run -a ./gradlew :chain:runClientGameTest -Pchain` (CHAIN_TEST=stage or =scene for one part)

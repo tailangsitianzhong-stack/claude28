@@ -10,10 +10,17 @@
 	"entrypoints": {
 		"main": [
 			"com.arrowchain.ArrowChain"
+		],
+		"client": [
+			"com.arrowchain.client.ChainClient"
 		]
 	},
 	"mixins": [
-		"arrowchain.mixins.json"
+		"arrowchain.mixins.json",
+		{
+			"config": "arrowchain.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",

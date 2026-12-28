@@ -147,7 +147,7 @@ public final class Arena {
 				blocks.put(stage.at(right, 0, ahead), of(Blocks.TORCH));
 			}
 		}
-		light(stage, blocks, CAVE_FROM + 1, CAVE_TO, 4, CAVE_HIGH - 4, 9);
+		light(stage, blocks, CAVE_FROM + 1, CAVE_TO, 4, CAVE_HIGH - 4, 14);
 	}
 
 	private static void nether(Stage stage, Map<BlockPos, BlockState> blocks) {
@@ -196,7 +196,7 @@ public final class Arena {
 				}
 			}
 		}
-		light(stage, blocks, NETHER_FROM, NETHER_TO, 5, NETHER_HIGH - 4, 9);
+		light(stage, blocks, NETHER_FROM, NETHER_TO, 5, NETHER_HIGH - 5, 14);
 	}
 
 	/** Unseen lights, so that everything can be made out in a video and nothing else comes to life in the dark. */

@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "com.arrowchain.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"EntityRenderDispatcherMixin",
+		"KeyboardInputMixin",
+		"MouseHandlerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

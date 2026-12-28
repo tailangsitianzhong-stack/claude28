@@ -1,10 +1,13 @@
 package com.arrowchain.test;
 
 import com.arrowchain.Arena;
+import com.arrowchain.client.Scene;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -13,6 +16,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -21,7 +27,11 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Builds the stage, walks through its portals with the real keys, and takes it away again.
  *
+ * And plays the scene from beginning to end, with pictures of it, and looks at each moment whether somebody or the camera is in the rock.
+ *
  *   xvfb-run -a ./gradlew :chain:runClientGameTest -Pchain
+ *
+ * CHAIN_TEST=stage or =scene runs only that part, CHAIN_EVERY=10 takes a picture every ten ticks.
  */
 public class ChainClientTest implements FabricClientGameTest {
 	@Override
@@ -34,6 +44,13 @@ public class ChainClientTest implements FabricClientGameTest {
 				server.runCommand(command);
 			}
 			context.waitTicks(20);
+			String only = System.getenv("CHAIN_TEST");
+			if (!"stage".equals(only)) {
+				scene(context, server);
+			}
+			if ("scene".equals(only)) {
+				return;
+			}
 			server.runCommand("execute as @p at @s run chain arena");
 			context.waitTicks(40);
 			world.getClientLevel().waitForChunksRender();
@@ -83,6 +100,68 @@ public class ChainClientTest implements FabricClientGameTest {
 				check(left == 0, left + " blocks left behind");
 				check(player(s).position().distanceTo(new Vec3(0.5, -60, 0.5)) < 2, "back where they came from: " + player(s).position());
 			});
+		}
+	}
+
+	private static void scene(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("item replace entity @p weapon.mainhand with iron_sword");
+		server.runCommand("execute as @p at @s run chain start");
+		context.waitFor(client -> Scene.plays());
+		int every = System.getenv("CHAIN_EVERY") == null ? 25 : Integer.parseInt(System.getenv("CHAIN_EVERY"));
+		Set<String> wrong = new java.util.LinkedHashSet<>();
+		int hit = 0;
+		while (context.computeOnClient(client -> Scene.plays())) {
+			int t = context.computeOnClient(client -> Scene.clock());
+			if (t == 40) { // in the middle of the fight: somebody who moves, and strikes
+				context.getInput().holdKey(o -> o.keyLeft);
+			}
+			if (t == 55) {
+				context.getInput().releaseKey(o -> o.keyLeft);
+			}
+			context.runOnClient(client -> look(client, t, wrong));
+			hit += context.computeOnClient(client -> {
+				int hurt = 0;
+				for (Entity entity : client.level.entitiesForRendering()) {
+					hurt += entity.getId() <= -7000 && entity instanceof LivingEntity living && living.hurtTime == 9 ? 1 : 0;
+				}
+				return hurt;
+			});
+			if (t > 0 && t % every == 0) {
+				context.takeScreenshot("scene_" + t);
+			}
+			context.waitTick();
+		}
+		wrong.forEach(what -> System.out.println("[chain] WRONG " + what));
+		check(wrong.isEmpty(), "nobody in the rock, nor the camera");
+		check(hit > 20, hit + " hits");
+		context.runOnClient(client -> {
+			for (Entity entity : client.level.entitiesForRendering()) {
+				check(entity.getId() > 0, entity.getId() > 0 ? null : "left behind: " + entity);
+			}
+			check(client.options.getCameraType() == CameraType.FIRST_PERSON, "the player's own eyes again");
+		});
+		// broken off in the middle, and then again
+		server.runCommand("execute as @p at @s run chain start");
+		context.waitFor(client -> Scene.directs());
+		server.runCommand("execute as @p at @s run chain stop");
+		context.waitTicks(5);
+		context.runOnClient(client -> check(!Scene.plays(), "stopped"));
+		server.runCommand("execute as @p at @s run chain remove");
+		context.waitTicks(20);
+	}
+
+	private static void look(Minecraft client, int t, Set<String> wrong) {
+		if (Scene.directs()) {
+			BlockPos eye = client.gameRenderer.getMainCamera().blockPosition();
+			if (client.level.getBlockState(eye).isSolidRender()) {
+				wrong.add("camera at " + t);
+			}
+		}
+		for (Entity entity : client.level.entitiesForRendering()) {
+			if (entity.getId() <= -7000 && entity instanceof LivingEntity && !(entity instanceof WitherBoss) && !Scene.hides(entity) // the Wither comes out of it
+					&& client.level.getBlockState(BlockPos.containing(entity.getX(), entity.getY() + 1.5, entity.getZ())).isSolidRender()) {
+				wrong.add(entity.getType().toShortString() + " " + entity.getId() + " at " + t);
+			}
 		}
 	}
 
