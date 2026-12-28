@@ -88,7 +88,10 @@ final class ChainFilm {
 			client.options.gamma().set(0.8);
 		});
 		context.getInput().resizeWindow(WIDTH, HEIGHT);
-		server.runCommand("item replace entity @p weapon.mainhand with iron_sword");
+		for (String wears : new String[] {"weapon.mainhand with iron_sword", "weapon.offhand with shield", "armor.head with iron_helmet", "armor.chest with iron_chestplate",
+				"armor.legs with iron_leggings", "armor.feet with iron_boots"}) {
+			server.runCommand("item replace entity @p " + wears);
+		}
 		// once without, so that all of the land has been seen and is there
 		server.runCommand("execute as @p at @s run chain start");
 		context.waitFor(client -> Scene.plays());
@@ -167,48 +170,115 @@ final class ChainFilm {
 		}
 	}
 
-	/** The keys: a step towards it, out of the way of the first arrow, in for a blow, and out of the way again. */
+	private static int struck;
+	private static boolean closer;
+	private static boolean back;
+
+	/** The keys: closer, from side to side, the shield up while it aims, in for two blows, and out of the way of the last arrow. */
 	private static void play(ClientGameTestContext context, int t) {
 		var input = context.getInput();
-		switch (t) {
-			case 6, 47 -> input.holdKey(o -> o.keyUp);
-			case 17, 58 -> input.releaseKey(o -> o.keyUp);
-			case 35 -> input.holdKey(o -> o.keyRight);
-			case 44 -> input.releaseKey(o -> o.keyRight);
-			case 71 -> input.holdKey(o -> o.keyLeft);
-			case 84 -> input.releaseKey(o -> o.keyLeft);
-			default -> {}
+		hold(input, o -> o.keyUp, t, 4, 19, 26, 29);
+		hold(input, o -> o.keySprint, t, 42, 47);
+		hold(input, o -> o.keyRight, t, 11, 18, 33, 39, 59, 63);
+		hold(input, o -> o.keyLeft, t, 21, 27, 46, 49, 71, 84);
+		// into reach and no further
+		double far = context.computeOnClient(client -> client.level.getEntity(-7000) instanceof Entity foe ? foe.position().subtract(client.player.position()).horizontalDistance() : 9.0);
+		boolean on = t >= 42 && t < 51 && far > 3.5 || t >= 57 && t < 68 && far > 3.1;
+		boolean off = t >= 42 && t < 70 && far < 2.2 || t >= 70 && t < 74;
+		if (on != closer) {
+			closer = on;
+			if (on) {
+				input.holdKey(o -> o.keyUp);
+			} else {
+				input.releaseKey(o -> o.keyUp);
+			}
 		}
-		if (t == 53 || t == 62) {
-			context.runOnClient(client -> client.player.swing(InteractionHand.MAIN_HAND));
+		if (off != back) {
+			back = off;
+			if (off) {
+				input.holdKey(o -> o.keyDown);
+			} else {
+				input.releaseKey(o -> o.keyDown);
+			}
+		}
+		hold(input, o -> o.keyUse, t, 29, 41);
+		hold(input, o -> o.keyJump, t, 44, 46, 73, 75);
+		if (t < struck) {
+			struck = 0;
+		}
+		// as soon as it can be reached and the sword is ready
+		boolean can = t > 46 && t < 74 && t - struck > 12 && context.computeOnClient(client -> client.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+				&& hit.getEntity().getId() == -7000 && (client.player.onGround() || client.player.getDeltaMovement().y < -0.1));
+		if (can) {
+			struck = t;
+			input.pressKey(o -> o.keyAttack);
+			System.out.println("[film] strikes at " + t);
 		}
 	}
 
-	private static float yaw = Float.NaN;
-	private static float pitch;
+	private static void hold(net.fabricmc.fabric.api.client.gametest.v1.TestInput input, java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping> key, int t, int... spans) {
+		for (int i = 0; i < spans.length; i += 2) {
+			if (t == spans[i]) {
+				input.holdKey(key);
+			}
+			if (t == spans[i + 1]) {
+				input.releaseKey(key);
+			}
+		}
+	}
 
-	/** Follows the skeleton with the mouse, a little late and never quite still. */
+	private static final Deque<float[]> SEEN = new ArrayDeque<>();
+	private static final java.util.Random CHANCE = new java.util.Random(26);
+	private static float yaw;
+	private static float pitch;
+	private static float yawSpeed;
+	private static float pitchSpeed;
+	private static float offYaw;
+	private static float offPitch;
+	private static double anew;
+	private static boolean moves;
+
+	/** The mouse in somebody's hand: sees late, then is quickly there or a little too far, rests, and is never quite on it. */
 	private static void aim(Minecraft client, double seconds, float part) {
 		LocalPlayer player = client.player;
 		Entity foe = client.level.getEntity(-7000);
 		if (foe == null || Scene.directs()) {
 			return;
 		}
-		Vec3 at = foe.getPosition(part).add(0, 1.25, 0);
-		Entity arrow = client.level.getEntity(-7100);
 		float t = Scene.clock() - 1 + part;
-		if (arrow != null && t > 38 && t < 50) { // a glance at the one that has just missed
-			at = at.lerp(arrow.getPosition(part), 0.55 * Math.sin((t - 38) / 12 * Math.PI));
+		Vec3 at = foe.getPosition(part).add(0, 1.2, 0);
+		Entity arrow = client.level.getEntity(-7100);
+		if (arrow != null && t > 39 && t < 45) { // a glance at the one that has just missed
+			at = at.lerp(arrow.getPosition(part), 0.5);
 		}
 		Vec3 way = at.subtract(player.getEyePosition(part));
-		float wants = (float) Math.toDegrees(Math.atan2(-way.x, way.z)) + (float) (1.6 * Math.sin(seconds * 2.3) + 0.8 * Math.sin(seconds * 5.1));
-		float high = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())) + (float) (1.0 * Math.sin(seconds * 1.7 + 1));
-		if (Float.isNaN(yaw)) {
-			yaw = wants;
-			pitch = high;
+		if (seconds >= anew) {
+			anew = seconds + 0.35 + CHANCE.nextDouble() * 0.6;
+			float much = t > 44 && t < 70 ? 0.5f : 1.0f; // more careful when it matters
+			offYaw = (float) CHANCE.nextGaussian() * 2.6f * much;
+			offPitch = (float) CHANCE.nextGaussian() * 1.6f * much;
 		}
-		yaw += Mth.wrapDegrees(wants - yaw) * 0.11f;
-		pitch += (high - pitch) * 0.09f;
+		float wants = (float) Math.toDegrees(Math.atan2(-way.x, way.z)) + offYaw;
+		float high = (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())) + offPitch;
+		if (seconds == 0) { // looking elsewhere at first
+			yaw = wants + 24;
+			pitch = high + 7;
+			yawSpeed = pitchSpeed = 0;
+			SEEN.clear();
+		}
+		SEEN.add(new float[] {wants, high});
+		float[] seen = SEEN.size() > 7 ? SEEN.removeFirst() : new float[] {yaw, pitch};
+		float left = Mth.wrapDegrees(seen[0] - yaw);
+		float up = seen[1] - pitch;
+		float far = (float) Math.hypot(left, up);
+		moves = far > 2.6f || moves && far > 0.5f;
+		float step = 1.0f / FPS;
+		float pull = moves ? 210 : 0;
+		float holds = moves ? 21 : 26;
+		yawSpeed += (left * pull - yawSpeed * holds) * step;
+		pitchSpeed += (up * pull * 0.8f - pitchSpeed * holds) * step;
+		yaw += yawSpeed * step;
+		pitch += pitchSpeed * step;
 		player.setYRot(yaw);
 		player.setXRot(pitch);
 		player.yRotO = yaw;

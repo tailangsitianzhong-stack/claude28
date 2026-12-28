@@ -66,6 +66,10 @@ final class Props {
 		yaw = body.yHeadRotO + Mth.wrapDegrees(yaw - body.yHeadRotO); // the short way round
 		body.setYRot(yaw);
 		body.setYHeadRot(yaw);
+		if (body instanceof Me) { // the game turns the body of a player after the head and the feet
+			body.setXRot(actor.pitch);
+			return;
+		}
 		body.setYBodyRot(body.yBodyRotO + Mth.clamp(Mth.wrapDegrees(yaw - body.yBodyRotO), -28.0f, 28.0f));
 		body.setXRot(actor.pitch);
 	}
@@ -235,8 +239,22 @@ final class Props {
 			LocalPlayer player = Minecraft.getInstance().player;
 			getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, player.getEntityData().get(DATA_PLAYER_MODE_CUSTOMISATION));
 			for (EquipmentSlot slot : EquipmentSlot.values()) {
-				setItemSlot(slot, player.getItemBySlot(slot).copy());
+				ItemStack worn = player.getItemBySlot(slot);
+				setItemSlot(slot, worn.isEmpty() ? new ItemStack(usual(slot)) : worn.copy());
 			}
+		}
+
+		/** For those who come with nothing. */
+		private static net.minecraft.world.item.Item usual(EquipmentSlot slot) {
+			return switch (slot) {
+				case MAINHAND -> Items.IRON_SWORD;
+				case OFFHAND -> Items.SHIELD;
+				case HEAD -> Items.IRON_HELMET;
+				case CHEST -> Items.IRON_CHESTPLATE;
+				case LEGS -> Items.IRON_LEGGINGS;
+				case FEET -> Items.IRON_BOOTS;
+				default -> Items.AIR;
+			};
 		}
 
 		@Override
@@ -256,7 +274,16 @@ final class Props {
 		}
 
 		@Override
-		public void drawing(boolean on, boolean anew) {}
+		public void drawing(boolean on, boolean anew) {
+			boolean blocks = actor.blocks(Scene.clock()) && getOffhandItem().is(Items.SHIELD);
+			if (blocks && !isUsingItem()) {
+				startUsingItem(InteractionHand.OFF_HAND);
+			} else if (!blocks) {
+				stopUsingItem();
+			}
+			setLivingEntityFlag(1, blocks);
+			setLivingEntityFlag(2, blocks);
+		}
 
 		@Override
 		public void aiStep() {

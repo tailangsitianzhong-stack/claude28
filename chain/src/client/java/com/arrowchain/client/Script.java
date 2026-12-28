@@ -112,6 +112,8 @@ final class Script {
 			looker.looks(FIRST.hits + 2 + 3 * i++, b);
 		}
 		b.stays(FIRST.hits).looks(FIRST.hits + 4, a).draws(FIRST.to + 2, SECOND.shot);
+		me.plays(FIRST.to, SECOND.hits + 4, b, FIRST.to, 3.4, 4.2, FIRST.to + 9, 4.7, 3.0, SECOND.shot + 3, 5.0, 4.6);
+		me.blocks(SECOND.shot - 6, SECOND.shot + 7).hops(SECOND.shot + 4, 1.1f);
 		a.stays(FIRST.hits);
 		int stands = a.walks(FIRST.hits + 14, new Vec3(0.7, 0, 2.2), 0.13);
 		a.looks(stands, b);
@@ -126,8 +128,6 @@ final class Script {
 		}
 
 		// everybody against everybody
-		me.ducks(BRAWL + 22, THIRD.shot - 4);
-		wanders(me, BRAWL + 2, 1.8, 4.6, -2.2, 3.6);
 		c.stays(SECOND.hits);
 		wanders(a, BRAWL, -3.0, 6.4, -1.0, 8.0, -2.6, 10.6);
 		wanders(b, BRAWL, 0.4, -5.0, 2.9, -2.6, 2.6, -1.2);
@@ -135,6 +135,13 @@ final class Script {
 		runs(c, BRAWL, 0.46, -8.5, 20, -6.0, 14, -5.0, 9.4);
 		runs(e, BRAWL + 3, 0.42, -6.8, 19, -4.4, 15.4, -3.0, 14.4);
 		runs(d, BRAWL + 12, 0.36, -5.6, 23.6, -3.4, 21.0, -1.6, 19.4, 0.3, 17.6);
+		// the player goes for A, once with a jump, and has the shield up in between
+		me.plays(BRAWL + 2, THIRD.shot, a, BRAWL + 2, 0.6, 5.4, BRAWL + 11, -0.8, 7.0, BRAWL + 25, -1.6, 8.7, BRAWL + 40, -0.7, 8.3, BRAWL + 46, -2.0, 8.9, BRAWL + 55, -1.0, 7.2);
+		me.looks(BRAWL + 1, a).blocks(BRAWL + 28, BRAWL + 35).hops(BRAWL + 33, 1.1f);
+		strikes(me, a, BRAWL + 24, BRAWL + 39, BRAWL + 52);
+		a.sways(BRAWL + 32, THIRD.shot);
+		c.sways(BRAWL + 38, THIRD.shot);
+		e.sways(BRAWL + 38, THIRD.shot);
 		brawl(BRAWL + 10, THIRD.shot - 16, 3, cave, cave);
 		b.looks(THIRD.shot - 16, d).draws(THIRD.shot - 15, THIRD.shot);
 		d.looks(THIRD.shot - 14, b);
@@ -156,16 +163,23 @@ final class Script {
 			who.stays(OUT).at(comes[i] - 1, lanes[i], 21.9).at(comes[i], lanes[i], 21.6);
 			who.fights(HELL + 4, LAST.hits);
 		}
+		me.plays(THIRD.hits, OUT, null, THIRD.hits, 1.8, 6.0);
 		me.looks(OUT + 4, w1);
 		w1.looks(runs(w1, comes[0], 0.46, 1.0, 17.0, 2.6, 11.2), me);
 		w3.looks(runs(w3, comes[1], 0.46, -1.0, 17.0, -1.6, 12.0), a);
 		w2.looks(runs(w2, comes[2], 0.40, 0.8, 18.8, 2.0, 18.0), d);
 		// those in the cave had not reckoned with them
-		runs(me, OUT + 8, 0.24, 1.4, 9.9);
 		runs(b, OUT + 4, 0.30, 0.8, 7.8);
 		runs(e, OUT + 14, 0.32, -0.4, 13.4, 4.5, 14.0);
 		d.stays(OUT + 6).at(OUT + 10, 3.4, 17.0).hops(OUT + 6, 0.8f);
 		runs(d, OUT + 50, 0.36, 0.6, 15.2, -0.8, 13.8);
+		// round W1, in and out again
+		me.plays(OUT + 6, LAST.shot, w1, OUT + 6, 1.6, 8.7, OUT + 30, 1.9, 9.4, OUT + 35, 0.8, 9.2, OUT + 43, 1.7, 8.6, OUT + 47, 2.1, 9.3, OUT + 52, 3.4, 9.2, OUT + 60, 2.3, 8.4,
+				OUT + 64, 2.0, 9.3, OUT + 70, 1.2, 8.8);
+		me.blocks(OUT + 12, OUT + 24).blocks(OUT + 36, OUT + 44).hops(OUT + 44, 1.1f).hops(OUT + 61, 1.1f);
+		for (Actor who : List.of(a, b, c, w1, w3)) {
+			who.sways(OUT + 28, LAST.shot);
+		}
 		strikes(w2, d, OUT + 31, OUT + 43);
 		strikes(w3, a, OUT + 34, OUT + 47, OUT + 62);
 		strikes(w1, me, OUT + 40, OUT + 58);
@@ -184,6 +198,7 @@ final class Script {
 
 		// what was that on the other side?
 		w2.walks(LAST.hits, new Vec3(-2.2, 0, 15.4), 0.2);
+		me.plays(LAST.shot + 2, LAST.hits + 28, null, LAST.shot + 2, 0.6, 11.4);
 		i = 0;
 		for (Actor who : all) {
 			if (who != wither) {
@@ -191,6 +206,7 @@ final class Script {
 				who.looks(HUSH - 4 + i * 5 % 13, new Vec3(0, 1.5, Terrain.GATE)).looks(BACK + 1 + i++ * 3 % 7, wither);
 			}
 		}
+		me.plays(BACK + 3, BACK + 14, wither, BACK + 3, 0.4, 10.2);
 		wither.put(RISES, hover(-24, 8, 44)).put(RUSH, hover(-23.4, 7.8, 43)).put(HUSH + 4, hover(-12, 6, 23)).away(HUSH + 1, BACK);
 		wither.looks(RISES - 6, hell(0, 4, 0));
 		// and out it comes as well
@@ -219,6 +235,9 @@ final class Script {
 				}
 			}
 			who.panics.add(new Actor.Span(goes, END + 99));
+			if (who == me) {
+				who.hops(goes + 13, 1.1f).hops(goes + 27, 1.1f);
+			}
 			if (i % 4 == 1) { // is it still there?
 				who.looks(goes + 18, wither).forward(goes + 30);
 			}
@@ -271,6 +290,9 @@ final class Script {
 	private void strikes(Actor by, Actor at, int... when) {
 		for (int t : when) {
 			blows.add(new Blow(by, at, t));
+			if (!at.blocks(t)) {
+				at.shoved(t, by.place(t), 0.6);
+			}
 		}
 	}
 

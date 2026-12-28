@@ -26,7 +26,8 @@ camera follows the arrow from the moment it misses; **no words at all**, neither
 4. Real land instead of a built set, nobody to be seen before the arrow gets to them, arrows three times as fast, and the end in the middle of the
    flight — **done** (0.4.0)
 5. A film of it with a player who looks like Steve (`ChainFilm`, `chain/tools/film_sound.py`) — **done** (0.4.1)
-6. The upright video for Shorts
+6. Iron armour and a shield, blows at the first skeleton that count, and movements like those of somebody at the keys — **done** (0.4.3)
+7. The upright video for Shorts
 
 ## How it works
 
@@ -41,6 +42,9 @@ camera follows the arrow from the moment it misses; **no words at all**, neither
   Portals marked with a lodestone or crying obsidian under the frame take nobody to the real Nether (`NetherPortalBlockMixin`).
 - `Script` says who is where and what is shot when, in ticks and in the stage's own places; `Scene` plays it in the player's own game with
   bodies that only exist there (`Props`). Only the first arrow asks where the player stands: it always goes just past them.
+- The first skeleton can really be struck by the player (`Scene.struck`): it flashes, is knocked back, and backs away before they stand in each
+  other (`Actor.gives`). Later the player's double moves as keys would move it (`Actor.plays`: eight directions, full speed or nothing), turns
+  like a hand at the mouse, and holds the shield up (`blocks`). Whoever comes without armour or shield gets iron ones for the scene.
 - Wither skeletons fight with stone swords (the user), so the arrow that wakes the Wither is a skeleton's that misses one of them.
 - Whoever is hit by one of the four stray arrows is replaced by a cut-out clip from the user (`Reaction`): as it is for skeletons, black for
   wither skeletons, black with three heads for the Wither. The clip is not ours, so its pictures are not in the source; the built jar in `releases/` has them, as the user wants to download it from GitHub:

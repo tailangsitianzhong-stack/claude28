@@ -38,9 +38,9 @@ public final class ChainClient implements ClientModInitializer {
 		// they can be hit, but the server knows nothing of them
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (level.isClientSide() && entity instanceof Props.Prop prop) {
+				player.swing(hand);
 				if (entity == prop.actor().body && prop.actor().body.hurtTime == 0) {
-					player.swing(hand);
-					Scene.hurt(prop.actor());
+					Scene.struck(prop.actor());
 				}
 				return InteractionResult.FAIL;
 			}

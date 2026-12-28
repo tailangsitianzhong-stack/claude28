@@ -157,6 +157,9 @@ public final class Scene {
 			stop();
 			return;
 		}
+		if (clock > 0 && clock < Script.PASSES) {
+			script.a.gives(clock, player());
+		}
 		if (clock == 38) { // the first arrow only frightens them
 			Vec3 at = player();
 			script.flights.getFirst().aim(new Vec3(at.x + (at.x > 0 ? -0.7 : 0.7), at.y + 0.05, at.z + 2.0));
@@ -183,8 +186,12 @@ public final class Scene {
 				blow.by().body.swing(InteractionHand.MAIN_HAND);
 			}
 			if (clock == blow.t()) {
-				sound(SoundEvents.PLAYER_ATTACK_STRONG, blow.at().chest(clock), 0.8f, 0.9f);
-				hurt(blow.at());
+				if (blow.at().blocks(clock)) {
+					sound(SoundEvents.SHIELD_BLOCK.value(), blow.at().chest(clock), 1.0f, 0.9f);
+				} else {
+					sound(SoundEvents.PLAYER_ATTACK_STRONG, blow.at().chest(clock), 0.8f, 0.9f);
+					hurt(blow.at());
+				}
 			}
 		}
 		if (clock == Script.LAST.hits()) {
@@ -305,9 +312,21 @@ public final class Scene {
 		}
 	}
 
+	/** By the player's own sword, before the camera leaves them. */
+	static void struck(Actor who) {
+		if (directs()) {
+			return;
+		}
+		hurt(who);
+		boolean falls = !Minecraft.getInstance().player.onGround() && Minecraft.getInstance().player.getDeltaMovement().y < 0;
+		sound(falls ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_STRONG, who.chest(clock), 1.0f, 1.0f);
+		particles(falls ? ParticleTypes.CRIT : ParticleTypes.DAMAGE_INDICATOR, who.chest(clock).add(0, -0.3, 0), falls ? 12 : 3, 0.4);
+		who.shoved(clock, player(), 1.0);
+	}
+
 	static void hurt(Actor who) {
 		who.body.hurtTime = who.body.hurtDuration = 10;
-		sound(who.kind == Actor.Kind.SKELETON ? SoundEvents.SKELETON_HURT : SoundEvents.WITHER_SKELETON_HURT, who.chest(clock), 1.0f, 0.95f + (clock % 5) * 0.04f);
+		sound(who.kind == Actor.Kind.PLAYER ? SoundEvents.PLAYER_HURT : who.kind == Actor.Kind.SKELETON ? SoundEvents.SKELETON_HURT : SoundEvents.WITHER_SKELETON_HURT, who.chest(clock), 1.0f, 0.95f + (clock % 5) * 0.04f);
 	}
 
 	private static void sound(SoundEvent sound, Vec3 at, float volume, float pitch) {

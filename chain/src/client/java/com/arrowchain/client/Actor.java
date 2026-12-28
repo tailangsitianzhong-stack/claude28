@@ -37,6 +37,12 @@ final class Actor {
 	private final List<Span> ducks = new ArrayList<>();
 	/** When they hop, and how high. */
 	private final TreeMap<Integer, Float> hops = new TreeMap<>();
+	/** Pushed by a blow at that moment, that way, before they come back. */
+	private record Shove(int t, Vec3 way) {}
+
+	private final List<Shove> shoves = new ArrayList<>();
+	private final List<Span> sways = new ArrayList<>();
+	private final List<Span> blocks = new ArrayList<>();
 	/** From when to when their eyes are round, and their arms up. */
 	final List<Span> wide = new ArrayList<>();
 	final List<Span> panics = new ArrayList<>();
@@ -85,6 +91,102 @@ final class Actor {
 		int there = t + Math.max(1, (int) Math.round(to.subtract(raw(t)).horizontalDistance() / speed));
 		path.put(there, to);
 		return there;
+	}
+
+	/**
+	 * Goes the way somebody at the keys does: full speed or nothing, in one of eight directions as seen from where they look, a little of a slide
+	 * at the end, and faster only straight ahead. goals: from which tick on, right, ahead.
+	 */
+	Actor plays(int from, int to, Actor foe, double... goals) {
+		stays(from);
+		Vec3 at = raw(from);
+		double vx = 0;
+		double vz = 0;
+		for (int t = from; t < to; t++) {
+			int now = 0;
+			while (now + 3 < goals.length && t >= goals[now + 3]) {
+				now += 3;
+			}
+			double x = goals[now + 1] - at.x;
+			double z = goals[now + 2] - at.z;
+			double push = 0;
+			double way = 0;
+			if (t >= goals[now] && Math.hypot(x, z) > 0.3) {
+				Vec3 sees = foe == null ? new Vec3(x, 0, z) : foe.place(t).subtract(at);
+				double ahead = Math.atan2(sees.x, sees.z);
+				double key = Math.round((Math.atan2(x, z) - ahead) / (Math.PI / 4));
+				way = ahead + key * Math.PI / 4;
+				push = Math.abs(Math.IEEEremainder(key, 8)) < 1.5 && Math.hypot(x, z) > 1.5 ? 0.127 : 0.098;
+			}
+			vx = vx * 0.546 + push * Math.sin(way);
+			vz = vz * 0.546 + push * Math.cos(way);
+			at = at.add(vx, 0, vz);
+			put(t + 1, at);
+		}
+		return this;
+	}
+
+	/** Steps from side to side a little, as they do while they shoot. */
+	Actor sways(int from, int to) {
+		sways.add(new Span(from, to));
+		return this;
+	}
+
+	/** With the shield up. */
+	Actor blocks(int from, int to) {
+		blocks.add(new Span(from, to));
+		return this;
+	}
+
+	boolean blocks(float t) {
+		return blocks.stream().anyMatch(span -> span.has(t));
+	}
+
+	/** Struck from there: back a little, and then on with what they were doing. */
+	void shoved(int t, Vec3 from, double far) {
+		Vec3 way = place(t).subtract(from).multiply(1, 0, 1);
+		if (way.length() > 0.01 && walkable(place(t), place(t).add(way.normalize().scale(far + 0.4)))) {
+			shoves.add(new Shove(t, way.normalize().scale(far)));
+			hops.put(t, 0.35f);
+		}
+	}
+
+	/** How far they have gone out of the way of somebody who came too near, moment by moment. */
+	private final TreeMap<Integer, Vec3> gives = new TreeMap<>();
+
+	/** Backs away from the player before they stand in each other. */
+	void gives(int t, Vec3 from) {
+		Vec3 so = gives.isEmpty() ? Vec3.ZERO : gives.lastEntry().getValue();
+		gives.putIfAbsent(t - 1, so);
+		Vec3 at = place(t); // with what it has given so far
+		Vec3 way = at.subtract(from).multiply(1, 0, 1);
+		double near = way.length();
+		Vec3 more = near > 0.01 && near < 2.3 ? way.scale(Math.min(0.32, 2.3 - near) / near) : Vec3.ZERO;
+		gives.put(t, more == Vec3.ZERO || walkable(at, at.add(more)) ? so.scale(more == Vec3.ZERO ? 0.97 : 1).add(more) : so);
+	}
+
+	private Vec3 aside(float t) {
+		Vec3 sum = Vec3.ZERO;
+		var before = gives.floorEntry((int) Math.floor(t));
+		var after = gives.higherEntry((int) Math.floor(t));
+		if (before != null) {
+			sum = after == null ? before.getValue().scale(1 - Script.smooth(0, 30, t - before.getKey())) : before.getValue().lerp(after.getValue(), t - before.getKey());
+		}
+		for (Shove shove : shoves) {
+			float since = t - shove.t;
+			if (since > 0 && since < 36) {
+				float left = 1 - Math.min(1, since / 5);
+				sum = sum.add(shove.way.scale((1 - left * left) * (1 - Script.smooth(12, 36, since))));
+			}
+		}
+		for (Span span : sways) {
+			float much = Script.smooth(span.from, span.from + 8, t) * (1 - Script.smooth(span.to - 8, span.to, t));
+			if (much > 0) {
+				float phase = Math.floorMod(name.hashCode() * 31, 17);
+				sum = sum.add(0.5 * much * Mth.sin(t * 0.17f + phase), 0, 0.28 * much * Mth.sin(t * 0.11f + 2 * phase));
+			}
+		}
+		return sum;
 	}
 
 	/** Strolls from place to place from then until then, now and then stopping to look about; which way is chance, but always the same. */
@@ -222,14 +324,15 @@ final class Actor {
 		Vec3 middle = raw(t);
 		Vec3 sum = Vec3.ZERO;
 		int many = 0;
-		for (int off = -ROUND; off <= ROUND; off++) {
+		int round = kind == Kind.PLAYER ? 1 : ROUND; // those are round already
+		for (int off = -round; off <= round; off++) {
 			Vec3 near = raw(t + off);
 			if (!leaps(near, middle)) {
 				sum = sum.add(near);
 				many++;
 			}
 		}
-		Vec3 at = sum.scale(1.0 / many);
+		Vec3 at = sum.scale(1.0 / many).add(aside(t));
 		if (kind == Kind.WITHER) {
 			return at.add(0.5 * Mth.sin(t * 0.045f), 0.3 * Mth.sin(t * 0.09f), 0);
 		}
@@ -298,6 +401,12 @@ final class Actor {
 			Vec3 to = look.getValue().at(t).subtract(from);
 			wantsYaw = (float) Math.toDegrees(Math.atan2(to.x, to.z));
 			wantsPitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
+		}
+		if (kind == Kind.PLAYER && !atOnce) { // by hand: quickly at first, then slowly the rest, and never quite there
+			float off = Mth.wrapDegrees(wantsYaw + 2.5f * Mth.sin(t * 0.13f) + 1.5f * Mth.sin(t * 0.31f) - yaw);
+			yaw += Math.abs(off) < 2 ? 0 : Mth.clamp(off * 0.42f, -48, 48);
+			pitch += (wantsPitch + 2.0f * Mth.sin(t * 0.17f) - pitch) * 0.35f;
+			return;
 		}
 		yaw = atOnce ? wantsYaw : Mth.approachDegrees(yaw, wantsYaw, quick);
 		pitch = atOnce ? wantsPitch : Mth.approach(pitch, wantsPitch, 14.0f);
