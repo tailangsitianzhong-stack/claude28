@@ -72,9 +72,11 @@ final class Actor {
 		return new Vec3(right, Terrain.ABOVE, Terrain.GATE + ahead);
 	}
 
-	/** Stays where they are until then. */
+	/** Goes on until then with what they were about to do, and no longer. */
 	Actor stays(int t) {
-		return put(t, raw(t));
+		put(t, raw(t));
+		path.tailMap(t, false).clear();
+		return this;
 	}
 
 	/** Walks there from then on, so many blocks a tick; the moment of arrival. */

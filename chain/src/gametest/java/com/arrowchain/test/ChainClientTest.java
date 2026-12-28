@@ -167,6 +167,8 @@ public class ChainClientTest implements FabricClientGameTest {
 		context.waitTicks(20);
 	}
 
+	private static final java.util.Map<Integer, Double> HIGH = new java.util.HashMap<>();
+
 	private static void look(Minecraft client, int t, Set<String> wrong) {
 		if (Scene.directs()) {
 			BlockPos eye = client.gameRenderer.getMainCamera().blockPosition();
@@ -175,6 +177,12 @@ public class ChainClientTest implements FabricClientGameTest {
 			}
 		}
 		for (Entity entity : client.level.entitiesForRendering()) {
+			if (entity.getId() <= -7000 && entity instanceof LivingEntity) { // between cave and nether only while nobody sees it
+				Double before = Scene.hides(entity) ? HIGH.remove(entity.getId()) : HIGH.put(entity.getId(), entity.getY());
+				if (before != null && !Scene.hides(entity) && Math.abs(before - entity.getY()) > 20) {
+					wrong.add(entity.getType().toShortString() + " " + entity.getId() + " leaps at " + t);
+				}
+			}
 			if (entity.getId() <= -7000 && entity instanceof LivingEntity && !(entity instanceof WitherBoss) && !Scene.hides(entity) // the Wither comes out of it
 					&& client.level.getBlockState(BlockPos.containing(entity.getX(), entity.getY() + 1.5, entity.getZ())).isSolidRender()) {
 				wrong.add(entity.getType().toShortString() + " " + entity.getId() + " at " + t);
