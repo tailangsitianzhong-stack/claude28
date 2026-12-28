@@ -1,7 +1,10 @@
 package com.arrowchain.client;
 
 import com.arrowchain.Arena;
+import com.arrowchain.ArrowChain;
 import com.arrowchain.Payloads;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -10,6 +13,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -26,6 +31,9 @@ public final class Scene {
 	private static Arena.Stage stage;
 	private static ClientLevel level;
 	private static int clock;
+	/** The one in which it has been played; there one key plays it again. */
+	private static ClientLevel known;
+	private static final Map<Actor, Vec3> STEPS = new HashMap<>();
 	/** What the player saw when the camera left them, and where they stood. */
 	private static Shot own;
 	private static Vec3 stood;
@@ -39,7 +47,8 @@ public final class Scene {
 		stop();
 		Minecraft client = Minecraft.getInstance();
 		stage = new Arena.Stage(start.middle(), start.facing());
-		level = client.level;
+		level = known = client.level;
+		STEPS.clear();
 		clock = -start.in();
 		own = null;
 		shake = shakeBefore = 0.0f;
@@ -76,6 +85,13 @@ public final class Scene {
 
 	public static boolean plays() {
 		return script != null;
+	}
+
+	/** Once more from the beginning. */
+	static void again(Minecraft client) {
+		if (client.level != null && client.level == known && client.player != null) {
+			client.player.connection.sendCommand("chain start");
+		}
 	}
 
 	/** Whether the camera is on its own. */
@@ -176,7 +192,68 @@ public final class Scene {
 		if (clock == Script.BACK + 14) {
 			sound(SoundEvents.WITHER_AMBIENT, new Vec3(0, 3, 17), 1.0f, 0.7f);
 		}
+		// the arrow that the camera goes with
+		for (Flight flight : new Flight[] {script.first, script.second, script.third, script.last}) {
+			if (clock == Math.max(flight.from, Script.PASSES) + 1) {
+				own("chase", 0.8f, 1.0f);
+			}
+			if (clock == flight.to) {
+				shake = Math.max(shake, 0.8f);
+			}
+		}
+		if (clock == Script.STARE - 4) {
+			own("dread", 1.0f, 1.0f);
+		}
+		for (int i = 0; i < Script.RUNNERS; i++) {
+			if (clock == Script.pops(i)) {
+				own("pop", 0.7f, 0.8f + 0.07f * i);
+			}
+		}
+		if (clock == Script.RELIEF - 4) {
+			own("relief", 1.0f, 1.0f);
+		}
+		if (clock == Script.FACES + 12) { // all at once
+			own("pop", 1.0f, 0.75f);
+			own("pop", 0.8f, 1.0f);
+			own("pop", 0.8f, 1.3f);
+		}
+		if (clock == Script.END) {
+			own("slam", 1.0f, 1.0f);
+		}
+		for (Actor actor : script.all) {
+			step(actor);
+		}
 		Reaction.tick(script, clock);
+	}
+
+	/** One of the scene's own sounds, the same wherever the camera is. */
+	private static void own(String name, float volume, float pitch) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(ArrowChain.ID, name)), pitch, volume));
+	}
+
+	/** Bones on stone, every so many blocks. */
+	private static void step(Actor who) {
+		if (who.kind == Actor.Kind.WITHER) {
+			return;
+		}
+		Vec3 now = who.place(clock);
+		Vec3 last = STEPS.putIfAbsent(who, now);
+		if (last == null || last.distanceTo(now) < 1.5) {
+			return;
+		}
+		STEPS.put(who, now);
+		if (!script.hidden(who, clock) && last.distanceTo(now) < 3) {
+			sound(who.kind == Actor.Kind.WITHER_SKELETON ? SoundEvents.WITHER_SKELETON_STEP : who.kind == Actor.Kind.SKELETON ? SoundEvents.SKELETON_STEP : SoundEvents.STONE_STEP, now, 0.35f, 1.0f);
+		}
+	}
+
+	/** How round somebody's eyes are, and how far up their arms. */
+	public static float eyes(Entity entity, float partialTick) {
+		return script != null && entity instanceof Props.Prop prop ? prop.actor().eyes(clock - 1 + partialTick) : 0.0f;
+	}
+
+	public static float panic(Entity entity, float partialTick) {
+		return script != null && entity instanceof Props.Prop prop ? prop.actor().panic(clock - 1 + partialTick) : 0.0f;
 	}
 
 	private static void flies(Flight flight) {

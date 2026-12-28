@@ -1,6 +1,7 @@
 package com.arrowchain.test;
 
 import com.arrowchain.Arena;
+import com.arrowchain.client.ChainClient;
 import com.arrowchain.client.Scene;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -36,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 public class ChainClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
 			world.getClientLevel().waitForChunksRender();
 			TestServerContext server = world.getServer();
 			for (String command : new String[] {"time set 6000", "weather clear", "gamerule advance_time false", "gamerule spawn_mobs false", "kill @e[type=!player]",
@@ -140,8 +141,8 @@ public class ChainClientTest implements FabricClientGameTest {
 			}
 			check(client.options.getCameraType() == CameraType.FIRST_PERSON, "the player's own eyes again");
 		});
-		// broken off in the middle, and then again
-		server.runCommand("execute as @p at @s run chain start");
+		// again with the key, and broken off in the middle
+		context.getInput().pressKey(ChainClient.AGAIN);
 		context.waitFor(client -> Scene.directs());
 		server.runCommand("execute as @p at @s run chain stop");
 		context.waitTicks(5);

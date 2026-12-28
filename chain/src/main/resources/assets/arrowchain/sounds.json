@@ -1,4 +1,9 @@
 {
+	"pop": {"sounds": ["arrowchain:pop"]},
+	"chase": {"sounds": ["arrowchain:chase"]},
+	"dread": {"sounds": ["arrowchain:dread"]},
+	"relief": {"sounds": ["arrowchain:relief"]},
+	"slam": {"sounds": ["arrowchain:slam"]},
 	"reaction.skeleton": {"sounds": ["arrowchain:reaction/skeleton"]},
 	"reaction.wither_skeleton": {"sounds": ["arrowchain:reaction/wither_skeleton"]},
 	"reaction.wither": {"sounds": ["arrowchain:reaction/wither"]}

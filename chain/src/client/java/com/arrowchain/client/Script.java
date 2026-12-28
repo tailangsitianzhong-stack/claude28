@@ -20,6 +20,8 @@ final class Script {
 		}
 	}
 
+	/** How many run, one after the other. */
+	static final int RUNNERS = 9;
 	static final Hit FIRST = Hit.of(80, 24);
 	/** The first arrow goes past the player, and from here on the camera is on its own. */
 	static final int PASSES = FIRST.shot + 6;
@@ -31,16 +33,19 @@ final class Script {
 	static final int HELL = THIRD.to;
 	static final Hit LAST = Hit.of(HELL + 58, 26);
 	static final int RISES = LAST.to;
-	/** They look at it, it looks at them. */
+	/** They look at it, it looks at them, and then one after the other gets round eyes. */
 	static final int STARE = RISES + 26;
-	static final int FLEE = STARE + 34;
+	static final int FLEE = STARE + 44;
+	static final int WIDE = STARE + 9;
 	static final int CAVE = FLEE + 38;
+	/** They think it is over. */
+	static final int RELIEF = CAVE + 54;
 	/** The Wither comes after them. */
 	static final int BACK = CAVE + 74;
 	static final int TURN = BACK + 16;
 	/** And at last all their faces. */
 	static final int FACES = BACK + 40;
-	static final int END = BACK + 74;
+	static final int END = FACES + 42;
 
 	/** Somebody hits somebody else with a sword at that moment. */
 	record Blow(Actor by, Actor at, int t) {}
@@ -168,6 +173,11 @@ final class Script {
 		int[] left = {-1, 0, 1};
 		for (int i = 0; i < order.size(); i++) {
 			Actor who = order.get(i);
+			int pops = pops(i);
+			who.hops(pops, 0.35f);
+			who.wide.add(new Actor.Span(pops, RELIEF + i % 4));
+			who.wide.add(new Actor.Span(FACES + 12, END + 99));
+			who.hops(FACES + 12, 0.3f);
 			double lane = left[i % 3] * 0.8;
 			int goes = FLEE + i % 3 * 2 + i / 3 * 2;
 			who.forward(goes);
@@ -178,7 +188,10 @@ final class Script {
 			who.stays(gone).at(comes - 1, lane, 17.8).at(comes, lane, 17.6);
 			int near = who.walks(comes, lane, 15.6, 0.40);
 			int there = who.walks(near, rest[i][0], rest[i][1], 0.38);
-			who.looks(there, rest[i][0] * 0.5, 0.2, rest[i][1] - 3.0); // out of breath
+			who.panics.add(new Actor.Span(goes, there));
+			// out of breath
+			double x = rest[i][0] * 0.5, z = rest[i][1] - 3.0, beat = i;
+			who.looks(there, t -> new Vec3(x, 0.3 + 0.55 * Math.sin(t * 0.55 + beat), z));
 			Actor friend = order.get((i + 4) % order.size());
 			who.looks(there + 16 + i % 4 * 3, friend);
 			// something is behind them
@@ -206,6 +219,11 @@ final class Script {
 		for (int i = 2; i < places.length; i += 2) {
 			who.at(from + 8 + i * 6, places[i], places[i + 1]);
 		}
+	}
+
+	/** When the eyes of the one at that place in the order go round: one by one, faster and faster. */
+	static int pops(int i) {
+		return WIDE + Math.round(20 * (1 - (float) Math.pow(1 - i / (float) RUNNERS, 1.6)));
 	}
 
 	/** Hits somebody with the sword, more than once. */
@@ -276,7 +294,7 @@ final class Script {
 			return see(stage, 1.1, 0.9, 47.2, 0, 2.6 + 1.0 * up, 53.4, 66);
 		}
 		if (t < FLEE) {
-			return see(stage, 0.4, 2.3, 48.4 - 0.03 * (t - STARE), 0.2, 1.1, 39.0, 60);
+			return see(stage, 0.4, 2.2, 48.4 - 0.03 * (t - STARE), 0.6 * smooth(WIDE, WIDE + 24, t), 1.2, 39.0, 60 - 13 * smooth(WIDE, WIDE + 24, t));
 		}
 		if (t < CAVE) {
 			return see(stage, 2.6, 1.5, 34.2, 0.2, 1.5, 42.0, 74);
@@ -286,7 +304,7 @@ final class Script {
 			return see(stage, 0.4 - 0.3 * part, 1.9, 4.0 + 0.6 * part, 0, 1.4 + 0.5 * part, 12.0, 62 - 6 * part);
 		}
 		// what it sees: all their faces
-		return see(stage, 0, 2.7, 16.6 - 0.015 * (t - FACES), 0, 1.2, 9.5, 66);
+		return see(stage, 0, 2.7, 16.6 - 0.015 * (t - FACES), 0, 1.2, 9.5, 66 - 10 * smooth(FACES + 12, FACES + 15, t));
 	}
 
 	/** The face of somebody who has just been hit, and slowly closer. */

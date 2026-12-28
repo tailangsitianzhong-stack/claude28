@@ -19,7 +19,7 @@ final class Actor {
 		Vec3 at(float t);
 	}
 
-	private record Span(int from, int to) {
+	record Span(int from, int to) {
 		boolean has(float t) {
 			return t >= from && t < to;
 		}
@@ -34,7 +34,11 @@ final class Actor {
 	private final List<Span> away = new ArrayList<>();
 	private final List<Span> fights = new ArrayList<>();
 	private final List<Span> ducks = new ArrayList<>();
-	private final List<Integer> hops = new ArrayList<>();
+	/** When they hop, and how high. */
+	private final TreeMap<Integer, Float> hops = new TreeMap<>();
+	/** From when to when their eyes are round, and their arms up. */
+	final List<Span> wide = new ArrayList<>();
+	final List<Span> panics = new ArrayList<>();
 	float yaw;
 	float pitch;
 
@@ -114,7 +118,11 @@ final class Actor {
 	}
 
 	Actor hops(int t) {
-		hops.add(t);
+		return hops(t, 1.1f);
+	}
+
+	Actor hops(int t, float high) {
+		hops.put(t, high);
 		return this;
 	}
 
@@ -142,13 +150,33 @@ final class Actor {
 			return after.getValue();
 		}
 		Vec3 at = after == null ? before.getValue() : before.getValue().lerp(after.getValue(), (t - before.getKey()) / (after.getKey() - before.getKey()));
-		for (int hop : hops) {
-			float part = (t - hop) / 9.0f;
+		for (var hop : hops.entrySet()) {
+			float part = (t - hop.getKey()) / (4.0f + 4.5f * hop.getValue());
 			if (part > 0 && part < 1) {
-				at = at.add(0, 4.4 * part * (1 - part), 0);
+				at = at.add(0, 4.0 * hop.getValue() * part * (1 - part), 0);
 			}
 		}
 		return at;
+	}
+
+	/** Jumps out too far and settles, and goes back in quickly. */
+	float eyes(float t) {
+		for (Span span : wide) {
+			if (t >= span.from && t < span.to + 5) {
+				float since = t - span.from;
+				float out = 1.0f + 0.75f * (float) Math.exp(-since * 0.45f) * Mth.cos(since * 1.1f) - 1.75f * (float) Math.exp(-since * 2.2f);
+				return Math.max(0.0f, out) * Mth.clamp((span.to + 5 - t) / 5.0f, 0.0f, 1.0f);
+			}
+		}
+		return 0.0f;
+	}
+
+	float panic(float t) {
+		float most = 0.0f;
+		for (Span span : panics) {
+			most = Math.max(most, Mth.clamp((t - span.from) / 4.0f, 0.0f, 1.0f) * Mth.clamp((span.to - t) / 6.0f, 0.0f, 1.0f));
+		}
+		return most;
 	}
 
 	/** Where an arrow hits them. */

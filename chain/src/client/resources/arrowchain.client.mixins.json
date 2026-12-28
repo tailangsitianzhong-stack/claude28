@@ -5,8 +5,11 @@
 	"client": [
 		"CameraMixin",
 		"EntityRenderDispatcherMixin",
+		"HumanoidModelMixin",
 		"KeyboardInputMixin",
-		"MouseHandlerMixin"
+		"LivingEntityRendererMixin",
+		"MouseHandlerMixin",
+		"ToastManagerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

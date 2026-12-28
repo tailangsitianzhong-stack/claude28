@@ -14,14 +14,14 @@ A comic scene for a short video: a mod of its own (Minecraft 26.1.2, Fabric).
 8. Back in the cave they breathe again, and the Wither's head comes out of the portal.
 
 Decided with the user: no "!?" marks over heads; round eyes when the Wither wakes; the player sees their own fight in first person and a
-camera follows the arrow from the moment it misses; large words in English.
+camera follows the arrow from the moment it misses; **no words at all**, neither in the mod nor in the finished video.
 
 ## Rounds
 
 1. The stage and `/chain arena`, `/chain remove` — **done** (0.1.0)
 2. The chain: arrows, brawls, the Wither, the flight, a camera for all of it, and the clip for those who are hit; `/chain start`,
    `/chain stop` — **done** (0.2.0)
-3. Round eyes and the other staging, sounds, large words, a key to try again
+3. Round eyes, arms in the air, sounds of its own, nothing written on the screen, R to play it again — **done** (0.3.0)
 4. The video, from the user's recording
 
 ## How it works
@@ -35,4 +35,6 @@ camera follows the arrow from the moment it misses; large words in English.
 - Whoever is hit by one of the four stray arrows is replaced by a cut-out clip from the user (`Reaction`): as it is for skeletons, black for
   wither skeletons, black with three heads for the Wither. The clip is not ours, so neither it nor a jar with it is in the repository:
   `python3 -I chain/tools/gen_reaction.py CLIP` writes it to `chain/clip`, and a build then has it. Without it they are only hit.
+- Fright (`Looks`): round eyes on the head and arms in the air, for whoever has `wide` and `panics` at that moment. Sounds and the picture of
+  the eye come from `chain/tools/gen_sounds.py`.
 - Test: `xvfb-run -a ./gradlew :chain:runClientGameTest -Pchain` (CHAIN_TEST=stage or =scene for one part)
