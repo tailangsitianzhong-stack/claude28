@@ -14,7 +14,7 @@ import net.minecraft.resources.Identifier;
 public final class FastestClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		EntityRendererRegistry.register(Fastest.RUNNER, GaleRenderer::new);
+		EntityRendererRegistry.register(Fastest.RUNNER, SteveRenderer::new);
 		ClientPlayNetworking.registerGlobalReceiver(Fastest.Start.TYPE, (payload, context) -> Scene.begin(payload.in()));
 		ClientPlayNetworking.registerGlobalReceiver(Fastest.Stop.TYPE, (payload, context) -> Scene.stop());
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(Scene::stop));

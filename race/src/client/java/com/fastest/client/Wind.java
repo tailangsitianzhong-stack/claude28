@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** Bands of air along the way Gale has come. They stay where they were made, spread and curl, and are gone after a moment. */
+/** Bands of air along the way Steve has come. They stay where they were made, spread and curl, and are gone after a moment. */
 final class Wind {
 	private static final int BANDS = 14;
 	private static final int PARTS = 30;
@@ -16,7 +16,7 @@ final class Wind {
 		Vec3[] way = new Vec3[PARTS + 1];
 		float[] wind = new float[PARTS + 1];
 		for (int i = 0; i <= PARTS; i++) {
-			Pose then = Scene.script().gale(Math.max(0, now - stays * i / PARTS));
+			Pose then = Scene.script().steve(Math.max(0, now - stays * i / PARTS));
 			way[i] = then == null ? null : then.at.subtract(origin);
 			wind[i] = then == null ? 0 : then.wind;
 		}
@@ -50,7 +50,7 @@ final class Wind {
 
 	void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 eye) {
 		for (int band = 0; band < BANDS; band++) {
-			boolean warm = band % 5 == 3; // a few in the color of the scarf
+			boolean blue = band % 5 == 3; // a few in the color of his shirt
 			for (int i = 0; i < PARTS; i++) {
 				Vec3 a = lines[band][i];
 				Vec3 b = lines[band][i + 1];
@@ -60,8 +60,8 @@ final class Wind {
 				Vec3 across = across(band, i, eye);
 				Vec3 acrossNext = across(band, i + 1, eye);
 				float width = band % 3 == 0 ? 0.07f : band % 3 == 1 ? 0.045f : 0.026f;
-				quad(pose, buffer, a, b, across.scale(width * 2.3), acrossNext.scale(width * 2.3), warm ? 0xf08a2a : 0x35d6a8, 0.20f * strong[band][i], 0.20f * strong[band][i + 1]);
-				quad(pose, buffer, a, b, across.scale(width), acrossNext.scale(width), warm ? 0xffc98c : 0xd0fff0, 0.88f * strong[band][i], 0.88f * strong[band][i + 1]);
+				quad(pose, buffer, a, b, across.scale(width * 2.3), acrossNext.scale(width * 2.3), blue ? 0x18b4c4 : 0xdcecf4, 0.20f * strong[band][i], 0.20f * strong[band][i + 1]);
+				quad(pose, buffer, a, b, across.scale(width), acrossNext.scale(width), blue ? 0x9df0f4 : 0xffffff, 0.88f * strong[band][i], 0.88f * strong[band][i + 1]);
 			}
 		}
 	}

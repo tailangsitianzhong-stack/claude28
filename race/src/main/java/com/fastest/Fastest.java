@@ -26,7 +26,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Who's the Fastest? /race course takes the player to the start of the course, /race gale shows who wins; /race stop takes them back. */
+/** Who's the Fastest? /race course takes the player to the start of the course, /race steve shows who wins; /race stop takes them back. */
 public class Fastest implements ModInitializer {
 	public static final String ID = "fastest";
 	public static final ResourceKey<Level> COURSE = ResourceKey.create(Registries.DIMENSION, id("course"));
@@ -100,7 +100,7 @@ public class Fastest implements ModInitializer {
 					enter(context.getSource().getPlayerOrException(), 0.5);
 					return 1;
 				}))
-				.then(Commands.literal("gale").executes(context -> {
+				.then(Commands.literal("steve").executes(context -> {
 					ServerPlayer player = context.getSource().getPlayerOrException();
 					boolean there = enter(player, 170.5); // in the middle of it, so that all of it is loaded
 					ServerPlayNetworking.send(player, new Start(there ? 20 : 60));

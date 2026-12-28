@@ -3,7 +3,7 @@ package com.fastest.client;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** How Gale holds themselves at one moment. All angles in degrees; forward is positive. */
+/** How Steve holds themselves at one moment. All angles in degrees; forward is positive. */
 final class Pose {
 	/** How high the hips are, around which all of them turns. */
 	static final float HIPS = 0.72f;
@@ -26,15 +26,7 @@ final class Pose {
 	final float[] hip = new float[2];
 	final float[] apart = new float[2];
 	final float[] knee = new float[2];
-	/** 0 is over the eyes, 1 on the forehead. */
-	float goggles;
 	boolean rests;
-	/** 0 hangs down, 1 is straight behind them; and how much and how fast it waves. */
-	float stream;
-	/** How far to one side of them the scarf is blown. */
-	float aside;
-	float waves = 1;
-	float wavesFast = 1;
 	/** How much wind they leave behind. */
 	float wind;
 	/** For so many ticks one can still see it. */
@@ -61,7 +53,6 @@ final class Pose {
 			pose.apart[side] = 1;
 		}
 		pose.at = at.add(0, 0.05 + 0.11 * Math.abs(Mth.cos(step)), 0); // off the ground between two steps
-		pose.stream = 1;
 		pose.wind = 1;
 		return pose;
 	}
@@ -88,12 +79,7 @@ final class Pose {
 		pose.hip[1] = 6 + 3 * slower;
 		pose.knee[1] = 22 + 3 * slow;
 		pose.apart[0] = pose.apart[1] = 5;
-		pose.goggles = 1;
 		pose.rests = true;
-		pose.stream = 1.5f;
-		pose.aside = 62;
-		pose.waves = 0.9f;
-		pose.wavesFast = 0.13f;
 		return pose;
 	}
 
@@ -118,13 +104,8 @@ final class Pose {
 				one[0][side] = Mth.lerp(part, one[1][side], one[2][side]);
 			}
 		}
-		pose.goggles = Mth.lerp(part, from.goggles, to.goggles);
 		pose.rests = part > 0.6f ? to.rests : from.rests;
-		pose.stream = Mth.lerp(part, from.stream, to.stream);
-		pose.aside = Mth.lerp(part, from.aside, to.aside);
 		pose.windStays = from.windStays;
-		pose.waves = Mth.lerp(part, from.waves, to.waves);
-		pose.wavesFast = to.wavesFast;
 		pose.wind = Mth.lerp(part, from.wind, to.wind);
 		return pose;
 	}

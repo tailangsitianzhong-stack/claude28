@@ -4,7 +4,7 @@ import com.fastest.Terrain;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** Gale alone, to look at: past the camera, towards it, once very slowly, and at rest. */
+/** Steve alone, to look at: past the camera, towards it, once very slowly, and at rest. */
 final class Script {
 	static final int END = 260;
 	private static final int FRONT = 45;
@@ -18,14 +18,13 @@ final class Script {
 		return Math.min(t, SLOW) * SPEED + Math.max(0, t - SLOW) * SLOWLY;
 	}
 
-	Pose gale(float t) {
+	Pose steve(float t) {
 		if (t >= REST) {
 			return Pose.drifts(HIGH, -58, t);
 		}
 		double x = 20 + far(t);
 		Pose pose = Pose.runs(new Vec3(x, Terrain.floor(x, 0.5, 70), 0.5), -90, far(t));
 		if (t > SLOW) {
-			pose.wavesFast = 0.35f;
 			pose.windStays = 9 + 1.0f * (t - SLOW);
 		}
 		return pose;

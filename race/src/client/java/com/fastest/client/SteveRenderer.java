@@ -1,6 +1,5 @@
 package com.fastest.client;
 
-import com.fastest.Fastest;
 import com.fastest.Runner;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -12,11 +11,10 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
-/** Draws Gale as the script has them, what glows on them, and the wind behind them. */
-final class GaleRenderer extends EntityRenderer<Runner, GaleRenderer.State> {
+/** Draws Steve as the script has them, and the wind behind them. */
+final class SteveRenderer extends EntityRenderer<Runner, SteveRenderer.State> {
 	static final class State extends EntityRenderState {
 		private Pose pose;
 		private float time;
@@ -24,13 +22,10 @@ final class GaleRenderer extends EntityRenderer<Runner, GaleRenderer.State> {
 		private Wind wind;
 	}
 
-	private static final Identifier SKIN = Fastest.id("textures/entity/gale.png");
-	private static final Identifier REST = Fastest.id("textures/entity/gale_rest.png");
-	private static final Identifier GLOW = Fastest.id("textures/entity/gale_glow.png");
 
-	private final GaleModel model = new GaleModel();
+	private final SteveModel model = new SteveModel();
 
-	GaleRenderer(EntityRendererProvider.Context context) {
+	SteveRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		shadowRadius = 0.45f;
 	}
@@ -42,13 +37,13 @@ final class GaleRenderer extends EntityRenderer<Runner, GaleRenderer.State> {
 
 	@Override
 	public boolean shouldRender(Runner entity, Frustum culler, double camX, double camY, double camZ) {
-		return Scene.gale(entity, 0) != null;
+		return Scene.steve(entity, 0) != null;
 	}
 
 	@Override
 	public void extractRenderState(Runner entity, State state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
-		state.pose = Scene.gale(entity, partialTicks);
+		state.pose = Scene.steve(entity, partialTicks);
 		state.time = Scene.time(partialTicks);
 		if (state.pose != null) {
 			Vec3 here = new Vec3(state.x, state.y, state.z);
@@ -73,9 +68,7 @@ final class GaleRenderer extends EntityRenderer<Runner, GaleRenderer.State> {
 		poses.translate(0, Pose.HIPS, 0);
 		poses.scale(0.9375f, 0.9375f, 0.9375f);
 		poses.translate(0, -1.501f, 0);
-		GaleModel.Moment moment = new GaleModel.Moment(pose, state.time);
-		nodes.submitModel(model, moment, poses, pose.rests ? REST : SKIN, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
-		nodes.order(1).submitModel(model, moment, poses, RenderTypes.eyes(GLOW), state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+		nodes.submitModel(model, pose, poses, pose.rests ? Skins.REST : Skins.RUNS, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
 		poses.popPose();
 		if (state.wind != null) {
 			Vec3 eye = camera.pos.subtract(state.x, state.y, state.z);

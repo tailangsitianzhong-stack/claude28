@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Scene {
 	private static Script script;
 	private static ClientLevel level;
-	private static Runner gale;
+	private static Runner steve;
 	private static int clock;
 	private static int waits;
 	private static CameraType cameraBefore;
@@ -30,20 +30,21 @@ public final class Scene {
 		level = client.level;
 		clock = -in;
 		waits = 0;
+		Skins.make();
 		script = new Script();
 		cameraBefore = client.options.getCameraType();
 		client.options.setCameraType(CameraType.FIRST_PERSON);
-		gale = new Runner(Fastest.RUNNER, level);
-		gale.setId(-7000);
-		gale.setPos(client.player.position());
-		level.addEntity(gale);
+		steve = new Runner(Fastest.RUNNER, level);
+		steve.setId(-7000);
+		steve.setPos(client.player.position());
+		level.addEntity(steve);
 	}
 
 	static void stop() {
 		if (script == null) {
 			return;
 		}
-		gale.discard();
+		steve.discard();
 		Minecraft.getInstance().options.setCameraType(cameraBefore);
 		script = null;
 		level = null;
@@ -71,9 +72,9 @@ public final class Scene {
 		return Mth.clamp(clock - 1 + partialTick, 0, Script.END);
 	}
 
-	/** How Gale is now; null while they are not there. */
-	static Pose gale(Entity who, float partialTick) {
-		return script == null || who != gale ? null : script.gale(time(partialTick));
+	/** How Steve is now; null while they are not there. */
+	static Pose steve(Entity who, float partialTick) {
+		return script == null || who != steve ? null : script.steve(time(partialTick));
 	}
 
 	/** Before everything else moves. */
@@ -85,7 +86,7 @@ public final class Scene {
 			stop();
 			return;
 		}
-		if (clock < 0 && (client.screen != null || waits < 400 && !client.levelRenderer.isSectionCompiledAndVisible(BlockPos.containing(script.gale(0).at)))) {
+		if (clock < 0 && (client.screen != null || waits < 400 && !client.levelRenderer.isSectionCompiledAndVisible(BlockPos.containing(script.steve(0).at)))) {
 			waits++;
 			return; // the game is still loading the place
 		}
@@ -95,15 +96,15 @@ public final class Scene {
 			client.player.connection.sendCommand("race stop");
 			return;
 		}
-		Pose pose = script.gale(Mth.clamp(clock, 0, Script.END));
+		Pose pose = script.steve(Mth.clamp(clock, 0, Script.END));
 		if (pose != null) {
-			place(gale, pose.at);
+			place(steve, pose.at);
 		}
 	}
 
 	/** Moves somebody of the scene instead of the game; false for all others. */
 	public static boolean ticks(Entity entity) {
-		return script != null && entity == gale;
+		return script != null && entity == steve;
 	}
 
 	/** Not out of what is loaded, or the game would forget about them; they are drawn where the script says anyway. */
