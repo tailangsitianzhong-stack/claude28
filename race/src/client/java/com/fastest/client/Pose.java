@@ -8,7 +8,7 @@ final class Pose {
 	/** How high the hips are, around which all of them turns. */
 	static final float HIPS = 0.72f;
 	/** So far one gets with two steps, at full speed. */
-	private static final double STRIDE = 7.5;
+	static final double STRIDE = 7.5;
 
 	/** Where the feet would be if they stood. */
 	Vec3 at = Vec3.ZERO;

@@ -89,7 +89,7 @@ public class Fastest implements ModInitializer {
 	}
 
 	private static void stand(ServerPlayer player, double x) {
-		player.teleportTo(player.level().getServer().getLevel(COURSE), x, Math.max(63, Terrain.top(x, 0.5)), 0.5, Set.of(), -90, 0, true);
+		player.teleportTo(player.level().getServer().getLevel(COURSE), x, Math.max(66, Terrain.top(x, 0.5)), 0.5, Set.of(), -90, 0, true);
 		player.resetFallDistance();
 	}
 

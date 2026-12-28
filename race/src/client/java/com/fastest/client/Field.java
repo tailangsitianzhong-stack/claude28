@@ -165,7 +165,7 @@ final class Field {
 	}
 
 	/** After its rest it hops so that it is in the air when all stops. */
-	private static double hops(double world) {
+	static double hops(double world) {
 		return world > passes(1) + 8 ? world + 10 : world;
 	}
 

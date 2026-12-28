@@ -11,15 +11,15 @@ final class Script {
 	static final int END = 643;
 	/** Steve is in the picture; beside them; with the boat; and gone. */
 	static final float COMES = Field.HUSH;
-	private static final float BESIDE = Beat.at(18);
-	private static final float WITH = Beat.at(23);
+	static final float BESIDE = Beat.at(18);
+	static final float WITH = Beat.at(23);
 	static final float OFF = Beat.at(27);
-	private static final float PAST = Beat.at(29);
-	private static final float WATER = Beat.at(31);
-	private static final float CLIFF = Beat.at(33);
-	private static final float LEAP = Beat.at(35);
-	private static final float SEA = Beat.at(37);
-	private static final float WIDE = Beat.at(41);
+	static final float PAST = Beat.at(29);
+	static final float WATER = Beat.at(31);
+	static final float CLIFF = Beat.at(33);
+	static final float LEAP = Beat.at(35);
+	static final float SEA = Beat.at(37);
+	static final float WIDE = Beat.at(41);
 	static final float SKY = Beat.at(43);
 	private static final Vec3 HIGH = new Vec3(170.5, 199, 0.5);
 
@@ -178,6 +178,12 @@ final class Script {
 			pose.spray = 0.8f;
 		}
 		return pose;
+	}
+
+	/** How far his feet have gone. */
+	double steps(float t) {
+		Leg leg = leg(t);
+		return leg == legs[0] ? stepsBeside(t) : t * leg.cadence;
 	}
 
 	/** Beside the boat he has all the time in the world. */

@@ -1,6 +1,7 @@
 package com.fastest.test;
 
 import com.fastest.client.Scene;
+import com.fastest.client.Sounds;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
@@ -58,15 +59,17 @@ final class Film {
 
 	private static final class Ear implements SoundEventListener {
 		private final List<String> heard = new ArrayList<>();
-		private double now;
 
 		@Override
 		public void onPlaySound(SoundInstance sound, WeighedSoundEvents events, float range) {
-			var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-			Vec3 eye = camera.position();
-			heard.add(String.format(Locale.ROOT, "%.4f\t%s\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%.1f\t%s", now, sound.getSound().getLocation(), sound.getVolume(), sound.getPitch(),
-					sound.getX(), sound.getY(), sound.getZ(), eye.x, eye.y, eye.z, camera.yRot(), range,
-					sound.isLooping() ? "loop" : sound.isRelative() || sound.getAttenuation() == SoundInstance.Attenuation.NONE ? "near" : "there"));
+			if (Scene.sounds() == null || sound.isLooping()) {
+				return;
+			}
+			var from = Scene.ear(Sounds.due);
+			Vec3 eye = from.eye();
+			heard.add(String.format(Locale.ROOT, "%.4f\t%s\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%.1f\t%s", Sounds.due / 20, sound.getSound().getLocation(), sound.getVolume(), sound.getPitch(),
+					sound.getX(), sound.getY(), sound.getZ(), eye.x, eye.y, eye.z, from.yaw(), range,
+					sound.isRelative() || sound.getAttenuation() == SoundInstance.Attenuation.NONE ? "near" : "there"));
 		}
 	}
 
@@ -84,7 +87,7 @@ final class Film {
 
 		Ear ear = new Ear();
 		context.runOnClient(client -> client.getSoundManager().addListener(ear));
-		List<String> where = new ArrayList<>();
+		List<String> hums = new ArrayList<>();
 		Deque<CompletableFuture<Void>> writing = new ArrayDeque<>();
 		long start = System.nanoTime();
 		int ticks = 0;
@@ -95,7 +98,6 @@ final class Film {
 		for (int i = 0; ; i++) {
 			int due = i * 20 / FPS;
 			float part = (i * 20 % FPS) / (float) FPS;
-			ear.now = i / (double) FPS;
 			context.runOnClient(client -> Scene.fixed = part); // or what the game draws in between is already in the next shot
 			while (ticks < due) {
 				context.waitTick();
@@ -104,7 +106,6 @@ final class Film {
 			if (!context.computeOnClient(client -> Scene.plays())) {
 				break;
 			}
-			double seconds = i / (double) FPS;
 			int clock = context.computeOnClient(client -> Scene.clock());
 			boolean wanted = i % every == 0 && clock >= from && clock < to;
 			Path file = folder.resolve(String.format(Locale.ROOT, "%05d.png", i));
@@ -137,7 +138,17 @@ final class Film {
 					writing.removeFirst().join();
 				}
 			}
-			where.add(context.computeOnClient(client -> String.format(Locale.ROOT, "%.4f\t%d\t%.2f", seconds, clock, client.gameRenderer.getMainCamera().position().y)));
+			hums.addAll(context.computeOnClient(client -> {
+				List<String> now = new ArrayList<>();
+				float t = Scene.time(part);
+				var hears = Scene.ear(t);
+				for (Sounds.Long one : Sounds.Long.values()) {
+					Sounds.Hum hum = Scene.sounds().hum(one, t);
+					Vec3 way = hum.at() == null ? Vec3.ZERO : hum.at().subtract(hears.eye());
+					now.add(String.format(Locale.ROOT, "%.4f\t%s\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f\t%.1f", t / 20, one, hum.volume(), hum.pitch(), way.x, way.y, way.z, hears.yaw()));
+				}
+				return now;
+			}));
 		}
 		writing.forEach(CompletableFuture::join);
 		context.runOnClient(client -> {
@@ -146,7 +157,7 @@ final class Film {
 		});
 		try {
 			Files.write(folder.resolve("sounds.tsv"), ear.heard);
-			Files.write(folder.resolve("where.tsv"), where);
+			Files.write(folder.resolve("hums.tsv"), hums);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

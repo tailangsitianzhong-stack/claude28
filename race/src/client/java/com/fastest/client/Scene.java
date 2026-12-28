@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /** Plays the script in the player's own game: who comes and goes, and what the camera sees. */
 public final class Scene {
 	private static Script script;
+	private static Sounds sounds;
 	private static ClientLevel level;
 	private static Runner steve;
 	private static final List<Entity> CAST = new ArrayList<>();
@@ -51,6 +52,7 @@ public final class Scene {
 		stands = 0;
 		Skins.make();
 		script = new Script(level);
+		sounds = new Sounds(script, level);
 		cameraBefore = client.options.getCameraType();
 		client.options.setCameraType(CameraType.FIRST_PERSON);
 		steve = new Runner(Fastest.RUNNER, level);
@@ -73,11 +75,24 @@ public final class Scene {
 		CAST.clear();
 		Minecraft.getInstance().options.setCameraType(cameraBefore);
 		script = null;
+		sounds = null;
 		level = null;
+		if (Minecraft.getInstance().player != null) {
+			Minecraft.getInstance().player.setNoGravity(false);
+		}
 	}
 
 	public static boolean plays() {
 		return script != null;
+	}
+
+	public static Sounds sounds() {
+		return sounds;
+	}
+
+	/** For the film: where one hears from at that moment. */
+	public static Shot ear(float t) {
+		return script.shot(t);
 	}
 
 	static Script script() {
@@ -132,7 +147,7 @@ public final class Scene {
 	}
 
 	/** The moment that is drawn: always from what is being drawn, or they are at another one than the camera. */
-	static float time(float partialTick) {
+	public static float time(float partialTick) {
 		return Mth.clamp(clock - 1 + (fixed < 0 ? partialTick : fixed), 0, Script.END);
 	}
 
@@ -198,6 +213,12 @@ public final class Scene {
 			place(one, at(one, now));
 		}
 		dust(now);
+		if (clock > 0) {
+			sounds.play(clock - 1, clock);
+		}
+		// or whoever watches falls into the sea and hears it
+		client.player.setDeltaMovement(Vec3.ZERO);
+		client.player.setNoGravity(true);
 	}
 
 	private static Vec3 at(Entity one, float t) {
