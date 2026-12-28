@@ -25,7 +25,8 @@ camera follows the arrow from the moment it misses; **no words at all**, neither
 3. Round eyes, arms in the air, sounds of its own, nothing written on the screen, R to play it again — **done** (0.3.0)
 4. Real land instead of a built set, nobody to be seen before the arrow gets to them, arrows three times as fast, and the end in the middle of the
    flight — **done** (0.4.0)
-5. The video, from the user's recording
+5. A film of it with a player who looks like Steve (`ChainFilm`, `chain/tools/film_sound.py`) — **done** (0.4.1)
+6. The upright video for Shorts
 
 ## How it works
 
