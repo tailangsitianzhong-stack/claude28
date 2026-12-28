@@ -33,7 +33,7 @@ camera follows the arrow from the moment it misses; **no words at all**, neither
   bodies that only exist there (`Props`). Only the first arrow asks where the player stands: it always goes just past them.
 - Wither skeletons fight with stone swords (the user), so the arrow that wakes the Wither is a skeleton's that misses one of them.
 - Whoever is hit by one of the four stray arrows is replaced by a cut-out clip from the user (`Reaction`): as it is for skeletons, black for
-  wither skeletons, black with three heads for the Wither. The clip is not ours, so neither it nor a jar with it is in the repository:
+  wither skeletons, black with three heads for the Wither. The clip is not ours, so its pictures are not in the source; the built jar in `releases/` has them, as the user wants to download it from GitHub:
   `python3 -I chain/tools/gen_reaction.py CLIP` writes it to `chain/clip`, and a build then has it. Without it they are only hit.
 - Fright (`Looks`): round eyes on the head and arms in the air, for whoever has `wide` and `panics` at that moment. Sounds and the picture of
   the eye come from `chain/tools/gen_sounds.py`.
