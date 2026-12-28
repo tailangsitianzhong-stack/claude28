@@ -292,10 +292,10 @@ final class Script {
 			Field.Who who = Field.ALL[i];
 			float then = Field.passes(i);
 			float quick = i >= 6 ? 5 : 9;
-			float part = Shot.smooth(then - 3, then + quick, t);
-			if (part <= 0) {
+			if (t <= then - 6) {
 				break;
 			}
+			float part = Shot.smooth(then - 3, then + quick, t);
 			x = Mth.lerp(part, x, field.x(who, t));
 			z = Mth.lerp(part, z, who.lane);
 			float slowly = Shot.smooth(then - 6, then + 12, t);
