@@ -31,18 +31,12 @@ def dread():
     return mix((0, 0.35, low), *((t + d, g, beat()) for t in (0.1, 0.85, 1.6) for d, g in ((0, 1.0), (0.19, 0.65))))
 
 
-def relief():
-    """All of them breathe out."""
-    sec = 1.1
-    return mix(*((0.05 * i, 0.5, unit(air(sec, curve(sec, (0, 1500 - 130 * i), (sec, 520 - 30 * i), log=True), 0.9)) * kit.bump(sec, 0.22, 0.7)) for i in range(3)))
-
-
 def slam():
     """The end of the picture."""
     return mix((0, 1.0, keen.boom(1.5, 130, 34, 0.35)), (0, 0.4, keen.punch(420, 110, 0.03)))
 
 
-SOUNDS = {"pop": (pop, -15.0), "chase": (chase, -20.0), "dread": (dread, -15.0), "relief": (relief, -23.0), "slam": (slam, -11.0)}
+SOUNDS = {"pop": (pop, -15.0), "chase": (chase, -20.0), "dread": (dread, -15.0), "slam": (slam, -11.0)}
 
 if __name__ == "__main__":
     os.makedirs(ASSETS + "/sounds", exist_ok=True)

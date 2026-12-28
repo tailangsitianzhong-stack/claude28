@@ -1,12 +1,13 @@
 package com.arrowchain.client;
 
 import com.arrowchain.Arena;
+import com.arrowchain.Terrain;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * An arrow on its way from one moment to another. Whoever it hits then has it in them. One that goes through the portal flies on a straight
- * line that leaves out what lies between the two.
+ * line, and from the portal on all of it is so much higher up.
  */
 final class Flight {
 	final Actor by;
@@ -45,7 +46,7 @@ final class Flight {
 		}
 		ends = hits != null ? hits.chest(to) : end;
 		if (through) {
-			ends = ends.add(0, 0, -Arena.APART);
+			ends = ends.add(0, -Terrain.ABOVE, 0);
 		}
 		Vec3 out = by.place(from).add(0, 1.45, 0);
 		Vec3 way = (past != null ? past : ends).subtract(out).multiply(1, 0, 1).normalize();
@@ -74,7 +75,18 @@ final class Flight {
 
 	/** What a point of the line is on the stage. */
 	Vec3 real(Vec3 line) {
-		return through && line.z > Arena.CAVE_GATE ? line.add(0, 0, Arena.APART) : line;
+		return through && line.z > Terrain.GATE ? line.add(0, Terrain.ABOVE, 0) : line;
+	}
+
+	/** Whether it can fly like that without going through rock. */
+	boolean free() {
+		for (float t = from; t <= to; t += 0.1f) {
+			Vec3 at = real(line(t));
+			if (Terrain.rock(at)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Behind the arrow as it flies: first over the shoulder of who has shot it. */

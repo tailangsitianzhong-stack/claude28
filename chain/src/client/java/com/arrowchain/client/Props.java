@@ -197,9 +197,12 @@ final class Props {
 				big = false;
 				size(1.15);
 			}
+			if (t > Script.BACK && t <= Script.BACK + 24) { // and it would look small behind them
+				size(Mth.lerp((t - Script.BACK) / 24.0, 1.15, 1.5));
+			}
 			setInvulnerableTicks(t >= Script.RISES && t < Script.RISES + 30 ? 1 + (t - Script.RISES) / 3 * 5 % 10 : 0);
 			place(this, actor);
-			if (t >= Script.RISES && t < Script.FACES) { // no smoke from one that sleeps, nor from where the camera is
+			if (t < Script.LAST.from() || !Scene.hides(this)) { // no smoke where it is not to be seen
 				super.aiStep();
 			}
 		}
@@ -208,12 +211,12 @@ final class Props {
 		public void tick() {
 			super.tick();
 			face(this, actor);
-			float sleeps = 1.0f - Mth.clamp((Scene.clock() - Script.RISES) / 12.0f, 0, 1);
+			// until it is hit, each head looks at something else
+			float bored = 1.0f - Mth.clamp((Scene.clock() - Script.RISES) / 12.0f, 0, 1);
 			for (int side = 0; side < 2; side++) {
-				getHeadXRots()[side] = 48.0f * sleeps + (1 - sleeps) * getXRot();
-				getHeadYRots()[side] = yBodyRot + (side == 0 ? -1 : 1) * 14.0f * sleeps;
+				getHeadXRots()[side] = getXRot() + 14.0f * bored * Mth.sin(Scene.clock() * 0.05f + side * 2);
+				getHeadYRots()[side] = yBodyRot + (side == 0 ? -1 : 1) * 28.0f * bored * (1 + Mth.sin(Scene.clock() * 0.04f + side));
 			}
-			setXRot(Mth.lerp(sleeps, getXRot(), 42.0f));
 		}
 
 		@Override

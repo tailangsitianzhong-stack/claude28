@@ -31,7 +31,7 @@ public final class ArrowChain implements ModInitializer {
 						return 0;
 					}
 					Arena.Stage stage = Arena.find(player).orElseThrow();
-					ServerPlayNetworking.send(player, new Payloads.Start(stage.middle(), stage.facing(), there ? 20 : 60)); // a new one has to be seen first
+					ServerPlayNetworking.send(player, new Payloads.Start(stage.middle(), stage.facing(), there ? 20 : 100)); // a new one has to be seen first
 					return 1;
 				}))
 				.then(Commands.literal("stop").executes(context -> {

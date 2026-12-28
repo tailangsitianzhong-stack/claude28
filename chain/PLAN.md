@@ -11,7 +11,8 @@ A comic scene for a short video: a mod of its own (Minecraft 26.1.2, Fabric).
 5. **Nether** – it hits a wither skeleton, and there is a brawl there too.
 6. An arrow taps the sleeping Wither. Everybody freezes, **everybody's eyes go perfectly round**, and the Wither rises.
 7. All of them run for the portal together.
-8. Back in the cave they breathe again, and the Wither's head comes out of the portal.
+8. They come out in the cave, wither skeletons and all, and run on; the Wither bursts out of the portal after them, and the picture ends while they
+   are still running.
 
 Decided with the user: no "!?" marks over heads; round eyes when the Wither wakes; the player sees their own fight in first person and a
 camera follows the arrow from the moment it misses; **no words at all**, neither in the mod nor in the finished video.
@@ -22,13 +23,21 @@ camera follows the arrow from the moment it misses; **no words at all**, neither
 2. The chain: arrows, brawls, the Wither, the flight, a camera for all of it, and the clip for those who are hit; `/chain start`,
    `/chain stop` — **done** (0.2.0)
 3. Round eyes, arms in the air, sounds of its own, nothing written on the screen, R to play it again — **done** (0.3.0)
-4. The video, from the user's recording
+4. Real land instead of a built set, nobody to be seen before the arrow gets to them, arrows three times as fast, and the end in the middle of the
+   flight — **done** (0.4.0)
+5. The video, from the user's recording
 
 ## How it works
 
 - Everything is run by a script, so that each take is the same.
-- The nether is a set in the same world: what goes into the cave's portal comes out of the set's (`Gates`), with no loading screen.
-  Portals marked with a lodestone under the frame take nobody to the real Nether (`NetherPortalBlockMixin`).
+- The stage is land that the game has generated itself (seed 7741): a cave (start at x -103, y 6, z -13) and a shore of the nether (portal at x 46,
+  y 43, z 293). `chain/tools/gen_terrain.py` cuts both out of dumps and writes `data/arrowchain/stage/*.bin`; `Terrain` reads them and knows where
+  the ground is, so actors walk on it. Only what can be seen is kept.
+- **Not staged** (the user): whoever a stray arrow hits is in the dark or in the fog at the end of its way and is found by following it. The
+  others come running afterwards. Nobody but the first opponent is there at the beginning.
+- `Mood` gives the camera the fog, light and sound of the real Nether, or of a dark cave, while it is on the stage.
+- The nether lies above the cave in the same world: what goes into the cave's portal comes out of the other (`Gates`), with no loading screen.
+  Portals marked with a lodestone or crying obsidian under the frame take nobody to the real Nether (`NetherPortalBlockMixin`).
 - `Script` says who is where and what is shot when, in ticks and in the stage's own places; `Scene` plays it in the player's own game with
   bodies that only exist there (`Props`). Only the first arrow asks where the player stands: it always goes just past them.
 - Wither skeletons fight with stone swords (the user), so the arrow that wakes the Wither is a skeleton's that misses one of them.

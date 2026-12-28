@@ -5,6 +5,7 @@
 	"client": [
 		"CameraMixin",
 		"EntityRenderDispatcherMixin",
+		"EnvironmentAttributeProbeMixin",
 		"HumanoidModelMixin",
 		"KeyboardInputMixin",
 		"LivingEntityRendererMixin",

@@ -1,6 +1,7 @@
 package com.arrowchain.test;
 
 import com.arrowchain.Arena;
+import com.arrowchain.Terrain;
 import com.arrowchain.client.ChainClient;
 import com.arrowchain.client.Scene;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -60,34 +61,35 @@ public class ChainClientTest implements FabricClientGameTest {
 			context.takeScreenshot("chain_cave_start");
 			server.runOnServer(s -> {
 				sealed(player(s), stage, stage.at(0, 1, 0), "the cave");
-				sealed(player(s), stage, stage.at(0, 1, Arena.NETHER_FROM + 4), "the nether");
+				sealed(player(s), stage, stage.at(0, Terrain.ABOVE + 1, Terrain.GATE + 4), "the nether");
 			});
-			look(context, server, stage, -4, 3, -3, 3, 0, 14);
+			look(context, server, stage, 3, 4, -5, 0, 0, 16);
 			context.takeScreenshot("chain_cave_side");
-			look(context, server, stage, 0, 0, Arena.NETHER_FROM + 1, 0, 2, Arena.NETHER_FROM + 20);
+			look(context, server, stage, 0, Terrain.ABOVE + 4, Terrain.GATE - 6, 0, Terrain.ABOVE + 2, Terrain.GATE + 20);
 			context.takeScreenshot("chain_nether");
-			look(context, server, stage, -6, 4, Arena.NETHER_TO - 4, 2, 0, Arena.NETHER_FROM + 5);
+			look(context, server, stage, -6, Terrain.ABOVE + 5, Terrain.GATE + 28, 2, Terrain.ABOVE, Terrain.GATE);
 			context.takeScreenshot("chain_nether_back");
 
 			// into the portal in the cave, out of the other one
-			walk(context, server, stage, Arena.CAVE_GATE - 3, false);
-			double ahead = server.computeOnServer(s -> ahead(player(s), stage));
-			check(ahead > Arena.NETHER_GATE + 1 && ahead < Arena.NETHER_GATE + 8, "came out in the nether: " + ahead);
+			walk(context, server, stage, 0, Terrain.GATE - 2, false); // up the step before it one has to jump
+			Vec3 at = server.computeOnServer(s -> stage.place(player(s).position()));
+			check(Terrain.at(at.y) == Terrain.NETHER && at.z > Terrain.GATE + 1 && at.z < Terrain.GATE + 8, "came out in the nether: " + at);
 			server.runOnServer(s -> check(player(s).level().dimension() == Level.OVERWORLD, "still in the overworld"));
 			context.takeScreenshot("chain_came_out");
 			// and back again
-			walk(context, server, stage, Arena.NETHER_GATE + 3, true);
-			ahead = server.computeOnServer(s -> ahead(player(s), stage));
-			check(ahead < Arena.CAVE_GATE - 1 && ahead > Arena.CAVE_GATE - 8, "came back into the cave: " + ahead);
+			walk(context, server, stage, Terrain.ABOVE, Terrain.GATE + 3, true);
+			at = server.computeOnServer(s -> stage.place(player(s).position()));
+			check(Terrain.at(at.y) == Terrain.CAVE && at.z < Terrain.GATE - 1 && at.z > Terrain.GATE - 8, "came back into the cave: " + at);
 			context.takeScreenshot("chain_came_back");
 
 			// standing in one for long takes nobody anywhere else, and nothing is spawned
-			look(context, server, stage, 0, 0, Arena.CAVE_GATE + 0.2, 0, 0, 0);
+			look(context, server, stage, 0, 0, Terrain.GATE + 0.2, 0, 0, 0);
 			context.waitTicks(140);
 			server.runOnServer(s -> {
 				check(player(s).level().dimension() == Level.OVERWORLD, "not taken to the Nether");
-				AABB all = new AABB(stage.point(0, 0, 0), stage.point(0, 0, 0)).inflate(80);
-				check(player(s).level().getEntities(player(s), all).isEmpty(), "nothing there but the player");
+				AABB all = new AABB(stage.point(0, 0, 0), stage.point(0, 0, 0)).inflate(130);
+				var others = player(s).level().getEntities(player(s), all);
+				check(others.isEmpty(), "nothing there but the player " + others);
 			});
 
 			look(context, server, stage, 0, 0, 2, 0, 1, 10);
@@ -95,10 +97,14 @@ public class ChainClientTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			server.runOnServer(s -> {
 				int left = 0;
-				for (BlockPos pos : BlockPos.betweenClosed(stage.at(-13, -2, -8), stage.at(13, 12, 61))) {
-					left += player(s).level().isEmptyBlock(pos) ? 0 : 1;
+				java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+				for (BlockPos pos : BlockPos.betweenClosed(stage.at(-45, Arena.LOW, -30), stage.at(50, Arena.HIGH, 105))) {
+					if (!player(s).level().isEmptyBlock(pos)) {
+						left++;
+						kinds.merge(player(s).level().getBlockState(pos) + " " + stage.place(Vec3.atCenterOf(pos)).y, 1, Integer::sum);
+					}
 				}
-				check(left == 0, left + " blocks left behind");
+				check(left == 0, left + " blocks left behind " + kinds);
 				check(player(s).position().distanceTo(new Vec3(0.5, -60, 0.5)) < 2, "back where they came from: " + player(s).position());
 			});
 		}
@@ -120,6 +126,12 @@ public class ChainClientTest implements FabricClientGameTest {
 				context.getInput().releaseKey(o -> o.keyLeft);
 			}
 			context.runOnClient(client -> look(client, t, wrong));
+			if (t == 100) {
+				String blocked = context.computeOnClient(client -> Scene.blocked());
+				if (!blocked.isEmpty()) {
+					wrong.add("arrows through rock:" + blocked);
+				}
+			}
 			hit += context.computeOnClient(client -> {
 				int hurt = 0;
 				for (Entity entity : client.level.entitiesForRendering()) {
@@ -174,7 +186,7 @@ public class ChainClientTest implements FabricClientGameTest {
 		seen.add(from);
 		while (!next.isEmpty()) {
 			BlockPos pos = next.poll();
-			if (seen.size() > 20000 || pos.getY() > stage.middle().getY() + 12 || pos.getY() < stage.middle().getY() - 1) {
+			if (seen.size() > 400000 || pos.getY() > stage.middle().getY() + Arena.HIGH || pos.getY() < stage.middle().getY() + Arena.LOW) {
 				throw new AssertionError(what + " is open at " + pos);
 			}
 			for (Direction side : Direction.values()) {
@@ -191,17 +203,12 @@ public class ChainClientTest implements FabricClientGameTest {
 		return server.getPlayerList().getPlayers().getFirst();
 	}
 
-	private static double ahead(ServerPlayer player, Arena.Stage stage) {
-		Vec3 off = player.position().subtract(stage.point(0, 0, 0));
-		return off.x * stage.facing().getStepX() + off.z * stage.facing().getStepZ();
-	}
-
 	/** Stands there, looking at another place of the stage. */
 	private static void look(ClientGameTestContext context, TestServerContext server, Arena.Stage stage, double right, double up, double ahead,
 			double atRight, double atUp, double atAhead) {
 		Vec3 from = stage.point(right, up, ahead);
 		Vec3 to = stage.point(atRight, atUp, atAhead);
-		if (up > 0) {
+		if (up % 50 > 0) {
 			server.runCommand("gamemode spectator @p");
 		} else {
 			server.runCommand("gamemode survival @p");
@@ -211,8 +218,8 @@ public class ChainClientTest implements FabricClientGameTest {
 	}
 
 	/** Walks from there towards one of the portals until through it and a little on. */
-	private static void walk(ClientGameTestContext context, TestServerContext server, Arena.Stage stage, int from, boolean back) {
-		look(context, server, stage, 0, 0, from, 0, 0, back ? from - 10 : from + 10);
+	private static void walk(ClientGameTestContext context, TestServerContext server, Arena.Stage stage, double up, int from, boolean back) {
+		look(context, server, stage, 0, up, from, 0, up, back ? from - 10 : from + 10);
 		context.getInput().holdKey(o -> o.keyUp);
 		context.waitTicks(28);
 		context.getInput().releaseKey(o -> o.keyUp);

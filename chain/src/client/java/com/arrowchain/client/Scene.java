@@ -3,6 +3,7 @@ package com.arrowchain.client;
 import com.arrowchain.Arena;
 import com.arrowchain.ArrowChain;
 import com.arrowchain.Payloads;
+import com.arrowchain.Terrain;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.CameraType;
@@ -64,6 +65,7 @@ public final class Scene {
 			level.addEntity(actor.body);
 		}
 		Reaction.ready(script);
+		Mood.begin();
 	}
 
 	static void stop() {
@@ -108,6 +110,20 @@ public final class Scene {
 		return Script.END + BLACK;
 	}
 
+	/** The stage it was played on last, if the player is still in that world. */
+	static Arena.Stage known() {
+		return known != null && Minecraft.getInstance().level == known ? stage : null;
+	}
+
+	/** For the tests: which of the four stray arrows would have to go through rock. */
+	public static String blocked() {
+		String through = "";
+		for (Flight flight : new Flight[] {script.first, script.second, script.third, script.last}) {
+			through += flight.free() ? "" : " the one at " + flight.from;
+		}
+		return through;
+	}
+
 	static Arena.Stage stage() {
 		return stage;
 	}
@@ -119,8 +135,8 @@ public final class Scene {
 			Vec3 off = player.position().subtract(stage.point(0, 0, 0));
 			var ahead = stage.facing().getUnitVec3i();
 			var right = stage.facing().getClockWise().getUnitVec3i();
-			stood = new Vec3(Mth.clamp(off.x * right.getX() + off.z * right.getZ(), -4.5, 4.5), Mth.clamp(off.y, 0, 1.3),
-					Mth.clamp(off.x * ahead.getX() + off.z * ahead.getZ(), -1.4, 7.0));
+			stood = new Vec3(Mth.clamp(off.x * right.getX() + off.z * right.getZ(), -4.5, 4.5), Mth.clamp(off.y, -2.0, 2.5),
+					Mth.clamp(off.x * ahead.getX() + off.z * ahead.getZ(), -4.0, 6.5));
 		}
 		return stood;
 	}
@@ -143,7 +159,7 @@ public final class Scene {
 		}
 		if (clock == 38) { // the first arrow only frightens them
 			Vec3 at = player();
-			script.flights.getFirst().aim(new Vec3(at.x + (at.x > 0 ? -0.7 : 0.7), 0.05, at.z + 2.0));
+			script.flights.getFirst().aim(new Vec3(at.x + (at.x > 0 ? -0.7 : 0.7), at.y + 0.05, at.z + 2.0));
 		}
 		if (clock == Script.FIRST.shot()) {
 			// close past the head, on the side to which they are not going
@@ -179,18 +195,25 @@ public final class Scene {
 			shake = 1.6f;
 		}
 		if (clock > Script.FLEE + 6 && clock < Script.CAVE && clock % 9 == 0) {
-			// it is not far behind them
-			Vec3 at = new Vec3((clock * 7 % 11 - 5) * 0.7, 0.8, 42.0 - (clock - Script.FLEE) * 0.12);
-			particles(ParticleTypes.EXPLOSION, at, 3, 0.8);
-			sound(SoundEvents.GENERIC_EXPLODE.value(), at, 1.0f, 0.9f);
-			sound(SoundEvents.WITHER_SHOOT, script.wither.face(clock), 1.0f, 1.0f);
-			shake = 1.8f;
+			bursts(Actor.hell(clock * 7 % 11 - 5, 20 - (clock - Script.FLEE) * 0.35));
 		}
-		if (clock == Script.THIRD.hits() - 12 || clock == Script.CAVE + 2 || clock == Script.BACK) {
-			sound(SoundEvents.PORTAL_TRAVEL, new Vec3(0, 1.5, clock == Script.THIRD.hits() - 12 ? Arena.NETHER_GATE : Arena.CAVE_GATE), 0.25f, 1.5f);
+		if (clock > Script.BACK + 6 && clock < Script.END && clock % 8 == 0) {
+			// it is not far behind them, nor does it aim well
+			Vec3 at = script.wither.place(clock);
+			bursts(new Vec3((clock * 5 % 9 - 4) * 0.8, 0, at.z - 3.5));
 		}
-		if (clock == Script.BACK + 14) {
-			sound(SoundEvents.WITHER_AMBIENT, new Vec3(0, 3, 17), 1.0f, 0.7f);
+		if (clock == Script.THIRD.hits() - 9 || clock == Script.CAVE + 2 || clock == Script.BACK) {
+			sound(SoundEvents.PORTAL_TRAVEL, new Vec3(0, clock == Script.THIRD.hits() - 9 ? Terrain.ABOVE + 1.5 : 1.5, Terrain.GATE), 0.25f, 1.5f);
+		}
+		if (clock == Script.BACK) {
+			// out it comes
+			particles(ParticleTypes.EXPLOSION, new Vec3(0, 1.5, Terrain.GATE), 6, 1.6);
+			sound(SoundEvents.GENERIC_EXPLODE.value(), new Vec3(0, 1.5, Terrain.GATE), 1.6f, 0.7f);
+			sound(SoundEvents.WITHER_SPAWN, new Vec3(0, 3, 16), 1.2f, 1.1f);
+			shake = 2.6f;
+		}
+		if (clock == Script.BACK + 24) {
+			sound(SoundEvents.WITHER_AMBIENT, script.wither.place(clock), 1.6f, 0.8f);
 		}
 		// the arrow that the camera goes with
 		for (Flight flight : new Flight[] {script.first, script.second, script.third, script.last}) {
@@ -209,14 +232,6 @@ public final class Scene {
 				own("pop", 0.7f, 0.8f + 0.07f * i);
 			}
 		}
-		if (clock == Script.RELIEF - 4) {
-			own("relief", 1.0f, 1.0f);
-		}
-		if (clock == Script.FACES + 12) { // all at once
-			own("pop", 1.0f, 0.75f);
-			own("pop", 0.8f, 1.0f);
-			own("pop", 0.8f, 1.3f);
-		}
 		if (clock == Script.END) {
 			own("slam", 1.0f, 1.0f);
 		}
@@ -224,6 +239,16 @@ public final class Scene {
 			step(actor);
 		}
 		Reaction.tick(script, clock);
+		Mood.tick(client);
+	}
+
+	/** One of its skulls comes down. */
+	private static void bursts(Vec3 where) {
+		Vec3 at = new Vec3(where.x, Terrain.floor(where.x, where.z, where.y) + 0.8, where.z);
+		particles(ParticleTypes.EXPLOSION, at, 3, 0.8);
+		sound(SoundEvents.GENERIC_EXPLODE.value(), at, 1.0f, 0.9f);
+		sound(SoundEvents.WITHER_SHOOT, script.wither.face(clock), 1.0f, 1.0f);
+		shake = 1.8f;
 	}
 
 	/** One of the scene's own sounds, the same wherever the camera is. */
