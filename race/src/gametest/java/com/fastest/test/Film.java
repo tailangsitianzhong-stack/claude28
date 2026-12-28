@@ -90,6 +90,7 @@ final class Film {
 		int ticks = 0;
 		int[] many = {0};
 		int[] waited = {-99};
+		int[] stood = {-1};
 		Vec3[] last = {null};
 		for (int i = 0; ; i++) {
 			int due = i * 20 / FPS;
@@ -112,6 +113,10 @@ final class Film {
 					Vec3 eye = client.gameRenderer.getMainCamera().position();
 					boolean far = last[0] == null || last[0].distanceTo(eye) > 5 * Math.min(every, 9) || many[0] - waited[0] > 8 && !Scene.near();
 					last[0] = eye;
+					if (stood[0] != Scene.stands()) {
+						stood[0] = Scene.stands();
+						far = true;
+					}
 					return far;
 				});
 				if (cut) {
@@ -145,6 +150,10 @@ final class Film {
 
 	private static CompletableFuture<NativeImage> picture(Minecraft client, DeltaTracker moment) {
 		draw(client, moment);
+		for (int i = 0; i < 25 && !client.levelRenderer.hasRenderedAllSections(); i++) { // what has just come into the picture
+			LockSupport.parkNanos(12_000_000);
+			draw(client, moment);
+		}
 		CompletableFuture<NativeImage> read = new CompletableFuture<>();
 		Screenshot.takeScreenshot(client.getMainRenderTarget(), read::complete);
 		GL11.glFinish();

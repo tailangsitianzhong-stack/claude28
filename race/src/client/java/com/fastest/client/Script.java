@@ -320,9 +320,9 @@ final class Script {
 		}
 		// in front of the two of them; and it stays there when the boat goes on
 		float near = Shot.smooth(WITH, Field.AGAIN, t);
-		float goes = Shot.smooth(Field.AGAIN - 1, Field.AGAIN + 2, t);
+		float goes = Shot.smooth(Field.AGAIN - 5, Field.AGAIN, t);
 		double middle = field.x(Field.Who.BOAT, Field.AGAIN);
-		Vec3 eye = new Vec3(middle + 5.6 - 0.8 * near, Field.GROUND + 1.75 + 0.3 * goes, 3.1 - 2.1 * goes);
+		Vec3 eye = new Vec3(middle + 5.6 - 0.8 * near, Field.GROUND + 1.75 + 0.3 * goes, 3.1 - 3.0 * goes);
 		return Shot.of(eye, new Vec3(field.x(Field.Who.BOAT, t), Field.GROUND + 1.05, 2.95 + goes), 50);
 	}
 

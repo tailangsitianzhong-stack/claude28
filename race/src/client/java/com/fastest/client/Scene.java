@@ -10,6 +10,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -94,12 +95,28 @@ public final class Scene {
 		return script.wrong(time(1));
 	}
 
+	/** For the tests: whether all is there that has been asked for last. */
+	public static boolean loaded() {
+		int x = Script.STANDS[stands][1] >> 4;
+		for (int i = -9; i <= 9; i++) {
+			for (int k = -6; k <= 4; k++) {
+				if (!level.getChunkSource().hasChunk(x + i, k)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	public static int stands() {
+		return stands;
+	}
+
 	/** For the tests: whether the land around the camera and what it looks at is there. */
 	public static boolean near() {
 		Shot shot = script.shot(time(1));
-		Vec3 him = at(steve, time(1));
 		var drawn = Minecraft.getInstance().levelRenderer;
-		if (!drawn.isSectionCompiledAndVisible(BlockPos.containing(shot.eye())) || him != null && clock < Field.BANG && !drawn.isSectionCompiledAndVisible(BlockPos.containing(him))) {
+		if (!drawn.isSectionCompiledAndVisible(BlockPos.containing(shot.eye()))) {
 			return false;
 		}
 		Vec3 ahead = Vec3.directionFromRotation(0, shot.yaw());
@@ -232,7 +249,9 @@ public final class Scene {
 		}
 		Vec3 middle = Minecraft.getInstance().player.position();
 		Vec3 off = at.subtract(middle).multiply(1, 0, 1);
-		entity.setPos(off.length() < 88 ? at : middle.add(off.normalize().scale(88)).add(0, at.y - middle.y, 0));
+		boolean near = off.length() < 88 && Minecraft.getInstance().levelRenderer.isSectionCompiledAndVisible(BlockPos.containing(at));
+		// far over the world the game does not ask whether the land around them has been drawn
+		entity.setPos(near ? at : new Vec3(Mth.lerp(Math.min(1, 88 / Math.max(1, off.length())), middle.x, at.x), 400, Mth.lerp(Math.min(1, 88 / Math.max(1, off.length())), middle.z, at.z)));
 		entity.setOldPosAndRot();
 	}
 
@@ -250,6 +269,10 @@ public final class Scene {
 	public static void dress(Entity entity, EntityRenderState state, float partialTick) {
 		if (script != null && CAST.contains(entity)) {
 			script.field.dress(entity, state, time(partialTick));
+			Vec3 at = at(entity, time(partialTick));
+			if (at != null) {
+				state.lightCoords = LevelRenderer.getLightCoords(level, BlockPos.containing(at.add(0, 1.2, 0)));
+			}
 		}
 	}
 
