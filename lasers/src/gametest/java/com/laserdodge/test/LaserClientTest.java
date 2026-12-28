@@ -3,6 +3,9 @@ package com.laserdodge.test;
 import com.laserdodge.Arena;
 import com.laserdodge.Beam;
 import com.laserdodge.LaserGame;
+import com.laserdodge.Mode;
+import com.laserdodge.Payloads;
+import com.laserdodge.Skit;
 import com.laserdodge.Wave;
 import com.laserdodge.client.LaserDodgeClient;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -21,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
  *
  *   xvfb-run -a ./gradlew :lasers:runClientGameTest -Plasers
  *
- * LASER_TEST=kinds or =game runs only that half.
+ * LASER_TEST=kinds, =game or =steve runs only that part.
  */
 public class LaserClientTest implements FabricClientGameTest {
 	/** The level from which on nothing gets faster or closer. */
@@ -37,10 +40,19 @@ public class LaserClientTest implements FabricClientGameTest {
 				server.runCommand(command);
 			}
 			String only = System.getenv("LASER_TEST");
-			if (!"game".equals(only)) {
+			if (only == null || "kinds".equals(only)) {
 				kinds(context, server);
 			}
-			if (!"kinds".equals(only)) {
+			if (only == null || "steve".equals(only)) {
+				server.runCommand("tp @p 0.5 -60 0.5 0 10");
+				arena(context, server);
+				steve(context, server, Mode.STEVE);
+				again(context, server);
+				steve(context, server, Mode.STEVE_SELF);
+				cleared(context, server);
+				gone(context, server);
+			}
+			if (only == null || "game".equals(only)) {
 				leaves(context, server);
 				arena(context, server);
 				whole(context, server);
@@ -158,9 +170,79 @@ public class LaserClientTest implements FabricClientGameTest {
 		context.takeScreenshot("laser_left");
 	}
 
+	/** The sketch: all but the last can be dodged, and the last hits whatever one does. */
+	private static void steve(ClientGameTestContext context, TestServerContext server, Mode mode) {
+		server.runCommand("execute as @p at @s run laser steve" + (mode == Mode.STEVE_SELF ? " self" : ""));
+		context.waitTicks(30);
+		String name = "laser_" + mode + "_";
+		context.takeScreenshot(name + "hello");
+		int[] shown = {-1};
+		int next = 0;
+		int[] finale = {14, 24, 36, 50, 58, 62, 69, 73};
+		for (int i = 0; i < 900 && context.computeOnClient(client -> LaserDodgeClient.ended()) == null; i++) {
+			play(context);
+			context.waitTick();
+			int now = context.computeOnClient(client -> LaserDodgeClient.waves().stream().filter(c -> c.wave.kind() != Wave.Kind.LAST && c.wave.ahead(c.age) < 0.5 * c.wave.speed()).mapToInt(c -> c.wave.id()).max().orElse(-1));
+			if (now > shown[0]) {
+				shown[0] = now;
+				context.takeScreenshot(name + Skit.Act.values()[now]);
+			}
+			int age = context.computeOnClient(client -> LaserDodgeClient.waves().stream().filter(c -> c.wave.kind() == Wave.Kind.LAST).mapToInt(c -> c.age).max().orElse(-1));
+			if (next < finale.length && age >= finale[next]) {
+				context.takeScreenshot(name + "last_" + finale[next++]);
+			}
+		}
+		release(context);
+		check(context.computeOnClient(client -> LaserDodgeClient.ended()) == Payloads.End.HIT, "hit in the end");
+		check(shown[0] == Skit.size() - 2, "but only by the last: " + shown[0]);
+		context.waitTicks(2);
+		server.runOnServer(s -> check(LaserGame.of(player(s)) == null && s.tickRateManager().tickrate() < 20.0f, "slow motion"));
+		context.takeScreenshot(name + "hit");
+		context.waitTicks(16);
+		server.runOnServer(s -> check(s.tickRateManager().tickrate() == 20.0f, "as fast as before again"));
+		context.takeScreenshot(name + "lies");
+		context.waitTicks(24);
+		context.takeScreenshot(name + "shrugs");
+		System.out.println("[laser] " + mode + " played to its end");
+	}
+
+	/** One key, and it begins once more. */
+	private static void again(ClientGameTestContext context, TestServerContext server) {
+		context.getInput().pressKey(o -> LaserDodgeClient.AGAIN);
+		context.waitTicks(5);
+		server.runOnServer(s -> check(LaserGame.of(player(s)) != null && LaserGame.of(player(s)).mode() == Mode.STEVE, "once more"));
+		context.takeScreenshot("laser_again");
+		server.runCommand("execute as @p at @s run laser stop");
+		context.waitTicks(100);
+		context.runOnClient(client -> check(client.options.getCameraType() == CameraType.FIRST_PERSON, "as before again"));
+		context.takeScreenshot("laser_stopped");
+	}
+
+	/** Up to the last one, and through it. */
+	private static void cleared(ClientGameTestContext context, TestServerContext server) {
+		context.waitTicks(60);
+		server.runCommand("execute as @p at @s run laser start");
+		context.waitTicks(2);
+		boolean seen = false;
+		for (int i = 0; i < 4000 && context.computeOnClient(client -> LaserDodgeClient.ended()) == null; i++) {
+			play(context);
+			context.waitTick();
+			if (!seen && context.computeOnClient(client -> LaserDodgeClient.waves().stream().anyMatch(c -> c.wave.kind() == Wave.Kind.LAST && c.age > 10))) {
+				seen = true;
+				context.takeScreenshot("laser_last");
+			}
+		}
+		release(context);
+		check(seen && context.computeOnClient(client -> LaserDodgeClient.ended()) == Payloads.End.CLEAR, "cleared: " + context.computeOnClient(client -> LaserDodgeClient.ended()) + ", saw the last " + seen);
+		context.waitTicks(12);
+		context.takeScreenshot("laser_clear");
+		System.out.println("[laser] cleared");
+		context.waitTicks(60);
+	}
+
 	private static void whole(ClientGameTestContext context, TestServerContext server) {
 		context.waitTicks(20);
-		server.runCommand("execute as @p at @s run laser start");
+		server.runCommand("execute as @p at @s run laser endless");
 		int most = LaserGame.PER_LEVEL * (FASTEST + 3);
 		int dodged = 0;
 		int seen = 0;
@@ -177,7 +259,7 @@ public class LaserClientTest implements FabricClientGameTest {
 			}
 		}
 		check(dodged >= most, "all of them: " + dodged);
-		check(seen == (1 << Wave.Kind.values().length) - 1, "every kind has come: " + seen);
+		check(seen == (1 << Wave.Kind.LAST.ordinal()) - 1, "every kind has come: " + seen);
 		System.out.println("[laser] dodged " + dodged + ", the last at level " + (1 + dodged / LaserGame.PER_LEVEL));
 		release(context);
 		// and then one stands still
@@ -197,6 +279,7 @@ public class LaserClientTest implements FabricClientGameTest {
 	private static void play(ClientGameTestContext context) {
 		boolean[] keys = new boolean[2];
 		int[] way = new int[1];
+		boolean[] exact = new boolean[1];
 		context.runOnClient(client -> {
 			if (LaserDodgeClient.square() == null) {
 				return;
@@ -238,13 +321,17 @@ public class LaserClientTest implements FabricClientGameTest {
 								goes = aimed.x0() + (wave.beams().get(1).x0() > aimed.x0() ? -0.8 : 0.8);
 							} else {
 								goes = wave.from();
+								if (wave.kind() == Wave.Kind.LAST) { // slowly for the last bit
+									exact[0] = true;
+									keys[1] |= Math.abs(me.x - goes) < 0.45;
+								}
 								keys[1] |= left < 6.0 && wave.beams().get(2).y0() < 1.8f && Math.abs(me.x - wave.from()) < 0.45;
 							}
 						}
 					}
 				}
 			}
-			way[0] = Double.isNaN(goes) || Math.abs(goes - me.x) < 0.2 ? 0 : goes > me.x ? 1 : -1;
+			way[0] = Double.isNaN(goes) || Math.abs(goes - me.x) < (exact[0] ? 0.08 : 0.2) ? 0 : goes > me.x ? 1 : -1;
 		});
 		if (keys[0] != up) {
 			up = keys[0];

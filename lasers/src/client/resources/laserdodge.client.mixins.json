@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "com.laserdodge.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AvatarRendererMixin",
+		"CameraMixin",
+		"KeyboardInputMixin",
+		"MouseHandlerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

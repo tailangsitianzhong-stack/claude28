@@ -1,0 +1,116 @@
+{
+	"count": {
+		"subtitle": "subtitles.laserdodge.count",
+		"sounds": [
+			"laserdodge:count"
+		]
+	},
+	"go": {
+		"subtitle": "subtitles.laserdodge.go",
+		"sounds": [
+			"laserdodge:go"
+		]
+	},
+	"launch": {
+		"subtitle": "subtitles.laserdodge.launch",
+		"sounds": [
+			"laserdodge:launch"
+		]
+	},
+	"pass": {
+		"subtitle": "subtitles.laserdodge.pass",
+		"sounds": [
+			"laserdodge:pass"
+		]
+	},
+	"net": {
+		"subtitle": "subtitles.laserdodge.net",
+		"sounds": [
+			"laserdodge:net"
+		]
+	},
+	"spin": {
+		"subtitle": "subtitles.laserdodge.spin",
+		"sounds": [
+			"laserdodge:spin"
+		]
+	},
+	"charge": {
+		"subtitle": "subtitles.laserdodge.charge",
+		"sounds": [
+			"laserdodge:charge"
+		]
+	},
+	"fire": {
+		"subtitle": "subtitles.laserdodge.fire",
+		"sounds": [
+			"laserdodge:fire"
+		]
+	},
+	"dodge": {
+		"subtitle": "subtitles.laserdodge.dodge",
+		"sounds": [
+			"laserdodge:dodge"
+		]
+	},
+	"level": {
+		"subtitle": "subtitles.laserdodge.level",
+		"sounds": [
+			"laserdodge:level"
+		]
+	},
+	"last": {
+		"subtitle": "subtitles.laserdodge.last",
+		"sounds": [
+			"laserdodge:last"
+		]
+	},
+	"hit": {
+		"subtitle": "subtitles.laserdodge.hit",
+		"sounds": [
+			"laserdodge:hit"
+		]
+	},
+	"out": {
+		"subtitle": "subtitles.laserdodge.out",
+		"sounds": [
+			"laserdodge:out"
+		]
+	},
+	"clear": {
+		"subtitle": "subtitles.laserdodge.clear",
+		"sounds": [
+			"laserdodge:clear"
+		]
+	},
+	"stretch": {
+		"subtitle": "subtitles.laserdodge.stretch",
+		"sounds": [
+			"laserdodge:stretch"
+		]
+	},
+	"pop": {
+		"subtitle": "subtitles.laserdodge.pop",
+		"sounds": [
+			"laserdodge:pop"
+		]
+	},
+	"look": {
+		"subtitle": "subtitles.laserdodge.look",
+		"sounds": [
+			"laserdodge:look"
+		]
+	},
+	"shock": {
+		"subtitle": "subtitles.laserdodge.shock",
+		"sounds": [
+			"laserdodge:shock"
+		]
+	},
+	"shrink": {
+		"subtitle": "subtitles.laserdodge.shrink",
+		"sounds": [
+			"laserdodge:shrink"
+		]
+	}
+}

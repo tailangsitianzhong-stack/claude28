@@ -56,8 +56,8 @@ final class LaserView {
 
 	private static void across(PoseStack.Pose pose, VertexConsumer buffer, Square square, Wave wave, float age) {
 		double ahead = wave.ahead(age);
-		float shines = Mth.clamp(age / GROWS, 0.0f, 1.0f) * (float) Mth.clamp(1.0 - (-ahead - FADES) / 4.0, 0.0, 1.0);
-		boolean net = wave.kind() == Wave.Kind.NET;
+		float shines = Mth.clamp(age / GROWS, 0.0f, 1.0f) * (float) Mth.clamp(1.0 - (-ahead - (LaserDodgeClient.mode.sketch() ? 1.5 : FADES)) / 4.0, 0.0, 1.0);
+		boolean net = wave.kind() == Wave.Kind.NET || wave.kind() == Wave.Kind.LAST;
 		for (int i = 0; i < wave.beams().size(); i++) {
 			Beam beam = wave.beams().get(i);
 			// the frame of the hole is green

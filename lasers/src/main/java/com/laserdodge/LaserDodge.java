@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
-/** /laser start and stop, /laser arena and remove for the stage, and /laser test with a kind for a single one. */
+/** /laser start, endless and stop, /laser steve for the sketch, /laser arena and remove for the stage, and /laser test with a kind for a single one. */
 public final class LaserDodge implements ModInitializer {
 	public static final String ID = "laserdodge";
 
@@ -26,8 +26,9 @@ public final class LaserDodge implements ModInitializer {
 	public void onInitialize() {
 		Payloads.init();
 		ServerPlayNetworking.registerGlobalReceiver(Payloads.Hit.TYPE, (payload, context) -> LaserGame.hit(context.player(), payload.wave()));
+		ServerPlayNetworking.registerGlobalReceiver(Payloads.Again.TYPE, (payload, context) -> LaserGame.again(context.player()));
 		ServerTickEvents.END_SERVER_TICK.register(LaserGame::tickAll);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LaserGame.stop(handler.getPlayer()));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LaserGame.gone(handler.getPlayer()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			LaserGame.clear();
 			Arena.clear();
@@ -42,9 +43,20 @@ public final class LaserDodge implements ModInitializer {
 			}
 			dispatcher.register(Commands.literal("laser")
 					.then(Commands.literal("start").executes(context -> {
-						LaserGame.start(context.getSource().getPlayerOrException());
+						LaserGame.start(context.getSource().getPlayerOrException(), Mode.GAME);
 						return 1;
 					}))
+					.then(Commands.literal("endless").executes(context -> {
+						LaserGame.start(context.getSource().getPlayerOrException(), Mode.ENDLESS);
+						return 1;
+					}))
+					.then(Commands.literal("steve").executes(context -> {
+						LaserGame.start(context.getSource().getPlayerOrException(), Mode.STEVE);
+						return 1;
+					}).then(Commands.literal("self").executes(context -> {
+						LaserGame.start(context.getSource().getPlayerOrException(), Mode.STEVE_SELF);
+						return 1;
+					})))
 					.then(Commands.literal("stop").executes(context -> {
 						ServerPlayer player = context.getSource().getPlayerOrException();
 						LaserGame game = LaserGame.of(player);

@@ -34,7 +34,9 @@ public record Wave(int id, Kind kind, float speed, float from, int warn, List<Be
 		/** An arm over the floor that goes round and back: jump when it is there. */
 		SPIN(0xFF8010, 4),
 		/** A lane that lights up and then burns: get out of it. */
-		BIG(0xFF2060, 5);
+		BIG(0xFF2060, 5),
+		/** The very last one: a wall with next to no hole in it. It never comes among the others. */
+		LAST(0xFF1030, Integer.MAX_VALUE);
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, Kind> CODEC = ByteBufCodecs.idMapper(i -> values()[Mth.clamp(i, 0, values().length - 1)], Kind::ordinal).cast();
 		public final int colour;
@@ -58,12 +60,15 @@ public record Wave(int id, Kind kind, float speed, float from, int warn, List<Be
 	/** How high the low ones are: any jump clears them. */
 	public static final float KNEE = 0.4f;
 	/** Under the top of one who stands (1.8), over that of one who ducks (1.5). */
-	private static final float BROW = 1.66f;
-	private static final float TALL = 3.4f;
+	static final float BROW = 1.66f;
+	static final float TALL = 3.4f;
 	/** An upright one leaves so much room to the side of the square. */
 	private static final float MOST = 3.2f;
 	/** Half the hole of the net, how tall it is for those who may walk through, and where its wall ends. */
 	public static final float HOLE = 0.85f;
+	/** The same of the very last one, which leaves a hand's breadth on each side of a player. */
+	public static final float LAST_HOLE = 0.55f;
+	private static final float LAST_SPEED = 0.95f;
 	private static final float OPEN = 2.3f;
 	private static final float WALL = 5.2f;
 	/** From this level on the hole is so low that one has to duck. */
@@ -96,21 +101,22 @@ public record Wave(int id, Kind kind, float speed, float from, int warn, List<Be
 				if (Math.abs(hole) > 3.4f) {
 					hole = (float) x - way * away;
 				}
-				yield net(id, speed * 0.9f, Mth.clamp(hole, -3.4f, 3.4f), level >= DUCKS ? BROW : OPEN);
+				yield net(id, kind, speed * 0.9f, Mth.clamp(hole, -3.4f, 3.4f), HOLE, level >= DUCKS ? BROW : OPEN);
 			}
+			case LAST -> net(id, kind, LAST_SPEED, (float) x + (x > 0.0 ? -1.0f : 1.0f) * (1.6f + random.nextFloat() * 0.4f), LAST_HOLE, BROW);
 			case SPIN -> new Wave(id, kind, Math.min(6.5f, 4.0f + 0.3f * Math.max(0, level - Kind.SPIN.level)), random.nextBoolean() ? 1 : -1, 20, List.of());
 			case BIG -> new Wave(id, kind, 0, (float) Mth.clamp(x, -half, half), Math.max(22, 34 - 2 * Math.max(0, level - Kind.BIG.level)), List.of());
 		};
 	}
 
 	/** The first three beams are the frame of the hole. */
-	private static Wave net(int id, float speed, float hole, float top) {
+	private static Wave net(int id, Kind kind, float speed, float hole, float half, float top) {
 		List<Beam> beams = new ArrayList<>();
-		beams.add(new Beam(hole - HOLE, 0.0f, hole - HOLE, top));
-		beams.add(new Beam(hole + HOLE, 0.0f, hole + HOLE, top));
-		beams.add(new Beam(hole - HOLE, top, hole + HOLE, top));
+		beams.add(new Beam(hole - half, 0.0f, hole - half, top));
+		beams.add(new Beam(hole + half, 0.0f, hole + half, top));
+		beams.add(new Beam(hole - half, top, hole + half, top));
 		for (int way : new int[] {-1, 1}) {
-			float edge = hole + way * HOLE;
+			float edge = hole + way * half;
 			if (way * edge >= WALL) {
 				continue;
 			}
@@ -121,7 +127,7 @@ public record Wave(int id, Kind kind, float speed, float from, int warn, List<Be
 			beams.add(new Beam(edge, 1.1f, way * WALL, 1.1f));
 			beams.add(new Beam(edge, 2.4f, way * WALL, 2.4f));
 		}
-		return new Wave(id, Kind.NET, speed, hole, 0, beams);
+		return new Wave(id, kind, speed, hole, 0, beams);
 	}
 
 	/** How far ahead of the middle of the square one that comes across it is. */
