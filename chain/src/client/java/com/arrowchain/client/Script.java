@@ -35,20 +35,24 @@ final class Script {
 	/** The cave is one brawl from here to the third arrow. */
 	static final int BRAWL = SECOND.to;
 	static final Hit THIRD = Hit.of(BRAWL + 66, 16);
-	/** And so is the nether. */
+	/** That one and its friends make for the portal. */
 	static final int HELL = THIRD.to;
-	static final Hit LAST = Hit.of(HELL + 72, 16);
-	/** It turns round to see who that was. */
+	/** Out of it they come, into the cave, and at everybody who is there. */
+	static final int OUT = HELL + 18;
+	static final Hit LAST = Hit.of(OUT + 80, 20);
+	/** It turns round to see who that was, and comes. */
 	static final int RISES = LAST.to;
+	static final int RUSH = RISES + 26;
+	/** Back in the cave, nobody moves. */
+	static final int HUSH = RUSH + 7;
+	/** The Wither comes out of the portal. */
+	static final int BACK = HUSH + 18;
 	/** They look at it, it looks at them, and then one after the other gets round eyes. */
-	static final int STARE = RISES + 30;
-	static final int WIDE = STARE + 8;
-	static final int FLEE = STARE + 40;
-	static final int CAVE = FLEE + 34;
-	/** The Wither comes after them. */
-	static final int BACK = CAVE + 30;
+	static final int STARE = BACK + 18;
+	static final int WIDE = STARE + 5;
+	static final int FLEE = STARE + 36;
 	/** They are still running. */
-	static final int END = CAVE + 73;
+	static final int END = FLEE + 47;
 
 	/** Somebody hits somebody else with a sword at that moment. */
 	record Blow(Actor by, Actor at, int t) {}
@@ -92,10 +96,10 @@ final class Script {
 		me.at(0, 4.2, 3.4).away(0, FIRST.hits);
 		w1.there(0, -4.4, 30).forward(THIRD.shot - 8);
 		w1.walks(THIRD.shot - 8, Actor.hell(-3, 28), 0.12);
-		w2.there(0, 8, 36).away(0, HELL + 6);
-		w3.there(0, -6, 33).away(0, HELL + 3);
+		w2.there(0, 1.5, 37).away(0, HELL);
+		w3.there(0, -6, 34).away(0, HELL);
 		// far out over the lava, deep in the fog, with its back to all of this
-		wither.put(0, hover(-27, 4.4, 45)).put(LAST.hits, hover(-27, 4.0, 44)).away(0, LAST.shot);
+		wither.put(0, hover(-24, 8.4, 45)).put(LAST.hits, hover(-24, 8, 44)).away(0, LAST.shot);
 		wither.looks(0, hover(-46, 2, 70));
 
 		fly(a, 38, 42, null, null, false); // aimed when it is shot
@@ -137,85 +141,84 @@ final class Script {
 		third = fly(b, THIRD.shot, THIRD.hits, w1, null, true);
 		w1.looks(THIRD.hits + 4, hell(0, 1.5, 0));
 
-		// on through the portal, still at it
-		double[][] out = {{-4.2, 6.0}, {0.6, 6.8}, {3.0, 4.6}, {4.9, 8.2}, {-2.2, 9.6}, {2.6, 11.2}};
-		List<Actor> gang = List.of(me, a, e, b, c, d);
-		int[] behind = {0, 6, 9, 17, 21, 24};
+		// it is not going to stand for that, nor are its friends: through the portal they come
+		int[] comes = {OUT + 5, OUT + 10, OUT + 16};
+		double[] lanes = {0.2, -0.7, 0.6};
+		List<Actor> gang = List.of(w1, w3, w2);
 		for (i = 0; i < gang.size(); i++) {
 			Actor who = gang.get(i);
-			int comes = HELL + 4 + behind[i];
-			double lane = 0.7 * (i % 3 - 1);
-			who.away(THIRD.hits - 2, comes);
-			who.stays(THIRD.hits - 2).there(comes - 1, lane, 0.1).there(comes, lane, 0.3).forward(comes - 1);
-			int there = who.walks(comes, Actor.hell(out[i][0], out[i][1]), 0.30 + 0.03 * (i * 5 % 4));
-			who.looks(there, who == me ? w3 : hell.get(i % 3));
-		}
-		me.ducks(HELL + 40, LAST.hits + 2);
-		// W1 goes for those who come out; W2 has hit W3 by mistake, or not
-		int shot = LAST.shot;
-		w1.forward(HELL);
-		w1.looks(runs(w1, HELL, 0.48, -2.6, 20, -1.4, 13, -0.2, 9.0), a);
-		w2.forward(HELL);
-		w2.looks(runs(w2, HELL + 6, 0.50, 5.6, 26, 3.0, 17, 2.6, 13.8), w3);
-		w3.forward(HELL);
-		w3.looks(runs(w3, HELL + 3, 0.47, -3.6, 25, -0.4, 18, 0.7, 14.8), w2);
-		for (Actor who : hell) {
+			who.forward(HELL + i);
+			who.walks(HELL + i, Actor.hell(lanes[i], 3), 0.56);
+			who.away(OUT, comes[i]);
+			who.stays(OUT).at(comes[i] - 1, lanes[i], 21.9).at(comes[i], lanes[i], 21.6);
 			who.fights(HELL + 4, LAST.hits);
 		}
-		strikes(w2, w3, HELL + 56, HELL + 68);
-		strikes(w3, w2, HELL + 62);
-		strikes(w1, a, HELL + 46, HELL + 54);
-		brawl(HELL + 30, shot - 14, 3, List.of(b, d, c, a), List.of(w1, a, w3, d, w2, b, w1, c));
-		e.looks(shot - 18, w1).draws(shot - 16, shot);
-		w1.looks(shot - 16, e);
-		w1.stays(shot - 5).there(shot, -2.4, 10.2).hops(shot - 5, 0.6f);
-		last = fly(e, LAST.shot, LAST.hits, wither, null, false);
+		me.looks(OUT + 4, w1);
+		w1.looks(runs(w1, comes[0], 0.46, 1.0, 17.0, 2.6, 11.2), me);
+		w3.looks(runs(w3, comes[1], 0.46, -1.0, 17.0, -1.6, 12.0), a);
+		w2.looks(runs(w2, comes[2], 0.40, 0.8, 18.8, 2.0, 18.0), d);
+		// those in the cave had not reckoned with them
+		runs(me, OUT + 8, 0.24, 1.4, 9.9);
+		runs(b, OUT + 4, 0.30, 0.8, 7.8);
+		runs(e, OUT + 14, 0.32, -0.4, 13.4, 4.5, 14.0);
+		d.stays(OUT + 6).at(OUT + 10, 3.4, 17.0).hops(OUT + 6, 0.8f);
+		runs(d, OUT + 50, 0.36, 0.6, 15.2, -0.8, 13.8);
+		strikes(w2, d, OUT + 31, OUT + 43);
+		strikes(w3, a, OUT + 34, OUT + 47, OUT + 62);
+		strikes(w1, me, OUT + 40, OUT + 58);
+		strikes(me, w1, OUT + 33, OUT + 49, OUT + 66);
+		int shot = LAST.shot;
+		brawl(OUT - 8, OUT + 4, 3, List.of(a, b, c), List.of(c, a, b, e));
+		brawl(OUT + 14, shot - 14, 3, List.of(b, c, d, a), List.of(w1, w3, w2, a, w3, c, w1));
+		e.looks(shot - 18, w2).draws(shot - 16, shot);
+		w2.looks(shot - 16, e);
+		w2.stays(shot + 1).at(shot + 6, -0.6, 17.4).hops(shot + 1, 0.8f);
+		last = fly(e, LAST.shot, LAST.hits, wither, null, true);
 		for (Flight followed : List.of(first, second, third, last)) {
 			followed.plain = true;
 		}
 
-		// nobody moves
+		// what was that on the other side?
+		w2.walks(LAST.hits, new Vec3(-2.2, 0, 15.4), 0.2);
 		i = 0;
 		for (Actor who : all) {
 			if (who != wither) {
-				who.stays(LAST.hits + 1);
-				who.looks(LAST.hits + 3 + i++ * 5 % 13, wither);
+				who.stays(LAST.hits + 30);
+				who.looks(HUSH - 4 + i * 5 % 13, new Vec3(0, 1.5, Terrain.GATE)).looks(BACK + 1 + i++ * 3 % 7, wither);
 			}
 		}
-		wither.put(RISES, hover(-27, 4.0, 44)).put(STARE + 6, hover(-25, 4.6, 41)).put(CAVE, hover(-2.5, 2.6, 11));
-		wither.looks(RISES - 6, me);
+		wither.put(RISES, hover(-24, 8, 44)).put(RUSH, hover(-23.4, 7.8, 43)).put(HUSH + 4, hover(-12, 6, 23)).away(HUSH, BACK);
+		wither.looks(RISES - 6, hell(0, 4, 0));
+		// and out it comes as well
+		wither.put(BACK - 6, new Vec3(0, 0, 26)).put(BACK, new Vec3(0, 0, 23.5)).put(BACK + 10, new Vec3(0, 1.0, 19.6)).put(FLEE + 4, new Vec3(0, 1.4, 18.8));
+		wither.put(END + 9, new Vec3(-0.4, 1.9, 0.5));
+		wither.looks(BACK - 8, t -> wither.place(t).add(0.3, -0.7, -9));
 
-		// all of them out of there, those who are nearest first
-		List<Actor> order = List.of(e, a, b, me, c, d, w1, w3, w2);
+		// all of them out of there, those who are nearest to the way out first
+		List<Actor> order = List.of(b, me, c, a, w1, w3, d, e, w2);
 		leader = order.getFirst();
 		for (i = 0; i < order.size(); i++) {
 			Actor who = order.get(i);
-			int pops = pops(i);
+			int pops = pops(i * 4 % 9);
 			who.hops(pops, 0.35f);
 			who.wide.add(new Actor.Span(pops, END + 99));
-			double lane = (i % 3 - 1) * 0.75;
-			int goes = FLEE + i * 7 % 5 + i / 3 * 2;
+			int goes = FLEE + i * 7 % 5;
 			who.forward(goes);
-			int gate = who.walks(goes, Actor.hell(lane, 1.6), 0.42);
-			int gone = who.walks(gate, Actor.hell(lane, 0.0), 0.42);
-			int comes = CAVE + new int[] {2, 6, 8, 13, 15, 19, 22, 27, 29}[i];
-			who.away(gone, comes);
-			who.stays(gone).at(comes - 1, lane, 21.9).at(comes, lane, 21.6);
 			// down the whole cave, each a little differently, and out of the picture before they are anywhere
-			double off = new double[] {0.4, -1.8, 2.0, 0.2, -2.6, 2.7, -0.9, 1.4, -2.1}[i];
-			double speed = 0.43 + new double[] {0.0, 0.02, 0.01, 0.045, 0.03, 0.02, 0.05, 0.04, 0.06}[i];
-			int t = who.walks(comes, new Vec3(lane * 1.4 - 0.4, 0, 17), speed);
+			double off = new double[] {0.4, -1.6, -2.6, -0.6, 2.4, 1.2, 0.0, 2.8, -1.8}[i];
+			double speed = new double[] {0.40, 0.43, 0.42, 0.45, 0.44, 0.47, 0.50, 0.49, 0.52}[i];
+			int t = goes;
+			double from = who.place(goes).z;
 			for (double[] by : new double[][] {{-0.6, 11}, {-0.8, 5}, {0.2, -1}, {1.2, -7}, {1.6, -11.5}}) {
-				t = who.walks(t, new Vec3(by[0] + off * (0.8 + 0.25 * Math.sin(by[1] + i)), 0, by[1]), speed);
+				if (by[1] < from - 1.5) {
+					t = who.walks(t, new Vec3(by[0] + off * (0.8 + 0.25 * Math.sin(by[1] + i)), 0, by[1]), speed);
+				}
 			}
 			who.panics.add(new Actor.Span(goes, END + 99));
 			if (i % 4 == 1) { // is it still there?
-				who.looks(comes + 30, wither).forward(comes + 42);
+				who.looks(goes + 18, wither).forward(goes + 30);
 			}
 		}
-		wither.put(BACK - 6, new Vec3(0, 0.0, 26)).put(BACK, new Vec3(0, 0.0, 23.5)).put(BACK + 10, new Vec3(0, 0.8, 18)).put(END + 9, new Vec3(-0.4, 1.9, 0.5));
-		wither.away(CAVE + 1, BACK);
-		wither.looks(BACK - 8, t -> wither.place(t).add(0.3, -0.7, -9));
 	}
 
 	/** In the nether, so far above the ground at its portal. */
@@ -236,18 +239,16 @@ final class Script {
 	/** Goes from one place to the next, in even steps up to the next stray arrow, and stops there. */
 	private static void wanders(Actor who, int from, double... places) {
 		who.stays(from);
-		Vec3 base = who.place(from);
 		for (int i = 0; i < places.length; i += 2) {
-			who.put(from + 14 + i * 7, new Vec3(places[i], Terrain.at(base.y) == Terrain.NETHER ? Terrain.ABOVE : 0, places[i + 1]));
+			who.put(from + 14 + i * 7, new Vec3(places[i], 0, places[i + 1]));
 		}
 	}
 
-	/** Runs from one place to the next, in the piece they are in; the moment of arrival. */
+	/** Runs from one place to the next; the moment of arrival. */
 	private static int runs(Actor who, int from, double speed, double... places) {
-		double base = Terrain.at(who.place(from).y) == Terrain.NETHER ? 1 : 0;
 		int t = from;
 		for (int i = 0; i < places.length; i += 2) {
-			t = who.walks(t, new Vec3(places[i], base * Terrain.ABOVE, places[i + 1] + base * Terrain.GATE), speed);
+			t = who.walks(t, new Vec3(places[i], 0, places[i + 1]), speed);
 		}
 		return t;
 	}
@@ -318,27 +319,34 @@ final class Script {
 		if (t < THIRD.to) {
 			return front(stage, w1, third, t, THIRD);
 		}
+		if (t < OUT) {
+			// here they come
+			return see(stage, hover(0.2, 1.5, 17.0), hover(-2.9, 1.3, 27), 58);
+		}
 		if (t < LAST.shot - 14) {
-			float part = (t - HELL) / (LAST.shot - 14 - HELL);
-			return see(stage, hover(8.6 - 0.8 * part, 3.7 - 0.4 * part, 2.8 + 1.0 * part), hover(-2.6, 0.9, 11.5), 62);
+			float part = (t - OUT) / (LAST.shot - 14 - OUT);
+			return see(stage, new Vec3(-3.6 + 0.6 * part, 3.0 - 0.3 * part, 4.6 + 1.6 * part), new Vec3(0.9, 0.7, 15.5), 60);
 		}
 		if (t < LAST.hits - 0.5f) {
 			return last.chase(stage, t, 68);
 		}
-		if (t < STARE) {
-			// it has its back to them, and then it has not
-			float near = smooth(RISES, STARE, t);
-			Vec3 at = wither.place(t).add(0, Mth.lerp(near, 3.0, 3.4), 0);
-			Vec3 eye = wither.place(t).add(new Vec3(0.61, 0, -0.79).scale(12 - 2.5 * near)).add(0, 3.4 - 1.4 * near, 0);
+		if (t < HUSH) {
+			// it has its back to them, and then it has not; and then it comes, close past the camera
+			float near = smooth(RISES, RUSH, t);
+			Vec3 from = wither.place(Math.min(t, RUSH - 2));
+			Vec3 at = wither.place(Math.min(t, RUSH + 3)).add(0, Mth.lerp(near, 3.0, 3.4), 0);
+			Vec3 eye = from.add(new Vec3(0.61, 0, -0.79).scale(12 - 2.5 * near)).add(0, 3.4 - 1.4 * near, 0);
 			return Shot.of(Flight.world(stage, eye), Flight.world(stage, at), 56 - 8 * near);
+		}
+		if (t < STARE) {
+			// they, and what they look at
+			float near = smooth(HUSH, BACK, t);
+			return see(stage, new Vec3(-2.6 + 0.4 * near, 2.5, 4.2 + 1.0 * near), new Vec3(0.2, 1.7, 20), 60 - 6 * near);
 		}
 		if (t < FLEE) {
 			// what it sees
 			float near = smooth(WIDE, WIDE + 24, t);
-			return see(stage, hover(-4.4 + 0.5 * near, 3.0 - 0.4 * near, 18.6 - 1.0 * near), hover(1.0, 1.4, 9.0), 54 - 6 * near);
-		}
-		if (t < CAVE) {
-			return see(stage, hover(3.4, 1.7, 1.2), hover(-1.6, 1.9, 12), 78);
+			return see(stage, new Vec3(1.4 - 0.3 * near, 2.5 - 0.3 * near, 18.6 - 0.9 * near), new Vec3(-0.2, 0.7, 10.5), 62 - 6 * near);
 		}
 		// just before them, all the way
 		double runs = Math.max(-10.2, Math.min(13.0, smoothLeader(t) - 4.4));
@@ -350,7 +358,7 @@ final class Script {
 	private double smoothLeader(float t) {
 		double sum = 0;
 		for (int off = -6; off <= 6; off++) {
-			sum += Math.min(18.0, leader.place(Math.max(t + off, CAVE + 2)).z) / 13;
+			sum += Math.min(18.0, leader.place(t + off).z) / 13;
 		}
 		return sum;
 	}

@@ -194,16 +194,20 @@ public final class Scene {
 			sound(SoundEvents.WITHER_SPAWN, script.wither.face(clock), 1.6f, 1.0f);
 			shake = 1.6f;
 		}
-		if (clock > Script.FLEE + 6 && clock < Script.CAVE && clock % 9 == 0) {
-			bursts(Actor.hell(clock * 7 % 11 - 5, 20 - (clock - Script.FLEE) * 0.35));
-		}
-		if (clock > Script.BACK + 6 && clock < Script.END && clock % 8 == 0) {
+		if (clock > Script.FLEE + 6 && clock < Script.END && clock % 8 == 0) {
 			// it is not far behind them, nor does it aim well
 			Vec3 at = script.wither.place(clock);
 			bursts(new Vec3((clock * 5 % 9 - 4) * 0.8, 0, at.z - 3.5));
 		}
-		if (clock == Script.THIRD.hits() - 9 || clock == Script.CAVE + 2 || clock == Script.BACK) {
-			sound(SoundEvents.PORTAL_TRAVEL, new Vec3(0, clock == Script.THIRD.hits() - 9 ? Terrain.ABOVE + 1.5 : 1.5, Terrain.GATE), 0.25f, 1.5f);
+		boolean leaves = clock == Script.THIRD.hits() - 9 || clock == Script.LAST.hits() - 16;
+		if (leaves || clock == Script.OUT + 5 || clock == Script.BACK) {
+			sound(SoundEvents.PORTAL_TRAVEL, new Vec3(0, leaves ? Terrain.ABOVE + 1.5 : 1.5, Terrain.GATE), 0.25f, 1.5f);
+		}
+		if (clock == Script.OUT + 5) {
+			sound(SoundEvents.WITHER_SKELETON_AMBIENT, new Vec3(0, 1.5, Terrain.GATE), 1.4f, 0.9f);
+		}
+		if (clock == Script.RUSH) {
+			sound(SoundEvents.WITHER_AMBIENT, script.wither.place(clock), 1.6f, 0.7f);
 		}
 		if (clock == Script.BACK) {
 			// out it comes
@@ -296,7 +300,7 @@ public final class Scene {
 			}
 		}
 		boolean stays = flight == script.first || flight == script.second || flight == script.third || flight == script.last || flight.hits == null;
-		if (flight.body != null && !stays && clock == flight.to + 14 || flight == script.last && flight.body != null && clock == Script.CAVE + 2) {
+		if (flight.body != null && !stays && clock == flight.to + 14 || flight == script.last && flight.body != null && clock == Script.HUSH) {
 			flight.body.discard();
 		}
 	}

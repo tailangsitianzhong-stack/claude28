@@ -8,13 +8,13 @@ A comic scene for a short video: a mod of its own (Minecraft 26.1.2, Fabric).
 2. The arrow hits the skeleton behind, which turns round: the two shoot at each other.
 3. A stray arrow hits a third, and the whole cave is brawling.
 4. One arrow goes into the Nether portal.
-5. **Nether** – it hits a wither skeleton, and there is a brawl there too.
-6. An arrow taps the sleeping Wither. Everybody freezes, **everybody's eyes go perfectly round**, and the Wither rises.
-7. All of them run for the portal together.
-8. They come out in the cave, wither skeletons and all, and run on; the Wither bursts out of the portal after them, and the picture ends while they
-   are still running.
+5. **Nether** – it hits a wither skeleton. That one and two more come **out of the portal into the cave**, and the brawl gets bigger.
+6. Another arrow goes through the portal and hits the Wither, far out over the lava. It turns round and comes.
+7. In the cave nobody moves; the Wither bursts out of the portal. **Everybody's eyes go perfectly round.**
+8. All of them run, wither skeletons and all, with the Wither behind them, and the picture ends while they are still running.
 
-Decided with the user: no "!?" marks over heads; round eyes when the Wither wakes; the player sees their own fight in first person and a
+Decided with the user: no "!?" marks over heads; round eyes when the Wither comes; the fighting stays in the cave, those from the nether
+come over when they are hit; the player sees their own fight in first person and a
 camera follows the arrow from the moment it misses; **no words at all**, neither in the mod nor in the finished video.
 
 ## Rounds
