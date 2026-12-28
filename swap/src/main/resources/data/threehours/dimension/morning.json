@@ -1,0 +1,13 @@
+{
+	"type": "threehours:morning",
+	"generator": {
+		"type": "minecraft:flat",
+		"settings": {
+			"biome": "threehours:morning",
+			"lakes": false,
+			"features": false,
+			"layers": [],
+			"structure_overrides": []
+		}
+	}
+}

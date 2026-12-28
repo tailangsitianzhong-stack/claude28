@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "threehours",
+	"version": "${version}",
+	"name": "Three Hours of Sleep",
+	"description": "You have slept three hours, and everybody in the village has changed places.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.threehours.ThreeHours"
+		],
+		"client": [
+			"com.threehours.client.SleepyClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "threehours.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

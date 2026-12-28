@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "threehours-test",
+	"version": "1.0.0",
+	"name": "Three Hours of Sleep tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.threehours.test.SleepyTest"
+		]
+	},
+	"depends": {
+		"threehours": "*"
+	}
+}

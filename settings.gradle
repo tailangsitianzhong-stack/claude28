@@ -19,3 +19,6 @@ include 'lasers'
 
 // Arrow Chain, a short comic scene: one stray arrow after another, from a cave through a portal to the Wither
 include 'chain'
+
+// Three Hours of Sleep, a comic walk through a village where everybody has changed places
+include 'swap'

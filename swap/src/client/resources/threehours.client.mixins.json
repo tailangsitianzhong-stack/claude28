@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"package": "com.threehours.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"ClientLevelMixin",
+		"EntityRenderDispatcherMixin",
+		"GameRendererMixin",
+		"IronGolemModelMixin",
+		"KeyboardInputMixin",
+		"LivingEntityRendererMixin",
+		"MouseHandlerMixin",
+		"ToastManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
