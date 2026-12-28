@@ -10,8 +10,17 @@
 	"entrypoints": {
 		"main": [
 			"com.fastest.Fastest"
+		],
+		"client": [
+			"com.fastest.client.FastestClient"
 		]
 	},
+	"mixins": [
+		{
+			"config": "fastest.client.mixins.json",
+			"environment": "client"
+		}
+	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.1.2",

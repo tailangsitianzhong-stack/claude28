@@ -9,7 +9,8 @@
 			"com.fastest.test.Measure",
 			"com.fastest.test.Survey",
 			"com.fastest.test.Dump",
-			"com.fastest.test.Look"
+			"com.fastest.test.Look",
+			"com.fastest.test.Gale"
 		]
 	},
 	"depends": {

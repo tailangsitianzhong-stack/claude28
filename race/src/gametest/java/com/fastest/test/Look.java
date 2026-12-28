@@ -21,7 +21,7 @@ public class Look implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (System.getenv("RACE_MEASURE") != null || System.getenv("RACE_SURVEY") != null || System.getenv("RACE_DUMP") != null) {
+		if (System.getenv("RACE_MEASURE") != null || System.getenv("RACE_SURVEY") != null || System.getenv("RACE_DUMP") != null || System.getenv("RACE_GALE") != null) {
 			return;
 		}
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
