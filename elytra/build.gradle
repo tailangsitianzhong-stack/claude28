@@ -31,7 +31,7 @@ fabricApi {
 	}
 }
 
-// only with -Pswap, so that "./gradlew runClientGameTest" does not start one more game
+// only with -Pelytra, so that "./gradlew runClientGameTest" does not start one more game
 def elytra = providers.gradleProperty('elytra').present
 tasks.named('runClientGameTest') {
 	enabled = elytra

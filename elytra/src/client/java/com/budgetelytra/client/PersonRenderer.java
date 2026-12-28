@@ -13,6 +13,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.model.object.equipment.ElytraModel;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -21,6 +22,7 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
@@ -93,8 +95,10 @@ final class PersonRenderer extends EntityRenderer<Person, PersonRenderer.State> 
 			turn(right, 15 + 5 * look.open, -look.beat, 15 + 72 * look.open);
 			if (neck != null) {
 				turn(neck, look.neck, 0, 0);
-				neck.y = 1 + 8 * look.sits;
-				turn(neck.getChild("head"), 0, look.neckY, 0);
+				neck.y = 1 + 8 * look.sits + 2 * look.peeks;
+				neck.x = -7 * look.peeks;
+				neck.zRot = -0.3f * look.peeks;
+				turn(neck.getChild("head"), 0, look.neckY + 180 * look.peeks, 0);
 			}
 		}
 	}
@@ -134,6 +138,9 @@ final class PersonRenderer extends EntityRenderer<Person, PersonRenderer.State> 
 	public void extractRenderState(Person entity, State state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
 		state.look = Scene.look(entity);
+		if (state.look != null && state.look.thick < 0.5f && state.look.lean == 0) { // the light in front of the wall, not that in it
+			state.lightCoords = LevelRenderer.getLightCoords(entity.level(), BlockPos.containing(state.look.at.add(-0.6, state.look.high == 0 ? 1 : 0, 0)));
+		}
 		state.steve = Scene.steve(entity);
 		if (state.look != null) {
 			state.off = state.look.at.subtract(state.x, state.y, state.z);

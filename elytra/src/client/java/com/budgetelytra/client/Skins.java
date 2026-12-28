@@ -73,11 +73,12 @@ final class Skins {
 						: steve.getPixel(times(steve, 4 + i * 4 / 10), times(steve, 20 + (row - 10) * 12 / 10));
 				image.setPixel(23 + 9 - i, 1 + row, pixel);
 				image.setPixel(34 + i, 1 + row, pixel);
-				for (int edge : new int[] {22, 33}) {
-					image.setPixel(edge, 1 + row, pixel);
+				if (i == 0 || i == 9) { // and its edges
+					image.setPixel(i == 0 ? 33 : 22, 1 + row, pixel);
 				}
-				image.setPixel(23 + i, 0, pixel);
-				image.setPixel(33 + i, 0, pixel);
+				if (row == 0 || row == 19) {
+					image.setPixel((row == 0 ? 32 : 42) - i, 0, pixel);
+				}
 			}
 		}
 		part(image, 1, 41, 8, 8, steve, 24, 8, 8, 8);

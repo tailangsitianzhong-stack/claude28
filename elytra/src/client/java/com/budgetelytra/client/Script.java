@@ -27,9 +27,9 @@ final class Script {
 	private static final int SLIPS = 84;
 	private static final int DOWN = 122;
 	private static final int PEELS = 126;
-	private static final int LIES = 137;
-	private static final int UP = 152;
-	private static final int COMES = 174;
+	private static final int LIES = 158;
+	private static final int UP = 168;
+	private static final int COMES = 188;
 	private static final int THERE = 232;
 	private static final int STRAINS = 238;
 	private static final int POP = 250;
@@ -44,8 +44,9 @@ final class Script {
 	static final int END = 640;
 
 	private static final Vec3 WALL = new Vec3(-33.04, 70.2, -60.5);
-	private static final Vec3 FOOT = new Vec3(-33.1, 64.04, -60.5);
-	private static final Vec3 CLIFF = new Vec3(73.9, 102, 49);
+	private static final Vec3 FOOT = new Vec3(-36.9, 63.02, -58.5);
+	private static final double LOW = 66.4;
+	private static final Vec3 CLIFF = new Vec3(73.9, 102, 50.9);
 
 	/** Through all those places at those times, without a corner. */
 	private record Curve(double[]... keys) {
@@ -79,7 +80,7 @@ final class Script {
 			new double[] {SPLAT, -33.6, 70.2, -60.5});
 	private static final Curve FLIGHT = new Curve(new double[] {LIFTS, -42.5, 64.0, -55.8}, new double[] {312, -42.6, 66.2, -55.6}, new double[] {328, -42.0, 71.5, -52.5},
 			new double[] {350, -37, 79, -40}, new double[] {374, -30, 82, -20}, new double[] {402, -25, 72.5, 6}, new double[] {426, -23.5, 65.6, 29}, new double[] {452, -19, 70, 51},
-			new double[] {477, -5, 81, 65}, new double[] {502, 18, 92, 64}, new double[] {527, 46, 100, 56}, new double[] {CRASH, 73.4, 102, 49});
+			new double[] {477, -5, 81, 65}, new double[] {502, 18, 92, 64}, new double[] {527, 46, 100, 56}, new double[] {CRASH, 73.4, 102, 50.9});
 
 	private record Gaze(int from, float in, Function<Float, float[]> at) {}
 
@@ -200,6 +201,7 @@ final class Script {
 			float beats = Shot.smooth(OUT + 16, OUT + 22, t) * (1 - Shot.smooth(346, 362, t)) + Shot.smooth(446, 452, t) * (1 - Shot.smooth(486, 496, t)) + 1.5f * panics;
 			look.beat = beats * 34 * Mth.sin(t * (panics > 0 ? 1.9f : 0.62f)) + 3 * Mth.sin(t * 0.9f);
 			look.sits = up;
+			look.peeks = Shot.smooth(OUT + 5, OUT + 9, t) * (1 - Shot.smooth(LIFTS + 8, LIFTS + 16, t));
 			look.neck = -62 * up + 4 * Mth.sin(t * 0.21f);
 			// he hears something, looks where they are going, and back
 			look.neckY = 14 * Mth.sin(t * 0.06f) * (1 - Shot.smooth(SEES - 14, SEES - 12, t)) + 180 * Shot.smooth(SEES - 12, SEES - 5, t) * (1 - Shot.smooth(SEES + 2, SEES + 6, t));
@@ -209,6 +211,7 @@ final class Script {
 	}
 
 	private float yawAt(float t) {
+		t = Math.min(t, CRASH - 2);
 		return Shot.yaw(flies(t - 1), flies(t + 1));
 	}
 
@@ -279,7 +282,7 @@ final class Script {
 			float hits = Shot.smooth(SPLAT, SPLAT + 2.5f, t);
 			float part = Mth.clamp((t - SLIPS) / (DOWN - SLIPS), 0, 1);
 			float slips = part + 0.045f * Mth.sin(part * Mth.TWO_PI * 3); // it sticks, and gives way again
-			double y = Mth.lerp(slips, WALL.y, FOOT.y + 0.92);
+			double y = Mth.lerp(slips, WALL.y, LOW);
 			float wobbles = 1 + 0.35f * (float) Math.exp(-(t - SPLAT) * 0.2f) * Mth.cos((t - SPLAT) * 0.95f);
 			look.at(new Vec3(WALL.x, y, WALL.z), 0.9f).turn(-90, 82 * (1 - hits), 0).flat(Mth.lerp(hits, 0.6f, 0.05f), 1.12f * wobbles, 1.02f * (2 - wobbles));
 			look.spreads(96 + 40 * part, 26 - 14 * part);
@@ -288,17 +291,23 @@ final class Script {
 			return look;
 		}
 		look.flat(0.05f, 1.1f, 1.02f);
-		if (t < UP) { // from the top, like a poster
-			float falls = Mth.clamp((t - PEELS) / (LIES - PEELS), 0, 1);
-			falls = falls * falls * (1.3f - 0.3f * falls);
+		if (t < UP) { // off the wall, and down like a leaf
+			float part = Mth.clamp((t - PEELS) / (LIES - PEELS), 0, 1);
+			float loose = Shot.smooth(0, 0.28f, part);
+			float swing = Mth.sin(part * Mth.TWO_PI * 1.6f) * Shot.smooth(0.05f, 0.25f, part) * (1 - Shot.smooth(0.8f, 1, part));
+			float tilt = Mth.cos(part * Mth.TWO_PI * 1.6f) * Shot.smooth(0.1f, 0.3f, part) * (1 - Shot.smooth(0.85f, 1, part));
+			Vec3 at = new Vec3(WALL.x, LOW, WALL.z).lerp(FOOT.add(-0.9, 0.03, 0), part);
 			float after = Math.max(0, t - LIES);
-			float bounce = after < 7 ? 9 * Mth.sin(after / 7 * Mth.PI) : after > 11 ? 5 * Mth.sin((after - 11) * 1.6f) * (UP - t) / 4 : 0;
-			look.at(FOOT.add(-0.25 * falls, 0, 0), 0).turn(-90, -89.5f * falls + bounce, 0).spreads(136 - 60 * falls, 12 + 8 * falls);
-			look.headX = -38 * Mth.sin(falls * Mth.PI) + bounce;
-			look.armsX = look.armsX2 = -30 * Mth.sin(falls * Mth.PI);
+			float bounce = after > 3 ? 5 * Mth.sin((after - 3) * 1.7f) * (UP - t) / 6 : 0; // is anything broken?
+			look.at(at.add(-0.8 * Mth.sin(part * Mth.PI), 0.5 * tilt * tilt * (1 - part), 1.3 * swing), 0.9f);
+			look.turn(-90, -89.5f * loose + 22 * swing, 0).spreads(136 - 60 * part, 12 + 8 * part);
+			look.roll = 34 * tilt;
+			look.headX = -30 * loose * (1 - part) + bounce;
+			look.armsX = -26 * swing + bounce;
+			look.armsX2 = 26 * swing - bounce;
 			return look;
 		}
-		Vec3 from = FOOT.add(-0.25, 0, 0);
+		Vec3 from = FOOT;
 		Vec3 stop = stands(THERE).add(Vec3.directionFromRotation(0, toHer + 180).scale(2.7));
 		if (t < COMES) {
 			float rises = springs((t - UP) / 9);
@@ -314,7 +323,7 @@ final class Script {
 			float goes = Shot.smooth(COMES, COMES + 5, t) * (1 - Shot.smooth(THERE - 4, THERE + 2, t));
 			Vec3 at = from.lerp(stop, part);
 			double far = part * from.distanceTo(stop);
-			float gust = Mth.clamp((t - 200) / 13, 0, 1); // there is some wind
+			float gust = Mth.clamp((t - 206) / 13, 0, 1); // there is some wind
 			float strains = Shot.smooth(STRAINS, STRAINS + 7, t);
 			float shivers = strains * Mth.sin(t * 2.6f);
 			look.at(new Vec3(at.x, floor(at) + 0.02 + goes * 0.12 * Math.abs(Mth.sin((float) far * 2.66f)) + 0.5 * Mth.sin(gust * Mth.PI), at.z), 0);
@@ -373,7 +382,7 @@ final class Script {
 		gaze(0, 1, at(new Vec3(-33, 67.5, -57)));
 		gaze(27, 11, at(new Vec3(-38, 74.5, -55))); // where does that come from
 		gaze(OVER + 3, 7, t -> to(t, t < SPLAT ? COMING.at(Math.min(t + 0.5f, SPLAT)) : WALL));
-		gaze(SLIPS + 4, 10, t -> to(t, steve(Math.min(t, UP)).at.add(0, t < PEELS ? 0 : 0.4, 0)));
+		gaze(SLIPS + 4, 10, t -> to(t, steve(Math.min(t, UP)).at));
 		gaze(UP - 1, 9, t -> to(t, steve(Math.max(UP, Math.min(t - 2, POP - 1))).at.add(0, 1.35, 0)));
 		gaze(POP + 1, 6, t -> to(t, steve(Mth.clamp(t - 1, POP, ON - 1)).at.add(0, 0.05, 0)));
 	}
@@ -432,7 +441,7 @@ final class Script {
 		if (t < BEHIND) {
 			Vec3 her = stands(OUT);
 			Vec3 ahead = Vec3.directionFromRotation(0, gaze(OUT - 1)[0]);
-			Vec3 eye = her.add(ahead.scale(3.3)).add(-ahead.z * 1.1, 1.35, ahead.x * 1.1);
+			Vec3 eye = her.add(ahead.scale(2.9)).add(-ahead.z * 1.0, 1.35, ahead.x * 1.0);
 			Vec3 up = t < LIFTS ? her : flies(Math.max(LIFTS, t - 1.5f));
 			return Shot.of(eye, up.add(0, 1.25, 0), 68);
 		}
@@ -455,7 +464,7 @@ final class Script {
 			to = to.lerp(middle, Shot.smooth(0, 9, after));
 		}
 		float swift = Shot.smooth(BEHIND, 372, t);
-		return Shot.of(eye, to, 70 + 8 * swift - 14 * Shot.smooth(0, 30, after));
+		return Shot.of(eye, to, 70 + 8 * swift - 20 * Shot.smooth(0, 30, after));
 	}
 
 	// ---------------------------------------------------------------- what is heard
@@ -476,13 +485,14 @@ final class Script {
 		});
 		shakes.put(SPLAT, 1.3f);
 		slides(SLIPS, DOWN, 11, WALL.add(0, -4, 0));
-		sound(PEELS, SoundEvents.BOOK_PAGE_TURN, FOOT, 1, 0.7f);
+		sound(PEELS, SoundEvents.BOOK_PAGE_TURN, WALL, 1, 0.7f);
+		sound(PEELS + 11, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.7f, 0.9f);
+		sound(PEELS + 21, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.7f, 1);
 		at(LIES, () -> {
-			Scene.sound(SoundEvents.WOOL_FALL, FOOT.add(-1, 0, 0), 1, 1.3f);
+			Scene.sound(SoundEvents.WOOL_FALL, FOOT, 1, 1.3f);
 			Scene.sound(SoundEvents.BOOK_PAGE_TURN, FOOT, 1, 1.1f);
-			Scene.particles(ParticleTypes.POOF, FOOT.add(-1, 0.1, 0), 5, 0.6);
 		});
-		sound(LIES + 12, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.6f, 1.7f);
+		sound(LIES + 5, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.6f, 1.7f);
 		sound(UP, SoundEvents.BOOK_PAGE_TURN, FOOT, 1, 1.2f);
 		sound(UP + 5, SoundEvents.CHICKEN_EGG, FOOT, 0.6f, 0.6f);
 		sound(UP + 13, SoundEvents.BOOK_PAGE_TURN, FOOT, 0.8f, 1.4f);
@@ -490,7 +500,7 @@ final class Script {
 			int now = t;
 			at(t, () -> Scene.sound(SoundEvents.BOOK_PAGE_TURN, steve(now).at, 0.75f, 1.35f + now % 4 * 0.08f));
 		}
-		at(199, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.3f, 0.6f));
+		at(205, () -> Scene.near(SoundEvents.PHANTOM_FLAP, 0.3f, 0.6f));
 		for (int t = STRAINS; t < POP; t += 3) {
 			int now = t;
 			at(t, () -> Scene.sound(SoundEvents.HONEY_BLOCK_SLIDE, steve(now).at, 0.8f, 0.9f + (now - STRAINS) * 0.06f));
@@ -546,7 +556,7 @@ final class Script {
 		Scene.sound(SoundEvents.PLAYER_BIG_FALL, at, 1.2f, 0.9f);
 		Scene.sound(SoundEvents.PLAYER_HURT, at, 1, 0.9f);
 		Scene.particles(new BlockParticleOption(ParticleTypes.BLOCK, wall), at.add(-0.3, 0, 0), 45, 1.0);
-		Scene.particles(ParticleTypes.POOF, at.add(-0.4, 0, 0), 9, 1.2);
+		Scene.particles(ParticleTypes.POOF, at.add(-0.4, 0, 0), 6, 1.3);
 	}
 
 	/** The squeak of somebody flat on something hard. */

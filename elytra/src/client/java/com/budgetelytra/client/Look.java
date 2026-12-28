@@ -46,6 +46,8 @@ final class Look {
 	float neck;
 	/** 0 is where it was, 1 between the shoulders. */
 	float sits;
+	/** 1 is over a shoulder, to see what is in front. */
+	float peeks;
 	float neckY;
 
 	Look at(Vec3 at, float high) {
