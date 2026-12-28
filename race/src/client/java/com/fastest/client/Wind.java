@@ -12,11 +12,21 @@ final class Wind {
 	private final Vec3[][] lines = new Vec3[BANDS][PARTS + 1];
 	private final float[][] strong = new float[BANDS][PARTS + 1];
 
-	Wind(float now, float stays, Vec3 origin) {
+	private final Vec3[][] foot = new Vec3[2][PARTS + 1];
+	private final Vec3[][] top = new Vec3[2][PARTS + 1];
+	private final float[] thrown = new float[PARTS + 1];
+	private final int sprayColor;
+	private final float times;
+
+	Wind(float now, Pose is, Vec3 origin) {
+		float stays = is.windStays;
+		sprayColor = is.sprayColor;
+		times = is.windWide;
 		Vec3[] way = new Vec3[PARTS + 1];
 		float[] wind = new float[PARTS + 1];
 		for (int i = 0; i <= PARTS; i++) {
-			Pose then = Scene.script().steve(Math.max(0, now - stays * i / PARTS));
+			Pose then = Scene.script().steve(now, now - stays * i / PARTS);
+			thrown[i] = then == null ? 0 : then.spray;
 			way[i] = then == null ? null : then.at.subtract(origin);
 			wind[i] = then == null ? 0 : then.wind;
 		}
@@ -27,13 +37,21 @@ final class Wind {
 			}
 			Vec3 next = way[Math.max(0, i - 1)];
 			Vec3 last = way[Math.min(PARTS, i + 1)];
+			if (way[i] == null || next == null || last == null) {
+				continue;
+			}
+			Vec3 along = next.subtract(last);
+			Vec3 side = along.horizontalDistanceSqr() < 1.0e-6 ? new Vec3(1, 0, 0) : new Vec3(-along.z, 0, along.x).normalize();
+			float part = (float) i / PARTS;
+			for (int hand = 0; hand < 2; hand++) { // a wall of it to each side, which rises and falls back
+				Vec3 out = side.scale(hand == 0 ? 1 : -1);
+				double rises = 4 * Math.min(1, part * 1.15 + 0.04) * (1 - Math.min(1, part * 1.15 + 0.04));
+				double torn = 0.75 + 0.25 * Mth.sin((float) ((origin.x + way[i].x) * 1.7 + hand * 2));
+				foot[hand][i] = way[i].add(out.scale(0.25 + 1.3 * part)).add(0, 0.02, 0);
+				top[hand][i] = way[i].add(out.scale(0.4 + 2.7 * part)).add(0, 0.1 + 1.5 * rises * torn * thrown[i], 0);
+			}
+			thrown[i] *= (1 - part) * Math.min(1, part * 6);
 			for (int band = 0; band < BANDS; band++) {
-				if (way[i] == null || next == null || last == null) {
-					continue;
-				}
-				Vec3 along = next.subtract(last);
-				Vec3 side = along.horizontalDistanceSqr() < 1.0e-6 ? new Vec3(1, 0, 0) : new Vec3(-along.z, 0, along.x).normalize();
-				float part = (float) i / PARTS;
 				float around = band * 2.399f;
 				// where on them it comes from, and how it curls the further it is behind
 				double high = 0.12 + 1.75 * ((band * 5) % BANDS) / BANDS;
@@ -49,6 +67,19 @@ final class Wind {
 	}
 
 	void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 eye) {
+		for (int hand = 0; hand < 2; hand++) {
+			for (int i = 0; i < PARTS; i++) {
+				if (foot[hand][i] == null || foot[hand][i + 1] == null || thrown[i] + thrown[i + 1] <= 0) {
+					continue;
+				}
+				int first = (int) (190 * thrown[i]) << 24 | sprayColor;
+				int second = (int) (190 * thrown[i + 1]) << 24 | sprayColor;
+				dot(pose, buffer, foot[hand][i], first);
+				dot(pose, buffer, top[hand][i], sprayColor);
+				dot(pose, buffer, top[hand][i + 1], sprayColor);
+				dot(pose, buffer, foot[hand][i + 1], second);
+			}
+		}
 		for (int band = 0; band < BANDS; band++) {
 			boolean blue = band % 5 == 3; // a few in the color of his shirt
 			for (int i = 0; i < PARTS; i++) {
@@ -59,7 +90,7 @@ final class Wind {
 				}
 				Vec3 across = across(band, i, eye);
 				Vec3 acrossNext = across(band, i + 1, eye);
-				float width = band % 3 == 0 ? 0.07f : band % 3 == 1 ? 0.045f : 0.026f;
+				float width = times * (band % 3 == 0 ? 0.07f : band % 3 == 1 ? 0.045f : 0.026f);
 				quad(pose, buffer, a, b, across.scale(width * 2.3), acrossNext.scale(width * 2.3), blue ? 0x18b4c4 : 0xdcecf4, 0.20f * strong[band][i], 0.20f * strong[band][i + 1]);
 				quad(pose, buffer, a, b, across.scale(width), acrossNext.scale(width), blue ? 0x9df0f4 : 0xffffff, 0.88f * strong[band][i], 0.88f * strong[band][i + 1]);
 			}
@@ -84,7 +115,7 @@ final class Wind {
 		dot(pose, buffer, b.subtract(acrossNext), second);
 	}
 
-	private static void dot(PoseStack.Pose pose, VertexConsumer buffer, Vec3 at, int color) {
+	static void dot(PoseStack.Pose pose, VertexConsumer buffer, Vec3 at, int color) {
 		buffer.addVertex(pose, (float) at.x, (float) at.y, (float) at.z).setColor(color);
 	}
 }

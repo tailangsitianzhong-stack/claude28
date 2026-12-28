@@ -113,6 +113,17 @@ public final class Terrain {
 		return near;
 	}
 
+	/** The highest place there on which one can stand. */
+	public static double top(double x, double z) {
+		for (int y = Y + HIGH; y > Y; y--) {
+			float top = TOPS[cell(Mth.floor(x), y - 1, Mth.floor(z))];
+			if (top > 0) {
+				return y - 1 + top;
+			}
+		}
+		return Y;
+	}
+
 	/** Whether that point is in something solid. */
 	public static boolean solid(double x, double y, double z) {
 		int by = Mth.floor(y);

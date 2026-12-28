@@ -16,7 +16,7 @@
 		"minecraft:visual/fog_color": "#cfe0f5",
 		"minecraft:visual/fog_end_distance": 184.0,
 		"minecraft:visual/fog_start_distance": 100.0,
-		"minecraft:visual/moon_angle": 138.0,
+		"minecraft:visual/moon_angle": 180.0,
 		"minecraft:visual/sky_color": "#86b4ff",
 		"minecraft:visual/sky_fog_end_distance": 200.0,
 		"minecraft:visual/star_brightness": 0.0,

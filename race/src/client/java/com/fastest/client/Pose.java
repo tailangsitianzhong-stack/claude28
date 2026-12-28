@@ -32,6 +32,51 @@ final class Pose {
 	/** For so many ticks one can still see it. */
 	float windStays = 9;
 
+	/** With wings on. */
+	boolean wings;
+	/** How wide the bands of the wind are, to be seen from afar. */
+	float windWide = 1;
+	/** What the feet throw up to both sides, how much and of which color. */
+	float spray;
+	int sprayColor = 0xffffff;
+
+	/** As the game has them walk, with stiff arms and legs. */
+	static Pose walks(Vec3 at, float legs, float brisk) {
+		Pose pose = new Pose();
+		pose.at = at;
+		for (int side = 0; side < 2; side++) {
+			float swing = Mth.cos(legs * 0.6662f + side * Mth.PI) * brisk;
+			pose.hip[side] = -80 * swing;
+			pose.shoulder[side] = 57 * swing;
+			pose.out[side] = 3;
+		}
+		return pose;
+	}
+
+	/** As the game has them glide. */
+	static Pose flies(Vec3 at, float t) {
+		Pose pose = new Pose();
+		pose.at = at.subtract(0, HIPS, 0);
+		pose.lean = 80 + 2 * Mth.sin(t * 0.12f + 1);
+		pose.headX = -48;
+		for (int side = 0; side < 2; side++) {
+			float swing = Mth.cos(t * 0.35f + side * Mth.PI);
+			pose.hip[side] = 6 * swing;
+			pose.shoulder[side] = -6 * swing;
+			pose.out[side] = 8;
+			pose.apart[side] = 3;
+		}
+		pose.wings = true;
+		return pose;
+	}
+
+	/** Raises the right hand and waves it. */
+	void waves(float much, float t) {
+		shoulder[0] = Mth.lerp(much, shoulder[0], 150);
+		elbow[0] = Mth.lerp(much, elbow[0], 20);
+		out[0] = Mth.lerp(much, out[0], -16 + 17 * Mth.sin(t * 0.75f));
+	}
+
 	/** Flat out, after so many blocks. */
 	static Pose runs(Vec3 at, float yaw, double far) {
 		Pose pose = new Pose();
@@ -106,6 +151,7 @@ final class Pose {
 		}
 		pose.rests = part > 0.6f ? to.rests : from.rests;
 		pose.windStays = from.windStays;
+		pose.windWide = from.windWide;
 		pose.wind = Mth.lerp(part, from.wind, to.wind);
 		return pose;
 	}

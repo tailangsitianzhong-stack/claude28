@@ -1,6 +1,7 @@
 package com.fastest;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,7 +27,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Who's the Fastest? /race course takes the player to the start of the course, /race steve shows who wins; /race stop takes them back. */
+/** Who's the Fastest? /race course takes the player to the start of the course, /race start plays it all; /race stop takes them back. */
 public class Fastest implements ModInitializer {
 	public static final String ID = "fastest";
 	public static final ResourceKey<Level> COURSE = ResourceKey.create(Registries.DIMENSION, id("course"));
@@ -38,6 +39,7 @@ public class Fastest implements ModInitializer {
 	private record From(ResourceKey<Level> level, Vec3 at, float yaw, float pitch) {}
 
 	private static final Map<UUID, From> FROM = new HashMap<>();
+	private static final Set<UUID> PLAYS = new HashSet<>();
 
 	/** Server to client: the scene begins after so many ticks. */
 	public record Start(int in) implements CustomPacketPayload {
@@ -46,6 +48,17 @@ public class Fastest implements ModInitializer {
 
 		@Override
 		public Type<Start> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client to server: what is seen next is around there, and has to be loaded. */
+	public record Stand(int x) implements CustomPacketPayload {
+		public static final Type<Stand> TYPE = new Type<>(id("stand"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Stand> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Stand::x, Stand::new);
+
+		@Override
+		public Type<Stand> type() {
 			return TYPE;
 		}
 	}
@@ -71,13 +84,18 @@ public class Fastest implements ModInitializer {
 		if (!there) {
 			FROM.put(player.getUUID(), new From(player.level().dimension(), player.position(), player.getYRot(), player.getXRot()));
 		}
-		player.teleportTo(player.level().getServer().getLevel(COURSE), x, Terrain.floor(x, 0.5, 70), 0.5, Set.of(), -90, 0, true);
-		player.resetFallDistance();
+		stand(player, x);
 		return there;
+	}
+
+	private static void stand(ServerPlayer player, double x) {
+		player.teleportTo(player.level().getServer().getLevel(COURSE), x, Math.max(63, Terrain.top(x, 0.5)), 0.5, Set.of(), -90, 0, true);
+		player.resetFallDistance();
 	}
 
 	/** Back to where they came from. */
 	private static boolean leave(ServerPlayer player) {
+		PLAYS.remove(player.getUUID());
 		From from = FROM.remove(player.getUUID());
 		ServerLevel level = from == null ? null : player.level().getServer().getLevel(from.level());
 		if (player.level().dimension() != COURSE || level == null) {
@@ -93,16 +111,28 @@ public class Fastest implements ModInitializer {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("course"), CourseGenerator.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Start.TYPE, Start.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Stop.TYPE, Stop.CODEC);
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> FROM.clear());
+		PayloadTypeRegistry.serverboundPlay().register(Stand.TYPE, Stand.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Stand.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			// only for whom the scene plays, and only along the course
+			if (player.level().dimension() == COURSE && PLAYS.contains(player.getUUID()) && payload.x() >= 0 && payload.x() < Terrain.X + Terrain.WIDE) {
+				stand(player, payload.x() + 0.5);
+			}
+		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			FROM.clear();
+			PLAYS.clear();
+		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("race")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("course").executes(context -> {
 					enter(context.getSource().getPlayerOrException(), 0.5);
 					return 1;
 				}))
-				.then(Commands.literal("steve").executes(context -> {
+				.then(Commands.literal("start").executes(context -> {
 					ServerPlayer player = context.getSource().getPlayerOrException();
-					boolean there = enter(player, 170.5); // in the middle of it, so that all of it is loaded
+					boolean there = enter(player, 150.5); // in the middle of it, so that all of it is loaded
+					PLAYS.add(player.getUUID());
 					ServerPlayNetworking.send(player, new Start(there ? 20 : 60));
 					return 1;
 				}))
