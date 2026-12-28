@@ -56,7 +56,13 @@ public final class LaserDodge implements ModInitializer {
 					}).then(Commands.literal("self").executes(context -> {
 						LaserGame.start(context.getSource().getPlayerOrException(), Mode.STEVE_SELF);
 						return 1;
-					})))
+					})).then(Commands.literal("back").executes(context -> {
+						LaserGame.start(context.getSource().getPlayerOrException(), Mode.STEVE_BACK);
+						return 1;
+					}).then(Commands.literal("self").executes(context -> {
+						LaserGame.start(context.getSource().getPlayerOrException(), Mode.STEVE_BACK_SELF);
+						return 1;
+					}))))
 					.then(Commands.literal("stop").executes(context -> {
 						ServerPlayer player = context.getSource().getPlayerOrException();
 						LaserGame game = LaserGame.of(player);

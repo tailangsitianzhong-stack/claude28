@@ -20,7 +20,7 @@ import net.minecraft.util.Mth;
  * lower end, where the words of the video site are. The game's own bars are gone while one plays.
  */
 final class LaserHud {
-	private record Words(Component text, int colour, int ticks, float size, int since) {}
+	private record Words(Component text, int colour, int ticks, float size, float y, int since) {}
 
 	private static Words words;
 	private static Words small;
@@ -53,11 +53,11 @@ final class LaserHud {
 
 	/** size: how many times as large as usual; less if it does not fit. */
 	static void say(Component text, int colour, int ticks, float size) {
-		words = new Words(text, colour, ticks, size, clock);
+		words = new Words(text, colour, ticks, size, LaserDodgeClient.mode.sketch() ? 0.12f : 0.27f, clock); // higher where there are two faces to be seen
 	}
 
 	static void below(Component text, int colour, int ticks) {
-		small = new Words(text, colour, ticks, 1.6f, clock);
+		small = new Words(text, colour, ticks, 1.6f, 0.40f, clock);
 	}
 
 	static void flash(int colour) {
@@ -91,15 +91,15 @@ final class LaserHud {
 				pips(graphics, width / 2, Math.round(height * 0.20f), LaserDodgeClient.dodged % LaserGame.PER_LEVEL);
 			}
 		}
-		words = draw(graphics, client.font, words, width / 2.0f, height * 0.27f, room, partialTick);
-		small = draw(graphics, client.font, small, width / 2.0f, height * 0.40f, room, partialTick);
+		words = draw(graphics, client.font, words, width / 2.0f, height, room, partialTick);
+		small = draw(graphics, client.font, small, width / 2.0f, height, room, partialTick);
 		if (LaserDodgeClient.mayAgain() && LaserDodgeClient.how != Payloads.End.STOPPED && LaserDodgeClient.since(0.0f) > 22 && client.screen == null) {
 			line(graphics, client.font, Component.translatable("laserdodge.again", LaserDodgeClient.AGAIN.getTranslatedKeyMessage()), width / 2.0f, height * 0.74f, 1.2f, room, 0xFFFFFFFF);
 		}
 	}
 
 	/** Pops up larger than it is and settles; fades at its end. */
-	private static Words draw(GuiGraphicsExtractor graphics, Font font, Words what, float x, float y, float room, float partialTick) {
+	private static Words draw(GuiGraphicsExtractor graphics, Font font, Words what, float x, int height, float room, float partialTick) {
 		if (what == null) {
 			return null;
 		}
@@ -111,7 +111,7 @@ final class LaserHud {
 		int alpha = Math.round(255.0f * Mth.clamp((what.ticks + 5 - age) / 5.0f, 0.0f, 1.0f));
 		if (alpha > 8) {
 			float size = Math.min(what.size, room / font.width(what.text));
-			line(graphics, font, what.text, x, y - 4.5f * size * (pops - 1.0f), size * pops, Float.MAX_VALUE, alpha << 24 | what.colour & 0xFFFFFF);
+			line(graphics, font, what.text, x, height * what.y - 4.5f * size * (pops - 1.0f), size * pops, Float.MAX_VALUE, alpha << 24 | what.colour & 0xFFFFFF);
 		}
 		return what;
 	}

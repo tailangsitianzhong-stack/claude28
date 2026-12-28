@@ -103,7 +103,7 @@ public final class LaserGame {
 		LaserGame game = new LaserGame(played.level, played.square, played.mode, countdown);
 		GAMES.put(player.getUUID(), game);
 		LAST.put(player.getUUID(), played);
-		Vec3 at = played.square.at(played.mode.sketch() ? Skit.PLAYER : 0.0, 0.0, 0.0);
+		Vec3 at = played.square.at(played.mode.sketch() ? Skit.player(played.mode) : 0.0, 0.0, 0.0);
 		player.teleportTo(played.level, at.x, at.y, at.z, java.util.Set.of(), played.square.facing().toYRot(), 10.0f, true);
 		ServerPlayNetworking.send(player, new Payloads.Begin(played.square, played.mode, countdown));
 		if (played.kind != null) {

@@ -135,7 +135,7 @@ public final class LaserDodgeClient implements ClientModInitializer {
 			cameraBefore = client.options.getCameraType();
 		}
 		over = false;
-		client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		client.options.setCameraType(mode.first() ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
 		Director.begin();
 		Steve.begin();
 		LaserHud.clear();

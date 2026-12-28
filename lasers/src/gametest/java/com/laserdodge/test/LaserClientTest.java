@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
  *
  *   xvfb-run -a ./gradlew :lasers:runClientGameTest -Plasers
  *
- * LASER_TEST=kinds, =game or =steve runs only that part.
+ * LASER_TEST=kinds, =game, =steve or =back runs only that part.
  */
 public class LaserClientTest implements FabricClientGameTest {
 	/** The level from which on nothing gets faster or closer. */
@@ -49,6 +49,12 @@ public class LaserClientTest implements FabricClientGameTest {
 				steve(context, server, Mode.STEVE);
 				again(context, server);
 				steve(context, server, Mode.STEVE_SELF);
+				gone(context, server);
+			}
+			if (only == null || "back".equals(only)) {
+				server.runCommand("tp @p 0.5 -60 0.5 0 10");
+				arena(context, server);
+				steve(context, server, Mode.STEVE_BACK);
 				cleared(context, server);
 				gone(context, server);
 			}
@@ -172,17 +178,18 @@ public class LaserClientTest implements FabricClientGameTest {
 
 	/** The sketch: all but the last can be dodged, and the last hits whatever one does. */
 	private static void steve(ClientGameTestContext context, TestServerContext server, Mode mode) {
-		server.runCommand("execute as @p at @s run laser steve" + (mode == Mode.STEVE_SELF ? " self" : ""));
+		server.runCommand("execute as @p at @s run laser steve" + (mode.first() ? "" : " back") + (mode.directed() ? "" : " self"));
 		context.waitTicks(30);
 		String name = "laser_" + mode + "_";
 		context.takeScreenshot(name + "hello");
+		context.runOnClient(client -> check(client.options.getCameraType() == (mode.first() ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK), "seen as it should be"));
 		int[] shown = {-1};
 		int next = 0;
 		int[] finale = {14, 24, 36, 50, 58, 62, 69, 73};
 		for (int i = 0; i < 900 && context.computeOnClient(client -> LaserDodgeClient.ended()) == null; i++) {
 			play(context);
 			context.waitTick();
-			int now = context.computeOnClient(client -> LaserDodgeClient.waves().stream().filter(c -> c.wave.kind() != Wave.Kind.LAST && c.wave.ahead(c.age) < 0.5 * c.wave.speed()).mapToInt(c -> c.wave.id()).max().orElse(-1));
+			int now = context.computeOnClient(client -> LaserDodgeClient.waves().stream().filter(c -> c.wave.kind() != Wave.Kind.LAST && c.wave.ahead(c.age) - Skit.ahead(mode) < 0.5 * c.wave.speed()).mapToInt(c -> c.wave.id()).max().orElse(-1));
 			if (now > shown[0]) {
 				shown[0] = now;
 				context.takeScreenshot(name + Skit.Act.values()[now]);

@@ -13,7 +13,6 @@ import static com.laserdodge.client.Pose.X;
 import static com.laserdodge.client.Pose.Y;
 import static com.laserdodge.client.Pose.Z;
 
-import com.laserdodge.Mode;
 import com.laserdodge.Skit;
 import com.laserdodge.Square;
 import com.laserdodge.Wave;
@@ -72,7 +71,7 @@ final class Steve {
 
 	/** Ticks since that wave was where he stands; less than 0 before. */
 	private static float since(Wave wave, float age) {
-		return (float) (-wave.ahead(age) / wave.speed());
+		return (float) ((Skit.ahead(LaserDodgeClient.mode) - wave.ahead(age)) / wave.speed());
 	}
 
 	private static LaserDodgeClient.Coming minds() {
@@ -94,9 +93,14 @@ final class Steve {
 		}
 		if (LaserDodgeClient.mode.sketch() && LaserDodgeClient.playing()) {
 			float a = Director.finale(1.0f);
-			if (a >= 0.0f && LaserDodgeClient.mode == Mode.STEVE) {
+			if (a >= 0.0f && LaserDodgeClient.mode.directed()) {
 				if (at(a, Director.FIRST_LOOK)) Sounds.play(Sounds.LOOK, 1.0f, 0.6f);
 				if (at(a, Director.SECOND_LOOK)) Sounds.play(Sounds.SHOCK);
+				if (LaserDodgeClient.mode.first()) { // one does not see one's own head
+					if (at(a, Director.FIRST_LOOK + 4)) LaserHud.say(Component.literal("?"), 0xFFFFFF, 10, 5.0f);
+					if (at(a, Director.SECOND_LOOK)) LaserHud.say(Component.literal("!?"), 0xFF4040, 26, 5.0f);
+					if (at(a, Director.TOO_LATE_FIRST)) LaserHud.say(Component.literal("!!!"), 0xFF4040, 12, 5.0f);
+				}
 			}
 		}
 		LaserDodgeClient.Coming coming = minds();
@@ -136,6 +140,17 @@ final class Steve {
 		if (untilBefore < back && t >= back) {
 			Sounds.play(Sounds.POP, pitch, 0.9f);
 		}
+	}
+
+	/** How far he has to turn to look at the player. */
+	private static float toPlayer() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null) {
+			return -90.0f;
+		}
+		Vec3 at = LaserDodgeClient.square.inside(player.position());
+		float turned = (float) Math.toDegrees(Math.atan2(at.x - Skit.STEVE, at.z - Skit.ahead(LaserDodgeClient.mode)));
+		return turned > 0.0f ? turned - 360.0f : turned; // always over his left shoulder
 	}
 
 	private static Pose stands(float time) {
@@ -219,9 +234,9 @@ final class Steve {
 				float small = held(t, -9, -6, 5, 7);
 				wrong(pose, 1.0f - smooth(5, 7, t));
 				pose.size(1.0f - 0.84f * small + 0.35f * springs(t - 6.0f));
-				float a = t + (float) Wave.STARTS / 0.35f;
-				float greets = held(a, Director.SECOND_LOOK - 6, Director.SECOND_LOOK - 1, Director.TOO_LATE - 2, Director.TOO_LATE + 1);
-				pose.turned = -72.0f * greets;
+				float a = t + Skit.lastReaches(LaserDodgeClient.mode);
+				float greets = held(a, Director.SECOND_LOOK - 6, Director.SECOND_LOOK - 1, LaserDodgeClient.mode.first() ? 48.0f : Director.TOO_LATE - 2, LaserDodgeClient.mode.first() ? 52.0f : Director.TOO_LATE + 1);
+				pose.turned = (LaserDodgeClient.mode.first() ? toPlayer() : -72.0f) * greets;
 				// he waves with what he has there now
 				pose.add(LEFT_LEG, TURN_Z, -(2.5f + 0.45f * Mth.sin(time * 0.9f)) * greets).add(HEAD, TURN_Z, 0.2f * Mth.sin(time * 0.45f) * greets);
 			}
@@ -233,7 +248,7 @@ final class Steve {
 	private static Pose afterwards(float t, float time) {
 		Pose pose = stands(time);
 		float turns = smooth(26, 32, t);
-		pose.turned = -115.0f - 65.0f * turns;
+		pose.turned = LaserDodgeClient.mode.first() ? toPlayer() : -115.0f - 65.0f * turns;
 		pose.set(HEAD, TURN_X, 0.45f * (1.0f - turns));
 		float shrugs = smooth(33, 37, t) * (0.85f + 0.15f * Mth.sin(t * 0.7f));
 		pose.add(RIGHT_ARM, TURN_Z, 1.05f * shrugs).add(LEFT_ARM, TURN_Z, -1.05f * shrugs).add(RIGHT_ARM, TURN_X, -0.7f * shrugs).add(LEFT_ARM, TURN_X, -0.7f * shrugs);
@@ -262,7 +277,7 @@ final class Steve {
 			pose.wide = pose.deep = 1.0f + 0.4f * lands;
 			if (LaserDodgeClient.countdown >= 60) {
 				float greets = held(time, 18, 24, 44, 50);
-				pose.turned = -80.0f * greets;
+				pose.turned = toPlayer() * greets;
 				pose.add(LEFT_ARM, TURN_Z, -(2.4f + 0.4f * Mth.sin(time * 0.8f)) * greets);
 			}
 		}
@@ -285,7 +300,7 @@ final class Steve {
 		Square square = LaserDodgeClient.square;
 		Pose pose = pose(partialTick);
 		Vec3 camera = context.levelState().cameraRenderState.pos;
-		Vec3 at = square.at(Skit.STEVE + pose.right, pose.up, 0.0);
+		Vec3 at = square.at(Skit.STEVE + pose.right, pose.up, Skit.ahead(LaserDodgeClient.mode));
 		int light = LevelRenderer.getLightCoords(client.level, BlockPos.containing(at.x, square.middle().y + 1.0, at.z));
 		light = LightCoordsUtil.pack(Math.max(10, LightCoordsUtil.block(light)), LightCoordsUtil.sky(light)); // he is not to be missed
 		PoseStack poses = context.poseStack();
@@ -306,7 +321,7 @@ final class Steve {
 	private static void wonders(LevelRenderContext context, Minecraft client, float partialTick, Vec3 camera) {
 		LocalPlayer player = client.player;
 		float a = Director.finale(partialTick);
-		if (player == null || !LaserDodgeClient.playing() || a < 0.0f) {
+		if (player == null || !LaserDodgeClient.playing() || a < 0.0f || LaserDodgeClient.mode.first()) {
 			return;
 		}
 		boolean second = a >= Director.SECOND_LOOK;

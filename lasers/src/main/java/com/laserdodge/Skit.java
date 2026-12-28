@@ -11,7 +11,9 @@ import java.util.List;
 public final class Skit {
 	/** Where Steve stands, and where the player begins. */
 	public static final float STEVE = 1.1f;
-	public static final float PLAYER = -0.9f;
+	private static final float PLAYER = -0.9f;
+	/** Who sees through their own eyes does not see who stands next to them: there he is some steps ahead. */
+	private static final float AHEAD = 4.2f;
 
 	/** What Steve does. */
 	public enum Act {
@@ -29,12 +31,26 @@ public final class Skit {
 	public static final float LOWER = 1.1f;
 	public static final float UPPER = 2.4f;
 	/** Where the way through the net is, and the mouse hole in the last wall. */
-	private static final float WAY = -1.7f;
+	private static final float WAY = -1.0f;
 	public static final float MOUSE = 0.24f;
 	public static final float MOUSE_TALL = 0.42f;
 	private static final float WALL = 5.2f;
 
 	private Skit() {}
+
+	/** How far ahead of the middle Steve is. */
+	public static float ahead(Mode mode) {
+		return mode.first() ? AHEAD : 0.0f;
+	}
+
+	static float player(Mode mode) {
+		return mode.first() ? 0.0f : PLAYER;
+	}
+
+	/** The age of the last wave at which it is where Steve stands. */
+	public static float lastReaches(Mode mode) {
+		return (float) (Wave.STARTS - ahead(mode)) / STEPS.getLast().speed;
+	}
 
 	public static int size() {
 		return STEPS.size();
@@ -55,7 +71,8 @@ public final class Skit {
 			case SIDE -> {
 				float at = (float) Math.clamp(playerX, -3.2, 3.2);
 				beams.add(upright(at, Wave.TALL));
-				beams.add(upright(at > -2.4f ? at + 1.1f : at - 1.1f, Wave.TALL));
+				// so that the player stays close to the middle
+				beams.add(upright(at > -0.6f ? at + 1.1f : at - 1.1f, Wave.TALL));
 				if (Act.values()[id] == Act.PAPER) { // one on each side of him, with less between them than he is wide
 					beams.add(upright(STEVE - 0.2f, Wave.TALL));
 					beams.add(upright(STEVE + 0.2f, Wave.TALL));
