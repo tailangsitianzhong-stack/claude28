@@ -46,6 +46,10 @@ public class ChainClientTest implements FabricClientGameTest {
 				server.runCommand(command);
 			}
 			context.waitTicks(20);
+			if (System.getenv("CHAIN_FILM") != null) {
+				ChainFilm.film(context, server, java.nio.file.Path.of(System.getenv("CHAIN_FILM")));
+				return;
+			}
 			String only = System.getenv("CHAIN_TEST");
 			if (!"stage".equals(only)) {
 				scene(context, server);

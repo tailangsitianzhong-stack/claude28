@@ -149,7 +149,7 @@ final class Script {
 			Actor who = gang.get(i);
 			who.forward(HELL + i);
 			who.walks(HELL + i, Actor.hell(lanes[i], 3), 0.56);
-			who.away(OUT, comes[i]);
+			who.away(OUT + 1, comes[i]);
 			who.stays(OUT).at(comes[i] - 1, lanes[i], 21.9).at(comes[i], lanes[i], 21.6);
 			who.fights(HELL + 4, LAST.hits);
 		}
@@ -187,7 +187,7 @@ final class Script {
 				who.looks(HUSH - 4 + i * 5 % 13, new Vec3(0, 1.5, Terrain.GATE)).looks(BACK + 1 + i++ * 3 % 7, wither);
 			}
 		}
-		wither.put(RISES, hover(-24, 8, 44)).put(RUSH, hover(-23.4, 7.8, 43)).put(HUSH + 4, hover(-12, 6, 23)).away(HUSH, BACK);
+		wither.put(RISES, hover(-24, 8, 44)).put(RUSH, hover(-23.4, 7.8, 43)).put(HUSH + 4, hover(-12, 6, 23)).away(HUSH + 1, BACK);
 		wither.looks(RISES - 6, hell(0, 4, 0));
 		// and out it comes as well
 		wither.put(BACK - 6, new Vec3(0, 0, 26)).put(BACK, new Vec3(0, 0, 23.5)).put(BACK + 10, new Vec3(0, 1.0, 19.6)).put(FLEE + 4, new Vec3(0, 1.4, 18.8));
@@ -311,7 +311,7 @@ final class Script {
 		}
 		if (t < THIRD.shot - 14) {
 			float part = (t - BRAWL) / (THIRD.shot - 14 - BRAWL);
-			return see(stage, new Vec3(3.6 - 0.8 * part, 3.2, -5.6 + 1.2 * part), new Vec3(-1.2, 0.7, 8.0), 58);
+			return see(stage, new Vec3(3.5 + 0.2 * part, 2.7 - 0.4 * part, -1.6 + 3.4 * part), new Vec3(-1.5, 0.8, 9.5), 60);
 		}
 		if (t < THIRD.hits - 0.5f) {
 			return third.chase(stage, t, 70);
