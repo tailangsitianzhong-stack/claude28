@@ -97,9 +97,9 @@ public final class Scene {
 
 	/** For the tests: whether all is there that has been asked for last. */
 	public static boolean loaded() {
-		int x = Script.STANDS[stands][1] >> 4;
+		int x = (int) Script.STANDS[stands][1] >> 4;
 		for (int i = -9; i <= 9; i++) {
-			for (int k = -6; k <= 4; k++) {
+			for (int k = -9; k <= 4; k++) {
 				if (!level.getChunkSource().hasChunk(x + i, k)) {
 					return false;
 				}
@@ -113,8 +113,8 @@ public final class Scene {
 	}
 
 	/** For the tests: whether the land around the camera and what it looks at is there. */
-	public static boolean near() {
-		Shot shot = script.shot(time(1));
+	public static boolean near(float partialTick) {
+		Shot shot = script.shot(time(partialTick));
 		var drawn = Minecraft.getInstance().levelRenderer;
 		if (!drawn.isSectionCompiledAndVisible(BlockPos.containing(shot.eye()))) {
 			return false;
@@ -160,6 +160,14 @@ public final class Scene {
 				: script != null && who == script.field.entities[Field.Who.FLYER.ordinal()] ? Skins.MAKENA : pose.rests ? Skins.REST : Skins.RUNS;
 	}
 
+	/** Has the player brought to where the land is that is seen at that moment, never before the cut. */
+	public static void stand(float partialTick) {
+		while (script != null && stands + 1 < Script.STANDS.length && time(partialTick) >= Script.STANDS[stands + 1][0]) {
+			stands++;
+			ClientPlayNetworking.send(new Fastest.Stand((int) Script.STANDS[stands][1]));
+		}
+	}
+
 	/** Before everything else moves. */
 	static void tick(Minecraft client) {
 		if (script == null || client.isPaused()) {
@@ -182,10 +190,7 @@ public final class Scene {
 			client.player.connection.sendCommand("race stop");
 			return;
 		}
-		while (stands + 1 < Script.STANDS.length && clock >= Script.STANDS[stands + 1][0]) {
-			stands++;
-			ClientPlayNetworking.send(new Fastest.Stand(Script.STANDS[stands][1]));
-		}
+		stand(0);
 		float now = Mth.clamp(clock, 0, Script.END);
 		for (Entity one : CAST) {
 			place(one, at(one, now));

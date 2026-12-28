@@ -24,7 +24,8 @@ final class Script {
 	private static final Vec3 HIGH = new Vec3(170.5, 199, 0.5);
 
 	/** Where the player has to be so that what is seen is loaded: from which tick on, and at which x. */
-	static final int[][] STANDS = {{-9999, 150}, {330, 260}, {355, 420}, {374, 560}, {402, 640}, {430, 800}, {456, 960}, {470, 1040}, {484, 1180}, {497, 1250}, {512, 1400}, {531, 170}};
+	static final float[][] STANDS = {{-9999, 150}, {330, 260}, {Field.AGAIN, 420}, {OFF, 560}, {PAST, 640}, {WATER, 800}, {CLIFF, 960}, {470, 1040}, {LEAP, 1180}, {497, 1250},
+			{SEA, 1400}, {Field.LAP - 4, 170}};
 
 	/** One run without a cut: where he is, how high, and how far his legs have gone. */
 	private record Leg(float from, DoubleUnaryOperator x, DoubleUnaryOperator y, DoubleUnaryOperator z, double cadence) {}
@@ -207,7 +208,7 @@ final class Script {
 
 	/** How much of the picture is white. */
 	static float white(float t) {
-		float into = Shot.smooth(Field.LAP - 9, Field.LAP - 1, t) * (1 - Shot.smooth(Field.LAP, Field.LAP + 7, t));
+		float into = Shot.smooth(Field.LAP - 11, Field.LAP - 4, t) * (1 - Shot.smooth(Field.LAP, Field.LAP + 7, t));
 		float bang = t < Field.BANG ? 0 : 0.55f * (1 - Shot.smooth(Field.BANG, Field.BANG + 5, t));
 		float sky = Shot.smooth(SKY - 5, SKY, t) * (1 - Shot.smooth(SKY, SKY + 9, t));
 		return Math.max(into, Math.max(bang, sky));
@@ -261,7 +262,7 @@ final class Script {
 		}
 		if (t < SEA) {
 			float part = (t - LEAP) / (SEA - LEAP);
-			double around = Mth.lerp(Shot.smooth(0, 1, part), 0.03, 2.35);
+			double around = Mth.lerp(Shot.smooth(0, 1, part), -0.3, 2.35);
 			return Shot.of(at.add(6.6 * Math.cos(around), 1.3 - 2.3 * Math.sin(Math.PI * part) + 2.4 * part * part, 6.6 * Math.sin(around)), at.add(0, 0.9, 0), 70);
 		}
 		if (t < Field.LAP) {

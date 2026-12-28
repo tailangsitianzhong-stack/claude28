@@ -109,9 +109,10 @@ final class Film {
 			Path file = folder.resolve(String.format(Locale.ROOT, "%05d.png", i));
 			if (wanted) {
 				boolean cut = context.computeOnClient(client -> {
+					Scene.stand(part);
 					client.gameRenderer.update(new Moment(part), true);
 					Vec3 eye = client.gameRenderer.getMainCamera().position();
-					boolean far = last[0] == null || last[0].distanceTo(eye) > 5 * Math.min(every, 9) || many[0] - waited[0] > 8 && !Scene.near();
+					boolean far = last[0] == null || last[0].distanceTo(eye) > 5 * Math.min(every, 9) || many[0] - waited[0] > 8 && !Scene.near(part);
 					last[0] = eye;
 					if (stood[0] != Scene.stands()) {
 						stood[0] = Scene.stands();
@@ -121,7 +122,7 @@ final class Film {
 				});
 				if (cut) {
 					waited[0] = many[0];
-					Steve.land(context);
+					Steve.land(context, part);
 				}
 				writing.add(context.computeOnClient(client -> picture(client, new Moment(part)).thenAcceptAsync(image -> {
 					try (image) {

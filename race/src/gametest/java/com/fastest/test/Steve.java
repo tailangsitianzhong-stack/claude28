@@ -12,13 +12,13 @@ public class Steve implements FabricClientGameTest {
 	}
 
 	/** Lets the game draw all there is to be seen from here, while the scene waits. */
-	static void land(ClientGameTestContext context) {
+	static void land(ClientGameTestContext context, float part) {
 		context.runOnClient(client -> Scene.held = true);
 		int still = 0;
 		for (int i = 0; i < 400 && still < 6; i++) {
 			context.waitTick();
 			java.util.concurrent.locks.LockSupport.parkNanos(8_000_000);
-			still = context.computeOnClient(client -> client.levelRenderer.hasRenderedAllSections() && Scene.near() && Scene.loaded()) ? still + 1 : 0;
+			still = context.computeOnClient(client -> client.levelRenderer.hasRenderedAllSections() && Scene.near(part) && Scene.loaded()) ? still + 1 : 0;
 		}
 		context.runOnClient(client -> Scene.held = false);
 	}
