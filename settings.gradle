@@ -23,3 +23,6 @@ include 'chain'
 // Three Hours of Sleep, a comic walk through a village where everybody has changed places
 include 'swap'
 include 'elytra'
+
+// Who's the Fastest?: a race up the ranking of what moves in the game, and then somebody who is faster. A mod of its own.
+include 'race'

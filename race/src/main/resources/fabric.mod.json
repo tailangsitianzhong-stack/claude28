@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "fastest",
+	"version": "${version}",
+	"name": "Who's the Fastest?",
+	"description": "Everything that moves, slowest first. And then one more.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.fastest.Fastest"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
