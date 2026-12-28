@@ -115,9 +115,9 @@ public final class Scene {
 	/** For the tests: whether all is there that has been asked for last. */
 	public static boolean loaded() {
 		int x = (int) Script.STANDS[stands][1] >> 4;
-		for (int i = -9; i <= 9; i++) {
+		for (int i = -11; i <= 11; i++) {
 			for (int k = -9; k <= 4; k++) {
-				if (!level.getChunkSource().hasChunk(x + i, k)) {
+				if (i * i + k * k <= 121 && !level.getChunkSource().hasChunk(x + i, k)) {
 					return false;
 				}
 			}
