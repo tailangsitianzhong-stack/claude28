@@ -17,8 +17,8 @@ final class Fumes {
 
 	/** All of the smoke that would be over a house by now. */
 	void stand(double x, double y, double z) {
-		for (int k = 0; k < 90; k++) {
-			puff(new Vec3(x + random.nextGaussian() * 0.02 * k, y + k * 0.3, z + random.nextGaussian() * 0.02 * k));
+		for (int k = 0; k < 130; k++) {
+			puff(new Vec3(x + random.nextGaussian() * 0.012 * k, y + k * 0.2, z + random.nextGaussian() * 0.012 * k));
 		}
 	}
 

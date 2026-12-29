@@ -18,6 +18,8 @@ final class Drop implements Role {
 	private final float from;
 	private final float to;
 	private final Vec3[] way;
+	private Vec3 taken;
+	private float scale = 1;
 
 	/** From then until then, from there, with a push in blocks a twentieth of a second. */
 	Drop(ItemStack item, float from, float to, Vec3 at, double x, double up, double z) {
@@ -40,10 +42,33 @@ final class Drop implements Role {
 		}
 	}
 
+	/** At the end somebody picks it up, who is there. */
+	Drop taken(Vec3 by) {
+		taken = by;
+		return this;
+	}
+
+	/** Somewhere the land knows nothing of. */
+	Drop floor(double y) {
+		for (int i = 0; i < way.length; i++) {
+			way[i] = new Vec3(way[i].x, Math.max(way[i].y, y), way[i].z);
+		}
+		return this;
+	}
+
+	Drop scale(double scale) {
+		this.scale = (float) scale;
+		return this;
+	}
+
 	@Override
 	public Vec3 at(float t) {
 		if (t < from || t >= to) {
 			return null;
+		}
+		if (taken != null && t > to - 0.15f) {
+			float part = (t - to + 0.15f) / 0.15f;
+			return way[way.length - 1].lerp(taken, part * part);
 		}
 		float ticks = Math.min((t - from) * 20, way.length - 1.001f);
 		int i = (int) ticks;
@@ -63,6 +88,7 @@ final class Drop implements Role {
 		poses.pushPose();
 		poses.translate(0, Mth.sin(age / 10 + off) * 0.1f + 0.1f - (float) state.getModelBoundingBox().minY + 0.0625f, 0);
 		poses.mulPose(Axis.YP.rotation(age / 20 + off));
+		poses.scale(scale, scale, scale);
 		state.submit(poses, nodes, light, OverlayTexture.NO_OVERLAY, 0);
 		poses.popPose();
 	}

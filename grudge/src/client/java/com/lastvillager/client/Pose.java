@@ -15,7 +15,7 @@ final class Pose {
 	private static final int YAW = 3;
 	private static final int CHEST = 7;
 	private static final int HEAD = 10;
-	private static final int JAW = 13;
+	private static final int WRIST = 13;
 	private static final int ARM = 14;
 	private static final int LEG = 22;
 	private static final int MANY = 28;
@@ -23,6 +23,10 @@ final class Pose {
 	private final double[] all;
 	/** Arms folded, as villagers have them. */
 	boolean folded;
+	/** Which armour is on: 1 helmet, 2 chestplate, 4 leggings, 8 boots. */
+	int wears;
+	/** How far above the head the helmet still is. */
+	float lift;
 
 	private Pose(double[] all) {
 		this.all = all;
@@ -54,8 +58,9 @@ final class Pose {
 		return put(HEAD, up, left, right);
 	}
 
-	Pose jaw(double open) {
-		return put(JAW, open);
+	/** What is in the hand: 0 as the game holds it, 90 as far along the arm as it goes. */
+	Pose wrist(double along) {
+		return put(WRIST, along);
 	}
 
 	/** The upper arm forward (180 is straight up), away from the body, turned outward, and the elbow bent. */
@@ -92,6 +97,8 @@ final class Pose {
 		}
 		Pose pose = new Pose(now);
 		pose.folded = part < 0.5 ? from.folded : to.folded;
+		pose.wears = to.wears;
+		pose.lift = to.lift;
 		return pose;
 	}
 
@@ -101,6 +108,8 @@ final class Pose {
 
 	private Pose keep(Pose other) {
 		other.folded = folded;
+		other.wears = wears;
+		other.lift = lift;
 		return other;
 	}
 
@@ -132,8 +141,8 @@ final class Pose {
 		return (float) all[HEAD + axis];
 	}
 
-	float jaw() {
-		return (float) all[JAW];
+	float wrist() {
+		return (float) all[WRIST];
 	}
 
 	float arm(int side, int what) {

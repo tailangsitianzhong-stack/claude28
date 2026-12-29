@@ -13,9 +13,9 @@ import net.minecraft.world.phys.Vec3;
  */
 final class Track {
 	/** At one moment. Angles in degrees; swing is how far a blow has come, 0 to 1. */
-	record Now(Vec3 at, float yaw, float headYaw, float pitch, float legs, float brisk, float swing, float age) {}
+	record Now(Vec3 at, float yaw, float headYaw, float pitch, float legs, float brisk, float swing, float age, float far, float air, float land, float fell, float up, float turn, float gains) {}
 
-	private record Row(Vec3 at, float yaw, float headYaw, float pitch, float legs, float brisk) {}
+	private record Row(Vec3 at, float yaw, float headYaw, float pitch, float legs, float brisk, float far, float air, float land, float fell, float up, float turn, float gains) {}
 
 	final float from;
 	final float to;
@@ -29,6 +29,7 @@ final class Track {
 	private Function<Float, Vec3> look;
 	private float swingTicks = 6;
 	private Row[] rows;
+	private double flat = Double.NaN;
 
 	/** So far to the east of where the land is in {@link Terrain}, starting on the ground next to that height. */
 	Track(float from, float to, int east, double x, double nearY, double z) {
@@ -88,7 +89,16 @@ final class Track {
 		return this;
 	}
 
+	/** Somewhere the land knows nothing of: the floor is just there. */
+	Track flat(double y) {
+		flat = y;
+		return this;
+	}
+
 	private double floor(double x, double z, double y, float t) {
+		if (!Double.isNaN(flat)) {
+			return flat;
+		}
 		double floor = Terrain.floor(x, z, y);
 		for (double[] block : blocks) {
 			if (t >= block[0] && Mth.floor(x) == block[1] && Mth.floor(z) == block[3] && block[2] + 1 > floor && block[2] + 1 <= y + 0.6) {
@@ -123,6 +133,12 @@ final class Track {
 		float pitch = 0;
 		float legs = 0;
 		float brisk = 0;
+		float gone = 0;
+		float air = 0;
+		float land = 99;
+		float fell = 0;
+		float fast = 0;
+		float gains = 0;
 		int jumped = 0;
 		jumps.sort((a, b) -> Double.compare(a[0], b[0]));
 		for (int i = 0; i < many; i++) {
@@ -145,6 +161,8 @@ final class Track {
 				ground = false;
 			}
 			double floor = floor(nx, nz, y + 0.1, t);
+			boolean flew = !ground;
+			double sinks = up;
 			if (!ground) {
 				y += up;
 				up = (up - 0.08) * 0.98;
@@ -162,8 +180,16 @@ final class Track {
 			} else {
 				y = floor;
 			}
+			air = ground ? 0 : air + 1;
+			land++;
+			if (ground && flew) {
+				land = 0;
+				fell = (float) Math.min(1, -sinks / 0.4);
+			}
 			x = nx;
 			z = nz;
+			gains += ((float) far - fast - gains) * 0.35f;
+			fast = (float) far;
 			brisk += (Math.min(far * 4, 1) - brisk) * 0.4f;
 			legs += brisk;
 			float goes = far > 0.02 ? Shot.yaw(Vec3.ZERO, new Vec3(dx, 0, dz)) : yaw;
@@ -173,9 +199,12 @@ final class Track {
 			headYaw = Mth.wrapDegrees(headYaw + Mth.wrapDegrees(wants - headYaw) * 0.55f);
 			pitch += (high - pitch) * 0.5f;
 			float body = yaw;
+			float before = yaw;
+			boolean back = false;
 			if (far > 0.05) {
 				float off = Math.abs(Mth.wrapDegrees(headYaw - goes));
-				body = off > 95 ? goes - 180 : goes;
+				back = off > 95;
+				body = back ? goes - 180 : goes;
 			}
 			if (blow(t) > 0) {
 				body = headYaw;
@@ -185,7 +214,8 @@ final class Track {
 			if (Math.abs(apart) > 50) {
 				yaw += apart - Math.signum(apart) * 50;
 			}
-			rows[i] = new Row(new Vec3(x, y, z), yaw, headYaw, pitch, legs, brisk);
+			gone += (float) (back ? -far : far);
+			rows[i] = new Row(new Vec3(x, y, z), yaw, headYaw, pitch, legs, brisk, gone, air, land, fell, ground ? 0 : (float) up, Mth.wrapDegrees(yaw - before), gains);
 		}
 	}
 
@@ -213,37 +243,8 @@ final class Track {
 		Row a = rows[i];
 		Row b = rows[i + 1];
 		return new Now(a.at.lerp(b.at, part).add(east, 0, 0), Mth.rotLerp(part, a.yaw, b.yaw), Mth.rotLerp(part, a.headYaw, b.headYaw), Mth.lerp(part, a.pitch, b.pitch), Mth.lerp(part, a.legs, b.legs),
-				Mth.lerp(part, a.brisk, b.brisk), blow(t), ticks);
-	}
-
-	/** As the game has players do it. */
-	static Pose player(Now now, boolean holds) {
-		Vec3 at = now.at;
-		Pose pose = Pose.at(at.x, at.y, at.z, now.yaw);
-		float deg = Mth.RAD_TO_DEG;
-		double swing = Mth.cos(now.legs * 0.6662f);
-		double right = swing * now.brisk * deg;
-		double left = -swing * now.brisk * deg;
-		if (holds) {
-			right = right * 0.5 + 18;
-		}
-		double bobZ = (Mth.cos(now.age * 0.09f) * 0.05 + 0.05) * deg;
-		double bobX = Mth.sin(now.age * 0.067f) * 0.05 * deg;
-		double legRight = -swing * 1.4 * now.brisk * deg;
-		double headLeft = -Mth.wrapDegrees(now.headYaw - now.yaw);
-		double turn = 0;
-		double out = bobZ;
-		double rightTurn = 0;
-		if (now.swing > 0) {
-			double body = Mth.sin(Mth.sqrt(now.swing) * Mth.TWO_PI) * 0.2;
-			turn = -body * deg;
-			float hit = 1 - (1 - now.swing) * (1 - now.swing) * (1 - now.swing) * (1 - now.swing);
-			right += (Mth.sin(hit * Mth.PI) * 1.2 + Mth.sin(now.swing * Mth.PI) * -(now.pitch * Mth.DEG_TO_RAD - 0.7) * 0.75) * deg;
-			rightTurn = body * 2 * deg;
-			out += Mth.sin(now.swing * Mth.PI) * -0.4 * deg;
-			left -= body * deg;
-		}
-		return pose.chest(0, turn, 0).head(-now.pitch, headLeft - turn, 0).right(right - bobX, out, rightTurn, 0).left(left + bobX, bobZ, 0, 0).legs(legRight, 0, 0, -legRight, 0, 0);
+				Mth.lerp(part, a.brisk, b.brisk), blow(t), ticks,
+				Mth.lerp(part, a.far, b.far), a.air == 0 ? 0 : a.air + part, a.land + part, a.fell, Mth.lerp(part, a.up, b.up), Mth.lerp(part, a.turn, b.turn), Mth.lerp(part, a.gains, b.gains));
 	}
 
 	/** As the game has villagers do it. */

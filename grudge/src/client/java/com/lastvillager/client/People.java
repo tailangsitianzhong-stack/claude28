@@ -26,9 +26,22 @@ final class People extends Model<Pose> {
 	private final ModelPart[] shin = new ModelPart[2];
 	private final ModelPart folded;
 	private final ModelPart skirt;
+	/** The armour is another body around the first one: the outer one or the leggings. */
+	private final boolean armour;
+	private final boolean inner;
 
 	People(boolean villager) {
-		super(LayerDefinition.create(villager ? villager() : player(), 64, 64).bakeRoot(), RenderTypes::entityCutout);
+		this(villager, LayerDefinition.create(villager ? villager() : player(), 64, 64), false, false);
+	}
+
+	static People armour(boolean villager, boolean inner) {
+		return new People(villager, LayerDefinition.create(armourMesh(villager, inner), 64, 32), true, inner);
+	}
+
+	private People(boolean villager, LayerDefinition mesh, boolean armour, boolean inner) {
+		super(mesh.bakeRoot(), armour ? RenderTypes::armorCutoutNoCull : RenderTypes::entityCutout);
+		this.armour = armour;
+		this.inner = inner;
 		this.villager = villager;
 		chest = root.getChild("chest");
 		head = chest.getChild("head");
@@ -38,8 +51,8 @@ final class People extends Model<Pose> {
 			leg[side] = root.getChild("leg" + side);
 			shin[side] = leg[side].getChild("shin");
 		}
-		folded = villager ? chest.getChild("folded") : null;
-		skirt = villager ? root.getChild("skirt") : null;
+		folded = villager && !armour ? chest.getChild("folded") : null;
+		skirt = villager && !armour ? root.getChild("skirt") : null;
 	}
 
 	private static MeshDefinition player() {
@@ -56,6 +69,35 @@ final class People extends Model<Pose> {
 			u = side == 0 ? 0 : 16;
 			root.addOrReplaceChild("leg" + side, CubeListBuilder.create().texOffs(u, v).addBox(-2, 0, -2, 4, 6, 4), PartPose.offset(side == 0 ? -1.9f : 1.9f, 12, 0))
 					.addOrReplaceChild("shin", CubeListBuilder.create().texOffs(u, v + 6).addBox(-2, 0, -2, 4, 6, 4, THIN), PartPose.offset(0, 6, 0));
+		}
+		return mesh;
+	}
+
+	private static MeshDefinition armourMesh(boolean villager, boolean inner) {
+		float g = inner ? 0.5f : 1;
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		CubeDeformation around = new CubeDeformation(g + 0.05f, g, villager ? g + 1.1f : g + 0.02f);
+		CubeDeformation upper = new CubeDeformation(g, inner ? 0.2f : 0.5f, g);
+		CubeDeformation lower = new CubeDeformation(g - 0.04f, inner ? 0.2f : 0.5f, g - 0.04f);
+		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(16, 16).addBox(-4, -12, -2, 8, 12, 4, around), PartPose.offset(0, 12, 0));
+		CubeListBuilder helmet = CubeListBuilder.create();
+		chest.addOrReplaceChild("head", inner ? helmet : helmet.texOffs(0, 0).addBox(-4, villager ? -10 : -8, -4, 8, 8, 8, new CubeDeformation(g)), PartPose.offset(0, -12, 0));
+		for (int side = 0; side < 2; side++) {
+			boolean mirror = side == 1;
+			CubeListBuilder arm = CubeListBuilder.create();
+			CubeListBuilder fore = CubeListBuilder.create();
+			CubeListBuilder leg = CubeListBuilder.create();
+			CubeListBuilder shin = CubeListBuilder.create().mirror(mirror).texOffs(0, 22).addBox(-2, 0, -2, 4, 6, 4, lower);
+			float x = mirror ? -1 : -3;
+			if (inner) {
+				leg.mirror(mirror).texOffs(0, 16).addBox(-2, 0, -2, 4, 6, 4, upper);
+			} else {
+				arm.mirror(mirror).texOffs(40, 16).addBox(x, -2, -2, 4, 6, 4, upper);
+				fore.mirror(mirror).texOffs(40, 22).addBox(x, 0, -2, 4, 6, 4, lower);
+			}
+			chest.addOrReplaceChild("arm" + side, arm, PartPose.offset(mirror ? 5 : -5, -10, 0)).addOrReplaceChild("fore", fore, PartPose.offset(0, 4, 0));
+			root.addOrReplaceChild("leg" + side, leg, PartPose.offset(mirror ? 1.95f : -1.95f, 12, 0)).addOrReplaceChild("shin", shin, PartPose.offset(0, 6, 0));
 		}
 		return mesh;
 	}
@@ -99,10 +141,22 @@ final class People extends Model<Pose> {
 			turn(fore[side], -pose.arm(side, 3), 0, 0);
 			turn(leg[side], -pose.leg(side, 0), 0, pose.leg(side, 1) * in);
 			turn(shin[side], pose.leg(side, 2), 0, 0);
-			arm[side].visible = !villager || !pose.folded;
+			arm[side].visible = armour ? (pose.wears & 2) != 0 : !villager || !pose.folded;
+			shin[side].visible = !armour || (pose.wears & (inner ? 4 : 8)) != 0;
 		}
-		if (villager) {
+		if (armour) {
+			head.visible = (pose.wears & 1) != 0;
+			// the chestplate alone goes away, not what hangs on it
+			chest.skipDraw = (pose.wears & (inner ? 4 : 2)) == 0;
+			for (int side = 0; side < 2; side++) {
+				leg[side].skipDraw = (pose.wears & 4) == 0;
+			}
+			if (pose.lift != 0) {
+				head.y -= pose.lift;
+			}
+		} else if (villager) {
 			folded.visible = pose.folded;
+			skirt.visible = (pose.wears & 4) == 0;
 			float both = (pose.leg(0, 0) + pose.leg(1, 0)) / 2;
 			skirt.xRot = -both * Mth.DEG_TO_RAD * (Math.abs(both) > 50 ? 1 : 0.6f);
 		}
@@ -134,6 +188,11 @@ final class People extends Model<Pose> {
 		chest.translateAndRotate(poses);
 		arm[side].translateAndRotate(poses);
 		fore[side].translateAndRotate(poses);
+		if (pose.wrist() != 0) {
+			poses.translate(0, 5 / 16f, 0);
+			poses.mulPose(Axis.XP.rotationDegrees(pose.wrist()));
+			poses.translate(0, -5 / 16f, 0);
+		}
 		poses.translate(0, -4 / 16f, 0);
 		poses.mulPose(Axis.XP.rotationDegrees(-90));
 		poses.mulPose(Axis.YP.rotationDegrees(180));

@@ -2,15 +2,12 @@ package com.lastvillager.client;
 
 import com.lastvillager.Terrain;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Random;
-import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -24,27 +21,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** The villager wakes up, and the player is already at it. */
-final class Raid extends Clip {
+final class Raid extends Scene {
 	static final float END = 22;
 	private static final float BOOM = 1.1f;
 	private static final float BLAST = 7.2f;
-	private static final float LAID = 11;
+	private static final float LAID = 11.2f;
 	private static final BlockPos LAMP = new BlockPos(-1301, 82, 2371);
 	/** Something burns before the window. */
 	private static final BlockPos STACK = new BlockPos(-1298, 80, 2371);
-	private static final int[] PILLAR = {-1315, 80, 2336};
-	private static final float[] BLOWS = {14.85f, 15.4f, 15.9f, 16.4f, 16.9f};
+	static final int[] PILLAR = {-1315, 80, 2336};
+	private static final float[] BLOWS = {14.9f, 15.34f, 15.95f, 16.38f, 16.95f};
 
-	private record Cue(double when, Runnable does) {}
-
-	private record Cut(float from, double[] wide, double[] tall) {}
-
-	private final List<Cut> cuts = new ArrayList<>();
-	private final List<Cue> cues = new ArrayList<>();
 	private final List<Blaze> blazes = new ArrayList<>();
-	private final Random random = new Random(8);
 	private Fumes fumes;
-	private int next;
 	private boolean smokes;
 
 	Raid() {
@@ -54,52 +43,15 @@ final class Raid extends Clip {
 		cut(2.1, at(-1302.75, 81.75, 2372.75, -1302.7, 81.8, 2372.7, -1301.2, 81.0, 2370.4, -1301.5, 81.2, 2370.8, 68), 78);
 		cut(3.3, at(-1300.35, 81.75, 2371.8, -1302.7, 81.5, 2371.6, -1304, 81.1, 2371.4, -1306.5, 80.7, 2371.0, 62), 74);
 		cut(4.4, at(-1308.0, 80.75, 2370.3, -1307.2, 80.75, 2370.7, -1305.2, 80.45, 2371.5, -1305.2, 80.62, 2371.5, 46), 52);
-		cut(5.55, at(-1304.7, 81.5, 2371.5, -1304.9, 81.4, 2371.2, -1312, 80.4, 2364.9, -1312.6, 80.4, 2364.3, 60), 70);
+		cut(5.55, at(-1304.7, 81.5, 2371.5, -1304.9, 81.4, 2371.2, -1312, 80.4, 2364.9, -1312.4, 80.6, 2364.5, 48), 60);
 		cut(8.2, at(-1310.3, 81.9, 2368.4, -1310.7, 81.75, 2367.9, -1313.9, 81.0, 2365.3, -1314, 80.9, 2365.4, 56), 68);
 		cut(10.4, at(-1310.4, 82.0, 2374.6, -1310.0, 82.1, 2375.2, -1305, 79.7, 2380.4, -1304, 80.9, 2382, 60), 74);
 		cut(12.9, at(-1310.2, 81.0, 2341, -1311, 81.2, 2340.6, -1315.6, 81.3, 2336.6, -1315.2, 82.0, 2336.5, 58), 68);
 		cut(14.7, at(-1318.7, 80.7, 2338.7, -1318.5, 80.8, 2338.5, -1315, 82.4, 2336.6, -1315, 82.6, 2336.6, 68), 78);
 		cut(15.95, at(-1312.6, 85.4, 2337.7, -1312.8, 85.3, 2337.6, -1316, 81.8, 2336.4, -1316, 81.8, 2336.4, 60), 70);
-		cut(16.8, at(-1313.0, 82.0, 2340.6, -1314.4, 81.5, 2339.4, -1316, 81.0, 2336.6, -1316.5, 80.1, 2337.1, 54), 64);
+		cut(16.8, at(-1312.2, 82.3, 2342.2, -1313.9, 81.9, 2340.0, -1315.6, 82.2, 2336.6, -1316.1, 80.9, 2337.0, 56), 68);
 		cut(18.8, at(-1309.2, 81.35, 2359.9, -1309.05, 81.4, 2360.2, -1308.3, 81.6, 2362.5, -1308.3, 81.62, 2362.5, 42), 50);
-		cut(20.2, at(-1307.6, 82.5, 2365.2, -1307.7, 82.4, 2364.9, -1310.7, 81.2, 2357, -1310.7, 81.1, 2357, 44), 54);
-	}
-
-	private static double[] at(double... numbers) {
-		return numbers;
-	}
-
-	private void cut(double from, double[] wide, double tallFov) {
-		double[] tall = wide.clone();
-		tall[12] = tallFov;
-		cuts.add(new Cut((float) from, wide, tall));
-	}
-
-	private void cue(double when, Runnable does) {
-		cues.add(new Cue(when, does));
-	}
-
-	@Override
-	Shot shot(float t, boolean upright) {
-		int i = cuts.size() - 1;
-		while (i > 0 && t < cuts.get(i).from) {
-			i--;
-		}
-		Cut cut = cuts.get(i);
-		float to = i == cuts.size() - 1 ? END : cuts.get(i + 1).from;
-		double[] now = upright ? cut.tall : cut.wide;
-		double part = (t - cut.from) / (to - cut.from);
-		Vec3 eye = new Vec3(now[0], now[1], now[2]).lerp(new Vec3(now[3], now[4], now[5]), part);
-		Vec3 at = new Vec3(now[6], now[7], now[8]).lerp(new Vec3(now[9], now[10], now[11]), part);
-		// the ground shakes; and a hand holds the camera
-		double shake = shake(t - BOOM, 0.05) + shake(t - BLAST - 0.1f, 0.12);
-		double sway = 0.012 * eye.distanceTo(at);
-		at = at.add(Math.sin(t * 1.7) * sway + Math.sin(t * 71) * shake, Math.sin(t * 2.3 + 1) * sway + Math.sin(t * 83) * shake, Math.cos(t * 1.9) * sway + Math.sin(t * 77 + 1) * shake);
-		return Shot.of(eye, at, (float) (Math.sin(t * 65) * shake * 12), (float) now[12]);
-	}
-
-	private static double shake(float ago, double much) {
-		return ago < 0 || ago > 0.9f ? 0 : much * Math.exp(-ago * 6);
+		cut(20.2, at(-1307.6, 82.5, 2365.2, -1307.7, 82.4, 2364.9, -1310.7, 81.2, 2357, -1310.8, 81.1, 2357, 38), 50);
 	}
 
 	@Override
@@ -107,24 +59,20 @@ final class Raid extends Clip {
 		return 23230 + (long) (t * 14);
 	}
 
-	private static ItemStack sword() {
+	static ItemStack sword() {
 		ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
 		sword.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		return sword;
 	}
 
-	private static Vec3 v(double x, double y, double z) {
-		return new Vec3(x, y, z);
-	}
-
-	private static Pose of(Track track, float t, boolean villager, boolean holds) {
+	private static Pose of(Track track, float t) {
 		Track.Now now = track.at(t);
-		return now == null ? null : villager ? Track.villager(now) : Track.player(now, holds);
+		return now == null ? null : Track.villager(now);
 	}
 
 	private Person villager(String work, Track track) {
 		Identifier skin = Skins.villager(work, Skins.Face.WIDE);
-		return new Person(true, t -> of(track, t, true, false), t -> skin);
+		return new Person(true, t -> of(track, t), t -> skin);
 	}
 
 	private Person dead(Person person, Track track, double hit) {
@@ -133,18 +81,27 @@ final class Raid extends Clip {
 		return person.dies(hit);
 	}
 
+	/** The player, in the best of armours. */
+	private static Person steve(Function<Float, Pose> poses, Function<Float, ItemStack> holds) {
+		return new Person(false, t -> {
+			Pose pose = poses.apply(t);
+			if (pose != null) {
+				pose.wears = 15;
+			}
+			return pose;
+		}, t -> Skins.STEVE).holds(holds).armour("netherite", false);
+	}
+
 	@Override
-	List<Role> cast() {
+	void play(List<Role> cast) {
 		blazes.clear();
-		cues.clear();
-		next = 0;
+		shake(BOOM, 0.05);
+		shake(BLAST + 0.1, 0.12);
 		smokes = false;
 		fumes = new Fumes();
-		List<Role> cast = new ArrayList<>();
 		ItemStack sword = sword();
 		ItemStack flint = new ItemStack(Items.FLINT_AND_STEEL);
 		ItemStack stone = new ItemStack(Items.COBBLESTONE);
-		Identifier steve = Skins.STEVE;
 
 		// what is on fire already, and what comes
 		blazes.add(new Blaze(-6, 6, v(-1314, 86, 2325), false, -1319, 80, 2322, -1309, 92, 2332));
@@ -152,32 +109,40 @@ final class Raid extends Clip {
 		blazes.add(new Blaze(-2, 14, v(-1303, 84, 2347), false, -1308, 80, 2340, -1296, 92, 2350));
 		blazes.add(new Blaze(-1, BLAST + 3, v(-1321, 80, 2358), false, -1328, 78, 2353, -1318, 82, 2365));
 		blazes.add(new Blaze(BLAST, BLAST + 0.5, v(-1322, 82, 2359), true, -1328, 78, 2353, -1318, 90, 2365));
-		blazes.add(new Blaze(LAID, LAID + 3.2, v(-1304, 78, 2380), false, -1306, 78, 2376, -1295, 90, 2391));
+		blazes.add(new Blaze(6, 20, v(-1301, 85, 2323), false, -1306, 80, 2318, -1297, 92, 2327));
+		blazes.add(new Blaze(-4, 8, v(-1333, 83, 2338), false, -1338, 79, 2333, -1329, 90, 2342));
+		blazes.add(new Blaze(-4, 12, v(-1337, 80, 2350), false, -1342, 75, 2345, -1331, 88, 2355));
+		blazes.add(new Blaze(LAID + 0.1, LAID + 2.6, v(-1304, 78, 2380), false, -1306, 78, 2376, -1295, 90, 2391));
 
 		hero(cast);
-		field(cast, sword, steve);
+		field(cast, sword);
 
 		// the houses to the south
-		Track lays = new Track(10.3f, 12.95f, 0, -1308.4, 79, 2376.2).go(10.75, -1306.9, 2378.7).stay(11.35).go(12.95, -1307.6, 2384.5).swing(10.95, 11.2).look(t -> t < 11.3 ? v(-1304.5, 78.6, 2380) : t < 12.1 ? v(-1303.5, 80.8, 2382) : null);
-		cast.add(new Person(false, t -> of(lays, t, false, true), t -> steve).holds(t -> flint));
-		cue(10.97, () -> Changes.fire(new BlockPos(-1305, 78, 2380)));
-		cue(11.2, () -> Changes.fire(new BlockPos(-1305, 78, 2381)));
-		cue(11.55, () -> door(new BlockPos(-1304, 79, 2383)));
-		Track out = new Track(11.5f, 12.95f, 0, -1302.6, 79, 2383.5).go(11.95, -1305.4, 2383.5).go(12.95, -1310.5, 2380.2);
+		Track lays = new Track(10.3f, 12.95f, 0, -1308.3, 79, 2375.6).go(10.72, -1306.5, 2378.9).go(10.85, -1306.35, 2379.2).stay(11.5).go(11.8, -1307.5, 2378.7).go(12.3, -1308.1, 2378.9).stay(12.45).go(12.7, -1308.4, 2380).go(12.95, -1309.3, 2381.5)
+				.look(t -> t < 11.42 ? v(-1304.8, 78.4, 2380.1) : t < 12.1 ? v(-1303.6, 83.4, 2381) : t < 12.4 ? v(-1306.5, 80, 2383.4) : null);
+		Human layer = new Human(lays, 3).low(10.78, 11.45, 0.35).act(Human.Act.STRIKE, 10.98, 0.8).act(Human.Act.STRIKE, LAID, 0.8);
+		cast.add(steve(layer::pose, t -> flint));
+		cue(10.98, () -> burst(ParticleTypes.CRIT, 4, v(-1305.2, 78.4, 2379.9), 0.08, 0.1));
+		cue(LAID, () -> {
+			burst(ParticleTypes.CRIT, 6, v(-1305.2, 78.4, 2379.9), 0.08, 0.12);
+			Changes.fire(new BlockPos(-1305, 78, 2380));
+		});
+		cue(LAID + 0.25, () -> Changes.fire(new BlockPos(-1305, 78, 2381)));
+		cue(11.75, () -> door(new BlockPos(-1304, 79, 2383)));
+		Track out = new Track(11.7f, 12.95f, 0, -1302.6, 79, 2383.5).go(12.1, -1305.4, 2383.5).go(12.95, -1310.3, 2380.6);
 		cast.add(villager("librarian", out));
-		Track out2 = new Track(11.8f, 12.95f, 0, -1302.4, 79, 2383.6).go(12.35, -1305.4, 2383.5).go(12.95, -1308.6, 2386.2);
+		Track out2 = new Track(12f, 12.95f, 0, -1302.4, 79, 2383.6).go(12.5, -1305.4, 2383.5).go(12.95, -1308, 2385.6);
 		cast.add(villager("fletcher", out2));
 
-		golem(cast, sword, stone, steve);
+		golem(cast, sword, stone);
 
 		// the last but one
 		Track last = new Track(19.6f, 22, 0, -1311.9, 80, 2350).go(20.65, -1311.5, 2357.5).go(21.1, -1311.4, 2358.9).thrown(20.65, 0.3);
 		cast.add(dead(villager("cleric", last), last, 20.65));
-		Track chases = new Track(19.6f, 22, 0, -1311.8, 80, 2347.6).go(20.6, -1311.3, 2355.3).go(20.85, -1311.2, 2355.9).stay(21.6).go(22.02, -1313.6, 2356.4).swing(20.62).look(t -> t < 20.95 ? last.at(t).at().add(0, 1.4, 0) : t < 21.55 ? v(-1308.3, 81.4, 2363) : null);
-		cast.add(new Person(false, t -> of(chases, t, false, true), t -> steve).holds(t -> sword));
-
-		cues.sort(Comparator.comparingDouble(Cue::when));
-		return cast;
+		Track chases = new Track(19.6f, 22, 0, -1311.8, 80, 2347.6).go(20.6, -1311.3, 2355.4).go(20.82, -1311.25, 2356.0).go(21.0, -1311.2, 2356.1).stay(21.62).go(22.02, -1313.6, 2356.6)
+				.look(t -> t < 20.95 ? last.at(t).at().add(0, 1.4, 0) : t < 21.12 ? v(-1311.3, 80.3, 2358.6) : t < 21.6 ? v(-1308.3, 81.3, 2363) : null);
+		Human chaser = new Human(chases, 6).act(Human.Act.SLASH, 20.65, 0.9);
+		cast.add(steve(chaser::pose, t -> sword));
 	}
 
 	private void hero(List<Role> cast) {
@@ -193,7 +158,7 @@ final class Raid extends Clip {
 		cast.add(new Person(true, t -> t < 3.3f ? wakes.get(t) : null, t -> t < BOOM + 0.1f ? sleeps : wide));
 		Track goes = new Track(3.3f, 10.4f, 0, -1301.5, 80, 2371.3).go(3.6, -1302.5, 2371.5).go(3.75, -1302.8, 2371.5).go(4.15, -1304.3, 2371.5).go(4.4, -1305.0, 2371.5).go(5.4, -1305.1, 2371.5).go(5.85, -1306.15, 2370).stay(10.4).facing(90)
 				.look(t -> t < 4.2 ? null : t < 4.75 ? v(-1307.6, 80.8, 2362) : t < 5.1 ? v(-1307.6, 80.2, 2378) : v(-1311.5, 81.2, 2365.5));
-		cast.add(new Person(true, t -> of(goes, t, true, false), t -> wide));
+		cast.add(new Person(true, t -> of(goes, t), t -> wide));
 		cue(0, () -> {
 			for (int i = 0; i < 3; i++) {
 				Changes.set(STACK.offset(i % 2, 0, i - 1), Blocks.HAY_BLOCK.defaultBlockState(), false);
@@ -208,19 +173,19 @@ final class Raid extends Clip {
 		cast.add(new Person(true, t -> t < 18.8f ? null : Pose.at(peeps.get(t), 80 - 0.35 * ducks.get(t), 2362.55, t < 20.2 ? 178 : 160).lean(16 * ducks.get(t), -tips.get(t), 0).head(t < 20.2 ? 0 : 2, 12 + 6 * Math.sin(t * 1.3), Math.sin(t * 55) * 0.8).folded(), t -> t < 19.75f ? wide : sad));
 	}
 
-	private static final double[][] LANDS = {{3.3, -1313.4, 2363.4}, {3.95, -1313.3, 2366.6}, {4.6, -1310.6, 2367.4}, {5.25, -1310.5, 2364.2}, {5.9, -1313.4, 2363.6}, {6.55, -1313.5, 2366.4}, {7.2, -1310.6, 2366.2}, {7.85, -1310.6, 2363}, {8.5, -1313.2, 2363.8}};
-
-	private void field(List<Role> cast, ItemStack sword, Identifier steve) {
-		Track runs = new Track(3.3f, 10.4f, 0, LANDS[0][1], 80, LANDS[0][2]);
-		for (int i = 1; i < LANDS.length; i++) {
-			double[] land = LANDS[i];
-			runs.go(land[0], land[1], land[2]).jump(LANDS[i - 1][0] + 0.03);
-			cue(land[0] - 0.02, () -> tramples(land[1], land[2], 1.45));
+	private void field(List<Role> cast, ItemStack sword) {
+		Track farmer = new Track(7.6f, 10.55f, 0, -1318.6, 79, 2370.8).go(8.75, -1314.75, 2366.2).stay(9.5).go(9.95, -1315.9, 2367.2).thrown(9.5, 0.34).look(t -> v(-1313.3, 81.6, 2365));
+		// through the rows and back, and whatever stands there is cut down
+		Track runs = new Track(3.3f, 10.55f, 0, -1313.4, 80, 2361.9).go(3.9, -1313.5, 2362.9).go(4.7, -1310.6, 2363.4).go(5.4, -1310.7, 2362.7).go(5.8, -1310.8, 2363.5).go(6.2, -1310.7, 2364.6).go(6.42, -1310.8, 2364.9)
+				.go(7.02, -1313.2, 2366.1).go(7.15, -1313.3, 2366.2).stay(7.85).go(8.15, -1313.4, 2365.6).go(8.5, -1313.35, 2364.9).stay(9.95).go(10.15, -1313.1, 2364.8).go(10.6, -1311.2, 2362.6)
+				.jump(4.12, 6.42)
+				.look(t -> t < 5.3 ? null : t < 6.3 ? v(-1310.9, 80.2, 2366.5) : t < 7.3 ? v(-1313.6, 79.9, 2367.4) : t < 7.86 ? v(-1321.5, 82.4, 2359.5) : t < 8.95 ? v(-1312.9 - 0.4 * Math.sin(t * 5), 79.9, 2363.4) : t < 9.85 ? farmer.at(t).at().add(0, t < 9.5 ? 1.6 : 0.5, 0) : null);
+		Human steve = new Human(runs, 1).act(Human.Act.SLASH, 5.78).act(Human.Act.BACK, 6.12).act(Human.Act.SLASH, 8.32, 0.95).act(Human.Act.BACK, 8.66, 0.95).act(Human.Act.CHOP, 9.5, 1.05).low(9.95, 9.98, 0);
+		cast.add(steve(steve::pose, t -> sword));
+		double[][] cuts = {{3.4, -1313.5, 2362.4, 1}, {3.9, -1313.5, 2363.4, 1.2}, {4.7, -1310.6, 2363, 1.2}, {5.78, -1310.7, 2364.6, 1.25}, {6.12, -1310.7, 2365.9, 1.25}, {7.02, -1313.3, 2366.3, 1.3}, {8.32, -1313.2, 2364, 1.25}, {8.66, -1313.2, 2363, 1.2}, {10.4, -1311, 2362.6, 1}};
+		for (double[] cut : cuts) {
+			cue(cut[0], () -> tramples(cut[1], cut[2], cut[3]));
 		}
-		Track farmer = new Track(7.4f, 10.4f, 0, -1318.4, 79, 2370.6).go(8.55, -1314.7, 2366.3).stay(9.3).go(9.75, -1315.9, 2367.2).thrown(9.3, 0.34).look(t -> v(-1313.3, 81.6, 2365));
-		runs.go(8.8, -1313.3, 2365.0).stay(9.75).go(10.4, -1310.6, 2364.6).jump(9.8).swing(9.27).look(t -> t < 8.62 || t > 9.8 ? null : farmer.at(t).at().add(0, 1.5, 0));
-		cue(10.38, () -> tramples(-1310.6, 2364.6, 1.4));
-		cast.add(new Person(false, t -> of(runs, t, false, true), t -> steve).holds(t -> sword));
 		Identifier angry = Skins.villager("farmer", Skins.Face.ANGRY);
 		Identifier wide = Skins.villager("farmer", Skins.Face.WIDE);
 		Person farms = new Person(true, t -> {
@@ -228,10 +193,10 @@ final class Raid extends Clip {
 			if (now == null) {
 				return null;
 			}
-			double no = t > 8.5f && t < 9.3f ? 1 : 0;
-			return Track.villager(now).head(-now.pitch() - 6 * no, -Mth.wrapDegrees(now.headYaw() - now.yaw()) + no * 26 * Math.sin((t - 8.5) * 17), 0);
-		}, t -> t < 9.3f ? angry : wide);
-		cast.add(dead(farms, farmer, 9.3));
+			double no = t > 8.72f && t < 9.5f ? 1 : 0;
+			return Track.villager(now).head(-now.pitch() - 6 * no, -Mth.wrapDegrees(now.headYaw() - now.yaw()) + no * 26 * Math.sin((t - 8.72) * 17), 0);
+		}, t -> t < 9.5f ? angry : wide);
+		cast.add(dead(farms, farmer, 9.5));
 
 		// those who run
 		Track past = new Track(3.6f, 5.3f, 0, -1307.6, 80, 2362.8).go(4.9, -1307.5, 2374.5).go(5.3, -1306.6, 2378.5);
@@ -242,25 +207,32 @@ final class Raid extends Clip {
 		cast.add(villager("shepherd", third));
 	}
 
-	private void golem(List<Role> cast, ItemStack sword, ItemStack stone, Identifier steve) {
+	private void golem(List<Role> cast, ItemStack sword, ItemStack stone) {
 		double x = PILLAR[0] + 0.5;
 		double z = PILLAR[2] + 0.5;
 		Track golem = new Track(12.9f, 18.8f, 0, -1322, 79, 2340.6).go(13.95, -1317, 2337.6).go(14.2, -1316.45, 2336.75);
-		Track up = new Track(12.9f, 18.8f, 0, x + 1.2, 80, z + 1.2).go(13.15, x, z).stay(18.8);
+		double[] jumps = {13.2, 13.71, 14.26};
+		Track up = new Track(12.9f, 18.8f, 0, x + 1.3, 80, z + 1.6).go(13.12, x, z).stay(18.8);
+		up.look(t -> t < 13.1 ? v(-1320, 81.5, 2338) : t < 14.55 ? v(x - 0.12, 78, z + 0.05) : t < 17.1 ? v(-1316.45, 82, 2336.75) : v(-1316.8, 80, 2337.2));
+		Human steve = new Human(up, 4);
 		for (int i = 0; i < 3; i++) {
-			double jump = 13.2 + 0.5 * i;
+			double jump = jumps[i];
 			int y = PILLAR[1] + i;
 			up.jump(jump).block(jump + 0.2, PILLAR[0], y, PILLAR[2]);
-			up.swing(jump + 0.2);
+			steve.act(Human.Act.PLACE, jump + 0.2);
 			cue(jump + 0.2, () -> Changes.set(new BlockPos(PILLAR[0], y, PILLAR[2]), Blocks.COBBLESTONE.defaultBlockState(), false));
 		}
-		for (float blow : BLOWS) {
-			up.swing(blow - 0.03f);
-			cue(blow, () -> hit(v(-1316.1, 81.2, 2336.6)));
+		for (int i = 0; i < BLOWS.length; i++) {
+			steve.act(i == 1 || i == 3 ? Human.Act.SLASH : Human.Act.DOWN, BLOWS[i], 0.95);
+			cue(BLOWS[i], () -> hit(v(-1316.1, 81.2, 2336.6)));
 		}
-		up.look(t -> t < 13.1 ? v(-1320, 81.5, 2338) : t < 14.4 ? v(x - 0.05, 70, z) : golem.at(Math.min(t, 16.85f)).at().add(0, t < 17.05 ? 2.3 : 0.4, 0));
+		steve.low(14.75, 17.15, 0.22);
+		// he is pleased with himself
+		for (double bob = 17.3; bob < 18.5; bob += 0.27) {
+			steve.low(bob, bob + 0.1, 0.75);
+		}
 		golem.look(t -> v(x, 81.6 + 3 * Shot.smooth(13.2f, 14.4f, t), z));
-		cast.add(new Person(false, t -> of(up, t, false, true), t -> steve).holds(t -> t < 14.5f ? stone : sword));
+		cast.add(steve(steve::pose, t -> t < 14.5f ? stone : sword));
 		// it goes on walking against the pillar
 		cast.add(new Golem(golem, new float[] {14.3f}, BLOWS));
 		float gone = BLOWS[BLOWS.length - 1] + 1;
@@ -272,7 +244,7 @@ final class Raid extends Clip {
 		}
 	}
 
-	private static void door(BlockPos pos) {
+	static void door(BlockPos pos) {
 		ClientLevel level = Minecraft.getInstance().level;
 		for (BlockPos half : new BlockPos[] {pos, pos.above()}) {
 			BlockState state = level.getBlockState(half);
@@ -295,30 +267,12 @@ final class Raid extends Clip {
 		}
 	}
 
-	private static void add(ParticleOptions what, Vec3 at, double x, double y, double z) {
-		Minecraft.getInstance().level.addParticle(what, true, true, at.x, at.y, at.z, x, y, z);
-	}
-
-	private void hit(Vec3 at) {
-		for (int i = 0; i < 9; i++) {
-			add(ParticleTypes.CRIT, at.add(random.nextGaussian() * 0.25, 1.2 + random.nextGaussian() * 0.35, random.nextGaussian() * 0.25), random.nextGaussian() * 0.35, random.nextDouble() * 0.4, random.nextGaussian() * 0.35);
-		}
-	}
-
-	private void poof(Vec3 at, double wide, double high) {
-		for (int i = 0; i < 20; i++) {
-			add(ParticleTypes.POOF, at.add((random.nextDouble() * 2 - 1) * wide, random.nextDouble() * high * 0.6, (random.nextDouble() * 2 - 1) * wide), random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
-		}
-	}
-
 	@Override
 	void tick(float t) {
 		for (Blaze blaze : blazes) {
 			blaze.until(t);
 		}
-		for (; next < cues.size() && cues.get(next).when <= t; next++) {
-			cues.get(next).does.run();
-		}
+		super.tick(t);
 		int now = Math.round(t * 20);
 		// the fire outside is on the walls of the room
 		if (t < 4 && now % 2 == 1) {
@@ -351,10 +305,7 @@ final class Raid extends Clip {
 		}
 		// ashes in the air around the camera
 		if (t > 4.2) {
-			Vec3 eye = shot(t, false).eye();
-			for (int i = 0; i < 2; i++) {
-				add(ParticleTypes.WHITE_ASH, eye.add(random.nextGaussian() * 5, random.nextDouble() * 3 - 1, random.nextGaussian() * 5), 0.02 + random.nextGaussian() * 0.02, 0.03, random.nextGaussian() * 0.02);
-			}
+			ashes(t, 2);
 		}
 	}
 }

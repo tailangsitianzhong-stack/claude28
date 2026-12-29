@@ -50,8 +50,13 @@ final class Changes {
 		}
 	}
 
+	static java.util.Set<BlockPos> touched() {
+		return BEFORE.keySet();
+	}
+
 	static void undo(ClientLevel level) {
 		BEFORE.forEach((pos, state) -> level.setBlock(pos, state, QUIET));
 		BEFORE.clear();
+		level.setRainLevel(0);
 	}
 }
