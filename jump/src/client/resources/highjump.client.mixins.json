@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.highjump.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["CameraMixin", "EntityRendererMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

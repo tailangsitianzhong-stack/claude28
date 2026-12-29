@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "highjump-test",
+	"version": "1.0.0",
+	"name": "How High Can You Jump? takes",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.highjump.test.Measure",
+			"com.highjump.test.Scout",
+			"com.highjump.test.Takes"
+		]
+	},
+	"depends": {
+		"highjump": "*"
+	}
+}

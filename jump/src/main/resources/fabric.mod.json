@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "highjump",
+	"version": "${version}",
+	"name": "How High Can You Jump?",
+	"description": "Films every way to jump in the real game.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"client": ["com.highjump.client.JumpClient"]
+	},
+	"mixins": [
+		{
+			"config": "highjump.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
