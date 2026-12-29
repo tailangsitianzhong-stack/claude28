@@ -82,6 +82,9 @@ final class Film {
 				break;
 			}
 			int clock = context.computeOnClient(client -> Show.clock());
+			if (clock >= to) {
+				break; // nobody wants the rest
+			}
 			boolean wanted = i % every == 0 && clock >= from && clock < to;
 			Path file = folder.resolve(String.format(Locale.ROOT, "%05d.png", Math.round(context.computeOnClient(client -> Show.time(part)) * FPS)));
 			if (wanted) {

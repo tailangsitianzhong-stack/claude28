@@ -15,6 +15,20 @@ final class Fumes {
 	private final Random random = new Random(5);
 	private boolean begun;
 
+	/** All of the smoke that would be over a house by now. */
+	void stand(double x, double y, double z) {
+		for (int k = 0; k < 90; k++) {
+			puff(new Vec3(x + random.nextGaussian() * 0.02 * k, y + k * 0.3, z + random.nextGaussian() * 0.02 * k));
+		}
+	}
+
+	/** One house, from that moment on. */
+	void rise(double x, double y, double z, int often) {
+		if (random.nextInt(often) == 0) {
+			puff(new Vec3(x, y, z));
+		}
+	}
+
 	/** Goes on for a twentieth of a second, so many blocks to the east of the village, from the first few of the houses. */
 	void tick(int east, int many) {
 		for (int i = 0; i < many; i++) {
@@ -35,9 +49,9 @@ final class Fumes {
 	private void puff(Vec3 at) {
 		Particle puff = Minecraft.getInstance().particleEngine.createParticle(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, at.x + random.nextGaussian() * 0.7, at.y, at.z + random.nextGaussian() * 0.7, 0, 0.075, 0);
 		if (puff instanceof SingleQuadParticle quad) {
-			float grey = 0.16f + 0.14f * random.nextFloat();
+			float grey = 0.26f + 0.16f * random.nextFloat();
 			quad.setColor(grey, grey, grey * 1.04f);
-			quad.scale(2.2f + 1.6f * random.nextFloat());
+			quad.scale(1.7f + 1.4f * random.nextFloat());
 		}
 	}
 }

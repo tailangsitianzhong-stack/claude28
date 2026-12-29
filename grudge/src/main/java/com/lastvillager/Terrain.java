@@ -14,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -51,7 +52,7 @@ public final class Terrain {
 			for (int i = 2; i < STATES.length; i++) {
 				STATES[i] = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, in.readUTF(), false).blockState();
 				VoxelShape shape = STATES[i].getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-				TOPS[i] = shape.isEmpty() ? 0 : (float) shape.max(Direction.Axis.Y);
+				TOPS[i] = shape.isEmpty() || STATES[i].getBlock() instanceof DoorBlock ? 0 : (float) shape.max(Direction.Axis.Y);
 			}
 			byte[] counts = in.readNBytes(LONG * WIDE);
 			COLUMNS = new int[counts.length + 1];

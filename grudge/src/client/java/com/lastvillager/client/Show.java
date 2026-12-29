@@ -55,6 +55,9 @@ public final class Show {
 		waiting = true;
 		cameraBefore = client.options.getCameraType();
 		client.options.setCameraType(CameraType.FIRST_PERSON);
+		Skins.make();
+		Person.make();
+		Golem.make();
 		int id = -7000;
 		for (Clip clip : Reel.CLIPS) {
 			for (Role role : clip.cast()) {
@@ -71,6 +74,9 @@ public final class Show {
 	static void stop() {
 		if (level == null) {
 			return;
+		}
+		if (Minecraft.getInstance().level == level) {
+			Changes.undo(level);
 		}
 		CAST.keySet().forEach(Entity::discard);
 		CAST.clear();

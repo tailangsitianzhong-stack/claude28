@@ -1,0 +1,142 @@
+package com.lastvillager.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.util.Mth;
+
+/** The game's player or villager, box for box, but they can bend, and the villager can unfold the arms. */
+final class People extends Model<Pose> {
+	private static final CubeDeformation THIN = new CubeDeformation(-0.02f);
+	private static final CubeDeformation ROBE = new CubeDeformation(0.5f, 0, 0.5f);
+	private final boolean villager;
+	private final ModelPart chest;
+	private final ModelPart head;
+	private final ModelPart[] arm = new ModelPart[2];
+	private final ModelPart[] fore = new ModelPart[2];
+	private final ModelPart[] leg = new ModelPart[2];
+	private final ModelPart[] shin = new ModelPart[2];
+	private final ModelPart folded;
+	private final ModelPart skirt;
+
+	People(boolean villager) {
+		super(LayerDefinition.create(villager ? villager() : player(), 64, 64).bakeRoot(), RenderTypes::entityCutout);
+		this.villager = villager;
+		chest = root.getChild("chest");
+		head = chest.getChild("head");
+		for (int side = 0; side < 2; side++) {
+			arm[side] = chest.getChild("arm" + side);
+			fore[side] = arm[side].getChild("fore");
+			leg[side] = root.getChild("leg" + side);
+			shin[side] = leg[side].getChild("shin");
+		}
+		folded = villager ? chest.getChild("folded") : null;
+		skirt = villager ? root.getChild("skirt") : null;
+	}
+
+	private static MeshDefinition player() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(16, 16).addBox(-4, -12, -2, 8, 12, 4), PartPose.offset(0, 12, 0));
+		chest.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8).texOffs(32, 0).addBox(-4, -8, -4, 8, 8, 8, new CubeDeformation(0.5f)), PartPose.offset(0, -12, 0));
+		for (int side = 0; side < 2; side++) {
+			int u = side == 0 ? 40 : 32;
+			int v = side == 0 ? 16 : 48;
+			float x = side == 0 ? -3 : -1;
+			chest.addOrReplaceChild("arm" + side, CubeListBuilder.create().texOffs(u, v).addBox(x, -2, -2, 4, 6, 4), PartPose.offset(side == 0 ? -5 : 5, -10, 0))
+					.addOrReplaceChild("fore", CubeListBuilder.create().texOffs(u, v + 6).addBox(x, 0, -2, 4, 6, 4, THIN), PartPose.offset(0, 4, 0));
+			u = side == 0 ? 0 : 16;
+			root.addOrReplaceChild("leg" + side, CubeListBuilder.create().texOffs(u, v).addBox(-2, 0, -2, 4, 6, 4), PartPose.offset(side == 0 ? -1.9f : 1.9f, 12, 0))
+					.addOrReplaceChild("shin", CubeListBuilder.create().texOffs(u, v + 6).addBox(-2, 0, -2, 4, 6, 4, THIN), PartPose.offset(0, 6, 0));
+		}
+		return mesh;
+	}
+
+	private static MeshDefinition villager() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(16, 20).addBox(-4, -12, -3, 8, 12, 6)
+				.texOffs(0, 38).addBox(-4, -12, -3, 8, 12, 6, ROBE), PartPose.offset(0, 12, 0));
+		PartDefinition head = chest.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -10, -4, 8, 10, 8)
+				.texOffs(32, 0).addBox(-4, -10, -4, 8, 10, 8, new CubeDeformation(0.51f)).texOffs(24, 0).addBox(-1, -3, -6, 2, 4, 2), PartPose.offset(0, -12, 0));
+		head.addOrReplaceChild("rim", CubeListBuilder.create().texOffs(30, 47).addBox(-8, -8, -6, 16, 16, 1), PartPose.rotation(-Mth.HALF_PI, 0, 0));
+		chest.addOrReplaceChild("folded", CubeListBuilder.create().texOffs(44, 22).addBox(-8, -2, -2, 4, 8, 4).texOffs(44, 22).addBox(4, -2, -2, 4, 8, 4, true)
+				.texOffs(40, 38).addBox(-4, 2, -2, 8, 4, 4), PartPose.offsetAndRotation(0, -9, -1, -0.75f, 0, 0));
+		root.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(0, 50).addBox(-4, 0, -3, 8, 8, 6, ROBE), PartPose.offset(0, 12, 0));
+		for (int side = 0; side < 2; side++) {
+			boolean mirror = side == 1;
+			float x = mirror ? -1 : -3;
+			chest.addOrReplaceChild("arm" + side, CubeListBuilder.create().mirror(mirror).texOffs(44, 22).addBox(x, -2, -2, 4, 6, 4), PartPose.offset(mirror ? 5 : -5, -10, 0))
+					.addOrReplaceChild("fore", CubeListBuilder.create().mirror(mirror).texOffs(44, 26).addBox(x, 0, -2, 4, 4, 4, THIN).texOffs(16, 8).addBox(x, 4, -2, 4, 2, 4, new CubeDeformation(-0.12f)), PartPose.offset(0, 4, 0));
+			root.addOrReplaceChild("leg" + side, CubeListBuilder.create().mirror(mirror).texOffs(0, 22).addBox(-2, 0, -2, 4, 6, 4), PartPose.offset(mirror ? 2 : -2, 12, 0))
+					.addOrReplaceChild("shin", CubeListBuilder.create().mirror(mirror).texOffs(0, 28).addBox(-2, 0, -2, 4, 6, 4, THIN), PartPose.offset(0, 6, 0));
+		}
+		return mesh;
+	}
+
+	private static void turn(ModelPart part, float x, float y, float z) {
+		part.xRot = x * Mth.DEG_TO_RAD;
+		part.yRot = y * Mth.DEG_TO_RAD;
+		part.zRot = z * Mth.DEG_TO_RAD;
+	}
+
+	@Override
+	public void setupAnim(Pose pose) {
+		super.setupAnim(pose);
+		turn(chest, pose.chest(0), -pose.chest(1), -pose.chest(2));
+		turn(head, -pose.head(0), -pose.head(1), -pose.head(2));
+		for (int side = 0; side < 2; side++) {
+			int in = side == 0 ? 1 : -1;
+			turn(arm[side], -pose.arm(side, 0), pose.arm(side, 2) * in, pose.arm(side, 1) * in);
+			turn(fore[side], -pose.arm(side, 3), 0, 0);
+			turn(leg[side], -pose.leg(side, 0), 0, pose.leg(side, 1) * in);
+			turn(shin[side], pose.leg(side, 2), 0, 0);
+			arm[side].visible = !villager || !pose.folded;
+		}
+		if (villager) {
+			folded.visible = pose.folded;
+			float both = (pose.leg(0, 0) + pose.leg(1, 0)) / 2;
+			skirt.xRot = -both * Mth.DEG_TO_RAD * (Math.abs(both) > 50 ? 1 : 0.6f);
+		}
+	}
+
+	/** From where they stand into the model. Fallen is how far over to the side, as the game has the dead do it. */
+	static void into(Pose pose, float fallen, PoseStack poses) {
+		poses.mulPose(Axis.YP.rotationDegrees(180 - pose.yaw()));
+		poses.mulPose(Axis.ZP.rotationDegrees(fallen));
+		poses.translate(0, Pose.HIPS, 0);
+		poses.mulPose(Axis.ZP.rotationDegrees(-pose.lean(1)));
+		poses.mulPose(Axis.XP.rotationDegrees(-pose.lean(0)));
+		poses.mulPose(Axis.YP.rotationDegrees(pose.lean(2)));
+		poses.scale(-1, -1, 1);
+		poses.translate(0, Pose.HIPS, 0);
+		poses.scale(0.9375f, 0.9375f, 0.9375f);
+		poses.translate(0, -1.501f, 0);
+	}
+
+	void toHead(Pose pose, PoseStack poses) {
+		setupAnim(pose);
+		chest.translateAndRotate(poses);
+		head.translateAndRotate(poses);
+	}
+
+	/** To where the game puts what is held. */
+	void toHand(Pose pose, int side, PoseStack poses) {
+		setupAnim(pose);
+		chest.translateAndRotate(poses);
+		arm[side].translateAndRotate(poses);
+		fore[side].translateAndRotate(poses);
+		poses.translate(0, -4 / 16f, 0);
+		poses.mulPose(Axis.XP.rotationDegrees(-90));
+		poses.mulPose(Axis.YP.rotationDegrees(180));
+		poses.translate((side == 0 ? 1 : -1) / 16f, 2 / 16f, -10 / 16f);
+	}
+}
