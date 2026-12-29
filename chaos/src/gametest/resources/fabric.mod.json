@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "chaos-test",
+	"version": "1.0.0",
+	"name": "Minecraft Chaos takes",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.chaos.test.Scout",
+			"com.chaos.test.Takes"
+		]
+	},
+	"depends": {
+		"chaos": "*"
+	}
+}

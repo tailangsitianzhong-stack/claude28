@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "chaos",
+	"version": "${version}",
+	"name": "Minecraft Chaos",
+	"description": "Films three scenes that go wrong, first person, in the real game.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"client": ["com.chaos.client.ChaosClient"]
+	},
+	"mixins": [
+		{
+			"config": "chaos.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.chaos.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["CameraMixin", "EntityRendererMixin", "SkeletonModelMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
