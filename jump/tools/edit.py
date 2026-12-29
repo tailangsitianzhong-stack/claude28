@@ -19,15 +19,15 @@ WHITE, YELLOW, GREEN, GREY = (255, 255, 255), (255, 224, 70), (128, 255, 96), (1
 # take, what is written, its picture, pictures before the jump and after the highest point that are kept
 LIST = [
     ("honey", "Honey Block", "block/honey_block_side", 9 * 3, None),
-    ("normal", "Normal Jump", "steve", 16, 32),
-    ("leaping", "Leaping II Potion", "potion", 60, 28),
-    ("horse", "Max Jump Horse", "item/saddle", 34, 30),
+    ("normal", "Normal Jump", "steve", 26, 80),
+    ("leaping", "Leaping II Potion", "potion", 60, 44),
+    ("horse", "Max Jump Horse", "item/saddle", 34, 56),
     ("piston", "Slime + Piston", "block/slime_block", 24, 40),
     ("wind", "Wind Charge", "item/wind_charge", 24, 40),
-    ("mace", "Wind Burst III", "item/mace", 66, 20),
-    ("riptide", "Riptide III Trident", "item/trident", 45, 22),
-    ("tnt", "6x TNT", "block/tnt_side", 88, 22),
-    ("elytra", "Elytra Launcher", "item/elytra", 24, 24),
+    ("mace", "Wind Burst III", "item/mace", 66, 34),
+    ("riptide", "Riptide III Trident", "item/trident", 45, 34),
+    ("tnt", "6x TNT", "block/tnt_side", 84, 32),
+    ("elytra", "Elytra Launcher", "item/elytra", 24, 34),
     ("hundred", "100 Wind Charges", "item/wind_charge", 0, 40),
 ]
 
@@ -43,7 +43,7 @@ for t in HIGH:  # what was before does not count: he stood on something, or was 
 TOP = {t: float(h.max()) for t, h in HIGH.items()}
 
 # ---------------------------------------------------------------- the cut: (kind, take, first, last)
-CUT = [("hook", "hundred", 78, MARK["hundred"]["boom"] + 14)]
+CUT = [("hook", "hundred", 78, MARK["hundred"]["boom"] + 26)]
 for take, _, _, before, after in LIST:
     high = HIGH[take]
     if take == "hundred":
@@ -179,7 +179,7 @@ def streaks(im, i, fast):
 def night():
     n = len(HIGH["hundred"]) - 1
     im = frame("hundred", n).filter(ImageFilter.GaussianBlur(26))
-    return Image.blend(im, Image.new("RGB", im.size, (8, 6, 22)), 0.45)
+    return Image.blend(im, Image.new("RGB", im.size, (8, 6, 22)), 0.68)
 
 
 COLORS = [(235, 160, 40), (0, 160, 160), (235, 235, 110), (150, 95, 50), (110, 200, 90), (150, 200, 235), (150, 110, 215), (60, 150, 160), (220, 60, 40), (150, 150, 185), (255, 255, 255)]
@@ -188,8 +188,8 @@ COLORS = [(235, 160, 40), (0, 160, 160), (235, 235, 110), (150, 95, 50), (110, 2
 def chart(i):
     """All of them in a row, and then the last one, for which there is no room."""
     im = night().copy()
-    put(im, words("HOW HIGH?", 13, YELLOW), W / 2, 190 - 300 * (1 - smooth(0, 12, i)) ** 2)
-    row, first, left, room = 122, 400, 60, W - 120
+    put(im, words("RESULTS", 14, YELLOW), W / 2, 170 - 300 * (1 - smooth(0, 12, i)) ** 2)
+    row, first, left, room = 106, 330, 60, W - 120
     grows = smooth(95, 200, i) ** 2.2
     most = 100 + (TOP["hundred"] * 1.02 - 100) * grows
     d = ImageDraw.Draw(im)
@@ -211,9 +211,9 @@ def chart(i):
         t = words(tells(shown), 6 if not last else 6 + 2.5 * smooth(196, 208, i), color)
         im.paste(t, (W - left - t.width, round(y + 20 - t.height / 2)), t)
         long = max(3, room * shown / most)
-        d.rectangle((left, y + 56, left + room, y + 88), fill=(0, 0, 0))
-        d.rectangle((left, y + 56, left + long, y + 88), fill=COLORS[n])
-        d.rectangle((left, y + 80, left + long, y + 88), fill=tuple(int(c * 0.72) for c in COLORS[n]))
+        d.rectangle((left, y + 52, left + room, y + 82), fill=(0, 0, 0))
+        d.rectangle((left, y + 52, left + long, y + 82), fill=COLORS[n])
+        d.rectangle((left, y + 74, left + long, y + 82), fill=tuple(int(c * 0.72) for c in COLORS[n]))
     return im
 
 

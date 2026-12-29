@@ -83,6 +83,8 @@ final class Film {
 
 	/** What the camera does; may be changed between two rolls. */
 	Look look;
+	/** What is put right after each tick, before it is seen. */
+	java.util.function.Consumer<Minecraft> after = client -> {};
 	/** Pictures a tick: 3 is as fast as the game, 6 half as fast, 1 three times as fast. */
 	int slow = FPS / 20;
 	/** The floor from which the height is counted, over that of the platform. */
@@ -111,6 +113,7 @@ final class Film {
 	void roll(int ticks) {
 		for (int tick = 0; tick < ticks; tick++) {
 			context.waitTick();
+			context.runOnClient(after::accept);
 			for (int i = 0; i < slow; i++) {
 				float part = i / (float) slow;
 				aim(1.0 / FPS, part);

@@ -101,11 +101,12 @@ public class Takes implements FabricClientGameTest {
 
 	/** Stands in front of the platform, goes up as soon as the player does, and never lets them out of the picture. */
 	private static Film.Look follow(double far, double a, double high, double slack) {
-		double[] up = {0, 0};
+		double[] up = {Double.NaN};
 		return (step, seconds, me) -> {
 			double wants = Math.max(0, me.y - slack);
+			up[0] = Double.isNaN(up[0]) ? wants : up[0];
 			up[0] += (wants - up[0]) * (1 - Math.exp(-step * 14));
-			up[0] = Math.clamp(up[0], wants - 1.6, wants + 1.2);
+			up[0] = Math.clamp(up[0], wants - 0.25, wants + 1.0);
 			// a slow push in, so that no picture stands still
 			double near = far - Math.min(0.7, seconds * 0.16);
 			return Shot.of(Stage.point(a, high + up[0], near), Stage.point(a, high - 0.25 + up[0], 0), 50);
@@ -129,7 +130,7 @@ public class Takes implements FabricClientGameTest {
 
 	private void normal() {
 		stand(0, 25, 0);
-		Film film = film("normal", follow(6.6, -0.75, 1.5, 9));
+		Film film = film("normal", follow(6.8, -0.75, 1.75, 9));
 		film.roll(9);
 		jumps(2);
 		film.roll(33);
@@ -156,7 +157,7 @@ public class Takes implements FabricClientGameTest {
 		context.waitTicks(6);
 		run("ride @p mount @e[tag=horse,limit=1]");
 		context.waitTicks(16);
-		Film film = film("horse", follow(9.5, -0.5, 2.2, 2.6));
+		Film film = film("horse", follow(9.8, -0.5, 2.2, 1.1));
 		film.roll(4);
 		jumps(11);
 		film.roll(48);
@@ -176,7 +177,7 @@ public class Takes implements FabricClientGameTest {
 	private void piston() {
 		launcher();
 		stand(0, 25, 0);
-		Film film = film("piston", follow(8.0, -0.6, 1.2, 1.2));
+		Film film = film("piston", follow(8.0, -0.6, 1.2, 0.5));
 		film.roll(12);
 		push();
 		film.roll(46);
@@ -229,7 +230,7 @@ public class Takes implements FabricClientGameTest {
 		run("item replace entity @p weapon.mainhand with mace[enchantments={wind_burst:3}]", "summon villager " + Stage.at(-0.8, 0, 0) + " " + VILLAGER.formatted("-90"));
 		run("tp @p " + Stage.at(1, 4, 0) + " 0 50");
 		context.waitTicks(20);
-		Film film = film("mace", follow(10.5, -0.3, 2.7, 3.5));
+		Film film = film("mace", follow(10.5, -0.3, 2.6, 1.7));
 		film.roll(12);
 		context.getInput().holdKeyFor(options -> options.keyUp, 6);
 		boolean struck = false;
@@ -308,6 +309,7 @@ public class Takes implements FabricClientGameTest {
 				});
 				film.mark("boom");
 				flies(0.10, 0.85, 0.95);
+				film.after = client -> client.player.setDeltaMovement(0, client.player.getDeltaMovement().y, 0); // straight up, next to the post
 			}
 			film.roll(1);
 		}
@@ -330,7 +332,7 @@ public class Takes implements FabricClientGameTest {
 		launcher();
 		run("item replace entity @p armor.chest with elytra", "item replace entity @p weapon.mainhand with firework_rocket[fireworks={flight_duration:3}] 64");
 		stand(0, 25, -90);
-		Film film = film("elytra", follow(9.0, -0.6, 1.2, 1.2));
+		Film film = film("elytra", follow(9.0, -0.6, 1.2, 0.5));
 		film.roll(10);
 		push();
 		film.roll(8);
@@ -384,7 +386,9 @@ public class Takes implements FabricClientGameTest {
 				}
 			}
 		});
-		film.roll(5);
+		film.roll(1);
+		flies(0, 30, 0); // he goes with him
+		film.roll(4);
 		run("playsound entity.villager.hurt neutral @a " + Stage.at(0, 2, 4) + " 2 1");
 		film.slow = 3;
 		// what is left behind, and then after them
@@ -399,6 +403,17 @@ public class Takes implements FabricClientGameTest {
 		// beside them, out of the day into the night
 		eye[0] = null;
 		film.slow = 2;
+		int victim = server.computeOnServer(s -> victim(s).getId());
+		film.after = client -> {
+			Entity him = client.level.getEntity(victim);
+			if (him != null) {
+				var me = client.player;
+				him.setPos(me.position().add(0.6, 0.5, -1.9));
+				him.xo = him.xOld = me.xo + 0.6;
+				him.yo = him.yOld = me.yo + 0.5;
+				him.zo = him.zOld = me.zo - 1.9;
+			}
+		};
 		film.look = (step, seconds, me) -> {
 			eye[0] = eye[0] == null ? new Vec3(seconds, 0, 0) : eye[0];
 			double t = seconds - eye[0].x;
@@ -433,15 +448,6 @@ public class Takes implements FabricClientGameTest {
 			Entity victim = victim(s);
 			victim.setPos(player.getX() + 0.6, player.getY() + 0.5, player.getZ() - 1.9);
 			victim.setDeltaMovement(Vec3.ZERO);
-		});
-		int victim = server.computeOnServer(s -> victim(s).getId());
-		context.runOnClient(client -> {
-			for (Entity entity : client.level.entitiesForRendering()) {
-				if (entity.getId() == victim) {
-					Vec3 to = client.player.position().add(0.6, 0.5, -1.9);
-					entity.setPos(to);
-				}
-			}
 		});
 	}
 
