@@ -42,7 +42,7 @@ final class Hand {
 		double offPitch = wants.pitch() - endPitch;
 		double off = Math.hypot(offYaw * Math.cos(Math.toRadians(endPitch)), offPitch);
 		if (t >= looksAgain && off > 1.6) {
-			double part = Math.min(1, 125 / off); // that is as far as the arm goes; then the mouse is lifted
+			double part = Math.min(1, 190 / off); // that is as far as the arm goes; then the mouse is lifted
 			double hits = off > 25 ? 1.03 + 0.05 * random.nextGaussian() : 0.96 + 0.09 * random.nextGaussian();
 			double beside = off * 0.035 * random.nextGaussian();
 			double lasts = (0.10 + 0.042 * Math.log(1 + off * part / 3) / Math.log(2)) * (0.9 + 0.25 * random.nextDouble());

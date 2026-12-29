@@ -309,16 +309,25 @@ def mix():
     m = MARKS["mine"]
     begins = when("mine", 0)
     first, second, third, seen, pause = (when("mine", m[w][0]) for w in ("first", "second", "third", "seen", "pause"))
-    # the game's own sounds and nothing done to them: the hiss as low as a creeper's is (it needs a
-    # moment before it is loud, so it begins that much sooner), and its caves
-    quiet = 0.38
+    # the game's own sounds and nothing done to them: the hiss as low as a creeper's is, from where it is loud, and its caves
+    yaws = [float(f[1]) for f in FRAMES["mine"]]
+
+    def hiss(mark, late, pan, until):
+        turns = next(i for i in range(mark, len(yaws)) if abs(yaws[i] - yaws[mark]) > 3)  # they are off a tenth of a second after it
+        data = sound("random/fuse").mean(1)[int(0.25 * SR):]
+        data = np.interp(np.arange(0, len(data) - 1, 0.5), np.arange(len(data)), data)
+        at = when("mine", turns) - 0.1 + late
+        data = data[:int((until - at) * SR)] * np.minimum(1, np.arange(len(data[:int((until - at) * SR)])) / (0.02 * SR))
+        data[-int(0.15 * SR):] *= np.linspace(1, 0, int(0.15 * SR))
+        lay(at, data, 1.7, pan)
+
     nobody = [when("mine", i) for i in m["nobody"]]
-    add(first - quiet, "random/fuse", 1.7, 0.5, (0.75, 1), nobody[0] + 0.1, mono=True)
-    add(nobody[0], "ambient/cave/cave1", 0.9, 1.0, until=second)
-    add(second - quiet, "random/fuse", 1.7, 0.5, (1, 0.75), nobody[1] + 0.1, mono=True)
-    add(nobody[1] - 0.8, "ambient/cave/cave5", 0.75, 1.0, until=third)
-    for i, late in enumerate((0, 0.2, 0.45)):  # and now it is not one
-        add(third - quiet + late, "random/fuse", 1.7, 0.5, ((1, 0.8), (0.4, 1), (1, 0.4))[i], seen + 0.1, mono=True)
+    hiss(m["first"][0], 0, (0.75, 1), second)
+    add(nobody[0] + 0.35, "ambient/cave/cave1", 0.9, 1.0, until=second)
+    hiss(m["second"][0], 0, (1, 0.75), third)
+    add(nobody[1] - 0.2, "ambient/cave/cave5", 0.75, 1.0, until=third)
+    for late, pan in ((0, (1, 0.8)), (0.12, (0.4, 1)), (0.26, (1, 0.4))):  # and now it is not one
+        hiss(m["third"][0], late, pan, seen + 0.8)
     lay(seen, thump(0.55, 1.2))
     add(seen, "block/bell/resonate", 0.35, 0.55, until=pause)
     for i, name in enumerate(("mob/zombie/say1", "mob/skeleton/say1", "mob/spider/say2", "mob/zombie/say3", "mob/zombie/say2")):

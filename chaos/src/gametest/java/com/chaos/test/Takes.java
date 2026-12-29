@@ -476,44 +476,44 @@ public class Takes implements FabricClientGameTest {
 		run("kill @e[type=item]", "effect clear @p");
 		stand(p, 0, 0.3);
 		context.waitTicks(40);
-		double first = 1.5; // the hiss begins; they stop, listen, and only then are they round
-		double second = 6.0;
-		double third = 10.2;
-		double round = 1.0;
+		double first = 1.8; // the hiss begins, and in the same moment they are round
+		double second = 6.4;
+		double third = 10.9;
+		double round = 0.08;
 		double pause = 13.0;
 		Film film = film("mine", (t, eye) -> {
 			Film.View ahead = new Film.View(p.yaw(), 0);
 			if (t < first + round) {
-				return t < 0.7 ? ahead.and(0, 7) : t < 1.2 ? ahead.and(1, 16) : t < first + 0.55 ? ahead.and(0, 33) : ahead.and(-5, 19);
+				return t < 0.7 ? ahead.and(0, 7) : t < 1.2 ? ahead.and(1, 16) : ahead.and(0, 33);
 			}
 			if (t < second + round) {
 				double u = t - first - round;
-				return u < 0.95 ? ahead.and(177, 3) : u < 1.3 ? ahead.and(199, 7) : u < 1.65 ? ahead.and(157, -3) : u < 2.05 ? ahead.and(181, 2)
-						: t < 5.1 ? ahead.and(360, 10) : t < 5.7 ? ahead.and(361, 17) : t < second + 0.5 ? ahead.and(359, 34) : ahead.and(366, 16);
+				return u < 1.1 ? ahead.and(177, 3) : u < 1.55 ? ahead.and(199, 7) : u < 2.0 ? ahead.and(157, -3) : u < 2.6 ? ahead.and(181, 2)
+						: t < 5.2 ? ahead.and(360, 10) : t < 5.8 ? ahead.and(361, 17) : ahead.and(359, 34);
 			}
 			if (t < third + round) {
 				double u = t - second - round;
-				return u < 0.8 ? ahead.and(184, 2) : u < 1.1 ? ahead.and(156, -5) : u < 1.45 ? ahead.and(202, 12) : u < 1.85 ? ahead.and(180, -2)
-						: t < 9.7 ? ahead.and(360, 26) : t < third + 0.35 ? ahead.and(362, 37) : ahead.and(356, 14);
+				return u < 1.0 ? ahead.and(184, 2) : u < 1.4 ? ahead.and(156, -5) : u < 1.85 ? ahead.and(202, 12) : u < 2.5 ? ahead.and(180, -2)
+						: t < 10.0 ? ahead.and(360, 26) : ahead.and(362, 37);
 			}
 			return ahead.and(540, t < third + round + 1.0 ? -2 : -5);
 		});
 		var input = context.getInput();
 		input.holdMouse(0);
 		film.at(first, () -> film.mark("first"));
-		film.at(first + 0.5, () -> input.releaseMouse(0));
+		film.at(first + 0.05, () -> input.releaseMouse(0));
 		film.at(first + round + 0.45, () -> film.mark("nobody"));
-		film.at(first + round + 2.45, () -> input.holdMouse(0));
+		film.at(first + round + 2.95, () -> input.holdMouse(0));
 		film.at(second, () -> film.mark("second"));
-		film.at(second + 0.45, () -> input.releaseMouse(0));
+		film.at(second + 0.05, () -> input.releaseMouse(0));
 		film.at(second + round + 0.45, () -> film.mark("nobody"));
-		film.at(second + round + 2.3, () -> {
+		film.at(second + round + 2.85, () -> {
 			input.holdMouse(0);
 			monsters(p);
 			run("setblock " + pos(p, 0, 3, -3) + " light[level=12]", "setblock " + pos(p, 0, 5, -8) + " light[level=13]");
 		});
 		film.at(third, () -> film.mark("third"));
-		film.at(third + 0.3, () -> input.releaseMouse(0));
+		film.at(third + 0.05, () -> input.releaseMouse(0));
 		film.at(third + round + 0.4, () -> film.mark("seen"));
 		film.at(third + round + 0.75, () -> film.feet.go(false, List.of(p.point(0, 0, 1.2)))); // back, as far as the wall lets them
 		film.at(third + round + 1.1, film.feet::stop);
