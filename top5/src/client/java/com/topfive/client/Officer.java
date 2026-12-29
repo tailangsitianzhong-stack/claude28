@@ -3,6 +3,7 @@ package com.topfive.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.topfive.TopFive;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -22,9 +23,11 @@ final class Officer implements Role {
 	private static final Identifier VILLAGER = Identifier.withDefaultNamespace("textures/entity/villager/villager.png");
 	private static final ModelPart HEAD = head();
 	private final Function<Float, Pose> poses;
+	private final Predicate<Float> hurts;
 
-	Officer(Function<Float, Pose> poses) {
+	Officer(Function<Float, Pose> poses, Predicate<Float> hurts) {
 		this.poses = poses;
+		this.hurts = hurts;
 	}
 
 	/** As the game has it. */
@@ -49,12 +52,13 @@ final class Officer implements Role {
 	@Override
 	public void draw(float t, PoseStack stack, SubmitNodeCollector nodes, int light, CameraRenderState camera) {
 		Pose pose = poses.apply(t);
+		int red = hurts.test(t) ? OverlayTexture.pack(0, OverlayTexture.RED_OVERLAY_V) : OverlayTexture.NO_OVERLAY;
 		stack.pushPose();
 		Skeleton.into(pose, stack);
-		nodes.submitModel(model, pose, stack, UNIFORM, light, OverlayTexture.NO_OVERLAY, 0, null);
+		nodes.submitModel(model, pose, stack, UNIFORM, light, red, 0, null);
 		stack.pushPose();
 		model.toHead(pose, stack);
-		nodes.submitModelPart(HEAD, stack, RenderTypes.entityCutout(VILLAGER), light, OverlayTexture.NO_OVERLAY, null);
+		nodes.submitModelPart(HEAD, stack, RenderTypes.entityCutout(VILLAGER), light, red, null);
 		stack.translate(0, -1 / 16.0f, 0);
 		Props.CAP.draw(stack, nodes, light);
 		stack.popPose();

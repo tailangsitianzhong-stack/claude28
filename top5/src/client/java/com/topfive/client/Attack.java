@@ -43,9 +43,10 @@ final class Attack extends Clip {
 					.then(266, at(0.36, -0.94, 24).chest(4, -10, 0).head(-4, -10, 0).right(10, 40, -30, 60).left(-10, 40, -10, 40).legs(14, 2, 24, -8, -2, 12)),
 			new Pose.Moves().then(265, at(-5.76, -2.07, -30).lean(66, 0, 0).chest(22, 0, -10).head(34, 0, 8).right(118, 14, 0, 14).left(-30, 40, -40, 66).legs(88, 10, 50, 58, 12, 34))
 					.then(269, at(-5.90, -2.07, 20).lean(44, 0, 0).chest(12, 10, 0).head(20, 14, 0).right(90, 40, 0, 12).left(0, 54, -40, 60).legs(62, 10, 44, 40, 12, 34))
-					.then(274, at(-6.05, -2.04, 100).lean(0, 0, 0).chest(-6, 0, 8).head(4, 10, -6).right(8, 112, 0, 6).left(24, 66, -60, 74).legs(14, 14, 26, 10, 14, 24))
-					.then(278, at(-6.02, -2.28, 158).lean(2, 0, 0).chest(0, 0, 0).head(0, 10, 0).right(-10, 44, -20, 40).left(40, 24, -20, 70).legs(-14, 6, 20, 26, 6, 24))
-					.then(282, at(-5.93, -2.62, 198).lean(4, 0, 0).chest(4, 0, 0).head(-4, 4, 0).right(-30, 16, 0, 62).left(44, 12, 0, 76).legs(20, 2, 14, -20, 2, 32))
+					.then(271.5, at(-5.98, -2.05, 58).lean(28, 0, 0).chest(10, 4, 8).head(12, 12, 0).right(58, 86, 0, 6).left(6, 62, -50, 66).legs(52, 18, 60, 40, 18, 52))
+					.then(274.5, at(-6.05, -2.04, 104).lean(10, 0, 0).chest(8, 6, 16).head(4, 10, -10).right(10, 106, 0, 4).left(24, 70, -60, 76).legs(38, 24, 70, 32, 24, 66))
+					.then(278, at(-6.02, -2.28, 158).lean(4, 0, 0).chest(4, 0, -8).head(0, 10, 4).right(14, 72, -20, 16).left(44, 30, -20, 84).legs(36, 22, 74, 30, 22, 64))
+					.then(282, at(-5.93, -2.62, 198).lean(4, 0, 0).chest(4, 0, 8).head(-4, 4, 0).right(-34, 34, 0, 40).left(50, 16, 0, 80).legs(44, 12, 66, 2, 8, 34))
 					.then(286, at(-5.82, -2.97, 202).lean(4, 0, 0).chest(4, 0, 0).head(-4, 0, 0).right(20, 16, 0, 60).left(-10, 12, 0, 60).legs(-20, 2, 24, 24, 2, 12)),
 			null,
 			new Pose.Moves().then(306, at(-5.06, -2.57, 0).chest(4, 0, 0).head(-4, -16, 8).right(-4, 8, 40, 12).left(-6, 16, 0, 14))
@@ -57,33 +58,72 @@ final class Attack extends Clip {
 			new Pose.Moves().then(329, at(15.84, -1.05, -16).chest(0, -4, 0).head(0, 4, 0).right(90, -4, 0, 2).left(-4, 10, 0, 10).legs(8, 6, 6, -10, 6, 6))
 					.then(354, at(15.84, -1.02, -15).chest(0, -3, 0).head(0, 2, 0).right(89, -4, 0, 3).left(-4, 11, 0, 12).legs(8, 6, 6, -10, 6, 6))};
 
-	/** The one that comes running to the camera, and is hit later. */
-	private final Pose.Moves near = new Pose.Moves()
-			.then(286, at(20.74, 7.55, -118).chest(6, 0, 0).head(0, 14, 0).right(46, 10, 0, 52).left(38, 10, 0, 62).legs(-18, 3, 20, 26, 3, 18))
-			.then(290, at(21.00, 7.14, -112).chest(6, 0, 0).head(0, 10, 0).right(52, 10, 0, 50).left(30, 10, 0, 62).legs(26, 3, 18, -18, 3, 22))
-			.then(294, at(21.30, 7.17, -108).chest(8, 0, 0).head(0, 6, 0).right(46, 10, 0, 52).left(38, 10, 0, 62).legs(-16, 3, 20, 24, 3, 18))
-			.then(299, at(21.53, 7.30, -104).chest(6, 0, 0).head(0, 0, 0).right(52, 10, 0, 50).left(34, 10, 0, 62).legs(12, 3, 14, -10, 3, 14))
-			.then(307, at(21.56, 7.34, -100).chest(6, 0, 0).head(0, 0, 0).right(54, 10, 0, 48).left(34, 10, 0, 62).legs(6, 3, 10, -6, 3, 8));
-	private final Pose.Moves far = new Pose.Moves()
-			.then(286, at(17.25, 7, 150).chest(6, 0, 0).right(70, 0, 0, 20).left(60, -14, 0, 40).legs(20, 4, 14, -22, 4, 16))
-			.then(291, at(17.28, 7.25, 160).chest(6, 0, 0).right(80, 0, 0, 10).left(70, -20, 0, 34).legs(-20, 4, 20, 20, 4, 14))
-			.then(296, at(17.3, 7.52, 172).chest(4, 0, 0).right(88, -4, 0, 4).left(80, -26, 0, 26).legs(18, 6, 16, -16, 6, 14))
-			.then(301, at(17.3, 7.62, 178).chest(4, 0, 0).right(90, -6, 0, 2).left(82, -28, 0, 24).legs(10, 8, 10, -12, 8, 10))
-			.then(307, at(17.3, 7.64, 178).chest(4, 0, 0).right(90, -6, 0, 2).left(82, -28, 0, 24).legs(10, 8, 10, -12, 8, 10));
+	/** What both of the police dance, at the same moment and the same way around: down into the knees, half a turn with the arms out, down again. */
+	private static Pose.Moves dance(double x, double z) {
+		return new Pose.Moves()
+				.then(285, at(x, z, -118).lean(0, -5, 0).chest(4, 6, 8).head(0, 0, -4).right(34, 16, 0, 72).left(12, 34, -30, 44).legs(26, 12, 50, 10, 16, 34))
+				.then(288, at(x, z, -112).lean(0, 9, 0).chest(2, -8, -18).head(2, 6, 8).right(44, 24, 0, 84).left(16, 74, -40, 60).legs(8, 20, 26, 44, 18, 78))
+				.then(291, at(x, z, -88).lean(4, -9, 0).chest(12, 16, 16).head(-4, -10, -8).right(24, 70, -40, 66).left(58, 26, 0, 84).legs(48, 22, 88, 26, 20, 58))
+				.then(294, at(x, z, -38).lean(0, 0, 0).chest(-6, 10, 0).head(6, 14, 0).right(12, 84, 0, 12).left(12, 86, 0, 10).legs(4, 8, 14, 40, 6, 76))
+				.then(297, at(x, z, 22).lean(0, 4, 0).chest(-4, 8, -6).head(4, 16, 0).right(14, 88, 0, 14).left(16, 80, 0, 20).legs(36, 8, 70, 2, 10, 10))
+				.then(300, at(x, z, 64).lean(4, -10, 0).chest(12, -6, 16).head(-4, 10, -8).right(56, 30, 0, 84).left(20, 72, -40, 70).legs(50, 22, 90, 22, 22, 54))
+				.then(303, at(x, z, 78).lean(0, 10, 0).chest(2, 8, -18).head(2, -8, 8).right(18, 72, -40, 70).left(50, 26, 0, 84).legs(8, 22, 26, 48, 20, 84))
+				.then(307, at(x, z, 84).lean(0, -8, 0).chest(4, -4, 14).head(0, 4, -6).right(44, 24, 0, 80).left(16, 60, -40, 60).legs(46, 20, 82, 14, 20, 40));
+	}
+
+	private final Pose.Moves near = dance(20.33, 7.84);
+	private final Pose.Moves far = dance(17.28, 7.3);
+
+	/** When a bullet hits each of them. */
+	private static final double HIT = 333.4;
+	private static final double HIT_TOO = 336.6;
+
+	/** Takes aim, is hit, staggers, topples over to its left, and stays on the ground. */
 	private final Pose.Moves hit = new Pose.Moves()
-			.then(329, at(19.15, 3.6, 146).chest(4, 0, 0).right(88, -6, 0, 4).left(80, -26, 0, 26).legs(12, 8, 12, -12, 8, 8))
-			.then(335.5, at(19.15, 3.6, 146).chest(4, 0, 0).right(88, -6, 0, 4).left(80, -26, 0, 26).legs(12, 8, 12, -12, 8, 8))
-			.then(338, at(19.2, 3.62, 144).lean(-8, 0, 0).chest(-10, 10, 0).head(-10, 0, 0).right(60, 30, 0, 30).left(50, 30, 0, 40).legs(20, 8, 26, 8, 8, 20))
-			.then(342, Pose.at(Sets.x(0) + 19.28, Sets.FLOOR - 0.34, 3.68, 142).lean(-10, 0, 0).chest(16, 6, 0).head(-20, 0, 0).right(30, 26, 0, 40).left(24, 26, 0, 40).legs(62, 10, 62, 54, 10, 70))
-			.then(347, Pose.at(Sets.x(0) + 19.34, Sets.FLOOR - 0.6, 3.72, 140).lean(-14, 0, 0).chest(24, 0, 6).head(-26, 0, 8).right(6, 24, 0, 24).left(2, 24, 0, 24).legs(74, 12, 14, 78, 14, 26))
-			.then(354, Pose.at(Sets.x(0) + 19.34, Sets.FLOOR - 0.6, 3.72, 140).lean(-12, 0, 0).chest(28, 0, 8).head(-30, 0, 8).right(4, 24, 0, 22).left(0, 24, 0, 22).legs(72, 12, 12, 76, 14, 22));
-	private final Pose.Moves ducks = new Pose.Moves()
-			.then(329, at(15.6, 4, 178).chest(6, 0, 0).right(86, -6, 0, 6).left(80, -26, 0, 26).legs(16, 8, 20, -8, 8, 12))
-			.then(336, at(15.6, 4, 178).chest(6, 0, 0).right(86, -6, 0, 6).left(80, -26, 0, 26).legs(16, 8, 20, -8, 8, 12))
-			.then(343, at(15.65, 4.1, 172).lean(8, 0, 0).chest(24, 0, 0).head(8, 0, 0).right(100, 10, 0, 70).left(100, 0, 0, 80).legs(98, 10, 112, 60, 12, 116))
-			.then(354, at(15.65, 4.1, 172).lean(8, 0, 0).chest(28, 0, 0).head(4, 0, 0).right(104, 10, 0, 74).left(104, 0, 0, 84).legs(100, 10, 114, 62, 12, 118));
-	private final Pose.Moves behind = new Pose.Moves().then(329, at(18.7, 6.6, 150).right(90, 0, 0, 0).left(84, -24, 0, 24)).then(338, at(18.7, 6.6, 150).right(90, 0, 0, 0).left(84, -24, 0, 24))
-			.then(342, at(18.7, 6.6, 150).chest(30, 0, 0).right(100, 0, 0, 60).left(94, -24, 0, 60).legs(96, 6, 110, 60, 6, 116));
+			.then(329, lies(19.15, 0, 3.45, 146).chest(4, 0, 0).right(88, -6, 0, 4).left(80, -26, 0, 26).legs(12, 8, 12, -12, 8, 8))
+			.then(HIT, lies(19.15, 0, 3.45, 146).chest(4, 0, 0).right(88, -6, 0, 4).left(80, -26, 0, 26).legs(12, 8, 12, -12, 8, 8))
+			.then(HIT + 1.4, lies(19.13, -0.02, 3.42, 150).lean(-10, -8, 0).chest(-16, -16, -6).head(16, 10, -8).right(110, 50, 0, 30).left(40, 74, 0, 34).legs(18, 6, 18, -14, 10, 8))
+			.then(HIT + 3.4, lies(18.98, -0.09, 3.36, 154).lean(-12, -30, 0).chest(-6, -10, -12).head(-10, 0, -16).right(80, 70, 0, 26).left(30, 80, 0, 26).legs(30, 4, 52, 10, 16, 40))
+			.then(HIT + 5.6, lies(18.78, -0.28, 3.3, 156).lean(-8, -66, 0).chest(0, 0, -8).head(-6, 0, -20).right(60, 50, 0, 20).left(80, 40, 0, 20).legs(26, 2, 50, 20, 10, 46))
+			.then(HIT + 7.4, lies(18.66, -0.44, 3.26, 158).lean(-10, -92, 0).chest(4, 0, 6).head(0, 0, 10).right(50, 10, 0, 30).left(120, 6, 0, 16).legs(22, 0, 40, 34, 0, 60))
+			.then(HIT + 8.8, lies(18.64, -0.42, 3.26, 158).lean(-14, -87, 0).chest(4, 0, 2).head(-4, 0, -4).right(54, 16, 0, 36).left(126, 4, 0, 18).legs(20, 4, 38, 34, 0, 58))
+			.then(HIT + 10.4, lies(18.63, -0.45, 3.26, 158).lean(-16, -90, 0).chest(4, 0, 4).head(-4, 0, 4).right(48, 4, 0, 40).left(126, 4, 0, 18).legs(18, 0, 36, 34, 0, 58))
+			.then(354, lies(18.63, -0.45, 3.26, 158).lean(-16, -90, 0).chest(4, 0, 4).head(-4, 0, 4).right(46, 3, 0, 40).left(126, 4, 0, 18).legs(18, 0, 36, 34, 0, 58));
+	/** The other one is thrown back, turns around itself and stays on its side, arms out. */
+	private final Pose.Moves too = new Pose.Moves()
+			.then(329, lies(15.5, 0, 3.7, 178).chest(6, 0, 0).right(86, -6, 0, 6).left(80, -26, 0, 26).legs(16, 8, 20, -8, 8, 12))
+			.then(HIT_TOO, lies(15.5, 0, 3.7, 178).chest(6, 0, 0).right(86, -6, 0, 6).left(80, -26, 0, 26).legs(16, 8, 20, -8, 8, 12))
+			.then(HIT_TOO + 1.4, lies(15.46, -0.02, 3.78, 186).lean(-14, -4, 0).chest(-22, 18, 4).head(-16, 0, 6).right(130, 44, 0, 26).left(96, 56, 0, 40).legs(26, 6, 26, -12, 8, 10))
+			.then(HIT_TOO + 3.4, lies(15.28, -0.1, 3.86, 200).lean(-30, -26, 0).chest(-10, 10, -6).head(-10, 0, -10).right(146, 50, 0, 16).left(110, 70, 0, 22).legs(42, 8, 50, 8, 14, 30))
+			.then(HIT_TOO + 5.6, lies(15.06, -0.32, 3.9, 208).lean(-34, -64, 0).chest(-4, 4, -6).head(-14, 0, -14).right(130, 60, 0, 12).left(140, 40, 0, 16).legs(46, 8, 60, 24, 10, 40))
+			.then(HIT_TOO + 7.4, lies(14.94, -0.5, 3.92, 212).lean(-36, -92, 0).chest(0, 0, 4).head(2, 0, 8).right(96, 36, 0, 18).left(150, 14, 0, 12).legs(34, 6, 44, 10, 6, 16))
+			.then(HIT_TOO + 8.8, lies(14.92, -0.47, 3.92, 212).lean(-38, -87, 0).chest(2, 0, 0).head(-4, 0, -4).right(90, 44, 0, 24).left(154, 12, 0, 14).legs(30, 10, 40, 6, 6, 12))
+			.then(HIT_TOO + 10.4, lies(14.91, -0.51, 3.92, 212).lean(-40, -90, 0).chest(0, 0, 2).head(0, 0, 4).right(84, 34, 0, 26).left(156, 10, 0, 14).legs(28, 4, 38, 4, 4, 10))
+			.then(354, lies(14.91, -0.51, 3.92, 212).lean(-40, -90, 0).chest(0, 0, 2).head(0, 0, 4).right(82, 33, 0, 26).left(156, 10, 0, 14).legs(28, 4, 38, 4, 4, 10));
+	/** And one behind the car falls onto its back. */
+	private final Pose.Moves behind = falls(18.7, 6.7, 150, 150);
+
+	private static Pose.Moves falls(double x, double z, double yaw, double last) {
+		double back = Math.toRadians(last);
+		double dx = Math.sin(back);
+		double dz = -Math.cos(back);
+		double half = (yaw + last) / 2;
+		return new Pose.Moves()
+				.then(329, lies(x, 0, z, yaw).chest(6, 0, 0).right(86, -6, 0, 6).left(80, -26, 0, 26).legs(16, 8, 20, -8, 8, 12))
+				.then(HIT_TOO, lies(x, 0, z, yaw).chest(6, 0, 0).right(86, -6, 0, 6).left(80, -26, 0, 26).legs(16, 8, 20, -8, 8, 12))
+				.then(HIT_TOO + 1.4, lies(x + 0.05 * dx, -0.02, z + 0.05 * dz, half).lean(-12, 6, 0).chest(-20, 14, 6).head(-14, 0, 6).right(120, 40, 0, 30).left(100, 50, 0, 40).legs(24, 6, 24, -10, 8, 10))
+				.then(HIT_TOO + 3.4, lies(x + 0.22 * dx, -0.08, z + 0.22 * dz, last).lean(-36, 4, 0).chest(-10, 0, 0).head(-6, 0, 0).right(130, 50, 0, 20).left(124, 54, 0, 24).legs(40, 8, 40, 14, 10, 26))
+				.then(HIT_TOO + 5.6, lies(x + 0.42 * dx, -0.32, z + 0.42 * dz, last).lean(-68, 0, 0).chest(-2, 0, 0).head(-20, 0, 0).right(140, 60, 0, 14).left(130, 60, 0, 18).legs(44, 8, 44, 34, 12, 30))
+				.then(HIT_TOO + 7.4, lies(x + 0.5 * dx, -0.58, z + 0.5 * dz, last).lean(-90, 0, 0).chest(0, 0, 0).head(4, 0, 0).right(110, 74, 0, 10).left(100, 76, 0, 16).legs(16, 12, 26, 26, 14, 20))
+				.then(HIT_TOO + 8.8, lies(x + 0.52 * dx, -0.55, z + 0.52 * dz, last).lean(-86, 0, 0).chest(3, 0, 0).head(-6, 6, 0).right(96, 74, 0, 14).left(92, 76, 0, 18).legs(8, 12, 12, 18, 14, 24))
+				.then(HIT_TOO + 10.4, lies(x + 0.52 * dx, -0.59, z + 0.52 * dz, last).lean(-90, 0, 0).chest(0, 0, 0).head(0, 14, 0).right(90, 78, 0, 12).left(90, 78, 0, 18).legs(0, 12, 0, 22, 14, 44))
+				.then(354, lies(x + 0.52 * dx, -0.59, z + 0.52 * dz, last).lean(-90, 0, 0).chest(0, 0, 0).head(0, 16, 0).right(90, 78, 0, 12).left(90, 78, 0, 18).legs(0, 12, 0, 22, 14, 44));
+	}
+
+	/** At, but so much lower than where it stands. */
+	private static Pose lies(double x, double y, double z, double yaw) {
+		return Pose.at(Sets.x(0) + x, Sets.FLOOR + y, z, yaw);
+	}
 
 	Attack() {
 		super(0, CUTS[0], CUTS[6], 1200);
@@ -134,7 +174,16 @@ final class Attack extends Clip {
 		float f = picture(t);
 		int shot = shotAt(f);
 		Pose.Moves moves = shot == POLICE ? police : shot == SHOOTS ? shoots : null;
-		return moves == null ? null : moves == hit && f > 338 ? moves.get(f) : moves.get(f).onFloor(Sets.FLOOR);
+		if (moves == null) {
+			return null;
+		}
+		return f > (moves == hit ? HIT : HIT_TOO) && shot == SHOOTS ? moves.get(f) : moves.get(f).onFloor(Sets.FLOOR);
+	}
+
+	/** Red for a moment, as whoever is hit in the game. */
+	private static boolean hurts(float t, double hit) {
+		float f = picture(t);
+		return f >= hit && f < hit + 7;
 	}
 
 	private Role during(Boxes boxes, double x, double z, double yaw, double size, int... shots) {
@@ -183,7 +232,7 @@ final class Attack extends Clip {
 					poses.popPose();
 				}
 			}
-		}, new Officer(t -> officer(t, near, hit)), new Officer(t -> officer(t, far, ducks)), new Officer(t -> officer(t, null, behind)),
+		}, new Officer(t -> officer(t, near, hit), t -> hurts(t, HIT)), new Officer(t -> officer(t, far, too), t -> hurts(t, HIT_TOO)), new Officer(t -> officer(t, null, behind), t -> hurts(t, HIT_TOO)),
 				during(Props.POLICE_CAR, 18.9, 8.95, 106, 1, POLICE), during(Props.POLICE_CAR, 18.1, 5, 90, 1, SHOOTS),
 				during(Props.WHITE_CAR, 15, 6, 100, 1, GARDEN), during(Props.WHITE_CAR, 21, 7.5, 80, 1, GARDEN),
 				during(Props.AGAVE, 2.5, -2.2, 0, 1.12, GARDEN, KERB), during(Props.AGAVE, 5.2, -2.9, 70, 0.9, GARDEN, KERB), during(Props.LEANING, -11, -1.9, 0, 1, SPIN), during(Props.PALM_BUSH, -7.3, -2.5, 0, 1, SPIN, CLOSE),
