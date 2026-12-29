@@ -56,6 +56,9 @@
     python3 japan/voice.py japan/scripts/jump.json out/voice.wav --model Kokoroのフォルダ
     python3 japan/jp_edit.py out/jump_labeled.mp4 japan/scripts/jump.json out/jump_jp.mp4 --voice out/voice.wav
 
+**読み上げは持ち主が自分で録音します。** 仕上げは `--voice` なしで作り、録音をもらったら `--voice 録音ファイル` で重ねます
+(完成動画の 0 秒から始まる1本の音声)。`voice.py` は合成音声を頼まれたときだけ使います。
+
 台本の時刻は元の動画の秒数です。`scripts/jump.json` が例です。
 
 | 項目 | 意味 |
