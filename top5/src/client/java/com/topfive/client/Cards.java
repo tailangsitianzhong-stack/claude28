@@ -145,21 +145,21 @@ final class Cards {
 		} else if (f < 700) {
 			table.put(Words.NUMBER_3);
 		} else if (f < 1000) {
-			if (f < 855) {
+			if (f < 853) {
 				table.put(Words.NUMBER_2);
-			} else if (f > 883) {
+			} else if (f > 882.5f) {
 				table.put(Words.SKELETON_DANCE);
 			} else {
-				table.rows(Words.NUMBER_2, Words.SKELETON_DANCE, 0, WIDE, (x, y) -> f > 854.23f + 0.01482f * x + 0.01082f * y);
+				table.rows(Words.NUMBER_2, Words.SKELETON_DANCE, 0, WIDE, (x, y) -> f > 853.73f + 0.01482f * x + 0.01082f * y);
 			}
 		} else if (f < 1200) {
 			table.put(Words.HONORABLE_MENTION);
-		} else if (f < 1355.9f) {
+		} else if (f < 1355.4f) {
 			table.put(Words.NUMBER_1);
-		} else if (f > 1367.6f) {
+		} else if (f > 1367.1f) {
 			table.put(Words.SKELETON);
 		} else {
-			table.rows(Words.NUMBER_1, Words.SKELETON, 380, 900, (x, y) -> f > 1355.9f + 23.19f * Math.abs(Mth.positiveModulo((x + 0.9f * y) / 178 - 0.4f, 1) - 0.5f));
+			table.rows(Words.NUMBER_1, Words.SKELETON, 380, 900, (x, y) -> f > 1355.4f + 23.19f * Math.abs(Mth.positiveModulo((x + 0.9f * y) / 178 - 0.4f, 1) - 0.5f));
 		}
 	}
 
