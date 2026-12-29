@@ -319,6 +319,16 @@ def mix():
             peak = int(np.argmax(HIGH[take] > TOP[take] - (0.004 if take != "hundred" else 0.5)))
             if peak < last:
                 add(begins + (peak - first) / FPS, "random/orb" if take != "hundred" else "random/levelup", 0.5, 0.7 * 2 ** (n / 12) if take != "hundred" else 1.0)
+        if take == "hundred":  # the wind of a hundred of them, higher and louder until they burst
+            wind = sound("item/elytra/elytra_loop").mean(1)
+            n = int((GAP - first) / FPS * SR)
+            part = np.linspace(first / GAP, 1, n)
+            idx = np.cumsum(0.7 + 1.5 * part ** 3) % (len(wind) - 1)
+            a = int(begins * SR)
+            out[a:a + n] += (np.interp(idx, np.arange(len(wind)), wind) * (0.12 + 0.75 * part ** 3))[:, None].astype(np.float32)
+        if take == "leaping":
+            for n in range(4):
+                add(begins + 0.02 + n * 0.2, "random/drink", 0.5, 0.95 + 0.04 * (n % 2))
         if take in ("elytra", "hundred") and kind == "jump":  # the wind in the ears, as loud as they are fast
             wind = sound("item/elytra/elytra_loop")
             t0 = 60 if take == "elytra" else MARK[take]["sky"]
