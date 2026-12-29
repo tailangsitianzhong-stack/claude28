@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 abstract class Scene extends Clip {
 	private record Cue(double when, Runnable does) {}
 
-	private record Cut(float from, double[] numbers, double tall) {}
+	private record Cut(float from, double[] numbers, double[] upright) {}
 
 	protected final Random random = new Random(8);
 	private final List<Cut> cuts = new ArrayList<>();
@@ -35,7 +35,14 @@ abstract class Scene extends Clip {
 
 	/** From when; where from and to, looking where from and to, how wide; and how wide on an upright screen. */
 	protected void cut(double from, double[] numbers, double tall) {
-		cuts.add(new Cut((float) from, numbers, tall));
+		double[] upright = numbers.clone();
+		upright[12] = tall;
+		cut(from, numbers, upright);
+	}
+
+	/** The same, but on an upright screen it is seen from elsewhere. */
+	protected void cut(double from, double[] numbers, double[] upright) {
+		cuts.add(new Cut((float) from, numbers, upright));
 	}
 
 	protected void cue(double when, Runnable does) {
@@ -54,7 +61,7 @@ abstract class Scene extends Clip {
 		}
 		Cut cut = cuts.get(i);
 		float until = i == cuts.size() - 1 ? to : cuts.get(i + 1).from;
-		double[] now = cut.numbers;
+		double[] now = upright ? cut.upright : cut.numbers;
 		double part = (t - cut.from) / (until - cut.from);
 		Vec3 eye = new Vec3(now[0], now[1], now[2]).lerp(new Vec3(now[3], now[4], now[5]), part);
 		Vec3 at = new Vec3(now[6], now[7], now[8]).lerp(new Vec3(now[9], now[10], now[11]), part);
@@ -66,7 +73,7 @@ abstract class Scene extends Clip {
 		}
 		double sway = 0.012 * eye.distanceTo(at);
 		at = at.add(Math.sin(t * 1.7) * sway + Math.sin(t * 71) * shake, Math.sin(t * 2.3 + 1) * sway + Math.sin(t * 83) * shake, Math.cos(t * 1.9) * sway + Math.sin(t * 77 + 1) * shake);
-		return Shot.of(eye, at, (float) (Math.sin(t * 65) * shake * 12), (float) (upright ? cut.tall : now[12]));
+		return Shot.of(eye, at, (float) (Math.sin(t * 65) * shake * 12), (float) now[12]);
 	}
 
 	/** Who plays, and what happens when. */

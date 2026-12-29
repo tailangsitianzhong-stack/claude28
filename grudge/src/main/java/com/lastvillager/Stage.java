@@ -10,7 +10,7 @@ public final class Stage {
 	/** So far to the east everything is burnt. */
 	public static final int LATER = 4096;
 	/** Where the player waits, unseen, while the scene plays around them. */
-	public static final Vec3[] STANDS = {new Vec3(-1304.5, 100, 2344.5), new Vec3(-1304.5 + LATER, 100, 2344.5), new Vec3(-1262.5 + LATER, 100, 2500.5)};
+	public static final Vec3[] STANDS = {new Vec3(-1304.5, 100, 2344.5), new Vec3(-1262.5, 100, 2500.5)};
 
 	private Stage() {}
 

@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 
 /** The game's player or villager, box for box, but they can bend, and the villager can unfold the arms. */
 final class People extends Model<Pose> {
@@ -51,8 +52,28 @@ final class People extends Model<Pose> {
 			leg[side] = root.getChild("leg" + side);
 			shin[side] = leg[side].getChild("shin");
 		}
+		if (armour) {
+			for (int side = 0; side < 2; side++) {
+				open(fore[side]);
+				open(shin[side]);
+			}
+		}
 		folded = villager && !armour ? chest.getChild("folded") : null;
 		skirt = villager && !armour ? root.getChild("skirt") : null;
+	}
+
+	/** At the elbow and the knee there is no plate across the armour: the picture has other things where it would look for one. */
+	private static void open(ModelPart part) {
+		if (part.isEmpty()) {
+			return;
+		}
+		ModelPart.Polygon[] sides = part.getRandomCube(RandomSource.create()).polygons;
+		for (int i = 0; i < sides.length; i++) {
+			if (Math.abs(sides[i].normal().y()) > 0.5f) {
+				ModelPart.Vertex point = sides[i].vertices()[0];
+				sides[i] = new ModelPart.Polygon(new ModelPart.Vertex[] {point, point, point, point}, sides[i].normal());
+			}
+		}
 	}
 
 	private static MeshDefinition player() {
@@ -97,7 +118,8 @@ final class People extends Model<Pose> {
 				fore.mirror(mirror).texOffs(40, 22).addBox(x, 0, -2, 4, 6, 4, lower);
 			}
 			chest.addOrReplaceChild("arm" + side, arm, PartPose.offset(mirror ? 5 : -5, -10, 0)).addOrReplaceChild("fore", fore, PartPose.offset(0, 4, 0));
-			root.addOrReplaceChild("leg" + side, leg, PartPose.offset(mirror ? 1.95f : -1.95f, 12, 0)).addOrReplaceChild("shin", shin, PartPose.offset(0, 6, 0));
+			root.addOrReplaceChild("leg" + side, leg, PartPose.offset(mirror ? 1.95f : -1.95f, 12, 0)).addOrReplaceChild("shin", shin, PartPose.offset(0, 6, 0))
+					.addOrReplaceChild("sole", inner ? CubeListBuilder.create() : CubeListBuilder.create().mirror(mirror).texOffs(0, 16).addBox(-2, 5, -2, 4, 1, 4, lower), PartPose.ZERO);
 		}
 		return mesh;
 	}

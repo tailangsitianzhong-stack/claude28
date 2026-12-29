@@ -22,7 +22,7 @@ final class Skins {
 	private static final Map<String, Identifier> MADE = new HashMap<>();
 
 	enum Face {
-		PLAIN, ASLEEP, WIDE, SAD, ANGRY
+		PLAIN, ASLEEP, WIDE, SAD, ANGRY, YELL
 	}
 
 	private Skins() {}
@@ -72,13 +72,19 @@ final class Skins {
 				made.setPixel(11, 13, side);
 				made.setPixel(12, 13, side);
 			}
-			case ANGRY -> {
+			case ANGRY, YELL -> {
 				for (int x : new int[] {9, 14}) {
 					made.setPixel(x, 13, side);
 					made.setPixel(x, 12, BROW);
 				}
 				made.setPixel(11, 14, BROW);
 				made.setPixel(12, 14, BROW);
+				if (face == Face.YELL) {
+					for (int x = 9; x < 15; x++) {
+						made.setPixel(x, 16, x == 9 || x == 14 ? 0xff3a1512 : WHITE);
+						made.setPixel(x, 17, 0xff3a1512);
+					}
+				}
 			}
 			default -> {}
 		}
