@@ -15,11 +15,12 @@ FPS, W, H, SR = 60, 1080, 1920, 48000
 WIDE, TALL, TOP_AT = 1080, 608, 656  # the picture in the middle
 TAKES, TEX, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]) / "assets/minecraft/textures", Path(sys.argv[3]), sys.argv[4]
 EVERY = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+SPEED = 1.5  # how much faster than it was played
 MARK_TEXT = "@Minefoot"
 WHITE = (255, 255, 255)
 
 # take, first picture, last picture (none: to the end), brighter, and seconds of black after it
-CUTS = [("village", 0, None, 1.0, 0.0), ("cave", 0, None, 1.35, 0.0), ("domain", 0, None, 1.0, 0.3), ("mine", 0, None, 1.3, 0.4)]
+CUTS = [("village", 111, None, 1.0, 0.0), ("cave", 0, None, 1.35, 0.0), ("domain", 0, None, 1.0, 0.3), ("mine", 0, None, 1.3, 0.4)]
 KINDS = ["heli", "plane", "heli", "plane", "heli", "plane", "heli", "plane", "plane", "heli"]  # as Takes sends them
 
 
@@ -325,11 +326,11 @@ def main():
     mix().astype(np.float32).tofile(noise)
     for (take, *_), s, n in zip(CUTS, START, LONG):
         print(f"{s / FPS:6.2f} s  {take:8} {n / FPS:5.2f} s  " + "  ".join(f"{w} {(s + i[0]) / FPS:.2f}" for w, i in MARKS[take].items()))
-    print(f"{START[-1] / FPS:6.2f} s in all")
+    print(f"{START[-1] / FPS:6.2f} s in all, {START[-1] / FPS / SPEED:.2f} s at {SPEED} times the speed")
     write = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / EVERY), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(noise),
-                              "-af", "loudnorm=I=-15:TP=-1.5:LRA=14", "-ar", str(SR), "-c:v", "libx264", "-preset", "medium" if EVERY == 1 else "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT], stdin=subprocess.PIPE)
+                              "-af", f"atempo={SPEED},loudnorm=I=-15:TP=-1.5:LRA=14", "-ar", str(SR), "-c:v", "libx264", "-preset", "medium" if EVERY == 1 else "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT], stdin=subprocess.PIPE)
     with Pool(4) as pool:
-        for data in pool.imap(picture, range(0, START[-1], EVERY), chunksize=8):
+        for data in pool.imap(picture, [int(n * SPEED) for n in range(0, int(START[-1] / SPEED), EVERY)], chunksize=8):
             write.stdin.write(data)
     write.stdin.close()
     if write.wait():
