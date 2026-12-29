@@ -2,33 +2,37 @@
 """Makes the video out of the takes: edit.py <folder of the takes> <textures of the game> <assets of the game> <out.mp4> [every nth picture]
 
 <textures> is the folder with assets/minecraft/textures from the game's jar, <assets> the one with indexes/ and objects/.
-Everything written on the picture and all of the cutting is here, so that a change of words or times needs no new take.
+A wide picture in the middle, the same blurred behind it, one line of words all the time, and small in the corner who and how high.
+Every cut is on a beat of 88 a minute, so that a song of that kind can be put under it; there is no music in it.
 """
 import json, subprocess, sys
 from functools import lru_cache
 from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FPS, W, H, SR = 60, 1080, 1920, 48000
+WIDE, TALL, TOP_AT = 1080, 608, 656  # the picture in the middle
 TAKES, TEX, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]) / "assets/minecraft/textures", Path(sys.argv[3]), sys.argv[4]
 EVERY = int(sys.argv[5]) if len(sys.argv) > 5 else 1
-WHITE, YELLOW, GREEN, GREY = (255, 255, 255), (255, 224, 70), (128, 255, 96), (190, 190, 200)
+WORDS = ["alright bro jumped", "too high \U0001F62D"]
+BEAT = FPS * 60 / 88
+WHITE, YELLOW, AQUA = (255, 255, 255), (255, 224, 106), (141, 243, 247)
 
-# take, what is written, its picture, pictures before the jump and after the highest point that are kept
+# take, name, beats, pictures before the jump, after the highest point
 LIST = [
-    ("honey", "Honey Block", "block/honey_block_side", 9 * 3, None),
-    ("normal", "Normal Jump", "steve", 26, 80),
-    ("leaping", "Leaping II Potion", "potion", 60, 44),
-    ("horse", "Max Jump Horse", "item/saddle", 34, 56),
-    ("piston", "Slime + Piston", "block/slime_block", 24, 40),
-    ("wind", "Wind Charge", "item/wind_charge", 24, 40),
-    ("mace", "Wind Burst III", "item/mace", 66, 34),
-    ("riptide", "Riptide III Trident", "item/trident", 45, 34),
-    ("tnt", "6x TNT", "block/tnt_side", 84, 32),
-    ("elytra", "Elytra Launcher", "item/elytra", 24, 34),
-    ("hundred", "100 Wind Charges", "item/wind_charge", 0, 40),
+    ("honey", "Honey Block", 2, 14, None),
+    ("normal", "Normal Jump", 2, 16, None),
+    ("leaping", "Leaping II Potion", 3, 48, None),
+    ("horse", "Horse", 3, 20, None),
+    ("piston", "Slime + Piston", 2, 16, None),
+    ("wind", "Wind Charge", 2, 16, None),
+    ("mace", "Wind Burst III", 3, 46, 20),
+    ("riptide", "Riptide III", 3, 20, 18),
+    ("tnt", "6x TNT", 4, 48, 14),
+    ("elytra", "Elytra + Rocket", 4, 22, 16),
+    ("hundred", "100 Wind Charges", 15, 0, 0),
 ]
 
 
@@ -36,33 +40,48 @@ def table(take, name):
     return [l.split("\t") for l in (TAKES / take / name).read_text().splitlines()]
 
 
-HIGH = {t: np.array([float(r[1]) for r in table(t, "frames.tsv")]) for t in [l[0] for l in LIST] + ["last"]}
+HIGH = {l[0]: np.array([float(r[1]) for r in table(l[0], "frames.tsv")]) for l in LIST}
 MARK = {t: {r[1]: int(r[0]) for r in table(t, "marks.tsv")} for t in HIGH}
-# the hundred are already gone and their blast is not yet to be seen: left out
-GAP, GONE = MARK["hundred"]["boom"] + 6, 12
-HIGH["hundred"] = np.delete(HIGH["hundred"], range(GAP, GAP + GONE))
-MARK["hundred"]["sky"] -= GONE
-for t in HIGH:  # what was before does not count: he stood on something, or was only getting there
-    HIGH[t][:MARK[t].get("counts", 0)] = 0
+HIGH["mace"][:MARK["mace"]["counts"]] = 0
 TOP = {t: float(h.max()) for t, h in HIGH.items()}
+PEAK = {t: int(np.argmax(h > TOP[t] - (0.004 if t != "hundred" else 0.5))) for t, h in HIGH.items()}
+# the hundred are already gone and their blast is not yet to be seen: left out
+def white(i):
+    im = np.asarray(Image.open(TAKES / "hundred" / f"{i:05d}.png").convert("L").resize((160, 90)))[45:75, 50:110]
+    return (im > 200).mean()
 
-# ---------------------------------------------------------------- the cut: (kind, take, first, last)
-CUT = [("hook", "hundred", 78, MARK["hundred"]["boom"] + 18)]
-for take, _, _, before, after in LIST:
-    high = HIGH[take]
+
+BOOM = MARK["hundred"]["boom"]
+FULL = white(BOOM - 2)
+GAP = next(i for i in range(BOOM - 1, BOOM + 30) if white(i) < FULL / 2)
+GONE = next(i for i in range(GAP, GAP + 40) if white(i) > FULL / 2) - GAP
+
+
+def way(take, beats, before, after):
+    """Which picture of the take is seen when: a list as long as the beats."""
+    n = round(beats * BEAT)
     if take == "hundred":
-        CUT.append(("jump", take, 0, len(high)))
-        continue
-    leaves = int(np.argmax(high > 0.02)) if take != "mace" else MARK["mace"]["counts"]
-    if take == "tnt":
-        leaves = MARK["tnt"]["boom"]
-    peak = int(np.argmax(high > TOP[take] - 0.004))
-    CUT.append(("jump", take, max(0, leaves - before), len(high) if after is None else min(len(high), peak + after)))
-CUT.append(("chart", None, 0, 290))
-CUT.append(("last", "last", 60, min(len(HIGH["last"]), MARK["last"]["boom"] + 42)))
-START = np.cumsum([0] + [c[3] - c[2] for c in CUT])
+        build = round(4 * BEAT)  # the blast is on the first beat of a bar
+        i = list(np.linspace(8, GAP - 1, build)) + list(range(GAP + GONE, len(HIGH[take])))
+        return np.array((i + [i[-1]] * n)[:n])
+    leaves = MARK["mace"]["counts"] if take == "mace" else MARK["tnt"]["boom"] if take == "tnt" else int(np.argmax(HIGH[take] > 0.02))
+    first = max(0, leaves - before)
+    if after is None:
+        return np.minimum(first + np.arange(n), len(HIGH[take]) - 1.0)
+    # as fast as it was until they leave the ground and round the highest point; in between as fast as it has to be
+    lead, tail = leaves - first + 6, after + 6
+    middle = np.linspace(leaves + 6, PEAK[take] - 6, max(2, n - lead - tail))
+    return np.concatenate([first + np.arange(lead), middle, PEAK[take] - 6 + np.arange(tail)])[:n]
 
-# ---------------------------------------------------------------- letters and pictures of the game
+
+CUT = [(take, name, way(take, beats, before, after)) for take, name, beats, before, after in LIST]
+START = np.concatenate([[0], np.cumsum([l[2] for l in LIST])]) * BEAT
+START = np.round(START).astype(int)
+CUT = [(t, n, w[:b - a] if len(w) >= b - a else np.append(w, [w[-1]] * (b - a - len(w)))) for (t, n, w), a, b in zip(CUT, START, START[1:])]
+SLIDE = 5  # pictures on either side of a cut in which one goes down out of the picture and the next comes from above
+
+
+# ---------------------------------------------------------------- letters
 FONT = Image.open(TEX / "font/ascii.png").convert("RGBA").split()[3]
 
 
@@ -75,93 +94,60 @@ def letter(c):
 
 
 @lru_cache(4096)
-def words(text, size, color, edge=True):
-    """The letters of the game, size times as large, with a dark edge."""
-    wide = sum(letter(c)[1] for c in text) + 1
-    m = Image.new("L", (wide + 2, 11), 0)
-    x = 1
+def words(text, size, color):
+    """In the letters of the game, with their shadow."""
+    m = Image.new("L", (sum(letter(c)[1] for c in text) + 2, 10), 0)
+    x = 0
     for c in text:
         g, w = letter(c)
-        m.paste(g, (x, 1), g)
+        m.paste(g, (x, 0), g)
         x += w
     out = Image.new("RGBA", m.size, (0, 0, 0, 0))
-    if edge:
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                out.paste((18, 14, 24, 255), (dx, dy), m)
+    out.paste(tuple(c // 4 for c in color) + (255,), (1, 1), m)
     out.paste(color + (255,), (0, 0), m)
     return out.resize((round(out.width * size), round(out.height * size)), Image.NEAREST)
 
 
 @lru_cache(None)
-def icon(name, size):
-    if name == "steve":
-        im = Image.open(TEX / "entity/player/wide/steve.png").convert("RGBA")
-        face, hat = im.crop((8, 8, 16, 16)), im.crop((40, 8, 48, 16))
-        im = Image.alpha_composite(face, hat)
-    elif name == "potion":
-        im = Image.open(TEX / "item/potion.png").convert("RGBA")
-        over = np.array(Image.open(TEX / "item/potion_overlay.png").convert("RGBA")).astype(float)
-        over[..., :3] *= np.array([253, 255, 132]) / 255
-        im = Image.alpha_composite(Image.fromarray(over.astype(np.uint8)), im)
-    else:
-        im = Image.open(TEX / (name + ".png")).convert("RGBA")
-        im = im.crop((0, 0, im.width, im.width))
-    return im.resize((size, size), Image.NEAREST)
-
-
-def put(im, what, x, y):
-    """In the middle of x."""
-    im.paste(what, (round(x - what.width / 2), round(y)), what)
-
-
-@lru_cache(64)
-def panel(wide, high):
-    """Like the box in which the game tells what something is."""
-    im = Image.new("RGBA", (wide, high), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    u = 6
-    d.rectangle((u, 0, wide - u - 1, high - 1), fill=(16, 0, 16, 205))
-    d.rectangle((0, u, wide - 1, high - u - 1), fill=(16, 0, 16, 205))
-    d.rectangle((u, u, wide - u - 1, high - u - 1), outline=(80, 20, 200, 235), width=u)
-    return im
+def caption():
+    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Bold.otf", 106)
+    emoji = ImageFont.truetype("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", 109)
+    out = Image.new("RGBA", (W, 330), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    for n, line in enumerate(WORDS):
+        text = "".join(c for c in line if ord(c) < 0x2000)
+        face = "".join(c for c in line if ord(c) >= 0x2000)
+        long = d.textlength(text, font=font) + (112 if face else 0)
+        x, y = (W - long) / 2, 150 + n * 138
+        d.text((x, y), text, font=font, fill="white", stroke_width=9, stroke_fill="black", anchor="ls")
+        if face:
+            pic = Image.new("RGBA", (136, 128), (0, 0, 0, 0))
+            ImageDraw.Draw(pic).text((0, 0), face, font=emoji, embedded_color=True)
+            pic = pic.crop(pic.getbbox()).resize((112, 112), Image.LANCZOS)
+            out.alpha_composite(pic, (round(x + d.textlength(text, font=font)), y - 92))
+    return out
 
 
 def tells(high):
-    return f"{high:,.0f}" if high >= 100 else f"{high:.2f}"
+    return f"{high:,.0f} blocks" if high >= 100 else f"{high:.2f} blocks"
 
 
-def smooth(a, b, t):
-    p = min(1.0, max(0.0, (t - a) / (b - a)))
-    return p * p * (3 - 2 * p)
-
-
-def label(im, age, name, picture, high, since):
-    """Who, and how high; since: pictures since the highest point, less than 0 before it."""
-    title = words(name, 8, WHITE)
-    pic = icon(picture, 80)
-    done = since >= 0
-    size = 16 * (1 + 0.22 * max(0, 1 - since / 12)) if done else 16
-    number = words(tells(high), size, GREEN if done else YELLOW)
-    unit = words("blocks", 7, WHITE)
-    wide = max(title.width + pic.width + 24, words(tells(high), 16, YELLOW).width + unit.width + 20) + 70
-    top = 170 - round(420 * (1 - smooth(-4, 7, age)) ** 2)
-    im.paste(panel(wide, 330), ((W - wide) // 2, top), panel(wide, 330))
-    left = (W - title.width - pic.width - 24) // 2
-    im.paste(pic, (left, top + 28), pic)
-    im.paste(title, (left + pic.width + 24, top + 28), title)
-    left = (W - words(tells(high), 16, YELLOW).width - unit.width - 20) // 2
-    base = top + 130
-    middle = left + words(tells(high), 16, YELLOW).width / 2
-    put(im, number, middle, base + 88 - number.height / 2)
-    im.paste(unit, (left + words(tells(high), 16, YELLOW).width + 20, base + 88), unit)
+def corner(im, rank, name, high, age, color, value):
+    """Which place, who, and how high."""
+    slide = round(260 * (1 - min(1, max(0, age) / 7)) ** 2)
+    place = words(f"#{rank}", 9, color)
+    x, y = 26 - slide, TALL - 98
+    im.paste(place, (x, y), place)
+    x += place.width + 10
+    for text, dy, c in ((name, 2, WHITE), (tells(high), 38, value)):
+        t = words(text, 4, c)
+        im.paste(t, (x, y + dy), t)
 
 
 # ---------------------------------------------------------------- the pictures
-def frame(take, i):
-    if take == "hundred" and i >= GAP:
-        i += GONE
-    return Image.open(TAKES / take / f"{i:05d}.png").convert("RGB").resize((W, H)) if W != 1080 else Image.open(TAKES / take / f"{i:05d}.png").convert("RGB")
+def raw(take, at):
+    i = min(int(round(at)), len(HIGH[take]) - 1)
+    return Image.open(TAKES / take / f"{i:05d}.png").convert("RGB")
 
 
 def streaks(im, i, fast):
@@ -169,84 +155,68 @@ def streaks(im, i, fast):
     much = min(1.0, fast / 45)
     if much < 0.03:
         return im
-    lines = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lines = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lines)
     rng = np.random.default_rng(5)
-    for n in range(46):
-        x, y0, v, long, a = rng.uniform(0, W), rng.uniform(0, 1), rng.uniform(0.8, 1.5), rng.uniform(0.5, 1), rng.uniform(0.3, 1)
-        size = 120 + 620 * much * long
-        y = (y0 * (H + size) + i * v * (40 + 170 * much)) % (H + size) - size
-        x = round(x / 6) * 6
-        d.rectangle((x, y, x + 5, y + size), fill=(255, 255, 255, int(125 * a * much)))
+    for _ in range(60):
+        x, y0, v, long, a = rng.uniform(0, WIDE), rng.uniform(0, 1), rng.uniform(0.8, 1.5), rng.uniform(0.5, 1), rng.uniform(0.3, 1)
+        size = 60 + 330 * much * long
+        y = (y0 * (TALL + size) + i * v * (25 + 95 * much)) % (TALL + size) - size
+        d.rectangle((round(x / 4) * 4, y, round(x / 4) * 4 + 3, y + size), fill=(255, 255, 255, int(135 * a * much)))
     return Image.alpha_composite(im.convert("RGBA"), lines).convert("RGB")
 
 
-@lru_cache(None)
-def night():
-    n = len(HIGH["hundred"]) - 1
-    im = frame("hundred", n).filter(ImageFilter.GaussianBlur(26))
-    return Image.blend(im, Image.new("RGB", im.size, (8, 6, 22)), 0.68)
-
-
-COLORS = [(235, 160, 40), (0, 160, 160), (235, 235, 110), (150, 95, 50), (110, 200, 90), (150, 200, 235), (150, 110, 215), (60, 150, 160), (220, 60, 40), (150, 150, 185), (255, 255, 255)]
-
-
-def chart(i):
-    """All of them in a row, and then the last one, for which there is no room."""
-    im = night().copy()
-    put(im, words("RESULTS", 14, YELLOW), W / 2, 170 - 300 * (1 - smooth(0, 12, i)) ** 2)
-    row, first, left, room = 106, 330, 60, W - 120
-    grows = smooth(95, 200, i) ** 2.2
-    most = 100 + (TOP["hundred"] * 1.02 - 100) * grows
-    d = ImageDraw.Draw(im)
-    for n, (take, name, picture, *_) in enumerate(LIST):
-        age = i - 8 - n * 7 if take != "hundred" else i - 92
-        if age < 0:
-            continue
-        y = first + n * row
-        last = take == "hundred"
-        shown = TOP[take] * (smooth(0, 18, age) if not last else 1)
-        if last:
-            shown = min(TOP[take], most * 0.985) if grows < 1 else TOP[take]
-            shown = shown * smooth(0, 6, age)
-        pic = icon(picture, 48)
-        im.paste(pic, (left, y), pic)
-        t = words(name, 5, WHITE)
-        im.paste(t, (left + 60, y - 2), t)
-        color = GREEN if last and i > 200 else YELLOW
-        t = words(tells(shown), 6 if not last else 6 + 2.5 * smooth(196, 208, i), color)
-        im.paste(t, (W - left - t.width, round(y + 20 - t.height / 2)), t)
-        long = max(3, room * shown / most)
-        d.rectangle((left, y + 52, left + room, y + 82), fill=(0, 0, 0))
-        d.rectangle((left, y + 52, left + long, y + 82), fill=COLORS[n])
-        d.rectangle((left, y + 74, left + long, y + 82), fill=tuple(int(c * 0.72) for c in COLORS[n]))
+def shown(k, age):
+    """The picture in the middle without words, of the one that is k-th."""
+    take, _, w = CUT[k]
+    at = w[min(max(age, 0), len(w) - 1)] + min(age, 0) * 0
+    im = raw(take, at).resize((WIDE, TALL), Image.LANCZOS)
+    if take == "hundred" and at >= MARK[take]["sky"]:
+        i = int(at)
+        im = streaks(im, i, HIGH[take][i] - HIGH[take][max(0, i - 2)])
     return im
 
 
 def picture(n):
     k = int(np.searchsorted(START, n, side="right") - 1)
-    kind, take, first, last = CUT[k]
+    take, name, w = CUT[k]
     age = n - START[k]
-    i = first + age
-    if kind == "chart":
-        im = chart(i)
-    else:
-        im = frame(take, i)
-        if kind == "hook":
-            beat = 1 + 0.12 * max(0, 1 - age / 8)
-            for text, y, size, color in (("HOW HIGH", 210, 17, WHITE), ("CAN YOU", 375, 17, WHITE), ("JUMP?", 540, 25, YELLOW)):
-                put(im, words(text, size * beat, color), W / 2, y)
-        elif kind == "last":
-            if i < MARK["last"]["boom"] and age > 14:
-                put(im, words("Finally over...", 9, WHITE), W / 2, 260)
-        else:
-            name, pic = next((l[1], l[2]) for l in LIST if l[0] == take)
-            high = HIGH[take][:i + 1].max()
-            peak = int(np.argmax(HIGH[take] > TOP[take] - (0.004 if take != "hundred" else 0.5)))
-            if take == "hundred" and i >= MARK[take]["sky"]:
-                im = streaks(im, i, (HIGH[take][i] - HIGH[take][i - 2]))
-            label(im, age, name, pic, max(0, TOP[take] if i >= peak else high), i - peak)
-    return np.asarray(im).tobytes()
+    left = START[k + 1] - n
+    im = shown(k, age)
+    # up from one to the next: the old one sinks out of the picture while the next comes down into it
+    other, part = None, 0.0
+    if k > 0 and age < SLIDE:
+        part = 0.5 + 0.5 * (age + 0.5) / SLIDE
+        other, this = shown(k - 1, len(CUT[k - 1][2]) - 1), im
+    elif k + 1 < len(CUT) and left <= SLIDE:
+        part = 0.5 * (1 - (left - 0.5) / SLIDE)
+        other, this = im, shown(k + 1, 0)
+    if other is not None:
+        p = part * part * (3 - 2 * part)
+        strip = Image.new("RGB", (WIDE, TALL * 2))
+        strip.paste(this, (0, 0))
+        strip.paste(other, (0, TALL))
+        fast = 1.5 * part * (1 - part) * 4 / 2 / SLIDE / 1.5 * TALL * 0.9
+        shots = [np.asarray(strip.crop((0, round(y), WIDE, round(y) + TALL)), np.float32) for y in np.clip(TALL * (1 - p) + np.linspace(-0.5, 0.5, 9) * fast, 0, TALL)]
+        im = Image.fromarray(np.mean(shots, 0).astype(np.uint8))
+    if take == "hundred":  # the ground shakes
+        boom = age - round(4 * BEAT)
+        if 0 <= boom < 26:
+            much = 26 * (1 - boom / 26) ** 2
+            dx, dy = round(np.sin(boom * 2.3) * much), round(np.cos(boom * 3.1) * much)
+            big = im.resize((WIDE + 60, TALL + 34), Image.BILINEAR)
+            im = big.crop((30 + dx, 17 + dy // 2, 30 + dx + WIDE, 17 + dy // 2 + TALL))
+    # behind it the same, far too large and out of focus
+    cut = im.crop((WIDE // 2 - 171, 0, WIDE // 2 + 171, TALL)).resize((108, 192), Image.BILINEAR).filter(ImageFilter.GaussianBlur(3.2))
+    whole = Image.fromarray((np.asarray(cut.resize((W, H), Image.BICUBIC)) * 0.85).astype(np.uint8))
+    high = max(0.0, HIGH[take][:int(w[age]) + 1].max())
+    if int(w[age]) >= PEAK[take]:
+        high = TOP[take]
+    last = take == "hundred"
+    corner(im, len(LIST) - k, name, high, age, AQUA if last else WHITE, AQUA if last else YELLOW)
+    whole.paste(im, (0, TOP_AT))
+    whole.paste(caption(), (0, 270), caption())
+    return np.asarray(whole).tobytes()
 
 
 # ---------------------------------------------------------------- the sound
@@ -258,12 +228,12 @@ for index in (ASSETS / "indexes").glob("*.json"):
 @lru_cache(None)
 def sound(name):
     key = OBJECTS[f"minecraft/sounds/{name.split(':')[-1]}.ogg"]["hash"]
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(ASSETS / "objects" / key[:2] / key), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.float32).reshape(-1, 2)
+    data = subprocess.run(["ffmpeg", "-v", "error", "-i", str(ASSETS / "objects" / key[:2] / key), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(data, np.float32).reshape(-1, 2)
 
 
 def mix():
-    out = np.zeros((int((START[-1] / FPS + 6) * SR), 2), np.float32)
+    out = np.zeros((int((START[-1] / FPS + 8) * SR), 2), np.float32)
 
     def add(at, name, loud, pitch=1.0, pan=(1, 1), until=None, mono=False):
         data = sound(name)
@@ -271,9 +241,8 @@ def mix():
             data = np.repeat(data.mean(1, keepdims=True), 2, 1)
         steps = np.arange(0, len(data) - 1, pitch)
         data = np.stack([np.interp(steps, np.arange(len(data)), data[:, c]) for c in (0, 1)], 1)
-        if until is not None:  # what was cut away is not heard on, but for a short end
-            n = max(0, int((until - at) * SR))
-            fade = int(0.12 * SR)
+        if until is not None:  # not heard on after a cut, but for a short end
+            n, fade = max(0, int((until - at) * SR)), int(0.15 * SR)
             data = data[:n + fade].copy()
             if len(data) > n:
                 data[n:] *= np.linspace(1, 0, fade)[:len(data) - n, None]
@@ -281,76 +250,66 @@ def mix():
         data = data[:max(0, len(out) - k)]
         out[k:k + len(data)] += (data * loud * np.array(pan)).astype(np.float32)
 
-    for k, (kind, take, first, last) in enumerate(CUT):
+    def wind(k, env, pitch):
+        """The wind in the ears; both as they are in each picture of the k-th."""
+        loop = sound("item/elytra/elytra_loop").mean(1)
+        a, n = int(START[k] / FPS * SR), int((START[k + 1] - START[k]) / FPS * SR)
+        at = np.arange(n) / SR * FPS
+        env = np.convolve(env, np.ones(5) / 5, "same")
+        idx = np.cumsum(np.interp(at, np.arange(len(pitch)), pitch)) % (len(loop) - 1)
+        out[a:a + n] += (np.interp(idx, np.arange(len(loop)), loop) * np.interp(at, np.arange(len(env)), env))[:, None].astype(np.float32)
+
+    for k, (take, _, w) in enumerate(CUT):
         begins, ends = START[k] / FPS, START[k + 1] / FPS
-        if kind == "chart":
-            for n in range(10):
-                add(begins + (8 + n * 7) / FPS, "note/hat", 0.35, 0.8 + n * 0.08)
-            for n in range(20):
-                add(begins + (96 + n * 5.2) / FPS, "note/bit", 0.22, 0.6 * 2 ** (n / 14))
-            add(begins + 200 / FPS, "random/levelup", 0.55)
-            continue
         close = {}
         for at, name, volume, pitch, x, y, z, ex, ey, ez, yaw, reach, how in table(take, "sounds.tsv"):
             i = float(at) * FPS
-            if take == "hundred" and i > GAP:
-                i = max(GAP, i - GONE)
-            if how == "loop" or "/music/" in name or not first - 1 <= i < last:
+            if take == "hundred" and GAP <= i < GAP + GONE:
+                i = GAP + GONE
+            if how == "loop" or "/music/" in name or i < w[0] - 1 or i > w.max():
                 continue
-            way = np.array([float(x) - float(ex), float(y) - float(ey), float(z) - float(ez)])
-            far = np.linalg.norm(way)
+            way_ = np.array([float(x) - float(ex), float(y) - float(ey), float(z) - float(ez)])
+            far = np.linalg.norm(way_)
             loud, pan = min(float(volume), 1.0), (1, 1)
             if how == "there":
                 loud *= max(0.0, 1 - far / float(reach))
                 turned = np.radians(float(yaw))
-                side = float(way[[0, 2]] @ np.array([-np.cos(turned), -np.sin(turned)])) / max(far, 1.0)
+                side = float(way_[[0, 2]] @ np.array([-np.cos(turned), -np.sin(turned)])) / max(far, 1.0)
                 pan = (1 - 0.5 * max(side, 0), 1 + 0.5 * min(side, 0))
-            if loud < 0.01:
-                continue
             same = (round(i), name)
             close[same] = close.get(same, 0) + 1
-            if close[same] > 3:  # a hundred at once would only be noise
+            if loud < 0.01 or close[same] > 3:  # a hundred at once would only be noise
                 continue
             if "/rain" in name:
                 loud *= 0.5
-            add(begins + (i - first) / FPS, name, loud, float(pitch), pan, ends, how == "there")
-        if kind == "jump":
-            n = [l[0] for l in LIST].index(take)
-            peak = int(np.argmax(HIGH[take] > TOP[take] - (0.004 if take != "hundred" else 0.5)))
-            if peak < last:
-                add(begins + (peak - first) / FPS, "random/orb" if take != "hundred" else "random/levelup", 0.5, 0.7 * 2 ** (n / 12) if take != "hundred" else 1.0)
-        if take == "hundred":  # the wind of a hundred of them, higher and louder until they burst
-            wind = sound("item/elytra/elytra_loop").mean(1)
-            n = int((GAP - first) / FPS * SR)
-            part = np.linspace(first / GAP, 1, n)
-            idx = np.cumsum(0.7 + 1.5 * part ** 3) % (len(wind) - 1)
-            a = int(begins * SR)
-            out[a:a + n] += (np.interp(idx, np.arange(len(wind)), wind) * (0.12 + 0.75 * part ** 3))[:, None].astype(np.float32)
+            add(begins + int(np.searchsorted(w, i)) / FPS, name, loud, float(pitch), pan, ends, how == "there")
+        n = len(w)
+        speed = np.abs(np.gradient(HIGH[take]))[np.minimum(w.astype(int), len(HIGH[take]) - 1)] * 3
+        if take in ("mace", "riptide", "tnt", "elytra"):
+            wind(k, np.clip(speed / 3, 0, 1) * 0.32, 0.9 + np.clip(speed / 3, 0, 1) * 0.4)
+        if take == "hundred":
+            build = round(4 * BEAT)
+            part = np.clip(np.arange(n) / build, 0, 1)
+            fast = np.clip(np.abs(np.gradient(HIGH[take]))[np.minimum(w.astype(int), len(HIGH[take]) - 1)] * 2 / 40, 0, 1)
+            before = np.arange(n) < build
+            sky = w >= MARK[take]["sky"]
+            wind(k, np.where(before, 0.1 + 0.75 * part ** 3, np.where(sky, 0.5 * fast, 0.15)), np.where(before, 0.7 + 1.5 * part ** 3, 0.8 + 0.5 * fast))
         if take == "leaping":
-            for n in range(4):
-                add(begins + 0.02 + n * 0.2, "random/drink", 0.5, 0.95 + 0.04 * (n % 2))
-        if take in ("elytra", "hundred") and kind == "jump":  # the wind in the ears, as loud as they are fast
-            wind = sound("item/elytra/elytra_loop")
-            t0 = 60 if take == "elytra" else MARK[take]["sky"]
-            fast = np.abs(np.gradient(HIGH[take])) * 3
-            env = np.clip(fast / (3 if take == "elytra" else 30), 0, 1) * 0.45
-            env[:t0] = 0
-            env = np.convolve(env, np.ones(9) / 9, "same")
-            a, n = int(begins * SR), int((last - first) / FPS * SR)
-            idx = np.arange(n)
-            out[a:a + n] += wind[idx % len(wind)] * np.interp(idx / SR * FPS, np.arange(last - first), env[first:last])[:, None].astype(np.float32)
+            for i in range(3):
+                add(begins + 0.05 + i * 0.2, "random/drink", 0.5, 0.95 + 0.04 * (i % 2))
+        if k:
+            add(begins - 0.06, "entity/player/attack/sweep1", 0.22, 0.9 + 0.03 * k)
     out = out[:int(START[-1] / FPS * SR)]
-    print(f"loudest {np.abs(out).max():.2f}")
     return np.tanh(out * 1.15)
 
 
 def main():
-    raw = Path(OUT).with_suffix(".f32")
-    mix().astype(np.float32).tofile(raw)
-    for (kind, take, a, b), s in zip(CUT, START):
-        print(f"{s / FPS:6.2f} s  {kind:6} {take or '':8} {a:4}..{b:4}  {TOP.get(take, 0):9.2f}")
-    print(f"{START[-1] / FPS:6.2f} s in all")
-    write = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / EVERY), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(raw),
+    noise = Path(OUT).with_suffix(".f32")
+    mix().astype(np.float32).tofile(noise)
+    for (take, name, w), s in zip(CUT, START):
+        print(f"{s / FPS:6.2f} s  {name:18} {w[0]:5.0f}..{w[-1]:4.0f}  highest at {np.searchsorted(w, PEAK[take]) / FPS:5.2f} of {len(w) / FPS:5.2f} s  {TOP[take]:9.2f}")
+    print(f"{START[-1] / FPS:6.2f} s in all, the blast at {(START[-2] + round(4 * BEAT)) / FPS:.2f} s; left out {GAP}..{GAP + GONE - 1}")
+    write = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / EVERY), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(noise),
                               "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-ar", str(SR), "-c:v", "libx264", "-preset", "medium" if EVERY == 1 else "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT], stdin=subprocess.PIPE)
     with Pool(4) as pool:
         for data in pool.imap(picture, range(0, START[-1], EVERY), chunksize=8):
@@ -358,7 +317,7 @@ def main():
     write.stdin.close()
     if write.wait():
         raise SystemExit("ffmpeg failed")
-    raw.unlink()
+    noise.unlink()
 
 
 if __name__ == "__main__":

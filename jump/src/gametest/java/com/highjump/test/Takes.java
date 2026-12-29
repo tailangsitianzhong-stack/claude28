@@ -99,8 +99,11 @@ public class Takes implements FabricClientGameTest {
 		return new Film(context, folder.resolve(name), look);
 	}
 
-	/** Stands in front of the platform, goes up as soon as the player does, and never lets them out of the picture. */
-	private static Film.Look follow(double far, double a, double high, double slack) {
+	/**
+	 * Stands before the platform, turned a little to one side (degrees, + is to the right) and going round slowly; goes up as soon as the
+	 * player does, and never lets them out of the picture.
+	 */
+	private static Film.Look follow(double far, double a, double high, double slack, double side) {
 		double[] up = {Double.NaN};
 		return (step, seconds, me) -> {
 			double wants = Math.max(0, me.y - slack);
@@ -108,15 +111,16 @@ public class Takes implements FabricClientGameTest {
 			up[0] += (wants - up[0]) * (1 - Math.exp(-step * 14));
 			up[0] = Math.clamp(up[0], wants - 0.25, wants + 1.0);
 			// a slow push in, so that no picture stands still
-			double near = far - Math.min(0.7, seconds * 0.16);
-			return Shot.of(Stage.point(a, high + up[0], near), Stage.point(a, high - 0.25 + up[0], 0), 50);
+			double near = far - Math.min(0.5, seconds * 0.14);
+			double turn = Math.toRadians(side - Math.signum(side) * seconds * 5);
+			return Shot.of(Stage.point(a + near * Math.sin(turn), high + up[0], near * Math.cos(turn)), Stage.point(a, high - 0.2 + up[0], 0), 50);
 		};
 	}
 
 	private void honey() {
 		run("setblock " + Stage.block(0, -1, 0) + " honey_block");
 		stand(-1 / 16.0, 25, 0);
-		Film film = film("honey", follow(6.6, -0.75, 1.5, 9));
+		Film film = film("honey", follow(4.7, -0.5, 1.45, 9, 20));
 		film.floor = -1 / 16.0;
 		film.roll(9);
 		jumps(2);
@@ -130,7 +134,7 @@ public class Takes implements FabricClientGameTest {
 
 	private void normal() {
 		stand(0, 25, 0);
-		Film film = film("normal", follow(6.8, -0.75, 1.75, 9));
+		Film film = film("normal", follow(4.9, -0.5, 1.6, 9, -20));
 		film.roll(9);
 		jumps(2);
 		film.roll(33);
@@ -142,7 +146,7 @@ public class Takes implements FabricClientGameTest {
 		stand(0, 25, 0);
 		context.getInput().holdKey(options -> options.keyUse);
 		context.waitTicks(16);
-		Film film = film("leaping", follow(7.0, -0.75, 1.7, 0.9));
+		Film film = film("leaping", follow(5.0, -0.5, 1.5, 0.6, 22));
 		film.roll(24);
 		context.getInput().releaseKey(options -> options.keyUse);
 		film.roll(5);
@@ -157,7 +161,7 @@ public class Takes implements FabricClientGameTest {
 		context.waitTicks(6);
 		run("ride @p mount @e[tag=horse,limit=1]");
 		context.waitTicks(16);
-		Film film = film("horse", follow(9.8, -0.5, 2.2, 1.1));
+		Film film = film("horse", follow(6.6, -0.3, 1.8, 0.5, -24));
 		film.roll(4);
 		jumps(11);
 		film.roll(48);
@@ -177,7 +181,7 @@ public class Takes implements FabricClientGameTest {
 	private void piston() {
 		launcher();
 		stand(0, 25, 0);
-		Film film = film("piston", follow(8.0, -0.6, 1.2, 0.5));
+		Film film = film("piston", follow(6.2, -0.4, 1.0, 0.1, 18));
 		film.roll(12);
 		push();
 		film.roll(46);
@@ -187,7 +191,7 @@ public class Takes implements FabricClientGameTest {
 	private void wind() {
 		run("item replace entity @p weapon.mainhand with wind_charge 16");
 		stand(0, 25, 90);
-		Film film = film("wind", follow(8.0, -0.6, 1.7, 1.2));
+		Film film = film("wind", follow(5.6, -0.4, 1.5, 0.5, -22));
 		film.roll(10);
 		context.getInput().holdKey(options -> options.keyJump);
 		context.getInput().pressKey(options -> options.keyUse);
@@ -230,7 +234,7 @@ public class Takes implements FabricClientGameTest {
 		run("item replace entity @p weapon.mainhand with mace[enchantments={wind_burst:3}]", "summon villager " + Stage.at(-0.8, 0, 0) + " " + VILLAGER.formatted("-90"));
 		run("tp @p " + Stage.at(1, 4, 0) + " 0 50");
 		context.waitTicks(20);
-		Film film = film("mace", follow(10.5, -0.3, 2.6, 1.7));
+		Film film = film("mace", follow(8.2, 0, 2.5, 3.0, 14));
 		film.roll(12);
 		context.getInput().holdKeyFor(options -> options.keyUp, 6);
 		boolean struck = false;
@@ -262,7 +266,7 @@ public class Takes implements FabricClientGameTest {
 		run("weather rain", "item replace entity @p weapon.mainhand with trident[enchantments={riptide:3}]");
 		stand(0, 25, 0);
 		context.waitTicks(110);
-		Film film = film("riptide", follow(8.6, -0.6, 1.7, 1.2));
+		Film film = film("riptide", follow(6.0, -0.4, 1.5, 0.5, -24));
 		// looks up while it is drawn back
 		context.getInput().holdKey(options -> options.keyUse);
 		for (int i = 0; i < 15; i++) {
@@ -281,7 +285,7 @@ public class Takes implements FabricClientGameTest {
 		stand(0, 25, 0);
 		run("summon villager " + Stage.at(1.85, 0, 0.1) + " " + VILLAGER.formatted("-60"), "attribute @p knockback_resistance base set 1");
 		context.waitTicks(10);
-		Film film = film("tnt", follow(9.8, 0, 2.0, 1.2));
+		Film film = film("tnt", follow(6.6, 0, 1.7, 0.6, 14));
 		film.roll(4);
 		server.runOnServer(s -> { // all in the same moment, or one blows the others away
 			for (int i = 0; i < 6; i++) {
@@ -332,7 +336,7 @@ public class Takes implements FabricClientGameTest {
 		launcher();
 		run("item replace entity @p armor.chest with elytra", "item replace entity @p weapon.mainhand with firework_rocket[fireworks={flight_duration:3}] 64");
 		stand(0, 25, -90);
-		Film film = film("elytra", follow(9.0, -0.6, 1.2, 0.5));
+		Film film = film("elytra", follow(6.4, -0.4, 1.0, 0.1, -20));
 		film.roll(10);
 		push();
 		film.roll(8);
@@ -367,7 +371,7 @@ public class Takes implements FabricClientGameTest {
 		});
 		context.waitTicks(4);
 		Vec3[] eye = {null};
-		Film film = film("hundred", (step, seconds, me) -> Shot.of(Stage.point(-0.1, 1.9, 10.2 - Math.min(1.6, seconds * 0.5)), Stage.point(-0.1, 1.55, 0), 50));
+		Film film = film("hundred", (step, seconds, me) -> Shot.of(Stage.point(0.3 - 1.5 + seconds * 0.5, 2.0, 8.0 - Math.min(1.8, seconds * 0.6)), Stage.point(0.3, 1.7, 0), 50));
 		for (int t = 0; t < 58; t++) { // round and round, and at last all at once to the feet
 			double wide = 2.5 - 1.5 * Shot.smooth(42, 57, t);
 			double turned = t * 0.03 + 3.5 * Math.pow(t / 58.0, 3);
@@ -395,7 +399,7 @@ public class Takes implements FabricClientGameTest {
 		film.look = (step, seconds, me) -> {
 			float up = Shot.smooth(0.15, 1.0, (eye[0] == null ? 0 : seconds - eye[0].x));
 			eye[0] = eye[0] == null ? new Vec3(seconds, 0, 0) : eye[0];
-			return Shot.of(Stage.point(-0.1, 1.9, 8.6), Stage.point(-0.1, 1.55 + 22 * up, 0), 50 + 12 * up);
+			return Shot.of(Stage.point(0.25, 2.0, 6.2), Stage.point(0.25, 1.7 + 20 * up, 0), 50 + 14 * up);
 		};
 		film.roll(20);
 		context.runOnClient(client -> client.player.setXRot(-20));
@@ -420,9 +424,10 @@ public class Takes implements FabricClientGameTest {
 			double turn = 0.35 + (Math.PI - 0.5) * Shot.smooth(0, 4.6, t);
 			Vec3 at = Stage.point(me.x + 0.95, me.y + 1.1, me.z + 0.3);
 			// at last from below, with the moon behind them
-			return Shot.of(at.add(7.6 * Math.cos(turn), 0.5 - 4.3 * Shot.smooth(1.5, 4.6, t), 7.6 * Math.sin(turn)), at, 55);
+			return Shot.of(at.add(5.6 * Math.cos(turn), 0.4 - 3.2 * Shot.smooth(1.5, 4.6, t), 5.6 * Math.sin(turn)), at, 55);
 		};
 		double top = -1;
+		int over = 0;
 		for (int i = 0; i < 400; i++) {
 			run("time set " + (int) (3000 + 11900 * Shot.smooth(0, 95, i)));
 			if (i == 12 || i == 60) {
@@ -431,7 +436,7 @@ public class Takes implements FabricClientGameTest {
 			beside();
 			film.roll(1);
 			double y = context.computeOnClient(client -> client.player.getY());
-			if (y < top - 1) {
+			if (y < top && ++over > 45) { // hangs there for a moment
 				break;
 			}
 			top = Math.max(top, y);

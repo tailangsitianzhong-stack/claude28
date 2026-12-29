@@ -31,8 +31,8 @@ import org.lwjgl.opengl.GL11;
  */
 final class Film {
 	static final int FPS = 60;
-	static final int WIDTH = Worlds.number("JUMP_WIDE", 1080);
-	static final int HEIGHT = WIDTH * 16 / 9;
+	static final int WIDTH = Worlds.number("JUMP_WIDE", 1440);
+	static final int HEIGHT = WIDTH * 9 / 16;
 	private static final int EVERY = Worlds.number("JUMP_EVERY", 1);
 
 	/** What is seen: seconds since the last picture, seconds since the beginning, where the player is as told from the camera. */
