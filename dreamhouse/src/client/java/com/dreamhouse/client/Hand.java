@@ -1,8 +1,8 @@
 package com.dreamhouse.client;
 
+import com.dreamhouse.DreamHouse;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** One's own hand, held and swung the way the game does it, but it is the hand of whom the film is about. */
 final class Hand {
-	private static final Identifier ALEX = Identifier.withDefaultNamespace("textures/entity/player/slim/alex.png");
+	private static final Identifier SKIN = DreamHouse.id("textures/entity/miner.png");
 	private static ModelPart arm;
 
 	private Hand() {}
@@ -38,9 +38,8 @@ final class Hand {
 	}
 
 	/** On an upright screen the hand is further in, or nobody would see it. */
-	static void draw(Gamer.Now now, List<ItemStack> hotbar, boolean upright, PoseStack poses, SubmitNodeCollector nodes) {
+	static void draw(Gamer.Now now, ItemStack holds, boolean upright, PoseStack poses, SubmitNodeCollector nodes) {
 		int light = LevelRenderer.getLightCoords(Minecraft.getInstance().level, BlockPos.containing(now.eyes()));
-		ItemStack holds = hotbar.get(now.slot() / 16);
 		poses.pushPose();
 		poses.mulPose(Axis.XP.rotationDegrees((now.pitch() - now.lagPitch()) * 0.1f));
 		poses.mulPose(Axis.YP.rotationDegrees((now.yaw() - now.lagYaw()) * 0.1f));
@@ -68,7 +67,7 @@ final class Hand {
 
 	private static void arm(double hit, double root, float down, int light, PoseStack poses, SubmitNodeCollector nodes) {
 		if (arm == null) {
-			arm = LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, true), 64, 64).bakeRoot().getChild("right_arm");
+			arm = LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot().getChild("right_arm");
 		}
 		poses.translate(0.64f - 0.3f * sin(root), -0.6f + 0.4f * sin(root * 2) + down, -0.72f - 0.4f * sin(hit));
 		poses.mulPose(Axis.YP.rotationDegrees(45 + 70 * sin(root)));
@@ -80,7 +79,7 @@ final class Hand {
 		poses.translate(5.6f, 0, 0);
 		arm.resetPose();
 		arm.zRot = 0.1f;
-		nodes.submitModelPart(arm, poses, RenderTypes.entityTranslucent(ALEX), light, OverlayTexture.NO_OVERLAY, null);
+		nodes.submitModelPart(arm, poses, RenderTypes.entityTranslucent(SKIN), light, OverlayTexture.NO_OVERLAY, null);
 	}
 
 	/** How everything rocks while one walks; the same for the hand as for all else. */

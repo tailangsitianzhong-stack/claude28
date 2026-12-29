@@ -31,9 +31,9 @@ abstract class Clip {
 		return null;
 	}
 
-	/** What they have in their nine slots. */
-	List<ItemStack> carries(float t) {
-		return List.of();
+	/** What is in their hand. */
+	ItemStack holds(float t) {
+		return ItemStack.EMPTY;
 	}
 
 	/** What is on the screen in front of all that. */

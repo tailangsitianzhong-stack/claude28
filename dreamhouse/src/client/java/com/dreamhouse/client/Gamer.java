@@ -20,13 +20,13 @@ final class Gamer {
 	 * At one moment: where, where to they look and the body stands; how the legs go; how far a blow has come; how far they have come and how
 	 * much it rocks; how far the hand lags behind the head; how high the eyes are; how much wider they see; how far the hand is up, 0 to 1.
 	 */
-	record Now(Vec3 at, float yaw, float pitch, float body, float legs, float brisk, float swing, float walked, float bob, float lagYaw, float lagPitch, float eye, float lens, float hand, int slot, boolean low) {
+	record Now(Vec3 at, float yaw, float pitch, float body, float legs, float brisk, float swing, float walked, float bob, float lagYaw, float lagPitch, float eye, float lens, float hand, int shown, int slot, boolean low) {
 		Vec3 eyes() {
 			return at.add(0, eye, 0);
 		}
 	}
 
-	private record Row(Vec3 at, float body, float legs, float brisk, float swing, float walked, float bob, float lagYaw, float lagPitch, float eye, float lens, float hand, int slot, boolean low) {}
+	private record Row(Vec3 at, float body, float legs, float brisk, float swing, float walked, float bob, float lagYaw, float lagPitch, float eye, float lens, float hand, int shown, int slot, boolean low) {}
 
 	/** A move of the hand on the mouse. */
 	private static final class Flick {
@@ -106,7 +106,26 @@ final class Gamer {
 		return this;
 	}
 
-	/** Takes what is in another slot. */
+	private record Run(double when, double x, double z, boolean hops) {}
+
+	private final List<Run> runs = new ArrayList<>();
+
+	/** From that time on, or when they are done with the one before, they run there and stay; hopping all the way or not. */
+	Gamer run(double when, double x, double z, boolean hops) {
+		runs.add(new Run(when, x, z, hops));
+		return this;
+	}
+
+	/** Follows something with the eyes. */
+	Gamer track(double from, double to, java.util.function.Function<Float, Vec3> what) {
+		for (double t = from; t < to; t += 0.1) {
+			Vec3 at = what.apply((float) (t + 0.18));
+			look(t, 0.22, at.x, at.y, at.z);
+		}
+		return this;
+	}
+
+	/** Takes what is in another slot; by sixteen more it is the same slot, but what was in it is gone. */
 	Gamer slot(double when, int slot) {
 		slots.add(new double[] {when, slot});
 		return this;
@@ -267,6 +286,7 @@ final class Gamer {
 		boolean swings = false;
 		int clicked = 0;
 		int jumped = 0;
+		int ran = 0;
 		for (int i = 0; i < many; i++) {
 			double t = from + i / 20.0;
 			decide(t, new Vec3(x, y, z), new Vec3(vx, 0, vz));
@@ -280,16 +300,24 @@ final class Gamer {
 					left += one[3];
 				}
 			}
-			boolean sprints = forward > 0 && !low && on(this.sprints, t);
+			Run run = ran < runs.size() && runs.get(ran).when <= t ? runs.get(ran) : null;
+			double rest = run == null ? 0 : Math.hypot(run.x - x, run.z - z);
+			boolean sprints = (forward > 0 && on(this.sprints, t) || rest > 1.2) && !low;
 			double long_ = Math.max(1, Math.hypot(forward, left));
 			double speed = (ground ? sprints ? 0.13 : 0.1 : sprints ? 0.026 : 0.02) * 0.98 * (low ? 0.3 : 1) / long_;
 			double sin = Math.sin(Math.toRadians(view[0]));
 			double cos = Math.cos(Math.toRadians(view[0]));
+			if (run != null && run.hops && rest > 6 && ground && brisk > 0.8f) {
+				jumps.add(jumped, t);
+			}
 			for (; jumped < jumps.size() && jumps.get(jumped) <= t; jumped++) {
 				if (ground) {
 					vy = 0.42;
 					ground = false;
-					if (sprints) {
+					if (run != null) {
+						vx += (run.x - x) / rest * 0.2;
+						vz += (run.z - z) / rest * 0.2;
+					} else if (sprints) {
 						vx -= sin * 0.2;
 						vz += cos * 0.2;
 					}
@@ -297,6 +325,18 @@ final class Gamer {
 			}
 			vx += (left * cos - forward * sin) * speed;
 			vz += (forward * cos + left * sin) * speed;
+			if (run != null) {
+				boolean more = ran + 1 < runs.size() && runs.get(ran + 1).when <= t;
+				if (more && rest < 0.8) {
+					ran++;
+				} else if (rest < 0.6 && ground) {
+					vx = (run.x - x) * 0.3;
+					vz = (run.z - z) * 0.3;
+				} else {
+					vx += (run.x - x) / rest * speed;
+					vz += (run.z - z) / rest * speed;
+				}
+			}
 			double wasX = x;
 			double wasZ = z;
 			if (blocked(x + vx, y, z)) {
@@ -381,7 +421,7 @@ final class Gamer {
 			if (hand < 0.1f) {
 				shown = slot;
 			}
-			rows[i] = new Row(new Vec3(x, y, z), body, legs, brisk, swing / 6f + (swing < before ? 1 : 0), walked, bob, lagYaw, lagPitch, eye, lens, hand, shown * 16 + slot, low);
+			rows[i] = new Row(new Vec3(x, y, z), body, legs, brisk, swing / 6f + (swing < before ? 1 : 0), walked, bob, lagYaw, lagPitch, eye, lens, hand, shown, slot, low);
 		}
 		this.rows = rows;
 	}
@@ -401,6 +441,6 @@ final class Gamer {
 		float swing = Mth.lerp(part, a.swing % 1, b.swing) % 1;
 		return new Now(a.at.lerp(b.at, part), (float) view[0], (float) view[1], Mth.lerp(part, a.body, b.body), Mth.lerp(part, a.legs, b.legs), Mth.lerp(part, a.brisk, b.brisk), swing,
 				Mth.lerp(part, a.walked, b.walked), Mth.lerp(part, a.bob, b.bob), Mth.lerp(part, a.lagYaw, b.lagYaw), Mth.lerp(part, a.lagPitch, b.lagPitch), Mth.lerp(part, a.eye, b.eye),
-				Mth.lerp(part, a.lens, b.lens), Mth.lerp(part, a.hand, b.hand), part < 0.5f ? a.slot : b.slot, a.low);
+				Mth.lerp(part, a.lens, b.lens), Mth.lerp(part, a.hand, b.hand), a.shown, a.slot, a.low);
 	}
 }

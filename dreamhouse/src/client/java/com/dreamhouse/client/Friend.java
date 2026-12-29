@@ -1,7 +1,9 @@
 package com.dreamhouse.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.dreamhouse.DreamHouse;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -19,18 +21,39 @@ import net.minecraft.world.phys.Vec3;
 
 /** The other player, as one sees other players in the game: drawn by the game itself. */
 final class Friend implements Role {
-	private static final PlayerSkin STEVE = new PlayerSkin(new ClientAsset.ResourceTexture(Identifier.withDefaultNamespace("entity/player/wide/steve")), null, null, PlayerModelType.WIDE, true);
+	static final PlayerSkin STEVE = skin(Identifier.withDefaultNamespace("entity/player/wide/steve"));
+	/** White all over, and a face that says nothing. */
+	static final PlayerSkin MINER = skin(DreamHouse.id("entity/miner"));
+	private final PlayerSkin skin;
+	private ItemStack helmet = ItemStack.EMPTY;
+	private Predicate<Float> there = t -> true;
 	private final Gamer gamer;
 	private final Function<Float, ItemStack> holds;
 
-	Friend(Gamer gamer, Function<Float, ItemStack> holds) {
+	private static PlayerSkin skin(Identifier picture) {
+		return new PlayerSkin(new ClientAsset.ResourceTexture(picture), null, null, PlayerModelType.WIDE, true);
+	}
+
+	Friend(PlayerSkin skin, Gamer gamer, Function<Float, ItemStack> holds) {
+		this.skin = skin;
 		this.gamer = gamer;
 		this.holds = holds;
 	}
 
+	Friend helmet(ItemStack helmet) {
+		this.helmet = helmet;
+		return this;
+	}
+
+	/** Only then one sees them. */
+	Friend there(Predicate<Float> there) {
+		this.there = there;
+		return this;
+	}
+
 	@Override
 	public Vec3 at(float t) {
-		return gamer.at(t).at();
+		return there.test(t) ? gamer.at(t).at() : null;
 	}
 
 	@Override
@@ -43,7 +66,8 @@ final class Friend implements Role {
 		Gamer.Now now = gamer.at(t);
 		AvatarRenderState state = new AvatarRenderState();
 		state.entityType = EntityType.PLAYER;
-		state.skin = STEVE;
+		state.skin = skin;
+		state.headEquipment = helmet;
 		state.showCape = false;
 		state.lightCoords = light;
 		state.ageInTicks = t * 20 + 300;

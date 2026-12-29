@@ -16,14 +16,13 @@ final class Hud {
 	}
 
 	/** Armour, health and food in halves of a picture; experience from 0 to 1. */
-	static void draw(GuiGraphicsExtractor graphics, List<ItemStack> hotbar, int slot, int armour, int health, int food, double experience) {
+	static void draw(GuiGraphicsExtractor graphics, List<ItemStack> hotbar, int slot, int armour, int health, int food, double experience, boolean aims) {
 		int middle = graphics.guiWidth() / 2;
 		int bottom = graphics.guiHeight();
-		if (bottom > graphics.guiWidth()) {
-			bottom -= bottom * 2 / 9; // below that a telephone has its own things on the screen
-		}
 		graphics.nextStratum();
-		graphics.blitSprite(RenderPipelines.CROSSHAIR, Identifier.withDefaultNamespace("hud/crosshair"), (graphics.guiWidth() - 15) / 2, (graphics.guiHeight() - 15) / 2, 15, 15);
+		if (aims) {
+			graphics.blitSprite(RenderPipelines.CROSSHAIR, Identifier.withDefaultNamespace("hud/crosshair"), (graphics.guiWidth() - 15) / 2, (graphics.guiHeight() - 15) / 2, 15, 15);
+		}
 		draw(graphics, "hotbar", middle - 91, bottom - 22, 182, 22);
 		draw(graphics, "hotbar_selection", middle - 92 + slot * 20, bottom - 23, 24, 23);
 		for (int i = 0; i < 9; i++) {
