@@ -223,14 +223,26 @@ public final class Show {
 		Clip clip = Reel.clip(t);
 		float unit = Math.min(wide / 1280f, high / 720f);
 		if (clip == null || clock < 1) {
-			graphics.fill(0, 0, wide, high, 0xff00ffff);
+			boolean upright = high > wide; // there the card keeps to the middle, black above and below
+			graphics.fill(0, 0, wide, high, upright ? 0xff000000 : 0xff00ffff);
 			graphics.pose().pushMatrix();
 			graphics.pose().translate((wide - 1280 * unit) / 2, (high - 720 * unit) / 2);
 			graphics.pose().scale(unit, unit);
+			if (upright) {
+				graphics.fill(0, 0, 1280, 720, 0xff00ffff);
+			}
 			graphics.enableScissor(0, 0, 1280, 720); // what comes in from outside stays outside on a higher screen too
 			Cards.draw(graphics, t * Cards.FPS - 0.5f); // each of its pictures is seen for a while, and this is the middle of it
 			graphics.disableScissor();
 			graphics.pose().popMatrix();
+			if (upright) { // to the very pixel: the scissor lets a row of what comes in from outside through
+				graphics.pose().pushMatrix();
+				graphics.pose().scale(1 / 16f, 1 / 16f);
+				int over = Math.round((high - wide * 9 / 16f) / 2 * 16);
+				graphics.fill(0, 0, wide * 16, over, 0xff000000);
+				graphics.fill(0, high * 16 - over, wide * 16, high * 16, 0xff000000);
+				graphics.pose().popMatrix();
+			}
 			return;
 		}
 		// black on both sides, to the very pixel
