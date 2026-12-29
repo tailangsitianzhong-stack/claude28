@@ -4,7 +4,7 @@
     checkmate_edit.py <client.jar> <out dir> <width> <height> <fps> <last picture of the game> [from to [sheet step]]
 
 Times are those of the piece it is cut like; it begins at 5.4 s and ends at 15.5 s. Steve is drawn here, from the skin
-that is in the game's own jar, with elbows that bend.
+that is in the game's own jar, with arms that bend softly.
 """
 import io
 import math
@@ -67,6 +67,71 @@ class Box:
 
     def __init__(self, matrix, w, h, d, sides, caster=True):
         self.matrix, self.w, self.h, self.d, self.sides, self.caster = matrix, w, h, d, sides, caster
+
+    def faces(self):
+        """What is on each side, its corners in the world and where it looks."""
+        half = np.array([self.w, self.h, self.d]) / 2
+        for name, corners in CORNERS.items():
+            yield self.sides[name], (np.array(corners) * half) @ self.matrix[:3, :3].T + self.matrix[:3, 3], self.matrix[:3, :3] @ np.array(NORMALS[name], float)
+
+    def blocks(self):
+        return [(self.matrix, (self.w, self.h, self.d))] if self.caster else []
+
+
+class Limb:
+    """An arm of one piece: cross-sections one after the other along a line that bends softly at the shoulder and at the elbow."""
+
+    def __init__(self, shoulder, pose, skin):
+        self.skin = skin
+        self.cuts, self.frames = bent(shoulder, pose, 48)
+
+    def faces(self):
+        square = {name: np.array([[x * 2, 0, z * 2, 1] for x, _, z in corners], float) for name, corners in CORNERS.items()}
+        for i in range(len(self.cuts) - 1):
+            up, low = self.frames[i], self.frames[i + 1]
+            a, b = int(round(self.cuts[i] * FINE)), int(round(self.cuts[i + 1] * FINE))
+            for name in ('front', 'back', 'left', 'right'):
+                world = np.concatenate([square[name][:2] @ up.T, square[name][2:] @ low.T])[:, :3]
+                normal = (up[:3, :3] + low[:3, :3]) @ np.array(NORMALS[name], float)
+                yield self.skin[name][a:b], world, normal / np.linalg.norm(normal)
+        for name, m, y in (('top', self.frames[0], 1), ('bottom', self.frames[-1], -1)):
+            yield self.skin[name], (square[name] @ m.T)[:, :3], m[:3, 1] * y
+
+    def blocks(self):
+        out = []
+        for i in range(0, len(self.cuts) - 2, 2):
+            m = self.frames[i + 1].copy()
+            m[:3, 3] = (self.frames[i][:3, 3] + self.frames[i + 2][:3, 3]) / 2
+            out.append((m, (3.7, self.cuts[i + 2] - self.cuts[i] + 0.8, 3.7)))
+        return out
+
+
+def about(x, z):
+    return cv2.Rodrigues(np.radians([x, 0.0, z]))[0]
+
+
+def bent(shoulder, pose, parts):
+    """How far down the arm each section is, and its frame. The pose: how far the upper arm is raised forward and to his left, and
+    how far the lower one is bent forward and to his left from there. A fifth stretches it a little. Nothing ever twists."""
+    raised, bend = math.radians(math.hypot(*pose[:2])), math.radians(math.hypot(*pose[2:4]))
+    longer = pose[4] if len(pose) > 4 else 1.0
+    # a joint is so long that the inner side of it has room
+    top, elbow = min(4.6, max(1.0, 2.1 * raised)), min(6.0, max(1.5, 2.2 * bend))
+    begins = min(max(6.4 - elbow / 2, 0.2 + top * 0.75), 11 - elbow)
+    cuts = [12 * i / parts for i in range(parts + 1)]
+    at = np.array([0.0, 2.0, 0.0])
+    frames = []
+    before = None
+    for c in cuts:
+        u, v = min(1, max(0, (c - 0.2) / top)), min(1, max(0, (c - begins) / elbow))
+        r = about(-pose[0] * u, pose[1] * u) @ about(-pose[2] * v, pose[3] * v)
+        if before is not None:
+            at = at - (r[:, 1] + before[:, 1]) / 2 * (12 / parts) * longer
+        before = r
+        m = np.eye(4)
+        m[:3, :3], m[:3, 3] = r, at
+        frames.append(shoulder @ m)
+    return cuts, frames
 
 
 CORNERS = {  # top left, top right, bottom right, bottom left as seen from outside
@@ -132,43 +197,51 @@ def face(look=0, narrow=0.35, smile=0.0, glow=False):
 
 
 def arm(side, pose, body):
-    """x, y, z of the shoulder, then how far the elbow bends."""
-    x, y, z, bend = pose
-    s = -1 if side == 'right' else 1
     u, v = (40, 16) if side == 'right' else (32, 48)
-    shoulder = body @ move(6 * s, 10, 0) @ rot(-x, y, z)
-    upper = Box(shoulder @ move(0, -1, 0), 4, 6, 4, sides(u, v, 4, 12, 4, (0, 6)))
-    elbow = shoulder @ move(0, -4, -2) @ rot(-bend) @ move(0, 0, 2)
-    lower = Box(elbow @ move(0, -3, 0), 4, 6, 4, sides(u, v, 4, 12, 4, (6, 12)))
-    return upper, lower, elbow @ move(0, -6, 0)
+    limb = Limb(body @ move(-6 if side == 'right' else 6, 10, 0), pose, sides(u, v, 4, 12, 4))
+    return limb, limb.frames[-1]
 
 
 REACHED = {}
 
 
-def reach(side, body, hand, along, start):
-    """The arm that brings the end of the hand there, the lower half pointing that way."""
-    key = (side, tuple(np.round(hand, 2)), tuple(np.round(along, 2)), tuple(np.round(body[:3, :].ravel(), 2)))
+def reach(side, hand, along):
+    """The arm that brings the end of the hand there, seen from the body, the lower half pointing that way, and that goes through neither
+    the body nor the head."""
+    key = (side, tuple(hand), tuple(along))
     if key in REACHED:
         return REACHED[key]
     want = np.array(hand, float)
     way = np.array(along, float) / np.linalg.norm(along)
+    base = move(-6 if side == 'right' else 6, 10, 0)
+    out = -1 if side == 'right' else 1
 
     def wrong(p):
-        end = arm(side, p, body)[2]
-        d = np.linalg.norm(end[:3, 3] - want)
-        return d + 2.2 * np.linalg.norm(-end[:3, 1] - way) + 0.02 * max(0, -p[3]) + 0.05 * max(0, p[3] - 135)
+        frames = np.array(bent(base, p, 12)[1])
+        at = frames[:, :3, 3]
+        value = np.linalg.norm(at[-1] - want) + 2.0 * np.linalg.norm(-frames[-1][:3, 1] - way)
+        value += 0.05 * max(0, math.hypot(p[2], p[3]) - 125) + 0.05 * max(0, math.hypot(p[0], p[1]) - 100)
+        # how deep the line of it is in the body, two texels being its own half
+        value += 40 * max(0, p[4] - 1.24) + 40 * max(0, 1 - p[4]) + 1.5 * abs(p[4] - 1)
+        for low, high, gap in (((-4, 0, -2), (4, 12, 2), 1.9), ((-4, 12, -4), (4, 20, 4), np.array([1.9, 0.2, 1.9]))):
+            deep = np.minimum(at[4:] - np.array(low) + gap, np.array(high) + gap - at[4:]).min(1)
+            value += 0.6 * np.clip(deep, 0, None).sum()
+        return value
 
-    best = np.array(start, float)
-    value = wrong(best)
     rng = np.random.default_rng(3)
-    step = 45.0
-    for i in range(1500):
-        tried = best + rng.normal(0, step, 4)
-        w = wrong(tried)
-        if w < value:
-            best, value = tried, w
-        step = max(0.6, step * 0.996)
+    best, value = None, 1e9
+    for start in ((40, 10 * out, 80, -40 * out), (10, 20 * out, 100, 0), (60, -10 * out, 60, -60 * out)):
+        p = np.array([*start, 1.05], float)
+        v = wrong(p)
+        step = 40.0
+        for i in range(500):
+            tried = p + rng.normal(0, step, 5) * (1, 1, 1, 1, 0.004)
+            w = wrong(tried)
+            if w < v:
+                p, v = tried, w
+            step = max(0.8, step * 0.99)
+        if v < value:
+            best, value = p, v
     REACHED[key] = tuple(best)
     return REACHED[key]
 
@@ -184,9 +257,11 @@ def steve(head=(0, 0, 0), lean=0, turn=0, right=(0, 0, -4, 8), left=(0, 0, 4, 8)
     ends = {}
     for side, pose in (('right', right), ('left', left)):
         if len(pose) == 2:
-            pose = reach(side, base, (base @ np.array([*pose[0], 1]))[:3], base[:3, :3] @ np.array(pose[1], float), (100, 0, 0, 60))
-        upper, lower, end = arm(side, pose, base)
-        boxes += [upper, lower]
+            pose = reach(side, *pose)
+        else:
+            pose = (pose[0], pose[2], pose[3], 0)
+        limb, end = arm(side, pose, base)
+        boxes.append(limb)
         ends[side] = end
     if legs:
         low = rot(0, turn, 0)
@@ -249,11 +324,7 @@ def draw(boxes, camera, key, fill=0.10, rim=0.0, shadow=True, gain=1.0):
     normal = np.zeros((H, W), np.int16) - 1
     normals = []
     for box in boxes:
-        m = box.matrix
-        half = np.array([box.w, box.h, box.d]) / 2
-        for name, corners in CORNERS.items():
-            n = m[:3, :3] @ np.array(NORMALS[name], float)
-            world = (np.array(corners) * half) @ m[:3, :3].T + m[:3, 3]
+        for texture, world, n in box.faces():
             if (camera.eye - world[0]) @ n <= 0:
                 continue
             flat, z = camera.see(world)
@@ -264,7 +335,6 @@ def draw(boxes, camera, key, fill=0.10, rim=0.0, shadow=True, gain=1.0):
             x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
             if x0 >= x1 or y0 >= y1:
                 continue
-            texture = box.sides[name]
             th, tw = texture.shape
             to = (flat - (x0, y0)).astype(np.float32)
             # the outline of the side, then what is on it
@@ -302,14 +372,12 @@ def draw(boxes, camera, key, fill=0.10, rim=0.0, shadow=True, gain=1.0):
     lit = np.clip((to * ns).sum(1), 0, 1) ** 0.8
     if shadow:
         start = where + ns * 0.08
-        for box in boxes:
-            if not box.caster:
-                continue
-            inv = np.linalg.inv(box.matrix)
+        for block, much in [b for box in boxes for b in box.blocks()]:
+            inv = np.linalg.inv(block)
             o = start @ inv[:3, :3].T + inv[:3, 3]
             v = to @ inv[:3, :3].T
             v = np.where(np.abs(v) < 1e-6, 1e-6, v)
-            half = np.array([box.w, box.h, box.d]) / 2 - 0.02
+            half = np.array(much) / 2 - 0.02
             a, b = (-half - o) / v, (half - o) / v
             near, off = np.minimum(a, b).max(1), np.maximum(a, b).min(1)
             lit = np.where((off > np.maximum(near, 0.05)), lit * 0.05, lit)
@@ -600,7 +668,7 @@ def shot_folded(r, p, boil):
     c = dark(r)
     cam = Camera((-14 + 6 * p, 17, 52 - 3 * p), (0, 20, 0), 37, -4)
     c = tumbling(c, r - 6.87, cam, boil, [('q', True, -19, 27, -16, 0.9), ('n', False, 20, 30, -20, 0.95), ('k', False, 25, 8, -24, 1.0), ('p', True, -27, 8, -20, 0.9), ('r', True, 8, 42, -22, 0.9), ('b', False, -9, 44, -24, 0.9)], 0.42)
-    boxes, _, _ = steve(head=(4, -10, 3), right=((1.6, 6.0, 5.4), (1, .10, .12)), left=((-1.8, 7.3, 4.6), (-1, .05, .18)), narrow=0.42)
+    boxes, _, _ = steve(head=(4, -10, 3), right=((2.6, 7.6, 5.2), (1, .08, .06)), left=((-2.4, 3.7, 4.7), (-1, .06, .02)), narrow=0.42)
     return figure(c, boxes, cam, r, ((36, 44, 34), 1.2), boil, news=0.7)
 
 
@@ -649,7 +717,7 @@ def shot_hand(r, p, boil):
     words(c, r, 'HAHA', 32, 0.48, 0.17, 0.3)
     cam = Camera((6 - 5 * p, 25, 25 - 2.5 * p), (0, 27.2, 1), 38, -6)
     # one eye is left to see with
-    boxes, _, _ = steve(head=(12, 6, -4), right=((-1.7, 17.9, 6.4), (.28, .93, -.12)), left=(6, 0, 6, 12), legs=False, narrow=0.5, smile=0.5)
+    boxes, _, _ = steve(head=(12, 6, -4), right=((-2.0, 17.2, 7.0), (.24, .96, -.02)), left=(6, 0, 6, 12), legs=False, narrow=0.5, smile=0.5)
     return figure(c, boxes, cam, r, ((36, 40, 36), 1.25), boil, halftone=0.9, news=0.6)
 
 
@@ -677,20 +745,20 @@ def shot_thinks(r, p, boil):
     dots(c, W / 2 - SIZE * 0.35, MIDDLE() - SIZE * 0.1, 0.55, 0.33)
     cam = Camera((11 - 4 * p, 23, 34 - 2 * p), (0.3, 23.6, 1), 38, -3)
     # the head rests on the fist
-    boxes, _, _ = steve(head=(9, 10, 5), lean=8, right=((-0.6, 11.4, 6.6), (.30, .93, .05)), left=((-2.6, 4.2, 6.6), (-.97, .02, .1)), legs=False, narrow=0.5)
+    boxes, _, _ = steve(head=(9, 10, 5), lean=8, right=((-1.2, 11.6, 6.4), (.34, .93, .0)), left=((-3.0, 2.8, 5.4), (-1, .05, .05)), legs=False, narrow=0.5)
     return figure(c, boxes, cam, r, ((-34, 40, 40), 1.3), boil)
 
 
 def shot_king(r, p, boil):
     c = dark(r)
-    cam = Camera((-12 + 7 * p, 23, 42 - 3 * p), (-10.0 if W >= H else -1.5, 23.0 if W >= H else 32.0, 0), 40, -4)
-    boxes, _, _ = steve(head=(-6, -9, -6), right=((-13.4, 13.4, 3.4), (-.93, .42, .25)), left=((4.4, 1.6, 3.4), (-.75, -.45, .5)), legs=False, narrow=0.3, smile=0.95)
+    cam = Camera((-12 + 7 * p, 23, 42 - 3 * p), (-11.8 if W >= H else -1.5, 23.0 if W >= H else 32.0, 0), 40, -4)
+    boxes, _, _ = steve(head=(-6, -9, -6), right=(16, 0, -99, 14), left=((4.4, 1.6, 3.4), (-.75, -.45, .5)), legs=False, narrow=0.3, smile=0.95)
     c = figure(c, boxes, cam, r, ((-20, 46, 40), 1.25), boil)
     flash = 1 if (r * 24) % 5 > 0.6 else 0.6
     for i, (word, when) in enumerate((('STEVE', 10.93), ('IS', 11.13), ('KING', 11.31))):
         if r >= when:
             size = 1 + 0.5 * (1 - out(when, when + 0.09, r))
-            t = pixel(word, int(SIZE * (0.15 if i < 2 else 0.19) * size), 1.15)
+            t = pixel(word, int(SIZE * (0.15 if i < 2 else 0.19 if W < H else 0.165) * size), 1.15)
             left = W / 2 - SIZE * (min(0.80, W / SIZE / 2 - 0.05) if W >= H else 0.40)
             top = MIDDLE() + SIZE * (-0.30 if W >= H else -0.565)
             lay(c, t, left + t.shape[1] / 2, top + SIZE * i * 0.185, flash, 0, 0.9)
