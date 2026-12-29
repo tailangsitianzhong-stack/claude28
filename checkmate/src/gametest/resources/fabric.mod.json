@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "checkmate-test",
+	"version": "1.0.0",
+	"name": "Checkmate tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.checkmate.test.Watch"
+		]
+	},
+	"depends": {
+		"checkmate": "*"
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"type": "checkmate:stage",
+	"generator": {
+		"type": "checkmate:stage",
+		"biome": "checkmate:stage"
+	}
+}

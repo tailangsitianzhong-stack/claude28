@@ -35,3 +35,6 @@ include 'grudge'
 
 // Dream House: one goes into a cave, the other builds a very big house. A mod of its own.
 include 'dreamhouse'
+
+// Checkmate: two play chess, and one of them gives his queen away. A mod of its own.
+include 'checkmate'

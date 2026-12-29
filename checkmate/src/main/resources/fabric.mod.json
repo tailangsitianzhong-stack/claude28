@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "checkmate",
+	"version": "${version}",
+	"name": "Checkmate",
+	"description": "Two play chess, and one of them gives his queen away.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.checkmate.Checkmate"
+		],
+		"client": [
+			"com.checkmate.client.CheckmateClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "checkmate.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
