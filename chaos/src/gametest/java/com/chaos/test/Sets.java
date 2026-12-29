@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** What is built for the scenes: a cave with an old vault, the place of the skeleton, and a mine. */
+/** What is built for the scenes: the place of the skeleton, and a mine. The cave and its vault are the game's own. */
 final class Sets {
 	private Sets() {}
 
@@ -56,68 +56,6 @@ final class Sets {
 		return Blocks.STONE.defaultBlockState();
 	}
 
-	static void cave(ServerLevel level) {
-		Place p = Place.CAVE;
-		for (int a = -18; a <= 18; a++) {
-			for (int b = -6; b <= 16; b++) {
-				for (int c = -8; c <= 48; c++) {
-					double wide = 3.2 + 2.6 * noise(c / 5.0, 0, 0, 6);
-					double middle = 2.2 * (noise(c / 7.0, 3, 0, 7) - 0.5) * Math.min(1, Math.abs(c - 14) / 6.0);
-					double high = 3.6 + 2.8 * noise(c / 4.0, 0, a / 4.0, 8);
-					double off = (a - middle) / wide;
-					boolean open = c > -5 && c < 24 && b >= 0 && (Math.abs(a) < 2 && b < 3 || off * off + Math.pow(b / high, 2) < 1 + 0.35 * (noise(a / 2.0, b / 2.0, c / 2.0, 9) - 0.5));
-					put(level, p.block(a, b, c), open ? Blocks.CAVE_AIR.defaultBlockState() : b == -1 && noise(a / 3.0, 0, c / 3.0, 10) > 0.7 ? Blocks.GRAVEL.defaultBlockState() : rock(a + 50, b + 50, c + 50));
-				}
-			}
-		}
-		// the vault behind it, broken open to the cave
-		Random random = new Random(2);
-		for (int a = -5; a <= 5; a++) {
-			for (int b = -1; b <= 6; b++) {
-				for (int c = 23; c <= 34; c++) {
-					boolean wall = Math.abs(a) == 5 || b == -1 || b == 6 || c == 23 || c == 34;
-					boolean broken = c == 23 && b >= 0 && Math.abs(a) + 0.6 * b < 3.9 + random.nextDouble();
-					BlockState stones = (random.nextInt(5) < 3 ? Blocks.MOSSY_COBBLESTONE : Blocks.COBBLESTONE).defaultBlockState();
-					put(level, p.block(a, b, c), wall && !broken ? stones : Blocks.CAVE_AIR.defaultBlockState());
-				}
-			}
-		}
-		for (int[] web : new int[][] {{-4, 5, 24}, {4, 5, 33}, {-4, 4, 33}, {4, 5, 25}, {-3, 5, 33}, {4, 0, 24}}) {
-			put(level, p.block(web[0], web[1], web[2]), Blocks.COBWEB.defaultBlockState());
-		}
-		for (double[] torch : new double[][] {{0, 2, 3}, {0, 2, 13}}) { // somebody has been here
-			for (int side : new int[] {-1, 1}) {
-				for (int a = 0; a < 12; a++) {
-					if (side == (torch[2] < 8 ? 1 : -1) && !level.getBlockState(p.block(side * a, torch[1], torch[2])).isAir()) {
-						put(level, p.block(side * (a - 1), torch[1], torch[2]), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, side > 0 ? Direction.EAST : Direction.WEST));
-						break;
-					}
-				}
-			}
-		}
-		for (int c : new int[] {0, 7, 18, 22}) {
-			put(level, p.block(0, 2, c), Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, c > 17 ? 9 : 10));
-		}
-		for (int a = -9; a <= 9; a++) { // drops of stone, and lichen that shines
-			for (int c = -4; c < 23; c++) {
-				for (int b = 3; b < 14; b++) {
-					if (level.getBlockState(p.block(a, b, c)).isAir() && !level.getBlockState(p.block(a, b + 1, c)).isAir()) {
-						double chance = noise(a * 3.7, 1, c * 3.7, 12);
-						if (chance > 0.74) {
-							put(level, p.block(a, b, c), Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.PointedDripstoneBlock.TIP_DIRECTION, Direction.DOWN));
-						} else if (chance < 0.17) {
-							put(level, p.block(a, b, c), Blocks.GLOW_LICHEN.defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(Direction.UP), true));
-						}
-						break;
-					}
-				}
-			}
-		}
-		for (int a : new int[] {-3, 3}) {
-			put(level, p.block(a, 3, 27), Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 11));
-		}
-	}
-
 	/** A floor of dark stone with fire in its cracks, ribs all along it, and behind it the skull. */
 	static void domain(ServerLevel level) {
 		Place p = Place.DOMAIN;
@@ -150,25 +88,9 @@ final class Sets {
 				}
 			}
 		}
-		String[] face = {"........", "........", ",......,", "........", ".##..##.", "...,,...", ".######.", "........"};
-		int big = 3;
-		for (int i = 0; i < 8 * big; i++) {
-			for (int j = 0; j < 8 * big; j++) {
-				for (int depth = 0; depth < 8; depth++) {
-					char pixel = face[j / big].charAt(i / big);
-					boolean eye = j / big == 4 && pixel == '#';
-					BlockState what = pixel == '#' ? (eye && depth == 1 ? Blocks.REDSTONE_BLOCK : Blocks.BLACK_CONCRETE).defaultBlockState()
-							: pixel == ',' ? Blocks.BLACK_CONCRETE.defaultBlockState() : Blocks.GRAY_CONCRETE.defaultBlockState();
-					if (pixel == '#' && depth == 0) {
-						continue; // the eyes and the mouth lie deeper
-					}
-					put(level, p.block(i - 4 * big + 0.5, 8 * big - 1 - j, 34 + depth), what);
-				}
-			}
-		}
-		for (int a = -2; a <= 2; a++) { // what the skeleton stands on
-			for (int c = 7; c <= 9; c++) {
-				put(level, p.block(a, 0, c), Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState());
+		for (int a = -5; a <= 5; a++) { // what the throne stands on
+			for (int c = 6; c <= 14; c++) {
+				put(level, p.block(a, 0, c), (c == 6 || Math.abs(a) == 5 ? Blocks.POLISHED_BLACKSTONE_BRICK_SLAB : Blocks.POLISHED_BLACKSTONE_BRICKS).defaultBlockState());
 			}
 		}
 	}

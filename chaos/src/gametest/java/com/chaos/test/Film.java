@@ -28,7 +28,8 @@ import net.minecraft.world.phys.Vec3;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Films one take picture by picture through the player's own eyes: they really walk and dig, only where they look is told to them.
+ * Films one take picture by picture through the player's own eyes: they really walk and dig, with the keys; where they look is told to
+ * the {@link Hand} on their mouse.
  * Writes the pictures, the sounds (sounds.tsv) and what else the edit has to know of each picture (frames.tsv, marks.tsv).
  */
 final class Film {
@@ -95,17 +96,15 @@ final class Film {
 	private final Ear ear = new Ear();
 	private final long start = System.nanoTime();
 	private Vec3 eye = Vec3.ZERO;
-	private double yaw = Double.NaN;
+	private Hand hand;
+	private double yaw;
 	private double pitch;
 	private int many;
 
 	Look look;
-	/** How long the head needs to follow the eyes, in seconds. */
-	double lag = 0.09;
 	/** What is put right on the client after each tick, before it is seen. */
 	Consumer<Minecraft> after = client -> {};
-	/** Which way the feet go, wherever the eyes are; the eyes' way if it is not a number. */
-	double walks = Double.NaN;
+	final Feet feet;
 	/** What else is written down of each picture. */
 	DoubleFunction<String> note = seconds -> "";
 
@@ -113,6 +112,7 @@ final class Film {
 		this.context = context;
 		this.folder = folder;
 		this.look = look;
+		feet = new Feet(context);
 		folder.toFile().mkdirs();
 		Director.seconds = 0;
 		Director.films = true;
@@ -150,16 +150,14 @@ final class Film {
 			Director.seconds = (float) t;
 			eye = client.player.getEyePosition(part);
 			View view = look.at(t, eye);
-			if (Double.isNaN(yaw)) {
-				yaw = view.yaw;
-				pitch = view.pitch;
+			if (hand == null) {
+				hand = new Hand(folder.getFileName().toString().hashCode(), view.yaw, view.pitch);
 			}
-			double follows = 1 - Math.exp(-1.0 / FPS / lag);
-			yaw += Mth.wrapDegrees(view.yaw - yaw) * follows;
-			pitch += (view.pitch - pitch) * follows;
-			// a head is never quite still
-			float seenYaw = (float) (yaw + 0.35 * Math.sin(t * 1.7) + 0.2 * Math.sin(t * 4.1 + 1));
-			float seenPitch = (float) Math.clamp(pitch + 0.3 * Math.sin(t * 2.3 + 2) + 0.15 * Math.sin(t * 5.3), -89, 89);
+			View now = hand.at(t, view);
+			yaw = now.yaw;
+			pitch = now.pitch;
+			float seenYaw = (float) yaw;
+			float seenPitch = (float) pitch;
 			client.player.setYRot(seenYaw);
 			client.player.yRotO = seenYaw;
 			client.player.setXRot(seenPitch);
@@ -183,13 +181,7 @@ final class Film {
 			while (!cues.isEmpty() && cues.getFirst().seconds <= now() + 1e-6) {
 				cues.removeFirst().what.run();
 			}
-			if (!Double.isNaN(walks)) {
-				context.runOnClient(client -> {
-					if (client.player != null) {
-						client.player.setYRot((float) walks);
-					}
-				});
-			}
+			feet.tick();
 			context.waitTick();
 			context.runOnClient(client -> {
 				client.getToastManager().clear();
@@ -223,11 +215,12 @@ final class Film {
 	}
 
 	void end() {
+		feet.stop();
+		feet.tick();
 		writing.forEach(CompletableFuture::join);
 		context.runOnClient(client -> client.getSoundManager().removeListener(ear));
 		Director.films = false;
 		Director.PROPS.clear();
-		Director.hands = Director.arm = 0;
 		Director.lens = 1;
 		Director.shakeYaw = Director.shakePitch = Director.shakeRoll = 0;
 		try {

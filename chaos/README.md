@@ -2,21 +2,23 @@
 
 An upright short video (1080×1920, 60 fps, first person): three peaceful scenes that go wrong, and at last somebody quits the game.
 
-1. **The village.** A walk along the road; a helicopter comes down spinning, then a plane; out of the smoke come five fighters who point their
-   rifles. It ends before anybody shoots.
-2. **The skeleton.** A cave, an old vault with a spawner and a skeleton before it. It turns its head, puts its hands together, and the dark
-   swallows everything: ribs, a skull, a burning sky, and 9,999 arrows that all at once turn to the player.
-3. **The mine.** Something is behind them. Nobody. Again nobody. The third time 145 monsters stand there and look. Esc, *Save and Quit to
+1. **The village.** Steve, all in iron, runs in; five helicopters and five planes come down at once, the last one on the house next to him; out of
+   the smoke come five fighters who point their rifles. It ends before anybody shoots.
+2. **The skeleton.** A real cave, a real vault with its spawner (found by `Scout`), and a skeleton with its back to him. It turns, drops its bow,
+   puts its hands together, and the dark swallows everything: it sits on a throne, one leg over the other, with 9,999 arrows already in the air all
+   round. It lifts a finger; all of them turn to him.
+3. **The mine.** The hiss of a creeper behind him. Nobody. Again. The third time 145 monsters stand there and look. Esc, *Save and Quit to
    Title*, *Quit Game*.
 
-What the user decided: no line of words, no music, no hiss of a creeper at the end, `@Minefoot` in the picture; the same frame as the jump video
-(wide picture in the middle, the same blurred behind it). The fighters are nobody's: no flags, no signs. The place of the skeleton is our own and
-not that of any series.
+What the user decided: no line of words, no count, no music, no hiss at the very end, `@Minefoot` in the picture; short and full; nothing may move
+like a bot; the skin is Steve. The frame is that of the jump video (wide picture in the middle, the same blurred behind it). The fighters are
+nobody's: no flags, no signs. The place of the skeleton, its throne and its sign are our own and not those of any series.
 
-The world, the walking, the digging, the blasts, the monsters and the menus are the game's own. Only what it does not have is drawn by the mod
-(`src/client`): `Machine` (helicopter and plane out of boxes with the patterns of blocks, and their wrecks), `Fireball`, `Domain`, `Arrows`; and
-`tools/looks.py` paints the fighters and builds the rifle. The scenes are in `src/gametest`: `Takes` (what happens when), `Sets` (cave, domain,
-mine), `Film` (picture by picture). Seed "1", the road at x 583 to 625, z 821.
+The world, the walking, the digging, the blasts, the monsters and the menus are the game's own. `Hand` is the hand on the mouse (throws it, lands
+beside, puts it right, fidgets), `Feet` the fingers on W A S D. Only what the game does not have is drawn by the mod (`src/client`): `Machine`
+(helicopters and planes out of boxes with the patterns of blocks, and their wrecks), `Fireball`, `Domain`, `Arrows`, `Bones` (the game's skeleton
+with elbows, knees and fingers, and the throne); and `tools/looks.py` paints the fighters and builds the rifle. The scenes are in `src/gametest`:
+`Takes` (what happens when), `Sets` (domain, mine), `Film` (picture by picture). Seed "1", the road at x 583 to 625, z 821; the cave at 964 -34 748.
 
     # JDK 25, xvfb; about 7 minutes in two games side by side (a copy of the project for the second one)
     export ALSOFT_DRIVERS=null

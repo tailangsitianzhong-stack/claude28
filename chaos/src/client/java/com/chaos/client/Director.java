@@ -17,8 +17,6 @@ public final class Director {
 	/** Wider or narrower than the player set it. */
 	public static volatile float lens = 1;
 	public static final List<Prop> PROPS = new CopyOnWriteArrayList<>();
-	/** How far the skeletons put their hands together, 0 to 1, and how far they throw the right one forward. */
-	public static volatile float hands, arm;
 
 	private Director() {}
 

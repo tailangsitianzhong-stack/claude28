@@ -20,15 +20,17 @@ public final class Fireball implements Prop {
 	private final int cubes;
 	private final int pieces;
 	private final float lasts;
+	private final long seed;
 
 	/** How far it reaches in blocks, and how many seconds its smoke stays. */
-	public Fireball(float from, Vec3 at, double wide, int cubes, int pieces, float lasts) {
+	public Fireball(float from, Vec3 at, double wide, int cubes, int pieces, float lasts, long seed) {
 		this.from = from;
 		this.at = at;
 		this.wide = wide;
 		this.cubes = cubes;
 		this.pieces = pieces;
 		this.lasts = lasts;
+		this.seed = seed;
 	}
 
 	/** The colour of what is that old: 0 white hot, 1 smoke as grey as that. */
@@ -50,7 +52,7 @@ public final class Fireball implements Prop {
 			return;
 		}
 		nodes.submitCustomGeometry(poses, RenderTypes.entityCutout(Box.pattern("white_concrete_powder")), (pose, buffer) -> {
-			Random random = new Random(11);
+			Random random = new Random(11 + seed);
 			for (int i = 0; i < cubes; i++) {
 				double turned = random.nextDouble() * Math.PI * 2;
 				double up = random.nextDouble();
@@ -74,7 +76,7 @@ public final class Fireball implements Prop {
 		for (int kind = 0; kind < GROUND.length; kind++) {
 			int which = kind;
 			nodes.submitCustomGeometry(poses, RenderTypes.entityCutout(Box.pattern(GROUND[kind])), (pose, buffer) -> {
-				Random random = new Random(100 + which);
+				Random random = new Random(100 + which + seed * 50);
 				for (int i = which; i < pieces; i += GROUND.length) {
 					double turned = random.nextDouble() * Math.PI * 2;
 					double fast = wide * (0.35 + 0.9 * random.nextDouble());

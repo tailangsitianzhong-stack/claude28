@@ -15,64 +15,39 @@ public final class Arrows implements Prop {
 	private static final Identifier LOOKS = Identifier.withDefaultNamespace("textures/entity/projectiles/arrow.png");
 
 	private final Vec3 head;
-	/** When there are 1, 10, 100, 1,000 and all of them. */
-	private final float[] when;
 	private final float turn;
 	private final float shot;
 	private final Vec3[] first = new Vec3[ALL];
 	private final Vec3[] at = new Vec3[ALL];
 	private final float[] trembles = new float[ALL];
 
-	/** The first ones are seen in the direction of ahead; at turn they all point at the head. */
-	public Arrows(Vec3 head, Vec3 ahead, float[] when, float turn, float shot) {
+	/** None hangs between the head and what is ahead; at turn they all point at the head. */
+	public Arrows(Vec3 head, Vec3 ahead, float turn, float shot) {
 		this.head = head;
-		this.when = when;
 		this.turn = turn;
 		this.shot = shot;
 		Random random = new Random(3);
 		for (int i = 0; i < ALL; i++) {
 			Vec3 way;
-			double least = i < 10 ? 0.86 : i < 100 ? 0.55 : i < 400 ? 0 : -1;
 			do {
 				way = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
-			} while (way.y < -0.03 || way.dot(ahead) < least || i < 10 && way.dot(ahead) > 0.97);
-			double far = i < 10 ? 4.5 + random.nextDouble() * 1.5 : i < 100 ? 5 + random.nextDouble() * 6 : 6 + 24 * Math.pow(random.nextDouble(), 0.7);
+			} while (way.y < -0.03);
+			double far = 5 + 25 * Math.pow(random.nextDouble(), 0.7);
+			double side = Math.toDegrees(Math.atan2(way.cross(ahead).y, way.dot(ahead)));
+			if (Math.abs(side) < 17 && way.y < 0.68) { // whoever sits there is to be seen: they hang behind the throne
+				far = 13 + 17 * random.nextDouble();
+			}
 			at[i] = way.scale(far);
 			first[i] = new Vec3(random.nextGaussian() * 0.45, -1, random.nextGaussian() * 0.45).normalize(); // they hang there, head down
 			trembles[i] = random.nextFloat() * 6.28f;
 		}
 	}
 
-	/** How many there are then. */
-	public int many(float seconds) {
-		if (seconds < when[0]) {
-			return 0;
-		}
-		for (int i = 1; i < when.length; i++) {
-			if (seconds < when[i]) {
-				double part = (seconds - when[i - 1]) / (when[i] - when[i - 1]);
-				return (int) Math.min(ALL, Math.pow(10, i - 1 + part));
-			}
-		}
-		return ALL;
-	}
-
-	private float born(int i) {
-		double tens = Math.log10(i + 1);
-		int k = Math.min(when.length - 2, (int) tens);
-		return (float) (when[k] + (when[k + 1] - when[k]) * (tens - k));
-	}
-
 	@Override
 	public void submit(PoseStack poses, SubmitNodeCollector nodes, Vec3 eye, float seconds) {
-		int many = many(seconds);
-		if (many == 0) {
-			return;
-		}
 		nodes.submitCustomGeometry(poses, RenderTypes.entityCutout(LOOKS), (pose, buffer) -> {
-			for (int i = 0; i < many; i++) {
-				float age = seconds - born(i);
-				float size = 1.45f / 16 * (age < 0.12f ? Math.max(0.05f, age / 0.12f * 1.25f) : age < 0.2f ? 1.25f - (age - 0.12f) / 0.08f * 0.25f : 1);
+			for (int i = 0; i < ALL; i++) {
+				float size = 1.45f / 16;
 				double far = at[i].length();
 				Vec3 to = at[i].scale(-1 / far);
 				double back = 0.35 * Shot.smooth(shot - 0.45, shot - 0.05, seconds);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the video out of the takes: edit.py <folder of the takes> <textures of the game> <assets of the game> <out.mp4> [every nth picture]
 
-A wide picture in the middle, the same blurred behind it, and whose video it is. No words but how many arrows there are, and no music.
+A wide picture in the middle, the same blurred behind it, and whose video it is. No words and no music.
 The sounds are the game's own; only the engines, the deep part of the blasts and the ringing in the ears are made here.
 """
 import json, subprocess, sys
@@ -19,7 +19,8 @@ MARK_TEXT = "@Minefoot"
 WHITE = (255, 255, 255)
 
 # take, first picture, last picture (none: to the end), brighter, and seconds of black after it
-CUTS = [("village", 0, None, 1.0, 0.0), ("cave", 0, None, 1.3, 0.12), ("domain", 0, 492, 1.0, 0.75), ("mine", 0, None, 1.25, 0.8)]
+CUTS = [("village", 0, None, 1.0, 0.0), ("cave", 0, None, 1.35, 0.0), ("domain", 0, None, 1.0, 0.3), ("mine", 0, None, 1.3, 0.4)]
+KINDS = ["heli", "plane", "heli", "plane", "heli", "plane", "heli", "plane", "plane", "heli"]  # as Takes sends them
 
 
 def table(take, name):
@@ -37,33 +38,7 @@ BLACK = [round(c[4] * FPS) for c in CUTS]
 START = np.concatenate([[0], np.cumsum([a + b for a, b in zip(LONG, BLACK)])]).astype(int)
 
 
-# ---------------------------------------------------------------- letters
-FONT = Image.open(TEX / "font/ascii.png").convert("RGBA").split()[3]
-
-
-@lru_cache(None)
-def letter(c):
-    i = ord(c)
-    g = FONT.crop((i % 16 * 8, i // 16 * 8, i % 16 * 8 + 8, i // 16 * 8 + 8))
-    box = g.getbbox()
-    return g, 4 if box is None else box[2] + 1
-
-
-@lru_cache(4096)
-def words(text, size, color):
-    """In the letters of the game, with their shadow."""
-    m = Image.new("L", (sum(letter(c)[1] for c in text) + 2, 10), 0)
-    x = 0
-    for c in text:
-        g, w = letter(c)
-        m.paste(g, (x, 0), g)
-        x += w
-    out = Image.new("RGBA", m.size, (0, 0, 0, 0))
-    out.paste(tuple(c // 4 for c in color) + (255,), (1, 1), m)
-    out.paste(color + (255,), (0, 0), m)
-    return out.resize((round(out.width * size), round(out.height * size)), Image.NEAREST)
-
-
+# ---------------------------------------------------------------- what is laid over it
 @lru_cache(None)
 def mark():
     """Whose it is: half seen through, inside the picture itself, so that it cannot be cut off with what is round it."""
@@ -115,25 +90,17 @@ def picture(n):
     menu = take == "mine" and i >= marks["pause"][0]
     im = lift(im, bright if not menu or i < marks["click"][0] else 1.0)
     if take == "village":
-        for what, much, lasts in (("heli", 0.55, 9), ("plane", 1.0, 26)):
-            since = i - marks[what][0]
-            if since >= 0:
-                im = flash(im, much * (1 - since / lasts) ** 1.6 if since < lasts else 0, (255, 250, 235))
+        last = max(marks["heli"] + marks["plane"])
+        for hit in marks["heli"] + marks["plane"]:
+            much, lasts = (1.0, 20) if hit == last else (0.4, 6)
+            if 0 <= i - hit < lasts:
+                im = flash(im, much * (1 - (i - hit) / lasts) ** 1.6, (255, 250, 235))
     if take == "cave":
         since = i - (len(FRAMES[take]) - 9)
         im = flash(im, since / 8, (0, 0, 0))
     if take == "domain":
         im = flash(im, 1 - i / 14, (0, 0, 0))
     plain = im.copy()
-    if take == "domain":
-        many = int(FRAMES[take][i][3])
-        if many:
-            tens = len(str(many)) - 1
-            born = next(j for j in range(i, -1, -1) if int(FRAMES[take][j][3]) < 10 ** tens)
-            pop = 1 + 0.35 * max(0, 1 - (i - born) / 9)
-            t = words(f"{many:,}", 12, (255, 255, 255) if many < 9999 else (255, 70, 50))
-            t = t.resize((round(t.width * pop), round(t.height * pop)), Image.NEAREST)
-            im.paste(t, ((WIDE - t.width) // 2, 74 - t.height // 2), t)
     if menu:
         x, y = float(FRAMES[take][i][3]), float(FRAMES[take][i][4])
         down = any(0 <= i - c + 2 < 7 for c in marks["click"])
@@ -233,127 +200,120 @@ def mix():
 
     # ---- the village: engines by how far away they are
     v = FRAMES["village"]
-    for column, kind in ((3, "heli"), (4, "plane")):
-        far = np.array([float(f[column]) for f in v])
+    crashes = sorted((when("village", at), kind) for kind in ("heli", "plane") for at in MARKS["village"][kind])
+    for m, kind in enumerate(KINDS):
+        far = np.array([float(f[3 + m]) for f in v])
         on = np.flatnonzero(far >= 0)
-        begins, seconds = when("village", on[0]) - 0.7, len(on) / FPS + 0.7
-        far = np.concatenate([np.linspace(far[on[0]] * 1.8, far[on[0]], 42), far[on]])
-        near = np.clip(1.25 - far / (62 if kind == "heli" else 135), 0.0, 1) ** 1.7
+        begins, seconds = when("village", on[0]) - 0.4, len(on) / FPS + 0.4
+        far = np.concatenate([np.linspace(far[on[0]] * 1.5, far[on[0]], 24), far[on]])
+        near = np.clip(1.25 - far / (70 if kind == "heli" else 135), 0.0, 1) ** 1.7
         t = np.arange(int(seconds * SR)) / SR
-        env = np.interp(t, np.arange(len(near)) / FPS, near)
+        env = np.interp(t, np.arange(len(near)) / FPS, near) * np.minimum(1, t / 0.4)
         speed = np.interp(t, np.arange(len(far)) / FPS, np.convolve(np.gradient(far, 1 / FPS), np.ones(9) / 9, "same"))
-        higher = np.clip(1 - speed / 340, 0.85, 1.3)
+        higher = np.clip(1 - speed / 340, 0.85, 1.3) * (0.92 + 0.035 * m)
         noise = low(rng.normal(0, 1, len(t)), 900) * 3
         if kind == "heli":  # blades that beat the air, and an engine that is about to give up
             beat = np.cumsum(11.5 * higher * (1 + 0.10 * np.sin(t * 9) * (t / t[-1]))) / SR
             chop = np.exp(-(beat % 1) * 7)
             whine = np.sin(2 * np.pi * np.cumsum(610 * higher * (1 + 0.05 * np.sin(t * 13) + 0.25 * (t / t[-1]) ** 3)) / SR) * 0.05
             data = (noise * chop * 0.75 + low(chop - chop.mean(), 160) * 1.6 + whine) * env
-            for i in range(int(seconds * 11.5 / 2)):
-                add(begins + i * 2 / 11.5, f"mob/enderdragon/wings{i % 6 + 1}", 0.25 * float(np.interp(i * 2 / 11.5, t, env)), 1.7)
-        else:  # four old engines in a dive that only gets steeper
+        else:  # old engines in a dive that only gets steeper
             data = np.zeros(len(t))
             for hz in (81, 83.5, 87, 90):
                 phase = np.cumsum(hz * higher * (1 + 0.55 * (t / t[-1]) ** 2)) / SR
                 data += low(((phase % 1) - 0.5) * 2, 1500) * 0.42
-            howl = np.sin(2 * np.pi * np.cumsum(420 + 780 * (t / t[-1]) ** 1.6 + 8 * np.sin(t * 40)) / SR) * 0.16 * (t / t[-1])
+            howl = np.sin(2 * np.pi * np.cumsum(higher * (420 + 780 * (t / t[-1]) ** 1.6 + 8 * np.sin(t * 40))) / SR) * 0.16 * (t / t[-1])
             data = (data + howl + noise * 0.5 * (t / t[-1])) * env
         fade = int(0.02 * SR)
         data[-fade:] *= np.linspace(1, 0, fade)
-        lay(begins, data, 0.5 if kind == "heli" else 0.62)
-    heli, plane = (when("village", MARKS["village"][w][0]) for w in ("heli", "plane"))
-    lay(heli, thump(0.75, 1.6))
-    add(heli, "ambient/weather/thunder1", 0.45, 0.8)
-    add(heli + 0.02, "random/explode1", 0.9, 0.7)
-    lay(plane, thump(1.3, 3.0))
-    lay(plane + 0.35, thump(0.7, 1.8))
-    for name, pitch in (("random/explode1", 0.55), ("random/explode3", 0.65), ("ambient/weather/thunder2", 0.6), ("ambient/weather/thunder3", 0.85)):
+        lay(begins, data, 0.30 if kind == "heli" else 0.34, (1, 0.65) if m % 2 else (0.65, 1))
+    plane = crashes[-1][0]
+    for i, (at, kind) in enumerate(crashes[:-1]):
+        lay(at, thump(0.55, 1.2))
+        add(at, f"random/explode{i % 4 + 1}", 0.75, 0.62 + 0.05 * (i % 4), ((1, 0.6), (0.6, 1))[i % 2])
+    lay(plane, thump(1.3, 2.4))
+    lay(plane + 0.25, thump(0.6, 1.4))
+    for name, pitch in (("random/explode1", 0.55), ("random/explode3", 0.65), ("ambient/weather/thunder2", 0.75), ("ambient/weather/thunder3", 0.95)):
         add(plane, name, 0.9, pitch)
     for i in range(16):  # what comes down again
-        add(plane + 0.9 + rng.uniform(0, 1.6), ("step/stone1", "step/grass3", "block/iron_trapdoor/close2", "random/bowhit2")[i % 4], rng.uniform(0.15, 0.4), rng.uniform(0.5, 0.9), (rng.uniform(0.3, 1), rng.uniform(0.3, 1)))
+        add(plane + 0.6 + rng.uniform(0, 1.2), ("step/stone1", "step/grass3", "block/iron_trapdoor/close2", "random/bowhit2")[i % 4], rng.uniform(0.15, 0.4), rng.uniform(0.5, 0.9), (rng.uniform(0.3, 1), rng.uniform(0.3, 1)))
     end = (START[0] + LONG[0]) / FPS
     # the ears after that: everything dull for a while, and a tone in them
-    a, b = int((plane + 0.55) * SR), int((plane + 2.7) * SR)
+    a, b = int((plane + 0.4) * SR), int((plane + 1.7) * SR)
     dull = low(out[a:b].astype(np.float64), 480)
     part = np.clip(np.minimum(np.linspace(0, 6, b - a), np.linspace(2.2, 0, b - a)), 0, 1)[:, None]
     out[a:b] = (out[a:b] * (1 - part) + dull * 1.1 * part).astype(np.float32)
-    t = np.arange(int(3.0 * SR)) / SR
-    lay(plane + 0.3, np.sin(2 * np.pi * 3950 * t) * np.minimum(1, t * 5) * np.exp(-t * 1.25), 0.075)
+    t = np.arange(int(2.2 * SR)) / SR
+    lay(plane + 0.2, np.sin(2 * np.pi * 3950 * t) * np.minimum(1, t * 5) * np.exp(-t * 1.7), 0.07)
     for i in range(5):  # boots, and at last the rifles
-        for s in range(9):
-            add(plane + 2.25 + 0.12 * i + s * 0.27 + rng.uniform(-0.02, 0.02), f"step/grass{rng.integers(1, 7)}", 0.10 + 0.05 * s, rng.uniform(0.8, 0.95), (rng.uniform(0.5, 1), rng.uniform(0.5, 1)))
-        at = plane + 4.35 + 0.17 * i
+        for s in range(6):
+            add(plane + 1.1 + 0.08 * i + s * 0.24 + rng.uniform(-0.02, 0.02), f"step/grass{rng.integers(1, 7)}", 0.12 + 0.07 * s, rng.uniform(0.8, 0.95), (rng.uniform(0.5, 1), rng.uniform(0.5, 1)))
+        at = plane + 2.5 + 0.13 * i
         pan = [(1, 1), (1, 0.45), (0.45, 1), (0.9, 0.6), (0.6, 0.9)][i]
         add(at, "item/crossbow/loading_middle1", 0.7, 1.25, pan, end)
         add(at + 0.05, "block/iron_trapdoor/close1", 0.55, 1.9, pan, end)
         add(at + 0.13, "block/iron_door/close2", 0.35, 2.2, pan, end)
-    add(end - 0.42, "block/iron_trapdoor/close3", 0.95, 1.55, until=end)
-    add(end - 0.34, "item/crossbow/loading_end", 0.9, 1.1, until=end)
+    add(end - 0.36, "block/iron_trapdoor/close3", 0.95, 1.55, until=end)
+    add(end - 0.28, "item/crossbow/loading_end", 0.9, 1.1, until=end)
 
     # ---- the cave
     c = MARKS["cave"]
     begins, end = when("cave", 0), when("cave", LONG[1])
     add(begins, "ambient/cave/cave13", 0.35, 1.0, until=end)
-    for at in (2.6, 4.4):
-        add(begins + at, "mob/skeleton/say1", 0.28, 0.9, mono=True)
-    turns, hands, dark = (when("cave", c[w][0]) for w in ("turns", "hands", "dark"))
-    for i in range(5):
-        add(turns + i * 0.13, f"block/bone_block/step{i % 4 + 1}", 0.55, 0.7 + 0.05 * i)
-    add(turns + 0.55, "mob/skeleton/say2", 0.7, 0.6)
-    add(hands + 0.12, "block/bell/bell_use01", 0.8, 0.5)
-    add(hands + 0.12, "item/mace/smash_ground1", 0.7, 0.7)
-    lay(hands + 0.12, thump(0.4, 1.0))
-    n = int(0.75 * SR)
-    lay(dark - 0.1, low(rng.normal(0, 1, n), 700) * np.linspace(0, 1, n) ** 2 * 2.6, 0.5)
+    add(begins + 1.0, "mob/skeleton/say1", 0.35, 0.9, mono=True)
+    turns, hands, claps, dark = (when("cave", c[w][0]) for w in ("turns", "hands", "claps", "dark"))
+    for i in range(4):
+        add(turns + i * 0.11, f"block/bone_block/step{i % 4 + 1}", 0.6, 0.7 + 0.05 * i)
+    add(turns + 0.3, "mob/skeleton/say2", 0.7, 0.6)
+    add(hands + 0.24, "random/bowhit1", 0.35, 0.7)  # its bow on the floor
+    add(hands + 0.25, "block/bone_block/step2", 0.4, 0.9)
+    add(claps, "block/bell/bell_use01", 0.8, 0.5)
+    add(claps, "item/mace/smash_ground1", 0.7, 0.7)
+    lay(claps, thump(0.5, 1.0))
+    n = int((dark + 0.45 - claps) * SR)
+    lay(claps, low(rng.normal(0, 1, n), 700) * np.linspace(0, 1, n) ** 2 * 2.6, 0.5)
     add(dark, "block/respawn_anchor/deplete1", 0.7, 0.6)
 
     # ---- where the arrows are
     d = MARKS["domain"]
-    begins, end = when("domain", CUTS[2][1]), when("domain", CUTS[2][1] + LONG[2])
-    many = np.array([int(f[3]) for f in FRAMES["domain"]])
-    lay(begins - 0.02, thump(1.1, 2.4))
+    begins, end = when("domain", 0), when("domain", LONG[2])
+    lay(begins - 0.02, thump(1.1, 1.8))
     add(begins, "block/end_portal/endportal", 0.32, 0.6, until=end)
     seconds = LONG[2] / FPS
-    lay(begins, loop("item/elytra/elytra_loop", seconds, [0.1, 0.12, 0.16], [0.35, 0.4, 0.45]))
-    said, last = 0, -9
-    for i, m in enumerate(many):  # each one is heard, as long as there are not too many
-        if m > said and i - last >= (1 if m < 60 else 2) and m < 9999:
-            add(begins + i / FPS, "random/bow", 0.5 if m <= 10 else 0.32, rng.uniform(1.1, 1.5) + min(0.6, np.log10(m) * 0.13), (rng.uniform(0.4, 1), rng.uniform(0.4, 1)), end)
-            last = i
-        said = max(said, m)
-    full = begins + int(np.argmax(many >= 9999)) / FPS
-    swarm = np.interp(np.linspace(0, seconds, 200), [0, 2.5, 4.8, full - begins, full - begins + 0.35, seconds], [0, 0.02, 0.22, 0.55, 0.12, 0.12])
-    lay(begins, loop("item/elytra/elytra_loop", seconds, swarm, [1.2, 1.4, 1.9]))
+    lay(begins, loop("item/elytra/elytra_loop", seconds, [0.22, 0.26, 0.2, 0.12, 0.12], [1.2, 1.3, 1.2, 1.0, 1.0]))
+    lay(begins, loop("item/elytra/elytra_loop", seconds, [0.12, 0.14, 0.16], [0.35, 0.4, 0.45]))
+    for i in range(26):  # ten thousand of them that tremble a little
+        add(begins + rng.uniform(0, 1.6), f"item/armor/equip_iron{i % 6 + 1}", rng.uniform(0.03, 0.10), rng.uniform(1.5, 2.0), (rng.uniform(0.2, 1), rng.uniform(0.2, 1)), end)
     arm, turned, shot = (when("domain", d[w][0]) for w in ("arm", "turned", "shot"))
-    add(arm + 0.1, "mob/skeleton/say3", 0.8, 0.55)
-    for i in range(26):  # all of them at once, look here
-        add(turned + rng.uniform(0, 0.42), f"item/armor/equip_iron{i % 6 + 1}", 0.3, rng.uniform(1.2, 1.9), (rng.uniform(0.3, 1), rng.uniform(0.3, 1)), end)
-    add(turned + 0.45, "mob/warden/heartbeat_1", 1.0, 0.8, until=end)
+    add(arm, "mob/skeleton/say3", 0.8, 0.55)
+    for i in range(30):  # all of them at once, look here
+        add(turned + rng.uniform(0, 0.36), f"item/armor/equip_iron{i % 6 + 1}", 0.3, rng.uniform(1.2, 1.9), (rng.uniform(0.3, 1), rng.uniform(0.3, 1)), end)
+    add(turned + 0.38, "mob/warden/heartbeat_1", 1.0, 0.8, until=end)
     for i in range(14):
-        add(shot + rng.uniform(0, 0.14), "random/bow", 0.5, rng.uniform(0.6, 1.0), (rng.uniform(0.4, 1), rng.uniform(0.4, 1)), end)
+        add(shot + rng.uniform(0, 0.1), "random/bow", 0.5, rng.uniform(0.6, 1.0), (rng.uniform(0.4, 1), rng.uniform(0.4, 1)), end)
     n = int((end - shot) * SR)
     lay(shot, low(rng.normal(0, 1, n), 2600) * np.linspace(0.1, 1, n) ** 1.6, 0.7)
     for i in range(5):
         add(end - 0.015 + i * 0.012, f"random/bowhit{i % 4 + 1}", 0.8, 0.7 + 0.08 * i)
-    lay(end, thump(0.8, 0.7))
+    lay(end, thump(0.8, 0.5))
 
     # ---- the mine
     m = MARKS["mine"]
     begins = when("mine", 0)
     first, second, third, seen, pause = (when("mine", m[w][0]) for w in ("first", "second", "third", "seen", "pause"))
-    add(first - 0.62, "step/stone1", 0.42, 0.75, (1, 0.6), mono=True)
-    add(first - 0.30, "step/stone4", 0.5, 0.7, (1, 0.6), mono=True)
-    add(first + 0.45, "ambient/cave/cave1", 0.42, 1.0, until=second)
-    add(second - 0.75, "step/stone2", 0.5, 0.7, (0.6, 1), mono=True)
-    add(second - 0.45, "step/stone5", 0.6, 0.65, (0.6, 1), mono=True)
-    add(second - 0.42, "block/bone_block/step2", 0.35, 0.7, (0.6, 1), mono=True)
-    add(second + 0.4, "ambient/cave/cave5", 0.5, 1.0, until=third)
-    for i in range(6):  # more and more feet, and then none
-        add(third - 0.85 + i * 0.12, f"step/stone{i % 6 + 1}", 0.35 + 0.06 * i, 0.6 + 0.04 * (i % 3), (rng.uniform(0.5, 1), rng.uniform(0.5, 1)), mono=True)
+    # what everybody who ever played it knows: right behind them, and over as soon as they look
+    add(first, "random/fuse", 0.75, 0.5, (0.75, 1), first + 0.85, mono=True)
+    add(first + 1.0, "ambient/cave/cave1", 0.3, 1.0, until=second)
+    add(second, "random/fuse", 0.95, 0.5, (1, 0.75), second + 0.75, mono=True)
+    add(second + 1.0, "ambient/cave/cave5", 0.35, 1.0, until=third)
+    for i in range(5):  # and now it is not one
+        add(third + 0.05 * i, "random/fuse", 0.6, 0.5 + 0.03 * i, ((1, 0.5), (0.5, 1))[i % 2], seen + 0.1, mono=True)
     lay(seen, thump(0.55, 1.2))
     add(seen, "block/bell/resonate", 0.35, 0.55, until=pause)
-    for i in range(3):
-        add(seen + 0.55 + i * 0.62, "mob/warden/heartbeat_2", 0.9, 0.9 + 0.08 * i, until=pause)
+    for i, name in enumerate(("mob/zombie/say1", "mob/skeleton/say1", "mob/spider/say2", "mob/zombie/say3", "mob/enderman/idle1")):
+        add(seen + 0.1 + i * 0.16, name, 0.45, 0.85, (rng.uniform(0.4, 1), rng.uniform(0.4, 1)), pause, mono=True)
+    for i in range(2):
+        add(seen + 0.45 + i * 0.5, "mob/warden/heartbeat_2", 0.9, 0.9 + 0.08 * i, until=pause)
     for i in m["click"]:
         add(when("mine", i), "random/click_stereo", 0.4)
     out[int((when("mine", LONG[3]) + 0.12) * SR):] = 0

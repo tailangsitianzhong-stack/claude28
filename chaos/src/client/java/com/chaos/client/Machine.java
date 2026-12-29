@@ -33,14 +33,14 @@ public final class Machine implements Prop {
 	private final List<Vec3> tumbles = new ArrayList<>();
 
 	/** From when it is seen, when it hits, where on it it burns, and how fast its pieces fly. */
-	public Machine(List<Box> boxes, Function<Float, Pose> way, float from, float crash, Vec3 burns, double thrown) {
+	public Machine(List<Box> boxes, Function<Float, Pose> way, float from, float crash, Vec3 burns, double thrown, long seed) {
 		this.boxes = boxes;
 		this.way = way;
 		this.from = from;
 		this.crash = crash;
 		this.burns = burns;
 		this.thrown = thrown;
-		Random random = new Random(9);
+		Random random = new Random(seed);
 		for (int i = 0; i < boxes.size(); i++) {
 			off.add(new Vec3(random.nextGaussian(), 0.9 + random.nextDouble() * 1.2, random.nextGaussian()));
 			tumbles.add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(300));
