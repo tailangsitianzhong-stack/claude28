@@ -3,6 +3,7 @@ package com.dreamhouse.client.mixin;
 import com.dreamhouse.client.Show;
 import com.dreamhouse.client.Shot;
 import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -49,6 +50,13 @@ public abstract class CameraMixin {
 			new Vector3f(-1, 0, 0).rotate(rotation, left);
 			setPosition(shot.eye());
 			detached = true;
+		}
+	}
+
+	@Inject(method = "extractRenderState", at = @At("TAIL"))
+	private void dreamhouse$walks(CameraRenderState cameraState, float partialTick, CallbackInfo ci) {
+		if (Show.plays()) {
+			Show.rock(cameraState.entityRenderState);
 		}
 	}
 

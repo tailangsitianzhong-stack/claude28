@@ -1,6 +1,8 @@
 package com.dreamhouse.client;
 
 import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
 
 /** One shot after another in one place. */
 abstract class Clip {
@@ -23,6 +25,19 @@ abstract class Clip {
 	abstract long day(float t);
 
 	abstract List<Role> cast();
+
+	/** Through whose eyes it is seen, or null if through nobody's. */
+	Gamer.Now eyes(float t) {
+		return null;
+	}
+
+	/** What they have in their nine slots. */
+	List<ItemStack> carries(float t) {
+		return List.of();
+	}
+
+	/** What is on the screen in front of all that. */
+	void screen(float t, GuiGraphicsExtractor graphics) {}
 
 	/** What goes on besides, a twentieth of a second at a time. */
 	void tick(float t) {}
