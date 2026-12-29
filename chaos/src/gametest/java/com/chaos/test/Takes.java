@@ -474,55 +474,43 @@ public class Takes implements FabricClientGameTest {
 		context.waitTicks(40);
 		server.runOnServer(s -> Sets.mine(s.overworld()));
 		run("kill @e[type=item]", "effect clear @p");
-		stand(p, 0, 0.3);
+		stand(p, -0.42, 0.3);
 		context.waitTicks(40);
-		double first = 1.8; // the hiss begins, and in the same moment they are round
-		double second = 6.4;
-		double third = 10.9;
-		double round = 0.08;
-		double pause = 13.0;
+		Track track = Track.of("mine"); // somebody who digs, and looks behind them three times
+		double first = track.turn(0);
+		double second = track.turn(1);
+		double third = track.turn(2);
+		double pause = third + 1.75;
 		Film film = film("mine", (t, eye) -> {
-			Film.View ahead = new Film.View(p.yaw(), 0);
-			if (t < first + round) {
-				return t < 0.7 ? ahead.and(0, 7) : t < 1.2 ? ahead.and(1, 16) : ahead.and(0, 33);
-			}
-			if (t < second + round) {
-				double u = t - first - round;
-				return u < 1.1 ? ahead.and(177, 3) : u < 1.55 ? ahead.and(199, 7) : u < 2.0 ? ahead.and(157, -3) : u < 2.6 ? ahead.and(181, 2)
-						: t < 5.2 ? ahead.and(360, 10) : t < 5.8 ? ahead.and(361, 17) : ahead.and(359, 34);
-			}
-			if (t < third + round) {
-				double u = t - second - round;
-				return u < 1.0 ? ahead.and(184, 2) : u < 1.4 ? ahead.and(156, -5) : u < 1.85 ? ahead.and(202, 12) : u < 2.5 ? ahead.and(180, -2)
-						: t < 10.0 ? ahead.and(360, 26) : ahead.and(362, 37);
-			}
-			return ahead.and(540, t < third + round + 1.0 ? -2 : -5);
+			double[] look = track.at("look", (int) Math.round(t * Film.FPS));
+			return new Film.View(p.yaw() + look[0], look[1]);
 		});
+		film.track = track;
 		var input = context.getInput();
-		input.holdMouse(0);
+		film.note = t -> {
+			Vec3 me = film.eye();
+			Vec3 o = p.point(0, 0, 0);
+			Vec3 c = p.point(0, 0, 1).subtract(o);
+			return String.format(Locale.ROOT, "%.2f\t%.2f", me.subtract(o).dot(c), me.subtract(o).cross(c).y);
+		};
 		film.at(first, () -> film.mark("first"));
-		film.at(first + 0.05, () -> input.releaseMouse(0));
-		film.at(first + round + 0.45, () -> film.mark("nobody"));
-		film.at(first + round + 2.95, () -> input.holdMouse(0));
+		film.at(first + 0.5, () -> film.mark("nobody"));
 		film.at(second, () -> film.mark("second"));
-		film.at(second + 0.05, () -> input.releaseMouse(0));
-		film.at(second + round + 0.45, () -> film.mark("nobody"));
-		film.at(second + round + 2.85, () -> {
-			input.holdMouse(0);
-			monsters(p);
+		film.at(second + 0.5, () -> film.mark("nobody"));
+		film.at(third - 1.0, () -> {
+			monsters(p, 1.5);
 			run("setblock " + pos(p, 0, 3, -3) + " light[level=12]", "setblock " + pos(p, 0, 5, -8) + " light[level=13]");
 		});
 		film.at(third, () -> film.mark("third"));
-		film.at(third + 0.05, () -> input.releaseMouse(0));
-		film.at(third + round + 0.4, () -> film.mark("seen"));
-		film.at(third + round + 0.75, () -> film.feet.go(false, List.of(p.point(0, 0, 1.2)))); // back, as far as the wall lets them
-		film.at(third + round + 1.1, film.feet::stop);
+		film.at(third + 0.35, () -> film.mark("seen"));
+		film.at(third + 0.8, () -> film.feet.go(false, List.of(p.point(0, 0, 4)))); // back, as far as the wall lets them
+		film.at(third + 0.95, film.feet::stop);
 		film.roll(pause);
 		film.mark("pause");
 		input.pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
 		double[] cursor = {Film.WIDTH * 0.5, Film.HEIGHT * 0.5};
 		film.note = t -> String.format(Locale.ROOT, "%.1f\t%.1f", cursor[0] / Film.WIDTH, cursor[1] / Film.HEIGHT);
-		moves(film, cursor, "menu.returnToMenu", 0.12, 0.42);
+		moves(film, cursor, "menu.returnToMenu", 0.15, track, "click");
 		film.mark("click");
 		// what the game shows then, but without leaving: the threads of a test wait for one another for ever if the world ends inside it
 		context.runOnClient(client -> {
@@ -533,28 +521,30 @@ public class Takes implements FabricClientGameTest {
 		context.runOnClient(client -> client.setScreen(new TitleScreen(false)));
 		context.waitTicks(3);
 		film.mark("title");
-		moves(film, cursor, "menu.quit", 0.05, 0.45);
+		moves(film, cursor, "menu.quit", 0.1, track, "quit");
 		film.mark("click");
 		film.roll(film.now() + 0.2);
 		film.end();
 		context.runOnClient(client -> client.setScreen(null));
 	}
 
-	/** The hand on the mouse: waits a little, then goes to that button. */
-	private void moves(Film film, double[] cursor, String button, double waits, double needs) {
+	/** The hand on the mouse: waits a little, then goes to that button, the way somebody once went to one. */
+	private void moves(Film film, double[] cursor, String button, double waits, Track track, String way) {
 		double from = film.now() + waits;
 		double[] start = cursor.clone();
 		film.note = t -> {
-			double part = Math.min(1, Math.pow(Shot.smooth(from, from + needs, t), 0.8));
+			double[] part = track.at(way, (int) Math.max(0, Math.round((t - from) * Film.FPS)));
 			double[] to = where(button);
 			if (to != null) {
-				cursor[0] = Mth.lerp(part, start[0], to[0]);
-				cursor[1] = Mth.lerp(part, start[1], to[1]) - Math.sin(part * Math.PI) * Film.HEIGHT * 0.03;
+				double x = to[0] - start[0];
+				double y = to[1] - start[1];
+				cursor[0] = start[0] + x * part[0] - y * part[1];
+				cursor[1] = start[1] + y * part[0] + x * part[1];
 				context.getInput().setCursorPos(cursor[0], cursor[1]);
 			}
 			return String.format(Locale.ROOT, "%.4f\t%.4f", cursor[0] / Film.WIDTH, cursor[1] / Film.HEIGHT);
 		};
-		film.roll(from + needs + 0.12);
+		film.roll(from + (track.many(way) - 1) / (double) Film.FPS + 0.05);
 	}
 
 	private double[] where(String button) {
@@ -574,14 +564,14 @@ public class Takes implements FabricClientGameTest {
 	}
 
 	/** All of them, as close as they will stand, looking at one and the same. */
-	private void monsters(Place p) {
+	private void monsters(Place p, double nearer) {
 		Random random = new Random(5);
 		String[] small = {"zombie", "creeper", "skeleton", "husk", "witch", "stray", "drowned", "bogged", "pillager", "vindicator", "creeper", "zombie", "piglin_brute"};
 		String[] tall = {"enderman", "wither_skeleton", "zombie", "enderman", "ravager", "husk", "wither_skeleton"};
 		List<String> all = new ArrayList<>();
 		int next = 0;
 		for (int row = 0; row < 15; row++) {
-			double c = -2.7 - row * 1.0;
+			double c = -2.7 + nearer - row * 1.0;
 			double wide = Sets.wide((int) Math.ceil(-c)) - 0.1;
 			int many = (int) Math.round(wide * 2 / 1.05) + 1;
 			for (int i = 0; i < many; i++) {

@@ -28,3 +28,7 @@ with elbows, knees and fingers, and the throne); and `tools/looks.py` paints the
     CHAOS_FILM=/tmp/take CHAOS_TAKES=village xvfb-run -a ./gradlew runClientGameTest   # cave,domain,mine
     #   for a draft: CHAOS_WIDE=480 CHAOS_EVERY=6 (under two minutes)
     python3 tools/edit.py /tmp/take <unpacked textures of the game> ~/.gradle/caches/fabric-loom/assets out/chaos.mp4 [every nth picture: 1, or 3 for a preview] [-mine: only that one]
+
+In the mine nobody's movements are made up: `src/gametest/resources/mine.tsv` (from `tools/hands.py`) is how real people looked, walked and dug when
+they turned round while digging, out of the recordings of OpenAI's Video-Pre-Training; `Track` plays it in the game. `hands.py` wants the three
+recordings it names, and `buttons.json`: `[recording, from line, to line of the click, x, y]` for ways of a mouse to a button.

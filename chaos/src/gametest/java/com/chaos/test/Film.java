@@ -105,6 +105,8 @@ final class Film {
 	/** What is put right on the client after each tick, before it is seen. */
 	Consumer<Minecraft> after = client -> {};
 	final Feet feet;
+	/** Somebody's own movements, instead of made up ones. */
+	Track track;
 	/** What else is written down of each picture. */
 	DoubleFunction<String> note = seconds -> "";
 
@@ -157,7 +159,7 @@ final class Film {
 			if (hand == null) {
 				hand = new Hand(folder.getFileName().toString().hashCode(), view.yaw, view.pitch);
 			}
-			View now = hand.at(t, view);
+			View now = track == null ? hand.at(t, view) : view;
 			yaw = now.yaw;
 			pitch = now.pitch;
 			float seenYaw = (float) yaw;
@@ -185,7 +187,12 @@ final class Film {
 			while (!cues.isEmpty() && cues.getFirst().seconds <= now() + 1e-6) {
 				cues.removeFirst().what.run();
 			}
-			feet.tick();
+			int tick = (int) Math.round(now() * 20);
+			if (track != null && tick < track.many("keys")) {
+				feet.press(track.at("keys", tick));
+			} else {
+				feet.tick();
+			}
 			context.waitTick();
 			context.runOnClient(client -> {
 				client.getToastManager().clear();

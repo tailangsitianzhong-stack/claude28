@@ -15,6 +15,7 @@ final class Feet {
 	private final boolean[] down = new boolean[5];
 	private boolean runs;
 	private int jumps;
+	private boolean digs;
 
 	Feet(ClientGameTestContext context) {
 		this.context = context;
@@ -37,6 +38,30 @@ final class Feet {
 
 	void jump() {
 		jumps = 2;
+	}
+
+	/** W, S, D, A, space, control and the button of the mouse, as somebody held them. */
+	void press(double[] keys) {
+		TestInput input = context.getInput();
+		for (int key = 0; key < 4; key++) {
+			set(input, key, keys[key] > 0);
+		}
+		set(input, 4, keys[5] > 0);
+		if (keys[4] > 0) {
+			jumps = 2;
+			input.holdKey(options -> options.keyJump);
+		} else if (jumps > 0) {
+			jumps = 0;
+			input.releaseKey(options -> options.keyJump);
+		}
+		if (digs != keys[6] > 0) {
+			digs = !digs;
+			if (digs) {
+				input.holdMouse(0);
+			} else {
+				input.releaseMouse(0);
+			}
+		}
 	}
 
 	void tick() {
