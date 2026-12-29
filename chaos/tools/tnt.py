@@ -215,7 +215,7 @@ def scream(seconds, pitch, mouth=(1.15,), shakes=(0.05, 6.5), rough=0.2, loud=(1
         out[a:a + len(g)] += g[:len(out) - a] * strong
         t += 1 / f
         k += 1
-    out = band(out[:n], 230, 7500)
+    out = band(out[:n], 130, 6500)
     out = np.tanh(out / np.sqrt((out ** 2).mean()) * (0.55 + 0.5 * rough))
     out *= np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(loud)), loud)
     out *= np.minimum(1, np.minimum(np.arange(n) / (0.02 * SR), np.arange(n)[::-1] / (0.012 * SR)))
@@ -280,8 +280,8 @@ def mix():
     add(when("one", 14), "mob/villager/idle1", 0.55)
     add(when("one", one["lit"]), "random/fuse", 0.6, until=when("one", one["boom"]))
     add(when("one", one["boom"]), "random/explode1", 0.75)
-    voice(when("one", one["boom"] + 1), 0.7, 1.25, which=3)
-    lay(when("one", one["boom"] + 3), scream(0.42, (330, 620, 700), (1.2, 1.5), (0.03, 9), 0.1, (0.8, 1, 0.4)), 0.42)  # eek
+    voice(when("one", one["boom"] + 1), 0.7, 1.0, which=3)
+    lay(when("one", one["boom"] + 3), scream(0.42, (220, 370, 410), (1.0, 1.15), (0.03, 9), 0.1, (0.8, 1, 0.4)), 0.42)  # eek
     add(when("one", one["boom"] + 33), "step/grass3", 0.6)
     add(when("one", one["boom"] + 48), "mob/villager/no1", 0.95, 0.88)
 
@@ -301,13 +301,13 @@ def mix():
         loop("item/elytra/elytra_loop", flies, lands, [0.3, 0.45, 0.35], [1.1 + 0.3 * power, 1.4 + 0.3 * power])
         # he does not like it: on and on until the ground is there
         long = hit - flies - 0.03
-        voice(flies + 0.01, 0.8, 1.1, which=3)
+        voice(flies + 0.01, 0.8, 0.9, which=3)
         if many == 100:  # like anybody who falls in a cartoon
-            aah = scream(long, (260, 520, 640, 600, 430, 270), (1.05, 1.2, 1.1), (0.05, 6.5), 0.25, (0.6, 1, 1, 0.9), 1)
+            aah = scream(long, (180, 310, 370, 350, 260, 160), (0.92, 1.0, 0.92), (0.05, 6.5), 0.25, (0.6, 1, 1, 0.9), 1)
         elif many == 1000:  # he turns over and over, and so does his voice
-            aah = scream(long, (330, 560, 620, 600, 480), (1.1, 1.3, 1.2), (0.30, 5.2), 0.25, (0.7, 1, 1, 1), 2)
+            aah = scream(long, (210, 330, 360, 350, 280), (0.92, 1.03, 0.95), (0.30, 5.2), 0.25, (0.7, 1, 1, 1), 2)
         else:  # the air is thin up there
-            aah = scream(long, (420, 800, 980, 1040, 900, 520), (1.3, 1.75, 1.7, 1.3), ((0.05, 0.10, 0.06), 11.0), 0.12, (0.7, 1, 0.8, 1), 3)
+            aah = scream(long, (260, 440, 520, 540, 470, 290), (1.0, 1.22, 1.2, 1.0), ((0.05, 0.10, 0.06), 11.0), 0.12, (0.7, 1, 0.8, 1), 3)
         lay(flies + 0.03, aah, 0.85)
         lay(flies + 0.19, band(aah, 250, 2200), 0.16, (0.4, 1))
         loop("item/elytra/elytra_loop", lands, hit, [0.2, 0.8], [1.9, 1.2])
@@ -323,11 +323,11 @@ def mix():
                 add(hit + 0.03 * k, f"dig/{'wood' if many == 100 else 'gravel'}{k + 1}", 0.7, 0.8 + 0.1 * k, until=ends)
         voice(hit + 0.01, 0.9, 0.8, ends, 4)
         if many == 10000:  # under water he goes on
-            glub = scream(0.5, (420, 330, 260), (1.0, 0.8), (0.12, 9), 0.2, (1, 0.8, 0.5), 5)
+            glub = scream(0.5, (290, 230, 180), (0.95, 0.8), (0.12, 9), 0.2, (1, 0.8, 0.5), 5)
             t = np.arange(len(glub)) / SR
             lay(hit + 0.10, band(glub, 150, 750) * (0.35 + 0.65 * np.maximum(0, np.sin(2 * np.pi * 15 * t))) * 2.2, 0.75)
         else:  # with his head in it: mmmh! mmmh!
-            for k, (late, high) in enumerate(((0.20, 1.35), (0.43, 1.6))):
+            for k, (late, high) in enumerate(((0.20, 1.1), (0.43, 1.25))):
                 data = sound("mob/villager/no2" if many == 100 else "mob/villager/haggle2").mean(1)
                 data = data[int(0.05 * SR):int(0.26 * SR)]
                 data = np.interp(np.arange(0, len(data) - 1, high), np.arange(len(data)), data)
@@ -339,7 +339,7 @@ def mix():
     begins, lit, boom, burns = when("million", 10), when("million", m["lit"]), when("white"), when("burns")
     add(begins + 0.1, "mob/villager/idle3", 0.8, until=lit)
     rush(begins + 0.45, boom - 0.02, [0, 0.10, 0.30, 0.45], 25, 130)
-    for late, name, high in ((0.12, "idle3", 1.25), (0.42, "haggle2", 1.5), (0.68, "haggle1", 1.9)):  # hm? hm?? HM???
+    for late, name, high in ((0.12, "idle3", 1.05), (0.42, "haggle2", 1.2), (0.68, "haggle1", 1.45)):  # hm? hm?? HM???
         add(lit + late, f"mob/villager/{name}", 0.75, high, until=boom - 0.03)
     loop("item/elytra/elytra_loop", begins + 0.42, begins + 1.6, [0, 0.45, 0], [0.8, 1.4, 0.8])
     for k in range(14):
@@ -357,7 +357,7 @@ def mix():
     loop("fire/fire", burns + 0.6, white + 0.02, [0, 0.3, 0.6, 0.7], [1.0, 0.8, 0.7])
     # deep at first, and then there is no end to how high it goes
     long = white - burns - 0.32
-    aah = scream(long, (230, 300, 380, 520, 760, 1080, 1500), (1.0, 1.1, 1.25, 1.5, 1.9), ((0.03, 0.06, 0.14), (5.0, 7.0, 15.0)), 0.35, (0.6, 0.8, 1, 1, 1), 4)
+    aah = scream(long, (150, 185, 230, 300, 390, 500, 640), (0.88, 0.92, 1.0, 1.1, 1.25), ((0.03, 0.06, 0.14), (5.0, 7.0, 15.0)), 0.35, (0.6, 0.8, 1, 1, 1), 4)
     lay(burns + 0.30, aah, 1.0)
     lay(burns + 0.42, band(aah, 250, 2500), 0.22, (1, 0.4))
     # gone at once, and nothing to be heard; and then, quite calmly:
@@ -376,7 +376,7 @@ def mix():
     add(lands, "random/pop", 0.6, 1.3)
     add(lands + 0.03, "random/orb", 0.55, 1.0)
     data = sound("mob/villager/idle2").mean(1)[int(0.12 * SR):]
-    data = np.interp(np.arange(0, len(data) - 1, 1.3), np.arange(len(data)), data)
+    data = np.interp(np.arange(0, len(data) - 1, 1.1), np.arange(len(data)), data)
     lay(lands + 0.18, echo(data, 0.09, 0.6, 6), 0.75)  # from above
     out = out[:int(START[-1] / FPS * SR)]
     out[-int(0.15 * SR):] *= np.linspace(1, 0, int(0.15 * SR))[:, None]
