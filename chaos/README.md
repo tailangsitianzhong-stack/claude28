@@ -14,7 +14,8 @@ What the user decided: no line of words, no count, no music, no hiss at the very
 like a bot; the skin is Steve. The frame is that of the jump video (wide picture in the middle, the same blurred behind it). The fighters are
 nobody's: no flags, no signs. The place of the skeleton, its throne and its sign are our own and not those of any series.
 
-The edit (`tools/edit.py`) starts where the eyes go up to the helicopters and plays everything 1.5 times as fast (`SPEED`).
+The edit (`tools/edit.py`) starts where the eyes go up to the helicopters and makes two videos (`PARTS`): the village and the
+skeleton, 1.5 times as fast, and the mine by itself, as fast as it was played (`<name>-mine.mp4`).
 
 The world, the walking, the digging, the blasts, the monsters and the menus are the game's own. `Hand` is the hand on the mouse (throws it, lands
 beside, puts it right, fidgets), `Feet` the fingers on W A S D. Only what the game does not have is drawn by the mod (`src/client`): `Machine`

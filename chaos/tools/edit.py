@@ -15,7 +15,8 @@ FPS, W, H, SR = 60, 1080, 1920, 48000
 WIDE, TALL, TOP_AT = 1080, 608, 656  # the picture in the middle
 TAKES, TEX, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]) / "assets/minecraft/textures", Path(sys.argv[3]), sys.argv[4]
 EVERY = int(sys.argv[5]) if len(sys.argv) > 5 else 1
-SPEED = 1.5  # how much faster than it was played
+# two videos: what is added to the name, the first cut, the one after the last, and how much faster than it was played
+PARTS = [("", 0, 3, 1.5), ("-mine", 3, 4, 1.0)]
 MARK_TEXT = "@Minefoot"
 WHITE = (255, 255, 255)
 
@@ -296,7 +297,9 @@ def mix():
     lay(shot, low(rng.normal(0, 1, n), 2600) * np.linspace(0.1, 1, n) ** 1.6, 0.7)
     for i in range(5):
         add(end - 0.015 + i * 0.012, f"random/bowhit{i % 4 + 1}", 0.8, 0.7 + 0.08 * i)
-    lay(end, thump(0.8, 0.5))
+    last = thump(0.8, 0.5)[:int(0.28 * SR)]  # gone before the mine begins, which is a video of its own
+    last[-int(0.03 * SR):] *= np.linspace(1, 0, int(0.03 * SR))
+    lay(end, last)
 
     # ---- the mine
     m = MARKS["mine"]
@@ -322,20 +325,26 @@ def mix():
 
 
 def main():
-    noise = Path(OUT).with_suffix(".f32")
-    mix().astype(np.float32).tofile(noise)
+    sound_all = mix().astype(np.float32)
     for (take, *_), s, n in zip(CUTS, START, LONG):
         print(f"{s / FPS:6.2f} s  {take:8} {n / FPS:5.2f} s  " + "  ".join(f"{w} {(s + i[0]) / FPS:.2f}" for w, i in MARKS[take].items()))
-    print(f"{START[-1] / FPS:6.2f} s in all, {START[-1] / FPS / SPEED:.2f} s at {SPEED} times the speed")
-    write = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / EVERY), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(noise),
-                              "-af", f"atempo={SPEED},loudnorm=I=-15:TP=-1.5:LRA=14", "-ar", str(SR), "-c:v", "libx264", "-preset", "medium" if EVERY == 1 else "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT], stdin=subprocess.PIPE)
-    with Pool(4) as pool:
-        for data in pool.imap(picture, [int(n * SPEED) for n in range(0, int(START[-1] / SPEED), EVERY)], chunksize=8):
-            write.stdin.write(data)
-    write.stdin.close()
-    if write.wait():
-        raise SystemExit("ffmpeg failed")
-    noise.unlink()
+    for name, a, b, speed in PARTS:
+        out = str(Path(OUT).with_name(Path(OUT).stem + name + ".mp4"))
+        first, after = int(START[a]), int(START[b])
+        noise = Path(out).with_suffix(".f32")
+        sound_all[int(first / FPS * SR):int(after / FPS * SR)].tofile(noise)
+        faster = f"atempo={speed}," if speed != 1 else ""
+        print(f"{out}: {(after - first) / FPS / speed:.2f} s at {speed} times the speed")
+        write = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / EVERY), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(noise),
+                                  "-af", faster + "loudnorm=I=-15:TP=-1.5:LRA=14", "-ar", str(SR), "-c:v", "libx264", "-preset", "medium" if EVERY == 1 else "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                                  "-movflags", "+faststart", "-shortest", out], stdin=subprocess.PIPE)
+        with Pool(4) as pool:
+            for data in pool.imap(picture, [first + int(n * speed) for n in range(0, int((after - first) / speed), EVERY)], chunksize=8):
+                write.stdin.write(data)
+        write.stdin.close()
+        if write.wait():
+            raise SystemExit("ffmpeg failed")
+        noise.unlink()
 
 
 if __name__ == "__main__":
