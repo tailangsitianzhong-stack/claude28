@@ -29,3 +29,6 @@ include 'race'
 
 // Top 5 Skeletons: a countdown of skeletons, card by card. A mod of its own.
 include 'top5'
+
+// The Last Villager: a village is raided, one is left, and gets ready for a long time. A mod of its own.
+include 'grudge'

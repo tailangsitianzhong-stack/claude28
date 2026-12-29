@@ -1,0 +1,64 @@
+// The Last Villager: someone comes to a village, and one is left who does not forget it. A mod of its own.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = providers.gradleProperty('grudge_version').get()
+group = 'com.lastvillager'
+
+base {
+	archivesName = 'lastvillager'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"lastvillager" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "lastvillager-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// only with -Pgrudge, so that "./gradlew runClientGameTest" does not start one more game
+def grudge = providers.gradleProperty("grudge").present
+tasks.named('runClientGameTest') {
+	enabled = grudge
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

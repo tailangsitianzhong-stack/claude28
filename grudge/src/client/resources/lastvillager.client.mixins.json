@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"package": "com.lastvillager.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"ClientClockManagerMixin",
+		"ClientLevelMixin",
+		"EntityRenderDispatcherMixin",
+		"GameRendererMixin",
+		"KeyboardInputMixin",
+		"MouseHandlerMixin",
+		"ParticleEngineMixin",
+		"ToastManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

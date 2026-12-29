@@ -1,0 +1,7 @@
+{
+	"type": "lastvillager:stage",
+	"generator": {
+		"type": "lastvillager:stage",
+		"biome": "lastvillager:stage"
+	}
+}

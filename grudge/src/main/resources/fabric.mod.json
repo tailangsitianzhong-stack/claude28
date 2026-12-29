@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "lastvillager",
+	"version": "${version}",
+	"name": "The Last Villager",
+	"description": "A village is raided. One is left, and gets ready for a long time.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.lastvillager.LastVillager"
+		],
+		"client": [
+			"com.lastvillager.client.LastVillagerClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "lastvillager.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
