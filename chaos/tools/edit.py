@@ -309,49 +309,16 @@ def mix():
     m = MARKS["mine"]
     begins = when("mine", 0)
     first, second, third, seen, pause = (when("mine", m[w][0]) for w in ("first", "second", "third", "seen", "pause"))
-    def hiss(at, until, loud, pan, pitch=0.5):
-        """What everybody who ever played it knows: as low as a creeper's is, there at once, nearer and nearer, and over when they look."""
-        data = sound("random/fuse").mean(1)
-        data = data[np.argmax(np.abs(data) > 0.02):]
-        data = np.interp(np.arange(0, len(data) - 1, pitch), np.arange(len(data)), data)
-        n = int((until - at) * SR)
-        out_ = np.zeros(n)
-        for late, much in ((0, 1.0), (0.12, 1.0), (0.5, 0.9), (0.95, 0.9), (1.4, 0.9)):  # it dies away by itself too soon
-            k = int(late * SR)
-            if k < n:
-                part = data[:n - k]
-                out_[k:k + len(part)] += part * np.minimum(1, np.arange(len(part)) / (0.05 * SR) if late else 1) * much
-        level = np.sqrt(np.convolve(out_ ** 2, np.ones(4800) / 4800, "same")) + 0.002
-        out_ = out_ / level * np.minimum(1, np.arange(n) / (0.06 * SR)) * 0.15 * np.linspace(0.65, 1.25, n)
-        fade = int(0.10 * SR)
-        out_[-fade:] *= np.linspace(1, 0, fade)
-        lay(at, out_, loud, pan)
-
-    def dread(at, until, name, loud, strings):
-        """Nobody there: one of the sounds of the game's own caves, a deep breath under it, and strings that do not agree with one another."""
-        add(at, name, loud, 0.9, until=until)
-        n = int((until - at) * SR)
-        t = np.arange(n) / SR
-        deep = np.sin(2 * np.pi * np.cumsum(52 - 9 * np.minimum(1, t / 1.6)) / SR) * np.minimum(1, t / 0.08) * np.exp(-t * 0.75)
-        for side in (0, 1):
-            high = np.zeros(n)
-            for i, hz in enumerate((466.2, 493.9, 523.3, 698.5, 740.0, 1396.9)):
-                slides = hz * (1 + 0.035 * np.minimum(1, t / 2.2) * (-1) ** i + 0.004 * np.sin(t * (5 + i * 0.7) + i + side))
-                wave = np.cumsum(slides) / SR % 1
-                high += (2 * wave - 1) * (0.7 + 0.3 * np.sin(t * (17 + i * 2.3) + side * 2)) / (1 + i * 0.35)
-            high = low(high, 1900) * np.minimum(1, t / 0.55) ** 1.5 * np.exp(-np.maximum(0, t - 1.1) * 1.3)
-            both = deep * 0.42 + high * strings
-            fade = min(n, int(0.3 * SR))
-            both[-fade:] *= np.linspace(1, 0, fade)
-            lay(at, both, 1.0, (1, 0) if side == 0 else (0, 1))
-
+    # the game's own sounds and nothing done to them: the hiss as low as a creeper's is (it needs a
+    # moment before it is loud, so it begins that much sooner), and its caves
+    quiet = 0.38
     nobody = [when("mine", i) for i in m["nobody"]]
-    hiss(first, nobody[0] + 0.05, 0.75, (0.7, 1))
-    dread(nobody[0], nobody[0] + 3.0, "ambient/cave/cave7", 1.0, 0.030)
-    hiss(second, nobody[1] + 0.05, 0.95, (1, 0.7))
-    dread(nobody[1], third, "ambient/cave/cave9", 0.95, 0.048)
-    for i in range(4):  # and now it is not one
-        hiss(third + 0.13 * i, seen + 0.12, 0.55, ((1, 0.45), (0.45, 1))[i % 2], 0.5 + 0.035 * i)
+    add(first - quiet, "random/fuse", 1.7, 0.5, (0.75, 1), nobody[0] + 0.1, mono=True)
+    add(nobody[0], "ambient/cave/cave1", 0.9, 1.0, until=second)
+    add(second - quiet, "random/fuse", 1.7, 0.5, (1, 0.75), nobody[1] + 0.1, mono=True)
+    add(nobody[1] - 0.8, "ambient/cave/cave5", 0.75, 1.0, until=third)
+    for i, late in enumerate((0, 0.2, 0.45)):  # and now it is not one
+        add(third - quiet + late, "random/fuse", 1.7, 0.5, ((1, 0.8), (0.4, 1), (1, 0.4))[i], seen + 0.1, mono=True)
     lay(seen, thump(0.55, 1.2))
     add(seen, "block/bell/resonate", 0.35, 0.55, until=pause)
     for i, name in enumerate(("mob/zombie/say1", "mob/skeleton/say1", "mob/spider/say2", "mob/zombie/say3", "mob/zombie/say2")):
