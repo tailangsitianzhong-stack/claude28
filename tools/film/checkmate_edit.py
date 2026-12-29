@@ -24,6 +24,7 @@ FINE = 16  # texels of ours to one of the skin
 W = H = 0
 SIZE = 0.0  # the square everything is laid out in
 SKIN = {}
+PLAIN = os.environ.get('FACE', 'plain') == 'plain'  # his own face; or 'sly': brows, narrow eyes, half a smile
 
 
 # ---------------------------------------------------------------- small things
@@ -102,6 +103,8 @@ def load(jar):
 def face(look=0, narrow=0.35, smile=0.0, glow=False):
     """The front of the head: eyes that look aside, lids that come down, a corner of the mouth that goes up."""
     f = SKIN['plain'].copy()
+    if PLAIN:
+        return f
     n = FINE
     lid = float(np.median(f[2 * n:3 * n, 3 * n:5 * n]))
     for col in (1, 5):
@@ -678,7 +681,7 @@ def shot_thinks(r, p, boil):
 
 def shot_king(r, p, boil):
     c = dark(r)
-    cam = Camera((-12 + 7 * p, 23, 42 - 3 * p), (-8.4 if W >= H else -1.5, 23.0 if W >= H else 32.0, 0), 40, -4)
+    cam = Camera((-12 + 7 * p, 23, 42 - 3 * p), (-10.0 if W >= H else -1.5, 23.0 if W >= H else 32.0, 0), 40, -4)
     boxes, _, _ = steve(head=(-6, -9, -6), right=((-13.4, 13.4, 3.4), (-.93, .42, .25)), left=((4.4, 1.6, 3.4), (-.75, -.45, .5)), legs=False, narrow=0.3, smile=0.95)
     c = figure(c, boxes, cam, r, ((-20, 46, 40), 1.25), boil)
     flash = 1 if (r * 24) % 5 > 0.6 else 0.6
@@ -717,11 +720,10 @@ def shot_window(r, p, boil):
     near = out(13.31, 13.40, r)
     cam = Camera((8 - 5 * p, 22, 44 - 11 * near - p), (-1.5, 22.5 + 2.2 * near, 0), 37, 5)
     boxes, _, _ = steve(head=(14, -4, 0), right=(3, 0, -8, 10), left=(3, 0, 8, 10), narrow=0.3)
-
-    def eyes(gray, mask):
-        # all of him is dark but the whites of his eyes
-        return gray
-    c = figure(c, boxes, cam, r, ((46, 34, -8), 1.6), boil, halftone=0.4, news=0.3, fill=0.075, rim=0.14, extra=eyes)
+    c = figure(c, boxes, cam, r, ((46, 34, -8), 1.6), boil, halftone=0.4, news=0.3, fill=0.20 if PLAIN else 0.075, rim=0.14)
+    if PLAIN:
+        return c
+    # all of him is dark but the whites of his eyes
     neck = boxes[1].matrix
     for x0 in (-3.0, 2.0):
         spot = np.array([[x0, -0.40, 4.02, 1], [x0 + 1, -0.40, 4.02, 1], [x0 + 1, -0.98, 4.02, 1], [x0, -0.98, 4.02, 1]]) @ neck.T
