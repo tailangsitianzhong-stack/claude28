@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "dreamhouse-test",
+	"version": "1.0.0",
+	"name": "Dream House tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.dreamhouse.test.Watch"
+		]
+	},
+	"depends": {
+		"dreamhouse": "*"
+	}
+}

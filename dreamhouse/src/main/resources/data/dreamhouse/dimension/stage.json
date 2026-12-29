@@ -1,0 +1,7 @@
+{
+	"type": "dreamhouse:stage",
+	"generator": {
+		"type": "dreamhouse:stage",
+		"biome": "dreamhouse:stage"
+	}
+}

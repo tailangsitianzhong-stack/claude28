@@ -32,3 +32,6 @@ include 'top5'
 
 // The Last Villager: a village is raided, one is left, and gets ready for a long time. A mod of its own.
 include 'grudge'
+
+// Dream House: one goes into a cave, the other builds a very big house. A mod of its own.
+include 'dreamhouse'

@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "dreamhouse",
+	"version": "${version}",
+	"name": "Dream House",
+	"description": "One goes into a cave, the other builds a house. It is a very big house.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.dreamhouse.DreamHouse"
+		],
+		"client": [
+			"com.dreamhouse.client.DreamHouseClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "dreamhouse.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
