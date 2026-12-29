@@ -1,0 +1,64 @@
+// Top 5 Skeletons: the countdown, with the game's own skeletons. A mod of its own.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = providers.gradleProperty('top5_version').get()
+group = 'com.topfive'
+
+base {
+	archivesName = 'topfive'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"topfive" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "topfive-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// only with -Ptop5, so that "./gradlew runClientGameTest" does not start one more game
+def top5 = providers.gradleProperty("top5").present
+tasks.named('runClientGameTest') {
+	enabled = top5
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

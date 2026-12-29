@@ -1,0 +1,7 @@
+{
+	"type": "topfive:stage",
+	"generator": {
+		"type": "topfive:stage",
+		"biome": "topfive:stage"
+	}
+}

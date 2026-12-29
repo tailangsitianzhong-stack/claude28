@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "topfive",
+	"version": "${version}",
+	"name": "Top 5 Skeletons",
+	"description": "Today we have a list of top 5 skeletons.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.topfive.TopFive"
+		],
+		"client": [
+			"com.topfive.client.TopFiveClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "topfive.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

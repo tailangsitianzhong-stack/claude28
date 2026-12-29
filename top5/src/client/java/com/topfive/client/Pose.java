@@ -1,0 +1,131 @@
+package com.topfive.client;
+
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * How a skeleton holds itself. All angles in degrees. Forward and outward are positive, and so is a head that looks up or
+ * to its left; right comes before left.
+ */
+final class Pose {
+	/** How high the hips are, around which all of it turns. */
+	static final float HIPS = 0.72f;
+	private static final int X = 0;
+	private static final int YAW = 3;
+	private static final int CHEST = 7;
+	private static final int HEAD = 10;
+	private static final int JAW = 13;
+	private static final int ARM = 14;
+	private static final int LEG = 22;
+	private static final int MANY = 28;
+
+	private final double[] all;
+
+	private Pose(double[] all) {
+		this.all = all;
+	}
+
+	/** Standing there, arms down. */
+	static Pose at(double x, double y, double z, double yaw) {
+		Pose pose = new Pose(new double[MANY]);
+		return pose.put(X, x, y, z, yaw);
+	}
+
+	private Pose put(int from, double... what) {
+		System.arraycopy(what, 0, all, from, what.length);
+		return this;
+	}
+
+	/** The whole of it: bows, tips over to its right, turns. */
+	Pose lean(double forward, double right, double twist) {
+		return put(YAW + 1, forward, right, twist);
+	}
+
+	/** What is above the hips: bows, turns to its left, tips over to its right. */
+	Pose chest(double forward, double left, double right) {
+		return put(CHEST, forward, left, right);
+	}
+
+	/** Looks up, to its left, tips over to its right. */
+	Pose head(double up, double left, double right) {
+		return put(HEAD, up, left, right);
+	}
+
+	Pose jaw(double open) {
+		return put(JAW, open);
+	}
+
+	/** The upper arm forward (180 is straight up), away from the body, turned outward, and the elbow bent. */
+	Pose right(double forward, double out, double turn, double elbow) {
+		return put(ARM, forward, out, turn, elbow);
+	}
+
+	Pose left(double forward, double out, double turn, double elbow) {
+		return put(ARM + 4, forward, out, turn, elbow);
+	}
+
+	Pose legs(double rightForward, double rightOut, double rightKnee, double leftForward, double leftOut, double leftKnee) {
+		return put(LEG, rightForward, rightOut, rightKnee, leftForward, leftOut, leftKnee);
+	}
+
+	Vec3 where() {
+		return new Vec3(all[X], all[X + 1], all[X + 2]);
+	}
+
+	Pose moved(Vec3 to) {
+		return new Pose(all.clone()).put(X, to.x, to.y, to.z);
+	}
+
+	float yaw() {
+		return (float) all[YAW];
+	}
+
+	float lean(int axis) {
+		return (float) all[YAW + 1 + axis];
+	}
+
+	float chest(int axis) {
+		return (float) all[CHEST + axis];
+	}
+
+	float head(int axis) {
+		return (float) all[HEAD + axis];
+	}
+
+	float jaw() {
+		return (float) all[JAW];
+	}
+
+	float arm(int side, int what) {
+		return (float) all[ARM + 4 * side + what];
+	}
+
+	float leg(int side, int what) {
+		return (float) all[LEG + 3 * side + what];
+	}
+
+	/** One pose after another, each at its time, and softly between them. */
+	static final class Moves {
+		private final java.util.List<double[]> rows = new java.util.ArrayList<>();
+		private Keys keys;
+
+		Moves then(double when, Pose pose) {
+			double[] row = new double[MANY + 1];
+			row[0] = when;
+			System.arraycopy(pose.all, 0, row, 1, MANY);
+			rows.add(row);
+			keys = null;
+			return this;
+		}
+
+		Pose get(double t) {
+			if (keys == null) {
+				keys = new Keys(rows.toArray(double[][]::new));
+			}
+			double[] now = new double[MANY];
+			for (int i = 0; i < MANY; i++) {
+				now[i] = keys.get(t, i + 1);
+			}
+			return new Pose(now);
+		}
+	}
+}

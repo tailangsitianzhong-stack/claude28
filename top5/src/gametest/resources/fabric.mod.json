@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "topfive-test",
+	"version": "1.0.0",
+	"name": "Top 5 Skeletons tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.topfive.test.Watch"
+		]
+	},
+	"depends": {
+		"topfive": "*"
+	}
+}

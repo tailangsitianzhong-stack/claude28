@@ -1,0 +1,18 @@
+{
+	"required": true,
+	"package": "com.topfive.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"ClientLevelMixin",
+		"EntityRenderDispatcherMixin",
+		"GameRendererMixin",
+		"KeyboardInputMixin",
+		"MouseHandlerMixin",
+		"ParticleEngineMixin",
+		"ToastManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

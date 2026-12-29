@@ -26,3 +26,6 @@ include 'elytra'
 
 // Who's the Fastest?: a race up the ranking of what moves in the game, and then somebody who is faster. A mod of its own.
 include 'race'
+
+// Top 5 Skeletons: a countdown of skeletons, card by card. A mod of its own.
+include 'top5'
