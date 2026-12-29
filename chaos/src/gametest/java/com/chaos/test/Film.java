@@ -233,6 +233,9 @@ final class Film {
 		Director.films = false;
 		Director.PROPS.clear();
 		Director.lens = 1;
+		Director.camera = null;
+		Director.acts = null;
+		Director.lift = 0;
 		Director.shakeYaw = Director.shakePitch = Director.shakeRoll = 0;
 		try {
 			Files.write(folder.resolve("sounds.tsv"), heard);

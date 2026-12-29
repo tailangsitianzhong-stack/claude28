@@ -100,7 +100,7 @@ public final class Bones implements Prop {
 	}
 
 	/** Three directions at right angles, turned with whatever they belong to. */
-	private record Axes(Vec3 x, Vec3 y, Vec3 z) {
+	record Axes(Vec3 x, Vec3 y, Vec3 z) {
 		static final Axes PLAIN = new Axes(v(1, 0, 0), v(0, 1, 0), v(0, 0, 1));
 
 		Vec3 of(double a, double b, double c) {
@@ -122,7 +122,7 @@ public final class Bones implements Prop {
 		}
 	}
 
-	private record Painter(PoseStack.Pose at, VertexConsumer buffer, int light) {
+	record Painter(PoseStack.Pose at, VertexConsumer buffer, int light) {
 		void body(Pose p, float seconds) {
 			Axes back = Axes.PLAIN.then(0, p.lean, p.tilt);
 			double breath = 0.12 * Math.sin(seconds * 2.4);

@@ -4,6 +4,7 @@ import com.chaos.client.Arrows;
 import com.chaos.client.Bones;
 import com.chaos.client.Director;
 import com.chaos.client.Domain;
+import com.chaos.client.Ender;
 import com.chaos.client.Fireball;
 import com.chaos.client.Machine;
 import com.chaos.client.Shot;
@@ -57,6 +58,7 @@ public class Takes implements FabricClientGameTest {
 		takes.put("cave", this::cave);
 		takes.put("domain", this::domain);
 		takes.put("plains", this::plains);
+		takes.put("dusk", this::dusk);
 		takes.put("mine", this::mine);
 		String only = System.getenv("CHAOS_TAKES");
 		context.getInput().resizeWindow(Film.WIDTH, Film.HEIGHT);
@@ -595,6 +597,181 @@ public class Takes implements FabricClientGameTest {
 	private void land(Place p, double a, double c) {
 		double y = server.computeOnServer(s -> high(s.overworld(), p.point(a, 0, c)));
 		run("tp @p " + p.at(a, y - p.y(), c) + " " + p.yaw() + " 0");
+	}
+
+	// ---------------------------------------------------------------- the enderman at dusk
+
+	/** Of the places on the way from one to the next, where it is now. */
+	private static double[] between(double[][] all, double t) {
+		int i = 0;
+		while (i < all.length - 2 && t >= all[i + 1][0]) {
+			i++;
+		}
+		double part = Shot.smooth(all[i][0], all[i + 1][0], t);
+		double[] now = new double[all[i].length];
+		for (int k = 1; k < now.length; k++) {
+			now[k] = Mth.lerp(part, all[i][k], all[i + 1][k]);
+		}
+		return now;
+	}
+
+	private void dusk() {
+		Place p = Place.DUSK;
+		run("time set 12600");
+		arrive(p);
+		run("effect clear @p", "gamerule keep_inventory true");
+		for (String tree : new String[] {"#minecraft:leaves", "#minecraft:logs"}) {
+			run("fill " + pos(p, -12, -2, -20) + " " + pos(p, 12, 12, 30) + " air replace " + tree);
+		}
+		run("kill @e[type=item]");
+		land(p, 0, 0);
+		context.waitTicks(40);
+		Track track = Track.of("dusk"); // somebody who comes running, strikes, and looks where it has gone
+		double strike = track.turn(0);
+		double cut = strike + 0.5;
+		// from here on in seconds since the cut
+		double comes = 0.32;
+		double seizes = 1.35;
+		double lifts = 1.6;
+		double screams = 2.6;
+		double snaps = 3.65;
+		double dead = 3.95;
+		double goes = 5.2;
+		double end = cut + 5.45;
+		float back = p.yaw() + 180;
+
+		double[] at = {14.4, -4.3}; // where it stands first: ahead, and to the right
+		double y = server.computeOnServer(s -> high(s.overworld(), p.point(at[1], 0, at[0])));
+		Vec3 first = p.point(at[1], y - p.y(), at[0]);
+		Vec3[] stands = {p.point(0, 0, 0)}; // where they are when it happens
+		Vec3 ahead = p.point(0, 0, 1).subtract(p.point(0, 0, 0));
+		Vec3 right = p.point(1, 0, 0).subtract(p.point(0, 0, 0));
+		double[] look = {0};
+		int light = LightCoordsUtil.pack(0, 13);
+		Director.PROPS.add(new Ender(light, t -> {
+			double b = t - cut;
+			if (b < 0) {
+				float turned = Shot.smooth(strike - 1.25, strike - 0.75, t);
+				float headTurned = Shot.smooth(strike - 1.6, strike - 1.2, t);
+				Ender.Pose pose = Ender.IDLE.to(Ender.WAITS, turned);
+				pose = pose.head(65 * headTurned * (1 - turned), pose.nod(), pose.cock());
+				float gone = Shot.smooth(strike + 0.05, strike + 0.15, t);
+				return new Ender.Now(first, p.yaw() - 70 + (back - p.yaw() + 70) * turned, pose, 1 - gone, 1 + 0.6f * gone);
+			}
+			Ender.Pose pose = Ender.KNEELS.to(Ender.TOWERS, Shot.smooth(comes + 0.2, 1.15, b)).to(Ender.SEIZES, Shot.smooth(seizes, seizes + 0.11, b)).to(Ender.LIFTS, Shot.smooth(lifts, lifts + 0.4, b))
+					.to(Ender.SCREAMS, Shot.smooth(screams, screams + 0.2, b)).to(Ender.SNAPS, Shot.smooth(snaps, snaps + 0.06, b)).to(Ender.STARES, Shot.smooth(dead + 0.05, dead + 0.55, b));
+			double shivers = b > seizes && b < snaps ? 0.004 + 0.008 * Shot.smooth(screams, screams + 0.2, b) : 0;
+			double behind = Mth.lerp(Shot.smooth(comes + 0.2, 1.15, b), 1.5, 0.46) + 0.25 * Shot.smooth(dead + 0.05, dead + 0.5, b);
+			float here = Shot.smooth(comes, comes + 0.08, b) - Shot.smooth(goes, goes + 0.09, b);
+			return new Ender.Now(stands[0].add(ahead.scale(-behind)).add(right.scale(shivers * Math.sin(t * 97))).add(0, shivers * Math.sin(t * 71), 0), p.yaw(), pose, here, 2 - here);
+		}));
+		Director.PROPS.add(Ender.light(first.add(0, 1.4, 0), t -> new float[] {1.3f, 2.4f, t < strike + 0.04 ? 0 : (float) Math.exp(-(t - strike - 0.04) * 9)}));
+		Director.PROPS.add((poses, nodes, eye, t) -> {
+			float b = (float) (t - cut);
+			float strong = b < comes ? 0 : (float) (0.9 * Math.exp(-(b - comes) * 4) + 0.28 * Shot.smooth(comes, 1.2, b) + (b > goes ? Math.exp(-(b - goes) * 8) : 0));
+			Ender.light(stands[0].add(ahead.scale(-1.7)).add(0, 1.6, 0), s -> new float[] {2.4f, 3.0f, strong}).submit(poses, nodes, eye, t);
+		});
+
+		Film film = film("dusk", (t, eye) -> {
+			double[] l = track.at("look", (int) Math.round(t * Film.FPS));
+			look[0] = l[0];
+			Director.lift = 0.5f * (Shot.smooth(cut + lifts, cut + lifts + 0.4, t) - Shot.smooth(cut + dead, cut + dead + 0.22, t));
+			return new Film.View(p.yaw() + l[0], l[1]);
+		});
+		film.track = track;
+		film.note = t -> {
+			Vec3 me = film.eye();
+			return String.format(Locale.ROOT, "%.2f\t%.2f\t%.2f", me.x - p.x(), me.y - p.y(), me.z - p.z());
+		};
+		film.at(strike, () -> film.mark("strike"));
+		String there = first.x + " " + (first.y + 1.4) + " " + first.z;
+		film.at(strike + 0.05, () -> run("particle portal " + there + " 0.2 0.7 0.2 0.4 26 force", "particle reverse_portal " + there + " 0.2 0.7 0.2 0.04 30 force"));
+		film.at(cut, () -> {
+			film.mark("cut");
+			stands[0] = context.computeOnClient(client -> client.player.position());
+			Vec3 o = stands[0];
+			// ahead of them, to the right, how high, and how high it looks; and how wide
+			double[][] ways = {{0, 3.3, -2.1, 0.85, 1.35}, {1.3, 2.9, -1.0, 0.95, 1.75}, {2.5, 2.35, -0.45, 1.45, 2.05}, {snaps, 2.1, -0.1, 1.65, 2.2}, {dead + 0.35, 3.3, 0.6, 0.75, 1.75}, {5.5, 3.0, 0.7, 0.8, 1.85}};
+			Director.camera = t -> {
+				double[] w = between(ways, t - cut);
+				Vec3 from = o.add(ahead.scale(w[1])).add(right.scale(w[2])).add(0, w[3], 0);
+				Film.View view = Film.View.at(from, o.add(ahead.scale(-0.2)).add(0, w[4], 0));
+				return new Director.Eye(from, (float) view.yaw(), (float) view.pitch());
+			};
+			Director.lens = 0.85f;
+			Director.faces = p.yaw();
+			Director.acts = (model, t) -> struggles(model, t - cut, look[0], seizes, lifts, snaps);
+			context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			run("summon enderman " + p.at(0, -12, -40) + " {Tags:[\"stage\",\"killer\"],NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b}");
+		});
+		film.at(cut + comes, () -> {
+			film.mark("comes");
+			Vec3 o = stands[0].add(ahead.scale(-1.3));
+			run("particle reverse_portal " + o.x + " " + (o.y + 0.8) + " " + o.z + " 0.5 0.7 0.5 0.10 80 force", "particle portal " + o.x + " " + (o.y + 1) + " " + o.z + " 0.6 0.9 0.6 0.7 45 force");
+		});
+		for (double t = 0.6; t < goes; t += 0.2) {
+			film.at(cut + t, () -> {
+				Vec3 o = stands[0].add(ahead.scale(-0.9));
+				run("particle portal " + o.x + " " + (o.y + 1.4) + " " + o.z + " 0.6 1.0 0.6 0.5 8 force");
+			});
+		}
+		film.at(cut + seizes, () -> film.mark("seizes"));
+		film.shakes(cut + seizes + 0.08, 2.2, 0.5);
+		film.at(cut + seizes + 0.15, () -> {
+			Vec3 o = stands[0].add(ahead.scale(0.3)).add(right.scale(0.4));
+			run("item replace entity @p weapon.mainhand with air", "summon item " + o.x + " " + (o.y + 1) + " " + o.z + " {Tags:[\"stage\"],Item:{id:\"iron_sword\",count:1},PickupDelay:32767,Motion:[0.09,0.16,0.06]}");
+		});
+		for (double t : new double[] {1.95, 2.46, 2.97, 3.48}) {
+			film.at(cut + t, () -> run("damage @p 5 minecraft:out_of_world"));
+			film.shakes(cut + t, 0.6, 0.3);
+		}
+		film.at(cut + lifts, () -> film.mark("lifts"));
+		film.at(cut + screams, () -> film.mark("screams"));
+		film.shakes(cut + screams + 0.1, 1.0, 1.4);
+		film.at(cut + snaps, () -> film.mark("snaps"));
+		film.shakes(cut + snaps + 0.04, 3.5, 0.5);
+		film.at(cut + dead, () -> {
+			film.mark("dead");
+			context.runOnClient(client -> client.options.particles().set(net.minecraft.server.level.ParticleStatus.MINIMAL)); // they do not go up in smoke
+			run("damage @p 1000 minecraft:mob_attack by @e[tag=killer,limit=1]");
+		});
+		film.at(cut + goes, () -> {
+			film.mark("goes");
+			Vec3 o = stands[0].add(ahead.scale(-0.7));
+			run("particle portal " + o.x + " " + (o.y + 1.4) + " " + o.z + " 0.4 0.9 0.4 0.8 120 force");
+		});
+		film.roll(end);
+		film.end();
+		context.runOnClient(client -> {
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			client.options.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
+			client.player.respawn();
+		});
+		context.waitTicks(40);
+		context.runOnClient(client -> client.setScreen(null));
+		run("time set 3000");
+	}
+
+	/** Steve: looks about, has an arm round his neck, tears at it and kicks, and then does not any more. */
+	private static void struggles(net.minecraft.client.model.HumanoidModel<?> steve, double b, double look, double seizes, double lifts, double snaps) {
+		float held = Shot.smooth(seizes + 0.03, seizes + 0.16, b);
+		float hangs = Shot.smooth(lifts, lifts + 0.3, b);
+		float limp = Shot.smooth(snaps + 0.03, snaps + 0.2, b);
+		float fights = held * (1 - limp);
+		float t = (float) b;
+		steve.head.yRot = Mth.lerp(held, (float) Math.toRadians(Mth.clamp(look, -68, 68)), 0.10f * Mth.sin(t * 13) + 0.9f * Shot.smooth(snaps, snaps + 0.05, b) * (1 - 0.4f * limp));
+		steve.head.xRot = held * Mth.lerp(limp, -0.42f + 0.10f * Mth.sin(t * 17), 0.45f);
+		steve.head.zRot = 0.55f * Shot.smooth(snaps, snaps + 0.05, b);
+		float tears = 0.16f * Mth.sin(t * 23);
+		steve.rightArm.xRot = Mth.lerp(fights, steve.rightArm.xRot * (1 - limp), -2.62f + tears);
+		steve.rightArm.yRot = Mth.lerp(fights, steve.rightArm.yRot * (1 - limp), -0.16f + 0.10f * Mth.sin(t * 19));
+		steve.rightArm.zRot = Mth.lerp(fights, 0.08f, 0);
+		steve.leftArm.xRot = Mth.lerp(fights, steve.leftArm.xRot * (1 - limp), -2.55f - tears);
+		steve.leftArm.yRot = Mth.lerp(fights, steve.leftArm.yRot * (1 - limp), 0.16f + 0.10f * Mth.sin(t * 21));
+		steve.leftArm.zRot = Mth.lerp(fights, -0.08f, 0);
+		float kicks = hangs * (1 - limp) * (0.75f - 0.25f * Shot.smooth(lifts + 1, snaps, b));
+		steve.rightLeg.xRot = kicks * Mth.sin(t * 15) - 0.15f * hangs * (1 - limp);
+		steve.leftLeg.xRot = -kicks * Mth.sin(t * 15 + 0.5f) - 0.15f * hangs * (1 - limp);
 	}
 
 	// ---------------------------------------------------------------- the mine

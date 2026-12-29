@@ -2,6 +2,7 @@ package com.chaos.client.mixin;
 
 import com.chaos.client.Director;
 import net.minecraft.client.Camera;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,8 +28,16 @@ public abstract class CameraMixin {
 	@Shadow
 	protected abstract void setRotation(float yRot, float xRot);
 
+	@Shadow
+	protected abstract void setPosition(Vec3 position);
+
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void chaos$shaken(float partialTick, CallbackInfo ci) {
+		if (Director.films && Director.camera != null) {
+			Director.Eye eye = Director.camera.apply(Director.seconds);
+			setPosition(eye.at());
+			setRotation(eye.yaw(), eye.pitch());
+		}
 		if (Director.films && (Director.shakeYaw != 0 || Director.shakePitch != 0 || Director.shakeRoll != 0)) {
 			setRotation(yRot + Director.shakeYaw, xRot + Director.shakePitch);
 			rotation.rotateZ((float) Math.toRadians(Director.shakeRoll));

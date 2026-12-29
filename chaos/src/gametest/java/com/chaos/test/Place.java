@@ -12,6 +12,8 @@ record Place(double x, double y, double z, boolean east) {
 	static final Place DOMAIN = new Place(1000.5, 200, 1000.5, false);
 	/** Flat land under the open sky, with nothing on it but grass; to the east, where the moon rises. Found by Scout. */
 	static final Place PLAINS = new Place(-671.5, 66, -415.5, true);
+	/** Another meadow, for when the sun goes down behind whoever comes from there. */
+	static final Place DUSK = new Place(-831.5, 67, -671.5, true);
 	static final Place MINE = new Place(1100.5, 20, 1000.5, false);
 
 	Vec3 point(double a, double b, double c) {

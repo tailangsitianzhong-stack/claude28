@@ -15,6 +15,8 @@ CLIPS = [("cheeky-cornflower-setter-f153ac423f61-20220417-164810", 5645, -28, 68
          ("lovely-persimmon-angora-71e999b8825e-20220416-161141", 4643, -14, 11, (8, 11), (180, -4))]
 # somebody runs across the grass, and at the end straight up to an animal: from which to which tick, and how much higher they shall look
 RUNS = ("trippy-red-llama-28402705d5ed-20220415-211256", 3732 - 113, 3732 - 38, 11)
+# somebody comes running in a curve, strikes, and looks where it has gone: which tick that is, and from and to which one
+STRIKES = ("shabby-viridian-beaver-cf3db8bfd5db-20220420-155121", 931, -54, 24, 13)
 BUTTONS = [("click", (87, 196)), ("quit", (160, 108))]  # how far it is to them on the screen
 
 
@@ -107,4 +109,14 @@ with open(f"{OUT}/plains.tsv", "w") as out:
     for row in rows:
         out.write("keys\t" + "\t".join(str(int("key.keyboard." + key in row["keyboard"]["keys"])) for key in KEYS) + "\t0\n")
     for yaw, pitch in zip(smooth([row["yaw"] - rows[-1]["yaw"] for row in rows]), smooth([row["pitch"] - higher for row in rows])):
+        out.write(f"look\t{yaw:.2f}\t{pitch:.2f}\n")
+
+name, strike, start, end, higher = STRIKES
+rows = read(name)[strike + start:strike + end + 1]
+with open(f"{OUT}/dusk.tsv", "w") as out:
+    out.write(f"turn\t{-start}\n")
+    for i, row in enumerate(rows):
+        held = [int("key.keyboard." + key in row["keyboard"]["keys"]) if i + start < 1 else 0 for key in KEYS]
+        out.write("keys\t" + "\t".join(map(str, held)) + f"\t{int(0 in row['mouse']['buttons'])}\n")
+    for yaw, pitch in zip(smooth([row["yaw"] - rows[-start - 3]["yaw"] for row in rows]), smooth([row["pitch"] - higher for row in rows])):
         out.write(f"look\t{yaw:.2f}\t{pitch:.2f}\n")
