@@ -38,12 +38,16 @@ def table(take, name):
 
 HIGH = {t: np.array([float(r[1]) for r in table(t, "frames.tsv")]) for t in [l[0] for l in LIST] + ["last"]}
 MARK = {t: {r[1]: int(r[0]) for r in table(t, "marks.tsv")} for t in HIGH}
+# the hundred are already gone and their blast is not yet to be seen: left out
+GAP, GONE = MARK["hundred"]["boom"] + 6, 12
+HIGH["hundred"] = np.delete(HIGH["hundred"], range(GAP, GAP + GONE))
+MARK["hundred"]["sky"] -= GONE
 for t in HIGH:  # what was before does not count: he stood on something, or was only getting there
     HIGH[t][:MARK[t].get("counts", 0)] = 0
 TOP = {t: float(h.max()) for t, h in HIGH.items()}
 
 # ---------------------------------------------------------------- the cut: (kind, take, first, last)
-CUT = [("hook", "hundred", 78, MARK["hundred"]["boom"] + 26)]
+CUT = [("hook", "hundred", 78, MARK["hundred"]["boom"] + 18)]
 for take, _, _, before, after in LIST:
     high = HIGH[take]
     if take == "hundred":
@@ -155,6 +159,8 @@ def label(im, age, name, picture, high, since):
 
 # ---------------------------------------------------------------- the pictures
 def frame(take, i):
+    if take == "hundred" and i >= GAP:
+        i += GONE
     return Image.open(TAKES / take / f"{i:05d}.png").convert("RGB").resize((W, H)) if W != 1080 else Image.open(TAKES / take / f"{i:05d}.png").convert("RGB")
 
 
@@ -287,6 +293,8 @@ def mix():
         close = {}
         for at, name, volume, pitch, x, y, z, ex, ey, ez, yaw, reach, how in table(take, "sounds.tsv"):
             i = float(at) * FPS
+            if take == "hundred" and i > GAP:
+                i = max(GAP, i - GONE)
             if how == "loop" or "/music/" in name or not first - 1 <= i < last:
                 continue
             way = np.array([float(x) - float(ex), float(y) - float(ey), float(z) - float(ez)])

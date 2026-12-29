@@ -13,8 +13,8 @@ An upright short video (1080×1920, 60 fps, English): eleven ways to jump in Min
 | 6 | Wind Charge | 8.35 |
 | 7 | Wind Burst III | 25.06 |
 | 8 | Riptide III Trident | 39.23 |
-| 9 | 6x TNT | see the film |
-| 10 | Elytra Launcher | 82.39 |
+| 9 | 6x TNT | 62.04 |
+| 10 | Elytra Launcher | 89.79 (75 to 90, the rocket burns longer or shorter) |
 | 11 | 100 Wind Charges, all in the same moment | 4,808 |
 
 Decided with the user: English only; villagers get hurt for the fun of it, with the game's own voice and movements (no stretched scream, no
