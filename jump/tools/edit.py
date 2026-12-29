@@ -2,7 +2,7 @@
 """Makes the video out of the takes: edit.py <folder of the takes> <textures of the game> <assets of the game> <out.mp4> [every nth picture]
 
 <textures> is the folder with assets/minecraft/textures from the game's jar, <assets> the one with indexes/ and objects/.
-A wide picture in the middle, the same blurred behind it, one line of words all the time, and small in the corner who and how high.
+A wide picture in the middle, the same blurred behind it, small in one corner who and how high, and in another whose video it is.
 Every cut is on a beat of 88 a minute, so that a song of that kind can be put under it; there is no music in it.
 """
 import json, subprocess, sys
@@ -16,7 +16,7 @@ FPS, W, H, SR = 60, 1080, 1920, 48000
 WIDE, TALL, TOP_AT = 1080, 608, 656  # the picture in the middle
 TAKES, TEX, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]) / "assets/minecraft/textures", Path(sys.argv[3]), sys.argv[4]
 EVERY = int(sys.argv[5]) if len(sys.argv) > 5 else 1
-WORDS = ["alright bro jumped", "too high \U0001F62D"]
+MARK_TEXT = "@Minefoot"
 BEAT = FPS * 60 / 88
 WHITE, YELLOW, AQUA = (255, 255, 255), (255, 224, 106), (141, 243, 247)
 
@@ -109,22 +109,13 @@ def words(text, size, color):
 
 
 @lru_cache(None)
-def caption():
-    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Bold.otf", 106)
-    emoji = ImageFont.truetype("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", 109)
-    out = Image.new("RGBA", (W, 330), (0, 0, 0, 0))
-    d = ImageDraw.Draw(out)
-    for n, line in enumerate(WORDS):
-        text = "".join(c for c in line if ord(c) < 0x2000)
-        face = "".join(c for c in line if ord(c) >= 0x2000)
-        long = d.textlength(text, font=font) + (112 if face else 0)
-        x, y = (W - long) / 2, 150 + n * 138
-        d.text((x, y), text, font=font, fill="white", stroke_width=9, stroke_fill="black", anchor="ls")
-        if face:
-            pic = Image.new("RGBA", (136, 128), (0, 0, 0, 0))
-            ImageDraw.Draw(pic).text((0, 0), face, font=emoji, embedded_color=True)
-            pic = pic.crop(pic.getbbox()).resize((112, 112), Image.LANCZOS)
-            out.alpha_composite(pic, (round(x + d.textlength(text, font=font)), y - 92))
+def mark():
+    """Whose it is: half seen through, inside the picture itself, so that it cannot be cut off with what is round it."""
+    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Bold.otf", 46)
+    box = font.getbbox(MARK_TEXT, stroke_width=3)
+    out = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0))
+    ImageDraw.Draw(out).text((-box[0], -box[1]), MARK_TEXT, font=font, fill=(255, 255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0, 255))
+    out.putalpha(out.split()[3].point(lambda v: v * 62 // 100))
     return out
 
 
@@ -215,7 +206,7 @@ def picture(n):
     last = take == "hundred"
     corner(im, len(LIST) - k, name, high, age, AQUA if last else WHITE, AQUA if last else YELLOW)
     whole.paste(im, (0, TOP_AT))
-    whole.paste(caption(), (0, 270), caption())
+    whole.paste(mark(), (W - mark().width - 28, TOP_AT + 24), mark())
     return np.asarray(whole).tobytes()
 
 

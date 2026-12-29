@@ -20,8 +20,8 @@ An upright short video (1080×1920, 60 fps, 29 s, English): eleven ways to jump 
 Decided with the user: English only; villagers get hurt for the fun of it, with the game's own voice and movements (no stretched scream, no
 letters for it, no arms in the air, no round eyes).
 
-The edit follows a video the user gave (`alright bro is fastest`): a wide picture in the middle, the same blurred behind it, one line of
-words all the time, small in the corner the place, who, and how high; from #11 to #1, fast, every cut on a beat of 88 a minute. No music: the
+The edit follows a video the user gave (`alright bro is fastest`): a wide picture in the middle, the same blurred behind it, no line of words
+(the user), "@Minefoot" half seen through at the top right of the picture against re-uploads, small in the corner the place, who, and how high; from #11 to #1, fast, every cut on a beat of 88 a minute. No music: the
 user puts a song under it (the blast is on the first beat of a bar, at 21.8 s).
 
 - `Measure`: `JUMP_MEASURE=all xvfb-run -a ./gradlew runClientGameTest` – how high each way goes, in a flat world
