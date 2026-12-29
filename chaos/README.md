@@ -39,3 +39,5 @@ shield is up, then one arrow, then 8 in every tick, real ones, until the shield 
 After it comes an enderman at dusk (`Takes.dusk`, at -831 67 -671; `dusk.tsv` is again a real person who runs up, strikes and looks about). It is gone in
 the moment of the blow, and from there on the scene is acted: `Ender` is an enderman with elbows, knees and claws whose poses are blended one into the
 next, `Director.camera` looks from in front, and `Director.acts` moves the player's own model.
+
+Music of the user's own choosing goes under a finished video with `python3 tools/music.py <video> <music> <out.mp4>`. The music is not kept in this repository.
