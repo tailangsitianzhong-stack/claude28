@@ -69,7 +69,7 @@ TNT動画は次の順です (`scripts/tnt.json`)。
 | 項目 | 意味 |
 |---|---|
 | `title` / `footer` | 上2行 / 下2行 (`footer` は省略可) |
-| `highlight` | `from`, `to`, `text`, `color`, `say` (読み上げ)。`video`+`video_starts` で絵だけ別の動画にできる。省略すると本編だけ |
+| `highlight` | `from`, `to`, `text`, `color`, `say` (読み上げ)、`volume` (この区間のゲーム音の大きさ、声が埋もれるとき 0.3)。`video`+`video_starts` で絵だけ別の動画にできる。省略すると本編だけ |
 | `captions` | `[開始, 終了, 文字, 色, 文字の大きさ(省略可)]`。色は white / red / green / yellow |
 | `crop` | 元の動画の使う範囲 `[x, y, 幅, 高さ]` (省略可) |
 | `fit` | `cover`=画面いっぱい (初期値)、`contain`=全体を入れて余白はぼかし |

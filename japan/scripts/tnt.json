@@ -4,7 +4,7 @@
   "crop": [0, 420, 1080, 1074],
   "caption_y": 1425,
   "tail": 0.45,
-  "highlight": {"from": 17.7, "to": 20.5, "video": "../../out/tnt_teaser.mp4", "video_starts": 17.7, "text": "TNT何個でこうなる？", "color": "yellow", "say": "TNT何個で、こうなると思う？"},
+  "highlight": {"from": 17.7, "to": 20.5, "video": "../../out/tnt_teaser.mp4", "video_starts": 17.7, "text": "TNT何個でこうなる？", "color": "yellow", "say": "TNT何個で、こうなると思う？", "volume": 0.3},
   "captions": [
     [0.00, 1.15, "まずは1個", "white"],
     [1.25, 2.20, "ちょっと浮いた", "green"],

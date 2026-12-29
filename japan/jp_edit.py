@@ -70,7 +70,8 @@ def sound_args(a, has_sound, parts, total):
             inputs += ["-ss", str(start), "-t", str(length), "-i", str(a["video"])]
         else:
             inputs += ["-f", "lavfi", "-t", str(length), "-i", "anullsrc=r=48000:cl=stereo"]
-        chains.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{length}[p{i}]")
+        loud = a["script"]["highlight"].get("volume", 1) if len(parts) > 1 and i == 0 else 1   # ハイライトのゲーム音の大きさ
+        chains.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume={loud},apad,atrim=0:{length}[p{i}]")
         n += 1
     chains.append("".join(f"[p{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1[main]")
     extra = {}
