@@ -123,7 +123,11 @@ final class Film {
 
 	/** Something that happens then; in the order of time. */
 	Film at(double seconds, Runnable what) {
-		cues.add(new Cue(seconds, what));
+		int i = cues.size();
+		while (i > 0 && cues.get(i - 1).seconds() > seconds) { // whoever is first is first, however they were told
+			i--;
+		}
+		cues.add(i, new Cue(seconds, what));
 		return this;
 	}
 

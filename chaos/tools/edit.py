@@ -204,11 +204,11 @@ def mix():
     for m, kind in enumerate(KINDS):
         far = np.array([float(f[3 + m]) for f in v])
         on = np.flatnonzero(far >= 0)
-        begins, seconds = when("village", on[0]) - 0.4, len(on) / FPS + 0.4
-        far = np.concatenate([np.linspace(far[on[0]] * 1.5, far[on[0]], 24), far[on]])
+        begins, seconds = when("village", on[0]) - 1.0, len(on) / FPS + 1.0  # heard before they are seen
+        far = np.concatenate([np.linspace(far[on[0]] * 1.5, far[on[0]], 60), far[on]])
         near = np.clip(1.25 - far / (70 if kind == "heli" else 135), 0.0, 1) ** 1.7
         t = np.arange(int(seconds * SR)) / SR
-        env = np.interp(t, np.arange(len(near)) / FPS, near) * np.minimum(1, t / 0.4)
+        env = np.interp(t, np.arange(len(near)) / FPS, near) * np.minimum(1, t / 0.8)
         speed = np.interp(t, np.arange(len(far)) / FPS, np.convolve(np.gradient(far, 1 / FPS), np.ones(9) / 9, "same"))
         higher = np.clip(1 - speed / 340, 0.85, 1.3) * (0.92 + 0.035 * m)
         noise = low(rng.normal(0, 1, len(t)), 900) * 3
@@ -310,7 +310,7 @@ def mix():
         add(third + 0.05 * i, "random/fuse", 0.6, 0.5 + 0.03 * i, ((1, 0.5), (0.5, 1))[i % 2], seen + 0.1, mono=True)
     lay(seen, thump(0.55, 1.2))
     add(seen, "block/bell/resonate", 0.35, 0.55, until=pause)
-    for i, name in enumerate(("mob/zombie/say1", "mob/skeleton/say1", "mob/spider/say2", "mob/zombie/say3", "mob/enderman/idle1")):
+    for i, name in enumerate(("mob/zombie/say1", "mob/skeleton/say1", "mob/spider/say2", "mob/zombie/say3", "mob/zombie/say2")):
         add(seen + 0.1 + i * 0.16, name, 0.45, 0.85, (rng.uniform(0.4, 1), rng.uniform(0.4, 1)), pause, mono=True)
     for i in range(2):
         add(seen + 0.45 + i * 0.5, "mob/warden/heartbeat_2", 0.9, 0.9 + 0.08 * i, until=pause)

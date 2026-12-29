@@ -280,12 +280,12 @@ public class Takes implements FabricClientGameTest {
 			boom(one.to.add(0, one.to.y > 66 ? 0 : 1.5, 0), one.plane ? 6 : 5);
 			smoke(one.to, one.plane ? 60 : 30, 4);
 			if (one.hits == last) {
-				run("damage @p 14 minecraft:explosion");
+				run("damage @p 14 minecraft:explosion", "execute at @p run tp @e[type=villager,distance=..15] 0 -200 0"); // nobody of them is left to stand in the way
 				Vec3 back = p.point(0, 0, -1).subtract(p.point(0, 0, 0));
 				context.runOnClient(client -> client.player.setDeltaMovement(back.x * 0.75, 0.36, back.z * 0.75));
 			}
 		}));
-		film.at(3.9, () -> film.feet.go(false, List.of(p.point(0.4, 0, -9)))); // away from here, but they cannot take their eyes off it
+		film.at(3.9, () -> film.feet.go(false, List.of(p.point(0.3, 0, -7.0)))); // away from here, but they cannot take their eyes off it
 		film.at(4.9, film.feet::stop);
 		film.at(theyCome, () -> {
 			String[] skins = {"chief", "fighter_1", "fighter_2", "fighter_1", "fighter_2"};
@@ -381,14 +381,14 @@ public class Takes implements FabricClientGameTest {
 				}
 			}
 		});
-		run("setblock 976 -33 747 air", "data merge block 979 -33 745 {Delay:32000s}", "kill @e[type=!player,distance=..60]", "item replace entity @p weapon.offhand with torch 9"); // it works, and would send more of them
+		run("fill 976 -33 745 976 -31 747 air", "data merge block 979 -33 745 {Delay:32000s}", "kill @e[type=!player,distance=..60]", "item replace entity @p weapon.offhand with torch 9"); // it works, and would send more of them
 		stand(p, 0, 0);
 		Vec3 feet = new Vec3(978.2, -33, 743.8);
 		context.waitTicks(40);
-		double turns = 2.8;
-		double hands = 3.35;
+		double turns = 2.95;
+		double hands = 3.4;
 		double claps = hands + 0.42;
-		double dark = 4.5;
+		double dark = 4.55;
 		Vec3 him = feet.add(0, 1.0, 0);
 		Vec3 fingers = feet.add(0, 1.3, 0.55);
 		Director.PROPS.add(new Bones(feet, 1 / 16.0, LightCoordsUtil.pack(12, 0), t -> Mth.lerp(Shot.smooth(turns + 0.16, turns + 0.5, t), 172, 3), t -> {
@@ -406,7 +406,7 @@ public class Takes implements FabricClientGameTest {
 			if (t < 2.3) {
 				return Film.View.at(eye, new Vec3(978, -31.9, 748.2)); // light behind a broken wall
 			}
-			return t < 2.75 ? Film.View.at(eye, spawner) : Film.View.at(eye, him.add(0, 0.5, 0));
+			return t < 2.6 ? Film.View.at(eye, spawner) : Film.View.at(eye, him.add(0, 0.5, 0));
 		});
 		film.feet.go(true, List.of(p.point(0.2, 0, 3), p.point(-0.15, 0, 8), p.point(0.1, 0, 11.6), p.point(0.15, 0, 13.3), p.point(-1.1, 0, 13.65), p.point(-2.1, 0, 13.75)));
 		film.at(2.75, film.feet::slower);
@@ -417,7 +417,7 @@ public class Takes implements FabricClientGameTest {
 		film.at(claps, () -> film.mark("claps"));
 		film.at(dark, () -> film.mark("dark"));
 		film.shakes(claps, 1.3, 0.6).shakes(dark, 1.6, 2);
-		film.roll(5.05);
+		film.roll(5.1);
 		film.end();
 		Director.lens = 1;
 		run("item replace entity @p weapon.offhand with air");
