@@ -59,6 +59,11 @@
 **読み上げは最初と最後の1文だけで、持ち主が自分で録音します。** 2つの録音は完成動画の時刻に合わせて1本にまとめます。 仕上げは `--voice` なしで作り、録音をもらったら `--voice 録音ファイル` で重ねます
 (完成動画の 0 秒から始まる1本の音声)。`voice.py` は合成音声を頼まれたときだけ使います。
 
+TNT動画は次の順です (`scripts/tnt.json`)。
+
+    python3 japan/tnt_label.py 元の動画.mp4 out/tnt_labeled.mp4 --teaser 17.7 20.5 out/tnt_teaser.mp4
+    python3 japan/jp_edit.py out/tnt_labeled.mp4 japan/scripts/tnt.json out/tnt_jp_novoice.mp4
+
 台本の時刻は元の動画の秒数です。`scripts/jump.json` が例です。
 
 | 項目 | 意味 |
