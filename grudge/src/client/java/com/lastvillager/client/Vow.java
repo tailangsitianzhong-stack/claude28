@@ -353,10 +353,8 @@ final class Vow extends Scene {
 		Identifier wide = Skins.villager("nitwit", Skins.Face.WIDE);
 		ItemStack sword = new ItemStack(Items.IRON_SWORD);
 		// in the rain
-		cue(RAINS - 0.05, () -> {
-			mow(new BlockPos(-1315, 79, 2376), 5);
-			Minecraft.getInstance().level.setRainLevel(1);
-		});
+		cue(RAINS - 2, () -> mow(new BlockPos(-1315, 79, 2376), 5));
+		cue(RAINS - 0.05, () -> Minecraft.getInstance().level.setRainLevel(1));
 		cue(RUNS - 0.05, () -> Minecraft.getInstance().level.setRainLevel(0));
 		double lawn = Terrain.floor(-1313.6, 2374.4, 79);
 		Keys presses = Keys.line(RAINS, 0.6, 38.62, 0.27, 38.95, 0.6, 39.2, 0.27, 39.55, 0.6, 39.82, 0.27, 40.2, 0.6, RUNS, 0.5);

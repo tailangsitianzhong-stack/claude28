@@ -2,6 +2,9 @@ package com.lastvillager.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -17,7 +20,8 @@ import net.minecraft.util.RandomSource;
 /** The game's player or villager, box for box, but they can bend, and the villager can unfold the arms. */
 final class People extends Model<Pose> {
 	private static final CubeDeformation THIN = new CubeDeformation(-0.02f);
-	private static final CubeDeformation ROBE = new CubeDeformation(0.5f, 0, 0.5f);
+	/** The lower so many pixels of a back bend, those above are as stiff as ribs. */
+	private static final float BENDS = 8;
 	private final boolean villager;
 	private final ModelPart chest;
 	private final ModelPart head;
@@ -26,21 +30,30 @@ final class People extends Model<Pose> {
 	private final ModelPart[] leg = new ModelPart[2];
 	private final ModelPart[] shin = new ModelPart[2];
 	private final ModelPart folded;
-	private final ModelPart skirt;
+	/** The body, and the skirt of the robe. */
+	private final Spine back;
+	private final Spine skirt;
 	/** The armour is another body around the first one: the outer one or the leggings. */
 	private final boolean armour;
 	private final boolean inner;
 
 	People(boolean villager) {
-		this(villager, LayerDefinition.create(villager ? villager() : player(), 64, 64), false, false);
+		this(villager, LayerDefinition.create(villager ? villager() : player(), 64, 64).bakeRoot(), false, false,
+				villager ? new Spine(true, BENDS, 64, new float[] {16, 20, 8, 12, 6, 0, 0, 0}, new float[] {0, 38, 8, 12, 6, 0.5f, 0, 0.5f}) : new Spine(true, BENDS, 64, new float[] {16, 16, 8, 12, 4, 0, 0, 0}),
+				villager ? new Spine(false, 5, 64, new float[] {0, 50, 8, 8, 6, 0.5f, 0, 0.5f}) : null);
 	}
 
 	static People armour(boolean villager, boolean inner) {
-		return new People(villager, LayerDefinition.create(armourMesh(villager, inner), 64, 32), true, inner);
+		// the robe is under it, and must not come through
+		float g = inner ? 0.5f : 1;
+		return new People(villager, LayerDefinition.create(armourMesh(villager, inner), 64, 32).bakeRoot(), true, inner,
+				new Spine(true, BENDS, 32, new float[] {16, 16, 8, 12, 4, g + (villager && inner ? 0.25f : 0.05f), g, villager ? g + (inner ? 1.3f : 1.1f) : g + 0.02f}), null);
 	}
 
-	private People(boolean villager, LayerDefinition mesh, boolean armour, boolean inner) {
-		super(mesh.bakeRoot(), armour ? RenderTypes::armorCutoutNoCull : RenderTypes::entityCutout);
+	private People(boolean villager, ModelPart limbs, boolean armour, boolean inner, Spine back, Spine skirt) {
+		super(together(limbs, back, skirt), armour ? RenderTypes::armorCutoutNoCull : RenderTypes::entityCutout);
+		this.back = back;
+		this.skirt = skirt;
 		this.armour = armour;
 		this.inner = inner;
 		this.villager = villager;
@@ -55,14 +68,24 @@ final class People extends Model<Pose> {
 		if (armour) {
 			for (int side = 0; side < 2; side++) {
 				open(fore[side]);
-				open(shin[side]);
 			}
 		}
 		folded = villager && !armour ? chest.getChild("folded") : null;
-		skirt = villager && !armour ? root.getChild("skirt") : null;
 	}
 
-	/** At the elbow and the knee there is no plate across the armour: the picture has other things where it would look for one. */
+	private static ModelPart together(ModelPart limbs, Spine back, Spine skirt) {
+		Map<String, ModelPart> parts = new HashMap<>();
+		for (String name : new String[] {"chest", "leg0", "leg1"}) {
+			parts.put(name, limbs.getChild(name));
+		}
+		parts.put("back", back.part);
+		if (skirt != null) {
+			parts.put("skirt", skirt.part);
+		}
+		return new ModelPart(List.of(), parts);
+	}
+
+	/** At the elbow there is no plate across the armour: the picture has other things where it would look for one. */
 	private static void open(ModelPart part) {
 		if (part.isEmpty()) {
 			return;
@@ -79,7 +102,7 @@ final class People extends Model<Pose> {
 	private static MeshDefinition player() {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
-		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(16, 16).addBox(-4, -12, -2, 8, 12, 4), PartPose.offset(0, 12, 0));
+		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create(), PartPose.offset(0, 12, 0));
 		chest.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8).texOffs(32, 0).addBox(-4, -8, -4, 8, 8, 8, new CubeDeformation(0.5f)), PartPose.offset(0, -12, 0));
 		for (int side = 0; side < 2; side++) {
 			int u = side == 0 ? 40 : 32;
@@ -98,10 +121,9 @@ final class People extends Model<Pose> {
 		float g = inner ? 0.5f : 1;
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
-		CubeDeformation around = new CubeDeformation(g + 0.05f, g, villager ? g + 1.1f : g + 0.02f);
 		CubeDeformation upper = new CubeDeformation(g, inner ? 0.2f : 0.5f, g);
 		CubeDeformation lower = new CubeDeformation(g - 0.04f, inner ? 0.2f : 0.5f, g - 0.04f);
-		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(16, 16).addBox(-4, -12, -2, 8, 12, 4, around), PartPose.offset(0, 12, 0));
+		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create(), PartPose.offset(0, 12, 0));
 		CubeListBuilder helmet = CubeListBuilder.create();
 		chest.addOrReplaceChild("head", inner ? helmet : helmet.texOffs(0, 0).addBox(-4, villager ? -10 : -8, -4, 8, 8, 8, new CubeDeformation(g)), PartPose.offset(0, -12, 0));
 		for (int side = 0; side < 2; side++) {
@@ -118,7 +140,10 @@ final class People extends Model<Pose> {
 				fore.mirror(mirror).texOffs(40, 22).addBox(x, 0, -2, 4, 6, 4, lower);
 			}
 			chest.addOrReplaceChild("arm" + side, arm, PartPose.offset(mirror ? 5 : -5, -10, 0)).addOrReplaceChild("fore", fore, PartPose.offset(0, 4, 0));
-			root.addOrReplaceChild("leg" + side, leg, PartPose.offset(mirror ? 1.95f : -1.95f, 12, 0)).addOrReplaceChild("shin", shin, PartPose.offset(0, 6, 0))
+			PartDefinition thigh = root.addOrReplaceChild("leg" + side, leg, PartPose.offset(mirror ? 1.95f : -1.95f, 12, 0));
+			// closed at the knee, or one looks into it when it bends
+			thigh.addOrReplaceChild("knee", inner ? CubeListBuilder.create().mirror(mirror).texOffs(0, 22).addBox(-2, 5, -2, 4, 1, 4, new CubeDeformation(g - 0.02f, 0.19f, g - 0.02f)) : CubeListBuilder.create(), PartPose.ZERO);
+			thigh.addOrReplaceChild("shin", shin, PartPose.offset(0, 6, 0))
 					.addOrReplaceChild("sole", inner ? CubeListBuilder.create() : CubeListBuilder.create().mirror(mirror).texOffs(0, 16).addBox(-2, 5, -2, 4, 1, 4, lower), PartPose.ZERO);
 		}
 		return mesh;
@@ -127,14 +152,12 @@ final class People extends Model<Pose> {
 	private static MeshDefinition villager() {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
-		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(16, 20).addBox(-4, -12, -3, 8, 12, 6)
-				.texOffs(0, 38).addBox(-4, -12, -3, 8, 12, 6, ROBE), PartPose.offset(0, 12, 0));
+		PartDefinition chest = root.addOrReplaceChild("chest", CubeListBuilder.create(), PartPose.offset(0, 12, 0));
 		PartDefinition head = chest.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -10, -4, 8, 10, 8)
 				.texOffs(32, 0).addBox(-4, -10, -4, 8, 10, 8, new CubeDeformation(0.51f)).texOffs(24, 0).addBox(-1, -3, -6, 2, 4, 2), PartPose.offset(0, -12, 0));
 		head.addOrReplaceChild("rim", CubeListBuilder.create().texOffs(30, 47).addBox(-8, -8, -6, 16, 16, 1), PartPose.rotation(-Mth.HALF_PI, 0, 0));
 		chest.addOrReplaceChild("folded", CubeListBuilder.create().texOffs(44, 22).addBox(-8, -2, -2, 4, 8, 4).texOffs(44, 22).addBox(4, -2, -2, 4, 8, 4, true)
 				.texOffs(40, 38).addBox(-4, 2, -2, 8, 4, 4), PartPose.offsetAndRotation(0, -9, -1, -0.75f, 0, 0));
-		root.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(0, 50).addBox(-4, 0, -3, 8, 8, 6, ROBE), PartPose.offset(0, 12, 0));
 		for (int side = 0; side < 2; side++) {
 			boolean mirror = side == 1;
 			float x = mirror ? -1 : -3;
@@ -156,6 +179,8 @@ final class People extends Model<Pose> {
 	public void setupAnim(Pose pose) {
 		super.setupAnim(pose);
 		turn(chest, pose.chest(0), -pose.chest(1), -pose.chest(2));
+		back.bend(chest.xRot, chest.yRot, chest.zRot);
+		back.carry(chest, 12, chest.xRot, chest.yRot, chest.zRot);
 		turn(head, -pose.head(0), -pose.head(1), -pose.head(2));
 		for (int side = 0; side < 2; side++) {
 			int in = side == 0 ? 1 : -1;
@@ -168,19 +193,19 @@ final class People extends Model<Pose> {
 		}
 		if (armour) {
 			head.visible = (pose.wears & 1) != 0;
-			// the chestplate alone goes away, not what hangs on it
-			chest.skipDraw = (pose.wears & (inner ? 4 : 2)) == 0;
+			back.part.visible = (pose.wears & (inner ? 4 : 2)) != 0;
 			for (int side = 0; side < 2; side++) {
 				leg[side].skipDraw = (pose.wears & 4) == 0;
+				leg[side].getChild("knee").visible = (pose.wears & 4) != 0;
 			}
 			if (pose.lift != 0) {
 				head.y -= pose.lift;
 			}
 		} else if (villager) {
 			folded.visible = pose.folded;
-			skirt.visible = (pose.wears & 4) == 0;
+			skirt.part.visible = (pose.wears & 4) == 0;
 			float both = (pose.leg(0, 0) + pose.leg(1, 0)) / 2;
-			skirt.xRot = -both * Mth.DEG_TO_RAD * (Math.abs(both) > 50 ? 1 : 0.6f);
+			skirt.bend(-both * Mth.DEG_TO_RAD * (Math.abs(both) > 50 ? 1 : 0.6f), 0, 0);
 		}
 	}
 
