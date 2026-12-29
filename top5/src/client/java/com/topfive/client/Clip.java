@@ -44,6 +44,11 @@ abstract class Clip {
 
 	abstract List<Role> cast();
 
+	/** How wide it is at a moment. */
+	int wide(float t) {
+		return wide;
+	}
+
 	/** What goes on besides, a twentieth of a second at a time. */
 	void tick(float t) {}
 }

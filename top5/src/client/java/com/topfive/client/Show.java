@@ -219,7 +219,7 @@ public final class Show {
 		// black on both sides, to the very pixel
 		graphics.pose().pushMatrix();
 		graphics.pose().scale(1 / 16f, 1 / 16f);
-		int side = Math.round((wide - clip.wide * high / 720f) / 2 * 16);
+		int side = Math.round((wide - clip.wide(t) * high / 720f) / 2 * 16);
 		if (side > 0) {
 			graphics.fill(0, 0, side, high * 16, 0xff000000);
 			graphics.fill(wide * 16 - side, 0, wide * 16, high * 16, 0xff000000);

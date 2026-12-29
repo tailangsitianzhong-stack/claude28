@@ -50,7 +50,122 @@ final class Props {
 	static final Boxes TOY = new Boxes().box(-1.2, 0, -1.2, 1.2, 6, 1.2, 0xcfc4dc).box(-3.2, 6, -3.2, 3.2, 8, 3.2, 0x8478b8).box(-1.8, 8, -1.8, 1.8, 9.2, 1.8, 0xb8aede);
 	static final Boxes POSTER = new Boxes().box(-6, 5, -0.5, 5, 18, 0.5, 0x3a1719).box(-9, 0, -0.6, 9, 6, 0.6, 0x331416);
 
+	/** Two small lights in a skull. */
+	static final Boxes EYES = new Boxes().shining(true).box(-2.4, 3.3, -4.15, -1.6, 4, -4.02, 0xffe08a).box(1.6, 3.3, -4.15, 2.4, 4, -4.02, 0xffe08a);
+	/** The wall behind the dancer, seen from the south, and what is on it. */
+	static final Boxes STUDIO = studio();
+	static final Boxes TABLE = table();
+	/** They go around the corners of its face. */
+	static final Boxes BIRD_EYES = new Boxes().box(-2.03, -5, -2.03, -1, -4, -1, 0x101010).box(1, -5, -2.03, 2.03, -4, -1, 0x101010);
+	static final Boxes PLATE = plate();
+	/** All of it, with a first bite, with more, and with not much left on top. */
+	static final Boxes[] DINNER = {dinner(0), dinner(1), dinner(2), dinner(3)};
+	static final Boxes MORSEL = new Boxes().box(-1, -0.7, -2.2, 1, 0.5, 0.4, 0xd9a896).box(-0.6, -0.2, -3, 0.9, 0.9, -1.4, 0xe4b8a6);
+	static final Boxes WALKER = walker();
+	static final Boxes WHEEL = wheel();
+	static final Boxes VAN = new Boxes().box(-18, 7, -52, 18, 44, 44, 0xe9ebec).box(-17, 7, 44, 17, 24, 54, 0xe0e2e3).box(-16, 25, 43.6, 16, 38, 44.6, 0x2a3036).box(-18.3, 22, -40, 18.3, 34, 30, 0x4c545c).box(-18.2, 14, -52, 18.2, 17, 44, 0xa9b2ba)
+			.box(-17.5, 0, 26, 17.5, 9, 36, 0x141516).box(-17.5, 0, -38, 17.5, 9, -28, 0x141516);
+
 	private Props() {}
+
+	private static Boxes studio() {
+		Boxes boxes = new Boxes().leafy();
+		for (int x = -96; x < 96; x += 48) {
+			boxes.box(x, 0, -1, x + 48, 50, 0, 0x9d9d92).box(x, 50, -1, x + 48, 52, 60, 0xaab2a6).box(x, 48.6, 0, x + 48, 50, 0.6, 0x7f8780);
+		}
+		boxes.box(-14.6, 6.4, 0, 4, 37.6, 0.7, 0xc3c2b9).box(-15.4, 6.4, 0, -14.6, 38.4, 1, 0x8b8b83).box(-15.4, 37.6, 0, 4.8, 38.4, 1, 0x8b8b83).box(4, 6.4, 0, 4.8, 38.4, 1, 0x8b8b83); // the door
+		for (int i = 0; i < 6; i++) {
+			boxes.box(-13.4 + 2.9 * i, 7, 0.7, -13 + 2.9 * i, 37, 0.8, 0xb1b0a8);
+		}
+		for (int i = 0; i < 24; i++) { // a black ring
+			boxes.turned(new Matrix4f().translate(8.6f, 44, 0.4f).rotateZ(i * Mth.PI / 12)).box(-0.65, 1.7, 0, 0.65, 4.2, 0.9, 0x1b2024);
+		}
+		boxes.turned(new Matrix4f()).box(6.9, 42.3, 0, 10.3, 45.7, 0.7, 0xbcc4bf);
+		boxes.box(-1.9, 38.3, 0, 3.8, 42.7, 0.7, 0x23292b).box(-1.2, 39, 0.5, 3.1, 42, 0.9, 0xb9beb6); // a frame
+		boxes.box(-10.4, 43.2, 0, -8.2, 45.4, 0.9, 0x30363a); // a knob
+		boxes.box(13.6, 24, 0, 20, 32.5, 1.2, 0x15181a).box(14.6, 34, 0, 19, 38, 1.6, 0xd6d3c4).box(14.2, 2, 6, 19, 12, 9, 0x33393b); // on the right side
+		boxes.box(-60, 0, 0, 60, 5.4, 12, 0x8f9797).box(-60, 5.4, 0, 60, 6.4, 13, 0xa5adad).box(-20, 0, 12, -14.5, 9, 18, 0xd9dcda); // a bed
+		return boxes;
+	}
+
+	/** Planks across, lighter toward the camera. */
+	private static Boxes table() {
+		Boxes boxes = new Boxes().leafy();
+		for (int row = -9; row < 3; row++) {
+			int color = row > -2 ? 0xb4c0c9 : row > -4 ? 0xa2adb5 : row > -6 ? 0x8b9496 : 0x767e7f;
+			for (int x = -192; x < 192; x += 48) {
+				boxes.box(x, -0.6, row * 15, x + 48, -0.1, row * 15 + 14.6, color).box(x, -0.7, row * 15 + 14.6, x + 48, -0.3, row * 15 + 15, color - 0x282828);
+			}
+		}
+		return boxes;
+	}
+
+	private static Boxes plate() {
+		Boxes boxes = new Boxes().leafy();
+		for (int x = -22; x <= 22; x++) {
+			for (int z = -17; z <= 17; z++) {
+				double around = Math.atan2(z, x);
+				double edge = 17.5 + 2.2 * Math.sin(around * 5 + 0.6) + 2.4 * Math.cos(around) * Math.cos(around);
+				double in = edge - Math.hypot(x, z * 1.18);
+				if (in >= 0) {
+					boxes.box(x, 0, z, x + 1, in < 1 ? 3 : in < 2.2 ? 2.2 : in < 3.2 ? 1.6 : 1, z + 1, in < 1 ? 0xe9e2da : x > 9 && in > 3.2 ? 0xe8e2d4 : (int) in % 3 == 0 ? 0xaa9c93 : 0xbbaea5);
+				}
+			}
+		}
+		return boxes;
+	}
+
+	private static Boxes dinner(int eaten) {
+		Boxes boxes = new Boxes();
+		Random random = new Random(6);
+		for (int x = -10; x < 10; x++) {
+			for (int z = -10; z < 10; z++) {
+				double away = Math.hypot(x + 0.5, z + 0.5);
+				double lump = random.nextDouble();
+				double corn = random.nextDouble();
+				double high = 8.4 + 0.8 * lump;
+				boolean open = eaten == 1 && Math.hypot(x + 4, z - 5) < 3.4 || eaten == 2 && Math.hypot(x + 2, (z - 2) * 0.9) < 6.2 || eaten == 3 && !(x > 1 && z < -3 && x < 9);
+				if (away > 10) {
+					continue;
+				}
+				if (open) {
+					high -= (eaten == 3 ? 0.4 : 1.4) + 2.6 * random.nextDouble();
+				}
+				int shade = random.nextInt(18);
+				boxes.box(x, 0, z, x + 1, high, z + 1, 0xd2a193 + shade * 0x010101);
+				if (corn < (open ? 0.1 : 0.62) && away < 9.4) {
+					boxes.box(x + 0.1, high, z + 0.1, x + 0.9, high + 0.7, z + 0.9, corn < 0.3 ? 0xf2c52c : 0xffdc4a);
+				}
+			}
+		}
+		return boxes;
+	}
+
+	/** A chair on four wheels: it goes toward z, and who sits in it has the hips over its middle. */
+	private static Boxes walker() {
+		int black = 0x17171c;
+		int steel = 0x5a5c66;
+		Boxes boxes = new Boxes();
+		for (int side = -1; side <= 1; side += 2) {
+			double x = side * 7.4;
+			boxes.turned(new Matrix4f().translate((float) x, 3, 12.6f).rotateX(-0.2f)).box(-0.5, 0, -0.5, 0.5, 12, 0.5, black); // in front, up to the arms
+			boxes.turned(new Matrix4f().translate((float) x, 3, -6.4f).rotateX(0.12f)).box(-0.5, 0, -0.5, 0.5, 12, 0.5, black);
+			boxes.turned(new Matrix4f()).box(x - 0.5, 14.4, -5.4, x + 0.5, 15.3, 10.6, steel).box(x - 0.75, 14.2, 2.6, x + 0.75, 15.5, 9.6, 0x101014); // where the hands are
+			boxes.box(x - 0.4, 5.2, -6, x + 0.4, 6, 12, black).box(x - 0.4, 7.9, -5.4, x + 0.4, 8.7, 11.4, black);
+		}
+		boxes.box(-7, 5.4, -4.6, 7, 6.6, 6.6, 0x24355c).box(-7.4, 10, -5.6, 7.4, 13.6, -4.8, black).box(-7, 3.6, -6.4, 7, 4.4, -5.6, steel);
+		return boxes;
+	}
+
+	/** One of its wheels, around its middle. */
+	private static Boxes wheel() {
+		Boxes boxes = new Boxes();
+		for (int k = 0; k < 8; k++) {
+			boxes.turned(new Matrix4f().rotateX(k * Mth.PI / 4)).box(-0.7, 1.9, -1.1, 0.7, 2.7, 1.1, 0x101014).box(-0.3, 0, -0.2, 0.3, 2, 0.2, 0x63656e);
+		}
+		return boxes.turned(new Matrix4f()).box(-0.8, -0.6, -0.6, 0.8, 0.6, 0.6, 0x9a9ca6);
+	}
+
 
 	/** Paint or a carpet, on what is there already, a block wide each piece. */
 	private static Boxes flat(int half, double y, int color) {

@@ -21,7 +21,7 @@ enum Bones {
 	/** From the desert: brown and dry. */
 	BROWN("skeleton", 0.80f, 0.57f, 0.48f),
 	/** Old, with a yellow skull. */
-	OLD("skeleton", 0.74f, 0.66f, 0.57f),
+	OLD("skeleton", 0.72f, 0.6f, 0.5f),
 	BLACK("wither_skeleton", 1, 1, 1);
 
 	private static final int INSIDE = 0xff1d1a1a;
@@ -51,8 +51,13 @@ enum Bones {
 		try (InputStream in = Minecraft.getInstance().getResourceManager().open(file); NativeImage game = NativeImage.read(in)) {
 			int n = Math.max(1, game.getWidth() / 64);
 			NativeImage made = new NativeImage(64 * n, 64 * n, true);
-			IntUnaryOperator tint = color -> ARGB.color(ARGB.alpha(color), Math.min(255, (int) (ARGB.red(color) * red)), Math.min(255, (int) (ARGB.green(color) * green)), Math.min(255, (int) (ARGB.blue(color) * blue)));
-			part(game, made, 0, 0, 0, 0, 64, 32, n, tint);
+			IntUnaryOperator body = color -> ARGB.color(ARGB.alpha(color), Math.min(255, (int) (ARGB.red(color) * red)), Math.min(255, (int) (ARGB.green(color) * green)), Math.min(255, (int) (ARGB.blue(color) * blue)));
+			// a skull may have a color of its own
+			IntUnaryOperator tint = this != OLD ? body : color -> ARGB.color(ARGB.alpha(color), Math.min(255, (int) (ARGB.red(color) * 1.24f)), (int) (ARGB.green(color) * 0.88f), (int) (ARGB.blue(color) * 0.54f));
+			IntUnaryOperator ribs = this != OLD ? body : color -> ARGB.color(ARGB.alpha(color), Math.min(255, (int) (ARGB.red(color) * 1.12f)), (int) (ARGB.green(color) * 0.97f), (int) (ARGB.blue(color) * 0.82f));
+			part(game, made, 0, 0, 0, 0, 64, 32, n, body);
+			part(game, made, 0, 0, 0, 0, 32, 16, n, tint);
+			part(game, made, 16, 16, 16, 16, 24, 16, n, ribs);
 			// the jaw: the lowest two rows around the head, and what is under them
 			part(game, made, 0, 14, 0, 56, 32, 2, n, tint);
 			part(game, made, 16, 0, 16, 48, 8, 8, n, tint);
@@ -62,12 +67,12 @@ enum Bones {
 				made.fillRect((u + 1) * n, (v + 1) * n, 6 * n, 6 * n, INSIDE);
 			}
 			// the hips go on where the chest ends
-			part(game, made, 16, 28, 16, 36, 24, 4, n, tint);
-			part(game, made, 28, 16, 28, 32, 8, 4, n, tint);
+			part(game, made, 16, 28, 16, 36, 24, 4, n, body);
+			part(game, made, 28, 16, 28, 32, 8, 4, n, body);
 			made.fillRect(28 * n, 16 * n, 8 * n, 4 * n, 0);
 			for (int u : new int[] {0, 40}) { // the lower halves of the legs and the arms
-				part(game, made, u, 24, u, 34, 8, 6, n, tint);
-				part(game, made, u + 2, 16, u + 2, 32, 4, 2, n, tint);
+				part(game, made, u, 24, u, 34, 8, 6, n, body);
+				part(game, made, u + 2, 16, u + 2, 32, 4, 2, n, body);
 			}
 			Minecraft.getInstance().getTextureManager().register(skin, new DynamicTexture(skin::toString, made));
 		} catch (IOException e) {

@@ -38,6 +38,9 @@ public final class Sets {
 		if (set == 2) {
 			return Rooms.walk(x, y, z);
 		}
+		if (set == 5) {
+			return Valley.at(x, y, z);
+		}
 		return y < 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
 	}
 }
