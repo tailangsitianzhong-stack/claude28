@@ -3,9 +3,10 @@
 The sound of "Dream House": the game's own noises at the moments of the film, with no tune under them (Play.java). The noises are read from
 the game's asset folder while this runs and are not kept here.
 
-  tools/film/dreamhouse_audio.py <asset folder with indexes/ and objects/> <out.wav> [boom]
+  tools/film/dreamhouse_audio.py <asset folder with indexes/ and objects/> <out.wav> [boom [last]]
 
-The boom is a sound of one's own, struck when the house lies, when the dirt hut is looked at and when that lies too; it is not kept here either.
+The boom is a sound of one's own, struck when the house lies, when the dirt hut is looked at and when that lies too; the last
+one is struck when the other bows at the very end. Neither is kept here.
 """
 import json
 import os
@@ -170,7 +171,8 @@ hit("entity.creaking.sway", AGAIN + 0.8, 0.5, 0.8)
 for i, t in enumerate((31.75, 31.85, 31.91, 31.99, 32.02)):
     hit("block.rooted_dirt.break" if i % 2 else "block.gravel.break", t, 0.8 if i == 0 else 0.55, 0.8, (-0.3, 0.3, -0.15, 0.15, 0.0)[i])
 hit("block.wood.break", 31.78, 0.5, 0.8)
-hit("entity.chicken.ambient", 34.0, 0.7, 1.1, -0.2)
+if len(sys.argv) <= 4:                                   # else the last word is somebody else's
+    hit("entity.chicken.ambient", 34.0, 0.7, 1.1, -0.2)
 
 # ---------------------------------------------------------------- the mix
 mix = fx[:int(LONG * SR)] * 0.95
@@ -179,20 +181,27 @@ mix = np.tanh(mix / max(1.0, peak / 1.6))
 tail = int(0.25 * SR)
 mix[-tail:] *= np.linspace(1, 0, tail)[:, None]
 mix *= 0.93 / max(1e-9, np.abs(mix).max())
+def own(path):
+    """A sound of one's own, from its first blow on."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2).copy()
+    x = x[int(np.argmax(np.abs(x).max(1) > 0.1 * np.abs(x).max())):]                   # no silence before it
+    x *= np.minimum(1, (len(x) - np.arange(len(x))) / (0.12 * SR))[:, None]
+    return x * (0.9 / np.abs(x).max())
+
+
 if len(sys.argv) > 3:
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[3], "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
-    boom = np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2).copy()
-    boom = boom[int(np.argmax(np.abs(boom).max(1) > 0.1 * np.abs(boom).max())):]       # no silence before the blow
-    boom *= np.minimum(1, (len(boom) - np.arange(len(boom))) / (0.12 * SR))[:, None]
-    boom *= 0.9 / np.abs(boom).max()
-    booms = (LIES, 26.8, 31.75)
-    under = np.ones(len(mix))                                                          # the game steps back while it sounds
+    # what is struck, when, and how long the game steps back for it
+    struck = [(own(sys.argv[3]), t, 1.3) for t in (LIES, 26.8, 31.75)]
+    if len(sys.argv) > 4:
+        struck.append((own(sys.argv[4]), 33.9, 0.55))
+    under = np.ones(len(mix))
     now = np.arange(len(mix)) / SR
-    for t in booms:
-        under = np.minimum(under, 1 - 0.65 * np.clip(np.minimum((now - t + 0.03) / 0.03, (t + 1.3 - now) / 0.4), 0, 1))
+    for _, t, long in struck:
+        under = np.minimum(under, 1 - 0.65 * np.clip(np.minimum((now - t + 0.03) / 0.03, (t + long - now) / min(0.4, long / 2)), 0, 1))
     mix *= under[:, None]
-    for t in booms:
-        put(mix, boom, t)
+    for sound, t, _ in struck:
+        put(mix, sound, t)
     mix = np.clip(mix, -1, 1)
 with wave.open(sys.argv[2], "wb") as out:
     out.setnchannels(2)
