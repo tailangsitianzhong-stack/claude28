@@ -21,9 +21,16 @@ public final class Fireball implements Prop {
 	private final int pieces;
 	private final float lasts;
 	private final long seed;
+	/** How big its cubes are, next to those of a small one. */
+	private final float grain;
 
 	/** How far it reaches in blocks, and how many seconds its smoke stays. */
 	public Fireball(float from, Vec3 at, double wide, int cubes, int pieces, float lasts, long seed) {
+		this(from, at, wide, cubes, pieces, lasts, seed, 1);
+	}
+
+	public Fireball(float from, Vec3 at, double wide, int cubes, int pieces, float lasts, long seed, float grain) {
+		this.grain = grain;
 		this.from = from;
 		this.at = at;
 		this.wide = wide;
@@ -58,7 +65,7 @@ public final class Fireball implements Prop {
 				double up = random.nextDouble();
 				double far = Math.cbrt(random.nextDouble());
 				float life = i % 3 == 0 ? lasts * (0.45f + 0.55f * random.nextFloat()) : 1.0f + 1.1f * random.nextFloat();
-				float big = (float) wide * (0.10f + 0.13f * random.nextFloat());
+				float big = grain * (float) wide * (0.10f + 0.13f * random.nextFloat());
 				float grey = 0.16f + 0.26f * random.nextFloat();
 				float late = 0.12f * random.nextFloat();
 				float t = age - late;

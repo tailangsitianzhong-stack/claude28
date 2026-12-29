@@ -48,7 +48,7 @@ public class Takes implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (System.getenv("CHAOS_FILM") == null) {
+		if (System.getenv("CHAOS_FILM") == null || System.getenv("CHAOS_LOOK") != null || System.getenv("CHAOS_TNT") != null) {
 			return;
 		}
 		this.context = context;

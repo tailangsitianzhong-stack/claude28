@@ -7,7 +7,9 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"com.chaos.test.Scout",
-			"com.chaos.test.Takes"
+			"com.chaos.test.Measure",
+			"com.chaos.test.Takes",
+			"com.chaos.test.Cannon"
 		]
 	},
 	"depends": {

@@ -30,6 +30,10 @@ public class Scout implements FabricClientGameTest {
 			map(context);
 			return;
 		}
+		if (System.getenv("CHAOS_LOOK") != null) {
+			sights(context);
+			return;
+		}
 		if (System.getenv("CHAOS_FLAT") != null) {
 			flat(context);
 			return;
@@ -68,6 +72,52 @@ public class Scout implements FabricClientGameTest {
 				}
 			}
 			System.out.printf("[scout] done in %.0f s%n", (System.nanoTime() - start) / 1e9);
+		}
+	}
+
+	/** CHAOS_LOOK=x,above the ground,z,yaw,pitch;...: a picture of each into the folder CHAOS_FILM. */
+	private static void sights(ClientGameTestContext context) {
+		context.getInput().resizeWindow(640, 360);
+		try (TestSingleplayerContext world = Worlds.real(context, "1")) {
+			world.getServer().runCommand("gamemode spectator @p");
+			world.getServer().runCommand("time set 3000");
+			context.runOnClient(client -> {
+				client.options.hideGui = true;
+				client.options.renderDistance().set(16);
+				client.options.broadcastOptions();
+			});
+			int i = 0;
+			for (String one : System.getenv("CHAOS_LOOK").split(";")) {
+				double[] n = java.util.Arrays.stream(one.split(",")).mapToDouble(Double::parseDouble).toArray();
+				int high = world.getServer().computeOnServer(s -> {
+					s.overworld().getChunk((int) Math.floor(n[0]) >> 4, (int) Math.floor(n[2]) >> 4);
+					return s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(n[0]), (int) Math.floor(n[2]));
+				});
+				world.getServer().runCommand("tp @p " + n[0] + " " + (high + n[1]) + " " + n[2] + " " + n[3] + " " + n[4]);
+				int cx = (int) Math.floor(n[0]) >> 4;
+				int cz = (int) Math.floor(n[2]) >> 4;
+				int many = 0;
+				for (int k = 0; k < 90 && many < 25 * 25; k++) { // until all of the land is there
+					context.waitTicks(10);
+					many = context.computeOnClient(client -> {
+						int there = 0;
+						for (int x = -12; x <= 12; x++) {
+							for (int z = -12; z <= 12; z++) {
+								there += client.level.getChunkSource().hasChunk(cx + x, cz + z) ? 1 : 0;
+							}
+						}
+						return there;
+					});
+				}
+				Worlds.land(context);
+				System.out.println("[look] " + i + ": ground " + high + ", chunks " + many);
+				java.nio.file.Path from = context.takeScreenshot("look" + i);
+				try {
+					java.nio.file.Files.copy(from, java.nio.file.Path.of(System.getenv("CHAOS_FILM"), "look" + i++ + ".png"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				} catch (java.io.IOException e) {
+					throw new java.io.UncheckedIOException(e);
+				}
+			}
 		}
 	}
 

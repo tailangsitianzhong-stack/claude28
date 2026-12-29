@@ -41,3 +41,17 @@ the moment of the blow, and from there on the scene is acted: `Ender` is an ende
 next, `Director.camera` looks from in front, and `Director.acts` moves the player's own model.
 
 Music of the user's own choosing goes under a finished video with `python3 tools/music.py <video> <music> <out.mp4>`. The music is not kept in this repository.
+
+## How far does TNT throw a villager?
+
+A video of its own (`Cannon`, `tools/tnt.py`, 23 s): 1, 100, 1,000, 10,000 and 1,000,000 TNT; the last of them so fast that he burns up in the air.
+
+    CHAOS_THROW=1,100,1000,10000 xvfb-run -a ./gradlew runClientGameTest           # Measure: what real blasts do with a real villager
+    CHAOS_FILM=/tmp/take CHAOS_TNT=all xvfb-run -a ./gradlew runClientGameTest     # nine minutes; or one,launch100,fly100,land100,...
+    python3 tools/tnt.py /tmp/take <unpacked textures of the game> ~/.gradle/caches/fabric-loom/assets out/tnt.mp4 [every nth picture]
+
+One TNT gives him 0.71 blocks a tick ahead and 0.40 up, and it adds up exactly to 10,000 of them. He came down 504 blocks away from 100; 3.7, 5,042 and
+50,425 for the others follow from how the game slows him down. The cannon (878 67 398) is 504 blocks from the village, and he comes down in the places that
+are really so far away in that direction. The TNT in the picture is counted, all of the million; in the picture he is a `Puppet` that goes those ways, lower
+than he really would (100 of them throw him 1,500 high), and what blows up is drawn. Space, the fire and the embers are `Flight`; the world seen from above is
+the real map (`CHAOS_LAND`).

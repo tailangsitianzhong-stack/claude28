@@ -28,6 +28,8 @@ public final class Director {
 	public static volatile BiConsumer<HumanoidModel<?>, Float> acts;
 	/** How far the player is off the ground, in blocks, and which way the body faces then. */
 	public static volatile float lift, faces;
+	/** What the game knows of the camera at the moment. */
+	static net.minecraft.client.renderer.state.level.CameraRenderState view;
 	public static final List<Prop> PROPS = new CopyOnWriteArrayList<>();
 
 	private Director() {}
@@ -36,6 +38,7 @@ public final class Director {
 		if (!films) {
 			return;
 		}
+		view = context.levelState().cameraRenderState;
 		Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		PoseStack poses = context.poseStack();
 		for (Prop prop : PROPS) {
