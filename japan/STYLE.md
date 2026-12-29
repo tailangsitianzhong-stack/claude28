@@ -50,15 +50,23 @@
 
     python3 japan/jp_edit.py 元の動画.mp4 japan/scripts/台本.json 出力.mp4
 
+ジャンプ動画は次の順で作ります (出力は `out/`)。
+
+    python3 japan/jump_label.py 元の動画.mp4 out/jump_labeled.mp4 --teaser 21.6 24.6 out/jump_teaser.mp4
+    python3 japan/voice.py japan/scripts/jump.json out/voice.wav --model Kokoroのフォルダ
+    python3 japan/jp_edit.py out/jump_labeled.mp4 japan/scripts/jump.json out/jump_jp.mp4 --voice out/voice.wav
+
 台本の時刻は元の動画の秒数です。`scripts/jump.json` が例です。
 
 | 項目 | 意味 |
 |---|---|
 | `title` / `footer` | 上2行 / 下2行 (`footer` は省略可) |
-| `highlight` | `from`, `to`, `text`, `color`。省略すると本編だけ |
+| `highlight` | `from`, `to`, `text`, `color`, `say` (読み上げ)。`video`+`video_starts` で絵だけ別の動画にできる。省略すると本編だけ |
 | `captions` | `[開始, 終了, 文字, 色, 文字の大きさ(省略可)]`。色は white / red / green / yellow |
 | `crop` | 元の動画の使う範囲 `[x, y, 幅, 高さ]` (省略可) |
 | `fit` | `cover`=画面いっぱい (初期値)、`contain`=全体を入れて余白はぼかし |
+| `narration` | 読み上げる文 `[開始, 終了, 文]` (`voice.py` が使う) |
+| `caption_y` | 字幕の高さ (省略時 1281) |
 | `bgm` / `voice` | 重ねる曲と読み上げ音声のファイル (台本からの相対パス、省略可)。`bgm_volume` で曲の大きさ |
 
 ## 素材を作るチャットへのお願い

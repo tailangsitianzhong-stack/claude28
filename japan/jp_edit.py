@@ -51,7 +51,7 @@ def pictures(path, crop, fit, fps, start, length):
     if fit == "cover":             # 画面いっぱい (はみ出た左右か上下は切れる)
         chain = f"{cut}scale={W}:{TALL}:force_original_aspect_ratio=increase,crop={W}:{TALL}"
     else:                          # 全体を入れて、余白はぼかした同じ画面
-        chain = (f"{cut}split[a][b];[a]scale={W}:{TALL}:force_original_aspect_ratio=increase,crop={W}:{TALL},gblur=sigma=24[bg];"
+        chain = (f"{cut}split[a][b];[a]scale={W}:{TALL}:force_original_aspect_ratio=increase,crop={W}:{TALL},gblur=sigma=40,colorchannelmixer=rr=0.45:gg=0.45:bb=0.45[bg];"
                  f"[b]scale={W}:{TALL}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2")
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", str(start), "-t", str(length), "-i", str(path),
                           "-filter_complex", f"{chain},fps={fps},format=rgb24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
@@ -73,15 +73,22 @@ def sound_args(a, has_sound, parts, total):
         chains.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:{length}[p{i}]")
         n += 1
     chains.append("".join(f"[p{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1[main]")
-    mix = ["[main]"]
+    extra = {}
     for key, loud in (("bgm", a["script"].get("bgm_volume", 0.5)), ("voice", 1.0)):
         if a["script"].get(key):
             loop = ["-stream_loop", "-1"] if key == "bgm" else []
             inputs += loop + ["-i", str(a["base"] / a["script"][key])]
             chains.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume={loud},apad,atrim=0:{total}[{key}]")
-            mix.append(f"[{key}]")
+            extra[key] = f"[{key}]"
             n += 1
-    chains.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5[out]")
+    under = "[main]" + extra.get("bgm", "")
+    chains.append(f"{under}amix=inputs={1 + ('bgm' in extra)}:duration=first:normalize=0[under]")
+    if "voice" in extra:           # 声がある間は、ゲームの音と曲を下げる
+        chains.append(f"[voice]loudnorm=I=-16:TP=-2,aresample=48000,asplit[say][key]")
+        chains.append("[under]volume=0.6[low];[low][key]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=300[ducked]")
+        chains.append("[ducked][say]amix=inputs=2:duration=first:normalize=0[mixed]")
+    last = "[mixed]" if "voice" in extra else "[under]"
+    chains.append(f"{last}loudnorm=I=-14:TP=-1.5[out]")
     return inputs, ";".join(chains)
 
 
@@ -91,8 +98,11 @@ def main():
     ap.add_argument("script", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--font", default="/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc")
+    ap.add_argument("--voice", type=Path, help="読み上げ音声 (voice.py の出力)")
     args = ap.parse_args()
     s = json.loads(args.script.read_text(encoding="utf-8"))
+    if args.voice:
+        s["voice"] = str(args.voice.resolve())
     video, has_sound, length = probe(args.video)
     fps = str(min(Fraction(video["r_frame_rate"]), Fraction(60)))
     rate = float(Fraction(fps))
@@ -111,8 +121,11 @@ def main():
     parts = []
     if h := s.get("highlight"):
         texts = [caption([h["from"], h["to"], h["text"], h.get("color", "yellow"), 110])] if h.get("text") else []
-        parts.append((h["from"], h["to"] - h["from"], texts))
-    parts.append((0, length, [caption(c) for c in s["captions"]]))
+        # highlight の絵だけ別の動画にできる (答えを隠した版など)。音は元の動画のまま
+        shown = args.script.parent / h["video"] if h.get("video") else args.video
+        skip = h["from"] - h.get("video_starts", 0) if h.get("video") else h["from"]
+        parts.append((h["from"], h["to"] - h["from"], texts, shown, skip))
+    parts.append((0, length, [caption(c) for c in s["captions"]], args.video, 0))
 
     total = sum(round(p[1] * rate) for p in parts) / rate
     inputs, chains = sound_args({"video": args.video, "script": s, "base": args.script.parent}, has_sound,
@@ -124,9 +137,9 @@ def main():
                                 "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
                                 "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", str(total), str(args.out)],
                                stdin=subprocess.PIPE, stderr=log)
-        for number, (start, seconds, texts) in enumerate(parts):
+        for number, (start, seconds, texts, shown, skip) in enumerate(parts):
             count, got, last = round(seconds * rate), 0, None
-            source = pictures(args.video, s.get("crop"), s.get("fit", "cover"), fps, start, seconds)
+            source = pictures(shown, s.get("crop"), s.get("fit", "cover"), fps, skip, seconds)
             while got < count:
                 last = next(source, last)        # 端数で足りない分は最後の絵を止める
                 if last is None:
@@ -138,7 +151,7 @@ def main():
                     if begin <= t < end:
                         k = min(1, (t - begin) / POP)
                         size = POP_FROM + (1 - POP_FROM) * (1 - (1 - k) ** 3)
-                        put(picture, im.resize((round(im.width * size), round(im.height * size)), Image.BILINEAR), CAPTION_Y)
+                        put(picture, im.resize((round(im.width * size), round(im.height * size)), Image.BILINEAR), s.get("caption_y", CAPTION_Y))
                 if number and got / rate < FLASH and len(parts) > 1:
                     picture = Image.blend(picture, Image.new("RGB", (W, H), "white"), 1 - got / rate / FLASH)
                 out.stdin.write(picture.tobytes())
