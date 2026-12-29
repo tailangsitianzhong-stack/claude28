@@ -15,7 +15,7 @@ enum Bones {
 	/** As it is. */
 	WHITE("skeleton", 1, 1, 1),
 	/** From the desert: brown and dry. */
-	BROWN("skeleton", 0.90f, 0.71f, 0.58f),
+	BROWN("skeleton", 0.80f, 0.57f, 0.48f),
 	/** Old, with a yellow skull. */
 	OLD("skeleton", 0.74f, 0.66f, 0.57f),
 	BLACK("wither_skeleton", 1, 1, 1);

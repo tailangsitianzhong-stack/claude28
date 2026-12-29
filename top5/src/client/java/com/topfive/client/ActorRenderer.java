@@ -18,7 +18,8 @@ final class ActorRenderer extends EntityRenderer<Actor, ActorRenderer.State> {
 
 	ActorRenderer(EntityRendererProvider.Context context) {
 		super(context);
-		Skeleton.model = new BoneModel();
+		Skeleton.model = new BoneModel(false);
+		Officer.model = new BoneModel(true);
 	}
 
 	@Override

@@ -31,6 +31,15 @@ abstract class Clip {
 		return Pose.at(at.x, at.y, at.z, yaw);
 	}
 
+	/** The camera at one moment: when (in pictures), where, which way, tipped to its right, and how wide it sees. */
+	static double[] cam(double when, double x, double y, double z, double yaw, double pitch, double roll, double fov) {
+		return new double[] {when, x, y, z, yaw, pitch, roll, fov};
+	}
+
+	final Shot shot(Keys camera, float f) {
+		return new Shot(here(camera.get(f, 1), camera.get(f, 2), camera.get(f, 3)), (float) camera.get(f, 4), (float) camera.get(f, 5), (float) camera.get(f, 6), (float) camera.get(f, 7));
+	}
+
 	abstract Shot shot(float t);
 
 	abstract List<Role> cast();

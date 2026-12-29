@@ -29,6 +29,9 @@ public final class Sets {
 	}
 
 	private static BlockState state(int set, int x, int y, int z) {
+		if (set == 0) {
+			return Suburb.at(x, y, z);
+		}
 		return y < 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
 	}
 }

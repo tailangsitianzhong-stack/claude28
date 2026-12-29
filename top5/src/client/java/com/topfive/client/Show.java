@@ -50,6 +50,7 @@ public final class Show {
 		waits = 0;
 		stands = 0;
 		Bones.make();
+		Boxes.make();
 		cameraBefore = client.options.getCameraType();
 		client.options.setCameraType(CameraType.FIRST_PERSON);
 		int id = -7000;

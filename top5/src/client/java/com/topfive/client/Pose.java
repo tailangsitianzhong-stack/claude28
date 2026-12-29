@@ -9,6 +9,8 @@ import net.minecraft.world.phys.Vec3;
 final class Pose {
 	/** How high the hips are, around which all of it turns. */
 	static final float HIPS = 0.72f;
+	/** Half a leg. */
+	private static final double LIMB = 0.36;
 	private static final int X = 0;
 	private static final int YAW = 3;
 	private static final int CHEST = 7;
@@ -73,6 +75,18 @@ final class Pose {
 
 	Pose moved(Vec3 to) {
 		return new Pose(all.clone()).put(X, to.x, to.y, to.z);
+	}
+
+	/** Lower or higher, so that the foot that is lowest just touches the floor below it. */
+	Pose onFloor(double floor) {
+		double lowest = 99;
+		for (int side = 0; side < 2; side++) {
+			double thigh = Math.toRadians(leg(side, 0) - lean(0));
+			double shin = thigh - Math.toRadians(leg(side, 2));
+			double aside = Math.cos(Math.toRadians(leg(side, 1) + (side == 0 ? -1 : 1) * lean(1)));
+			lowest = Math.min(lowest, HIPS - LIMB * aside * (Math.cos(thigh) + Math.cos(shin)));
+		}
+		return new Pose(all.clone()).put(X + 1, floor - lowest);
 	}
 
 	float yaw() {
