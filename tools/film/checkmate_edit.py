@@ -20,6 +20,8 @@ from PIL import Image, ImageDraw, ImageFont
 cv2.setNumThreads(1)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FROM, TO = 5.4, 15.5
+# how much faster than the film the times here run: they are those of the piece it is cut like, and a track of other speed is given by BEAT, its seconds to a beat
+RUNS = 0.680 / float(os.environ.get('BEAT', 0.680))
 FINE = 16  # texels of ours to one of the skin
 W = H = 0
 SIZE = 0.0  # the square everything is laid out in
@@ -896,7 +898,7 @@ def main():
     SKIN['paper'] = paper()
     GAME = cv2.resize(cv2.imread(last), (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     step = float(sys.argv[9]) if len(sys.argv) > 9 else 1
-    jobs = [(i, FROM + i / fps, os.path.join(folder, '%05d.png' % i)) for i in range(int(round((TO - FROM) * fps))) if a <= FROM + i / fps < b]
+    jobs = [(i, FROM + i / fps * RUNS, os.path.join(folder, '%05d.png' % i)) for i in range(int(round((TO - FROM) / RUNS * fps))) if a <= FROM + i / fps * RUNS < b]
     jobs = jobs[::int(step)]
     with Pool(4) as pool:
         for n, _ in enumerate(pool.imap_unordered(frame, jobs, 2)):
