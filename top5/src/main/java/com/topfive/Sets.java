@@ -32,6 +32,12 @@ public final class Sets {
 		if (set == 0) {
 			return Suburb.at(x, y, z);
 		}
+		if (set == 1) {
+			return Rooms.fan(x, y, z);
+		}
+		if (set == 2) {
+			return Rooms.walk(x, y, z);
+		}
 		return y < 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
 	}
 }

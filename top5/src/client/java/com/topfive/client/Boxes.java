@@ -81,6 +81,22 @@ final class Boxes {
 		return this;
 	}
 
+	/** A piece of a bell around y, with eight sides, open above and below: how high and how wide on both ends. */
+	Boxes bell(double y0, double w0, double y1, double w1, int color) {
+		for (int i = 0; i < 8; i++) {
+			Vector3f[] corners = new Vector3f[4];
+			for (int k = 0; k < 4; k++) {
+				double around = (i + (k == 1 || k == 2 ? 0 : 1)) * Math.PI / 4;
+				double w = k < 2 ? w0 : w1;
+				corners[k] = turned.transformPosition(new Vector3f((float) (Math.sin(around) * w), (float) (k < 2 ? y0 : y1), (float) (Math.cos(around) * w))).div(16);
+			}
+			float part = 0.86f + 0.14f * (float) Math.cos(i * Math.PI / 4);
+			int tint = (int) ((color >> 16 & 255) * part) << 16 | (int) ((color >> 8 & 255) * part) << 8 | (int) ((color & 255) * part);
+			sides.add(new Side(corners, new float[] {0, 0, 5f / WIDE, 0, 5f / WIDE, 3f / WIDE, 0, 3f / WIDE}, new Vector3f(0, 1, 0), 0xff000000 | tint, shines));
+		}
+		return this;
+	}
+
 	void draw(PoseStack poses, SubmitNodeCollector nodes, int light) {
 		nodes.submitCustomGeometry(poses, RenderTypes.entityCutout(GRAIN), (last, buffer) -> {
 			for (Side side : sides) {

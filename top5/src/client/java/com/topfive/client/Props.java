@@ -25,7 +25,79 @@ final class Props {
 	static final Boxes POLICE_CAR = car(0x1f8a3c, true);
 	static final Boxes WHITE_CAR = car(0xe4e6e6, false);
 
+	static final Boxes CEILING = flat(96, 31.6, 0x7c7f98);
+	static final Boxes CARPET = flat(72, 0, 0x907c94);
+	/** All of a painted wall, twelve blocks. */
+	static final Boxes WALL = wall();
+	/** From the top of a head up to the blade. */
+	static final Boxes CORD = new Boxes().box(-0.25, -14.9, -0.25, 0.25, -8, 0.25, 0xd8d4cc);
+	/** Points to the south, two blocks and a bit. */
+	static final Boxes BLADE = new Boxes().leafy().box(-1.6, -0.3, 5, 1.6, 0.6, 12, 0xa8a4a0).box(-5, 0.5, 10, 5, 1.4, 34.5, 0xd9d1c4).box(-5.1, 0.45, 9.9, -4.4, 1.45, 34.6, 0xb9b1a5).box(-4, 0.5, 34.5, 4, 1.4, 35.8, 0xd9d1c4);
+	static final Boxes FAN = fan();
+	static final Boxes SHELF = new Boxes().box(-88, 17.2, -8, 88, 19.2, 8, 0xcfccc6).box(-88, 0, -7, 88, 17.2, 5, 0x5a5552);
+	static final Boxes FRAME = new Boxes().box(-12, 0, -1, 12, 21, 1, 0x15151a).box(-9.5, 2.5, 0.6, 9.5, 18.5, 1.3, 0x4a4f56).box(-5, 2.5, 1, 1, 12, 1.5, 0x7a7f84);
+	static final Boxes VASE = new Boxes().box(-15, 0, -3, 15, 20, 0, 0x26335f).box(-4, 0, 1, 4, 5, 8, 0xb9c0d8).box(-6, 5, 0, 6, 14, 9, 0xb9c0d8).box(-3.5, 14, 2, 3.5, 17, 7, 0xa5adc8);
+	static final Boxes BOOKS = new Boxes().box(-17, 0, -5, 17, 3, 5, 0x6a3a2c).box(-15, 3, -5, 16, 6, 5, 0xa98f68).box(-17, 6, -5, 13, 9, 5, 0x7c4030).box(-12, 9, -4, 14, 11.5, 5, 0xb09a78);
+	static final Boxes GLOW = new Boxes().shining(true).box(-7, 1, -3, 7, 7, 3, 0xfffbee).box(-4, 7, -2, 4, 9, 2, 0xfffbee).box(-9, 2.5, -2, 9, 5.5, 2, 0xfff3d8);
+	static final Boxes SCREEN = new Boxes().box(-11, 0, -1, 11, 24, 1, 0x141018).box(-8.5, 2.5, 0.6, 8.5, 21.5, 1.3, 0x3a2c3c).box(4, 0, 2, 17, 11, 7, 0x3c0c34).shining(true).box(7, 5, 7, 13, 6.2, 7.4, 0xff2fb0).shining(false);
+	static final Boxes PINK = new Boxes().shining(true).box(-9, 0, -4, 9, 11, 6, 0xd97a78).box(-3, 0, 6, 4, 11, 6.4, 0xffb0a4).shining(false).box(9, 0, -4, 20, 11, 5, 0x5a2622);
+	static final Boxes VENT = new Boxes().box(-4, -4, -0.8, 4, 4, 0.8, 0x23302e);
+	/** Light high on a wall. */
+	static final Boxes STRIP = new Boxes().turned(new Matrix4f().rotateZ(-0.05f)).shining(true).box(-80, 0, -1, 80, 9, 1, 0x1414ff).box(-80, -1.5, -0.5, 80, 0, 0.6, 0x2416b0);
+	static final Boxes CLOTHES = clothes();
+	static final Boxes BAG = new Boxes().box(-3.5, 0, -2.5, 3.5, 5.5, 2.5, 0x3c2c31).box(-2.5, 5.5, -2, 2.5, 7, 2, 0x44343a).box(-1.5, 1, 2.5, 1.5, 4, 3, 0x5a484e);
+	static final Boxes CABLE = new Boxes().box(-2.6, 0, -0.5, 0.4, 0.8, 0.5, 0xe8dcd8).box(0, 0, -0.5, 1, 0.8, 2, 0xe8dcd8).box(0.6, 0, 1.2, 4, 0.8, 2.2, 0xe8dcd8);
+	static final Boxes TOY = new Boxes().box(-1.2, 0, -1.2, 1.2, 6, 1.2, 0xcfc4dc).box(-3.2, 6, -3.2, 3.2, 8, 3.2, 0x8478b8).box(-1.8, 8, -1.8, 1.8, 9.2, 1.8, 0xb8aede);
+	static final Boxes POSTER = new Boxes().box(-6, 5, -0.5, 5, 18, 0.5, 0x3a1719).box(-9, 0, -0.6, 9, 6, 0.6, 0x331416);
+
 	private Props() {}
+
+	/** Paint or a carpet, on what is there already, a block wide each piece. */
+	private static Boxes flat(int half, double y, int color) {
+		Boxes boxes = new Boxes().leafy();
+		for (int x = -half; x < half; x += 48) {
+			for (int z = -half; z < half; z += 48) {
+				boxes.box(x, y, z, x + 48, y + 0.3, z + 48, color);
+			}
+		}
+		return boxes;
+	}
+
+	private static Boxes wall() {
+		Boxes boxes = new Boxes().leafy();
+		for (int i = 0; i < 8; i++) {
+			int x = -96 + i % 4 * 48;
+			boxes.box(x, i / 4 * 40, 0, x + 48, i / 4 * 40 + 40, 0.4, 0x6c8ea2);
+		}
+		return boxes;
+	}
+
+	private static Boxes clothes() {
+		Boxes boxes = new Boxes();
+		Random random = new Random(2);
+		for (int i = 0; i < 26; i++) {
+			float x = -13 + 26 * random.nextFloat();
+			float w = 2.5f + 3 * random.nextFloat();
+			float high = 1.5f + 3.5f * random.nextFloat() * (1 - Math.abs(x) / 16);
+			boxes.turned(new Matrix4f().translate(x, 0, -5 + 11 * random.nextFloat()).rotateY(random.nextFloat() * 3)).box(-w, 0, -w * 0.7, w, high, w * 0.7, i % 3 == 0 ? 0x33222c : 0x271a22);
+		}
+		return boxes;
+	}
+
+	/** The part that stays: it hangs from the ceiling, blades are at 0. */
+	private static Boxes fan() {
+		Boxes boxes = new Boxes().leafy().box(-2, 5, -2, 2, 11.2, 2, 0xd8d4d0).box(-3.5, 9.5, -3.5, 3.5, 11.2, 3.5, 0xd8d4d0);
+		for (int i = 0; i < 2; i++) {
+			boxes.turned(new Matrix4f().rotateY(i * Mth.PI / 4)).box(-6, -1.5, -6, 6, 5, 6, 0xd9d5d2).box(-3.5, -4, -3.5, 3.5, -1.5, 3.5, 0xc4c0bd);
+		}
+		for (int i = 0; i < 4; i++) {
+			Matrix4f arm = new Matrix4f().rotateY((20 + 90 * i) * Mth.DEG_TO_RAD).translate(0, -1.5f, 2).rotateX(-1.05f).scale(0.95f);
+			boxes.turned(arm).box(-0.7, -5, -0.7, 0.7, 0, 0.7, 0xb8b4b2).box(-1.8, -6, -1.8, 1.8, -4, 1.8, 0xe8e4e4).shining(true);
+			boxes.bell(-6, 2, -8, 2.9, 0xc4bdc4).bell(-8, 2.9, -11, 3.7, 0xcfc8cf).bell(-11, 3.7, -13.4, 5.2, 0xd8d1d8).bell(-13.4, 5.2, -14.6, 6.6, 0xe4dde3);
+			boxes.bell(-14.6, 6.6, -14.2, 4.6, 0xf3ecf1).bell(-14.2, 4.6, -11, 0, 0xfaf4f8).box(-1.2, -13.6, -1.2, 1.2, -11, 1.2, 0xffe2dc).shining(false);
+		}
+		return boxes;
+	}
 
 	private static Boxes flash() {
 		Boxes boxes = new Boxes().shining(true);

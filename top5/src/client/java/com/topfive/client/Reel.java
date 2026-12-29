@@ -3,7 +3,7 @@ package com.topfive.client;
 /** All of the clips, in their order. */
 final class Reel {
 	static final float END = 1506 / Cards.FPS;
-	static final Clip[] CLIPS = {new Attack(), new Trial(1, 433, 615, 738, Bones.WHITE), new Trial(2, 664, 833, 392, Bones.WHITE), new Trial(3, 918, 1112, 406, Bones.OLD),
+	static final Clip[] CLIPS = {new Attack(), new Fly(), new Walk(), new Trial(3, 918, 1112, 406, Bones.OLD),
 			new Trial(4, 1161, 1322, 714, Bones.WHITE), new Trial(5, 1410, 1506, 460, Bones.BLACK)};
 
 	private Reel() {}

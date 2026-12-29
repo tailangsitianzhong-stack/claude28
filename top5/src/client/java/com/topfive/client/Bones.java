@@ -14,6 +14,10 @@ import net.minecraft.util.ARGB;
 enum Bones {
 	/** As it is. */
 	WHITE("skeleton", 1, 1, 1),
+	/** Close to a lamp. */
+	CREAM("skeleton", 1.42f, 1.34f, 1.24f),
+	/** As a bad camera sees it in a dark room. */
+	ROSY("skeleton", 1.6f, 1.42f, 1.42f),
 	/** From the desert: brown and dry. */
 	BROWN("skeleton", 0.80f, 0.57f, 0.48f),
 	/** Old, with a yellow skull. */
@@ -47,7 +51,7 @@ enum Bones {
 		try (InputStream in = Minecraft.getInstance().getResourceManager().open(file); NativeImage game = NativeImage.read(in)) {
 			int n = Math.max(1, game.getWidth() / 64);
 			NativeImage made = new NativeImage(64 * n, 64 * n, true);
-			IntUnaryOperator tint = color -> ARGB.color(ARGB.alpha(color), (int) (ARGB.red(color) * red), (int) (ARGB.green(color) * green), (int) (ARGB.blue(color) * blue));
+			IntUnaryOperator tint = color -> ARGB.color(ARGB.alpha(color), Math.min(255, (int) (ARGB.red(color) * red)), Math.min(255, (int) (ARGB.green(color) * green)), Math.min(255, (int) (ARGB.blue(color) * blue)));
 			part(game, made, 0, 0, 0, 0, 64, 32, n, tint);
 			// the jaw: the lowest two rows around the head, and what is under them
 			part(game, made, 0, 14, 0, 56, 32, 2, n, tint);
