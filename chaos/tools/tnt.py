@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Makes the video of the TNT and the villager: tnt.py <folder of the takes> <textures of the game> <assets of the game> <out.mp4> [every nth picture]
+"""Makes the video of the TNT and the villager: tnt.py <folder of the takes> <textures of the game> <assets of the game> <out.mp4> [every nth picture] [a video whose pictures stay: only the sound is made anew]
 
 A wide picture in the middle, the same blurred behind it; over it how much TNT, under it how far he flies. The sounds are the game's own but for the deep
-part of the blasts and the roar of the air.
+part of the blasts and the roar of the air. His screams are his own voice too: the open part of it, made longer and higher (scream).
 """
 import json, subprocess, sys
 from functools import lru_cache
@@ -15,6 +15,7 @@ FPS, W, H, SR = 60, 1080, 1920, 48000
 WIDE, TALL, TOP_AT = 1080, 608, 656
 TAKES, TEX, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]) / "assets/minecraft/textures", Path(sys.argv[3]), sys.argv[4]
 EVERY = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+KEEP = sys.argv[6] if len(sys.argv) > 6 else None
 MARK_TEXT = "@Minefoot"
 
 # take, first picture, the one after the last, how much TNT
@@ -172,6 +173,64 @@ def band(x, low, high):
     return np.fft.irfft(f * (1 / (1 + (at / high) ** 4)) * (1 - 1 / (1 + (at / low) ** 4)), len(x))
 
 
+@lru_cache(None)
+def throat():
+    """Single beats of his voice while his mouth is wide open: each two of them long, and how long one was."""
+    beats = []
+    for name, a, b in (("mob/villager/yes1", 0.165, 0.30), ("mob/villager/hit3", 0.032, 0.085)):
+        x = sound(name).mean(1)[int(a * SR):int(b * SR)]
+        at = 260
+        while at < len(x) - 520:
+            f = x[at - 240:at + 480] - x[at - 240:at + 480].mean()
+            ac = np.correlate(f, f, "full")[len(f) - 1:]
+            long = 150 + int(ac[150:290].argmax())
+            top = at + int(np.abs(x[at:at + long]).argmax())
+            g = x[max(0, top - long):top + long]
+            if len(g) == 2 * long:
+                beats.append((g * np.hanning(2 * long) / np.sqrt((g ** 2).mean()), long))
+            at += long
+    return beats
+
+
+def scream(seconds, pitch, mouth=(1.15,), shakes=(0.05, 6.5), rough=0.2, loud=(1,), seed=1):
+    """AAAAAH. How high (Hz), how small the throat is and how loud, each on the way from the beginning to the end; how far and how fast the voice shakes."""
+    rng = np.random.default_rng(seed)
+    beats = throat()
+    n = int(seconds * SR)
+    out = np.zeros(n + 4000)
+    way = lambda v, t: float(np.interp(t / seconds, np.linspace(0, 1, len(v)), v))
+    t, k, phase = 0.0, 0, 0.0
+    while t < seconds:
+        f = np.exp(way(np.log(pitch), t))
+        wide, fast = (way(v, t) if isinstance(v, tuple) else v for v in shakes)
+        phase += 2 * np.pi * fast / f
+        f *= (1 + wide * np.sin(phase)) * (1 + 0.005 * rng.normal())
+        # to and fro over the beats there are, so that none is heard to come again
+        walk = abs((t * 38 + 0.5 * rng.normal()) % (2 * len(beats) - 2) - (len(beats) - 1))
+        g, long = beats[int(np.clip(walk, 0, len(beats) - 1))]
+        steps = np.arange(0, len(g) - 1, way(mouth, t))
+        g = np.interp(steps, np.arange(len(g)), g)
+        strong = (1 + rough * (-1) ** k * 0.6) * (1 + rough * 0.5 * rng.normal()) * (240 / f) ** 0.5
+        a = int(t * SR)
+        out[a:a + len(g)] += g[:len(out) - a] * strong
+        t += 1 / f
+        k += 1
+    out = band(out[:n], 230, 7500)
+    out = np.tanh(out / np.sqrt((out ** 2).mean()) * (0.55 + 0.5 * rough))
+    out *= np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(loud)), loud)
+    out *= np.minimum(1, np.minimum(np.arange(n) / (0.02 * SR), np.arange(n)[::-1] / (0.012 * SR)))
+    return out / np.abs(out).max()
+
+
+def echo(x, seconds, again=0.55, lasts=5):
+    """From far away, or from nowhere."""
+    out = np.zeros(len(x) + int(seconds * lasts * SR))
+    for k in range(lasts):
+        a = int(k * seconds * SR)
+        out[a:a + len(x)] += band(x, 200, 6000 / (1 + 0.7 * k)) * again ** k
+    return out
+
+
 def mix():
     out = np.zeros((int((START[-1] / FPS + 6) * SR), 2), np.float32)
     rng = np.random.default_rng(3)
@@ -221,9 +280,10 @@ def mix():
     add(when("one", 14), "mob/villager/idle1", 0.55)
     add(when("one", one["lit"]), "random/fuse", 0.6, until=when("one", one["boom"]))
     add(when("one", one["boom"]), "random/explode1", 0.75)
-    voice(when("one", one["boom"] + 2), 0.8, which=1)
+    voice(when("one", one["boom"] + 1), 0.7, 1.25, which=3)
+    lay(when("one", one["boom"] + 3), scream(0.42, (330, 620, 700), (1.2, 1.5), (0.03, 9), 0.1, (0.8, 1, 0.4)), 0.42)  # eek
     add(when("one", one["boom"] + 33), "step/grass3", 0.6)
-    add(when("one", one["boom"] + 48), "mob/villager/no1", 0.75)
+    add(when("one", one["boom"] + 48), "mob/villager/no1", 0.95, 0.88)
 
     for many, power in ((100, 0.7), (1000, 0.95), (10000, 1.2)):
         launch, fly, land = (f"{w}{many}" for w in ("launch", "fly", "land"))
@@ -237,10 +297,19 @@ def mix():
         lay(boom, thump(power, 1.2 + power, 34 - 8 * power))
         for k in range(4):
             add(boom + 0.035 * k * power, f"random/explode{k + 1}", 0.55, 1.05 - 0.22 * power - 0.05 * k, (1, 0.7) if k % 2 else (0.7, 1), flies + 0.5)
-        rush(flies, lands, [0.10 + 0.1 * power, 0.32 * power, 0.22 * power], 250, 1600 + 1200 * power)
-        loop("item/elytra/elytra_loop", flies, lands, [0.5, 0.75, 0.6], [1.1 + 0.3 * power, 1.4 + 0.3 * power])
-        for k, at in enumerate(np.arange(flies + 0.08, lands - 0.15, 0.34)):  # he does not like it
-            voice(at, 0.85, 1.08 - 0.06 * k, lands, 1 + k % 4)
+        rush(flies, lands, [0.08 + 0.06 * power, 0.18 * power, 0.13 * power], 250, 1600 + 1200 * power)
+        loop("item/elytra/elytra_loop", flies, lands, [0.3, 0.45, 0.35], [1.1 + 0.3 * power, 1.4 + 0.3 * power])
+        # he does not like it: on and on until the ground is there
+        long = hit - flies - 0.03
+        voice(flies + 0.01, 0.8, 1.1, which=3)
+        if many == 100:  # like anybody who falls in a cartoon
+            aah = scream(long, (260, 520, 640, 600, 430, 270), (1.05, 1.2, 1.1), (0.05, 6.5), 0.25, (0.6, 1, 1, 0.9), 1)
+        elif many == 1000:  # he turns over and over, and so does his voice
+            aah = scream(long, (330, 560, 620, 600, 480), (1.1, 1.3, 1.2), (0.30, 5.2), 0.25, (0.7, 1, 1, 1), 2)
+        else:  # the air is thin up there
+            aah = scream(long, (420, 800, 980, 1040, 900, 520), (1.3, 1.75, 1.7, 1.3), ((0.05, 0.10, 0.06), 11.0), 0.12, (0.7, 1, 0.8, 1), 3)
+        lay(flies + 0.03, aah, 0.85)
+        lay(flies + 0.19, band(aah, 250, 2200), 0.16, (0.4, 1))
         loop("item/elytra/elytra_loop", lands, hit, [0.2, 0.8], [1.9, 1.2])
         if many == 10000:
             add(hit, "random/splash", 1.0, 0.75, until=ends)
@@ -252,14 +321,26 @@ def mix():
             lay(hit, thump(0.55, 0.6, 40))
             for k in range(3):
                 add(hit + 0.03 * k, f"dig/{'wood' if many == 100 else 'gravel'}{k + 1}", 0.7, 0.8 + 0.1 * k, until=ends)
-        voice(hit + 0.02, 0.8, 0.95, ends, 4)
-        add(hit + 0.42, "mob/villager/no2" if many == 100 else "mob/villager/no3", 0.6 if many < 10000 else 0.35, until=ends)
+        voice(hit + 0.01, 0.9, 0.8, ends, 4)
+        if many == 10000:  # under water he goes on
+            glub = scream(0.5, (420, 330, 260), (1.0, 0.8), (0.12, 9), 0.2, (1, 0.8, 0.5), 5)
+            t = np.arange(len(glub)) / SR
+            lay(hit + 0.10, band(glub, 150, 750) * (0.35 + 0.65 * np.maximum(0, np.sin(2 * np.pi * 15 * t))) * 2.2, 0.75)
+        else:  # with his head in it: mmmh! mmmh!
+            for k, (late, high) in enumerate(((0.20, 1.35), (0.43, 1.6))):
+                data = sound("mob/villager/no2" if many == 100 else "mob/villager/haggle2").mean(1)
+                data = data[int(0.05 * SR):int(0.26 * SR)]
+                data = np.interp(np.arange(0, len(data) - 1, high), np.arange(len(data)), data)
+                data = band(data, 120, 800) * np.hanning(len(data)) ** 0.5
+                lay(hit + late, data / np.abs(data).max(), 0.75)
 
     # ---- a million
     m = MARKS["million"]
     begins, lit, boom, burns = when("million", 10), when("million", m["lit"]), when("white"), when("burns")
     add(begins + 0.1, "mob/villager/idle3", 0.8, until=lit)
     rush(begins + 0.45, boom - 0.02, [0, 0.10, 0.30, 0.45], 25, 130)
+    for late, name, high in ((0.12, "idle3", 1.25), (0.42, "haggle2", 1.5), (0.68, "haggle1", 1.9)):  # hm? hm?? HM???
+        add(lit + late, f"mob/villager/{name}", 0.75, high, until=boom - 0.03)
     loop("item/elytra/elytra_loop", begins + 0.42, begins + 1.6, [0, 0.45, 0], [0.8, 1.4, 0.8])
     for k in range(14):
         add(lit + k * 0.017, "random/fuse", 0.34 / (1 + k) ** 0.3, 1.12 - 0.045 * k, (rng.uniform(0.4, 1), rng.uniform(0.4, 1)), boom - 0.03)
@@ -271,17 +352,22 @@ def mix():
         add(burns + 0.05 * k, f"random/explode{k % 4 + 1}", 0.62 - 0.03 * k, 0.75 - 0.045 * k, (rng.uniform(0.5, 1), rng.uniform(0.5, 1)))
     b = MARKS["burns"]
     white, falls, after = when("burns", b["white"]), when("burns", b["falls"]), when("after")
-    rush(burns + 0.3, white + 0.5, [0.1, 0.2, 0.4, 0.75, 0.25, 0], 80, 2600)
-    rush(burns + 0.3, white + 0.3, [0, 0.1, 0.35, 0.6, 0.2], 25, 180)
-    loop("fire/fire", burns + 0.6, white + 0.5, [0, 0.4, 0.9, 0.9, 0.2], [1.0, 0.8, 0.7])
-    at, gap, k = burns + 0.35, 0.40, 0
-    while at < white - 0.1:
-        voice(at, 0.95, 0.98 + 0.03 * k, white + 0.1, 1 + k % 4)
-        at, gap, k = at + gap, max(0.17, gap * 0.86), k + 1
-    add(white, "mob/villager/death", 1.0, 0.95)
-    add(white - 0.02, "random/fizz", 0.8, 0.7)
-    for k in range(26):  # what is left of him crackles
-        add(rng.uniform(white + 0.3, falls + 0.9), f"block/campfire/crackle{rng.integers(1, 7)}", rng.uniform(0.15, 0.5), rng.uniform(0.8, 1.5), (rng.uniform(0.4, 1), rng.uniform(0.4, 1)))
+    rush(burns + 0.3, white + 0.02, [0.1, 0.15, 0.25, 0.45, 0.6], 80, 2600)
+    rush(burns + 0.3, white + 0.02, [0, 0.1, 0.35, 0.6], 25, 180)
+    loop("fire/fire", burns + 0.6, white + 0.02, [0, 0.3, 0.6, 0.7], [1.0, 0.8, 0.7])
+    # deep at first, and then there is no end to how high it goes
+    long = white - burns - 0.32
+    aah = scream(long, (230, 300, 380, 520, 760, 1080, 1500), (1.0, 1.1, 1.25, 1.5, 1.9), ((0.03, 0.06, 0.14), (5.0, 7.0, 15.0)), 0.35, (0.6, 0.8, 1, 1, 1), 4)
+    lay(burns + 0.30, aah, 1.0)
+    lay(burns + 0.42, band(aah, 250, 2500), 0.22, (1, 0.4))
+    # gone at once, and nothing to be heard; and then, quite calmly:
+    add(white, "random/fizz", 0.5, 0.8, until=white + 0.10)
+    a, b = int((white + 0.06) * SR), int(falls * SR)
+    out[a:b] *= np.interp(np.arange(b - a) / SR, [0, 0.05], [1, 0.04])[:, None]
+    out[b:b + 2 * SR] *= np.interp(np.arange(2 * SR) / SR, [0, 1], [0.04, 1])[:, None]
+    add(white + 0.47, "mob/villager/no1", 1.9, 0.92)
+    for k in range(22):  # what is left of him crackles
+        add(rng.uniform(falls, falls + 1.0), f"block/campfire/crackle{rng.integers(1, 7)}", rng.uniform(0.15, 0.5), rng.uniform(0.8, 1.5), (rng.uniform(0.4, 1), rng.uniform(0.4, 1)))
     rush(falls - 0.2, after, [0, 0.10, 0.05, 0], 300, 1400)
     lands = when("after", MARKS["after"]["lands"])
     rush(after, START[-1] / FPS, [0.05, 0.06, 0.04], 80, 500)
@@ -289,6 +375,9 @@ def mix():
         add(rng.uniform(after, after + 1.3), f"block/campfire/crackle{rng.integers(1, 7)}", rng.uniform(0.1, 0.3))
     add(lands, "random/pop", 0.6, 1.3)
     add(lands + 0.03, "random/orb", 0.55, 1.0)
+    data = sound("mob/villager/idle2").mean(1)[int(0.12 * SR):]
+    data = np.interp(np.arange(0, len(data) - 1, 1.3), np.arange(len(data)), data)
+    lay(lands + 0.18, echo(data, 0.09, 0.6, 6), 0.75)  # from above
     out = out[:int(START[-1] / FPS * SR)]
     out[-int(0.15 * SR):] *= np.linspace(1, 0, int(0.15 * SR))[:, None]
     return np.tanh(out * 1.05)
@@ -300,6 +389,11 @@ def main():
     for (take, *_), s, n in zip(CUTS, START, LONG):
         print(f"{s / FPS:6.2f} s  {take:12} {n / FPS:5.2f} s")
     print(f"{OUT}: {START[-1] / FPS:.2f} s")
+    if KEEP:
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", KEEP, "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(noise), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14.5:TP=-1.5:LRA=14",
+                        "-ar", str(SR), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT], check=True)
+        noise.unlink()
+        return
     write = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / EVERY), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(noise),
                               "-af", "loudnorm=I=-14.5:TP=-1.5:LRA=14", "-ar", str(SR), "-c:v", "libx264", "-preset", "medium" if EVERY == 1 else "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                               "-movflags", "+faststart", "-shortest", OUT], stdin=subprocess.PIPE)
