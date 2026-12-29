@@ -25,6 +25,6 @@ with elbows, knees and fingers, and the throne); and `tools/looks.py` paints the
 
     # JDK 25, xvfb; about 7 minutes in two games side by side (a copy of the project for the second one)
     export ALSOFT_DRIVERS=null
-    CHAOS_FILM=/tmp/take CHAOS_TAKES=village xvfb-run -a ./gradlew runClientGameTest        # cave,domain,mine: mine has to be the last one
+    CHAOS_FILM=/tmp/take CHAOS_TAKES=village xvfb-run -a ./gradlew runClientGameTest   # cave,domain,mine
     #   for a draft: CHAOS_WIDE=480 CHAOS_EVERY=6 (under two minutes)
-    python3 tools/edit.py /tmp/take <unpacked textures of the game> ~/.gradle/caches/fabric-loom/assets out/chaos.mp4 [3 for a preview]
+    python3 tools/edit.py /tmp/take <unpacked textures of the game> ~/.gradle/caches/fabric-loom/assets out/chaos.mp4 [every nth picture: 1, or 3 for a preview] [-mine: only that one]

@@ -17,6 +17,8 @@ TAKES, TEX, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]) / "assets/minecra
 EVERY = int(sys.argv[5]) if len(sys.argv) > 5 else 1
 # two videos: what is added to the name, the first cut, the one after the last, and how much faster than it was played
 PARTS = [("", 0, 3, 1.5), ("-mine", 3, 4, 1.0)]
+if len(sys.argv) > 6:  # only the one of that name
+    PARTS = [p for p in PARTS if p[0] == sys.argv[6]]
 MARK_TEXT = "@Minefoot"
 WHITE = (255, 255, 255)
 
@@ -190,6 +192,8 @@ def mix():
                 turned = np.radians(float(yaw))
                 side = float(way[[0, 2]] @ np.array([-np.cos(turned), -np.sin(turned)])) / max(far, 1.0)
                 pan = (1 - 0.5 * max(side, 0), 1 + 0.5 * min(side, 0))
+            if take == "mine":  # there is nothing else to be heard, and so it should be
+                loud *= 3.2 if "step/stone" in name else 1.5 if "dig/" in name else 1
             same = (round(i), name)
             close[same] = close.get(same, 0) + 1
             if loud < 0.01 or close[same] > 3:
@@ -296,7 +300,7 @@ def mix():
     n = int((end - shot) * SR)
     lay(shot, low(rng.normal(0, 1, n), 2600) * np.linspace(0.1, 1, n) ** 1.6, 0.7)
     for i in range(5):
-        add(end - 0.015 + i * 0.012, f"random/bowhit{i % 4 + 1}", 0.8, 0.7 + 0.08 * i)
+        add(end - 0.015 + i * 0.012, f"random/bowhit{i % 4 + 1}", 0.8, 0.7 + 0.08 * i, until=end + 0.2)
     last = thump(0.8, 0.5)[:int(0.28 * SR)]  # gone before the mine begins, which is a video of its own
     last[-int(0.03 * SR):] *= np.linspace(1, 0, int(0.03 * SR))
     lay(end, last)
@@ -305,13 +309,49 @@ def mix():
     m = MARKS["mine"]
     begins = when("mine", 0)
     first, second, third, seen, pause = (when("mine", m[w][0]) for w in ("first", "second", "third", "seen", "pause"))
-    # what everybody who ever played it knows: right behind them, and over as soon as they look
-    add(first, "random/fuse", 0.75, 0.5, (0.75, 1), first + 0.85, mono=True)
-    add(first + 1.0, "ambient/cave/cave1", 0.3, 1.0, until=second)
-    add(second, "random/fuse", 0.95, 0.5, (1, 0.75), second + 0.75, mono=True)
-    add(second + 1.0, "ambient/cave/cave5", 0.35, 1.0, until=third)
-    for i in range(5):  # and now it is not one
-        add(third + 0.05 * i, "random/fuse", 0.6, 0.5 + 0.03 * i, ((1, 0.5), (0.5, 1))[i % 2], seen + 0.1, mono=True)
+    def hiss(at, until, loud, pan, pitch=0.5):
+        """What everybody who ever played it knows: as low as a creeper's is, there at once, nearer and nearer, and over when they look."""
+        data = sound("random/fuse").mean(1)
+        data = data[np.argmax(np.abs(data) > 0.02):]
+        data = np.interp(np.arange(0, len(data) - 1, pitch), np.arange(len(data)), data)
+        n = int((until - at) * SR)
+        out_ = np.zeros(n)
+        for late, much in ((0, 1.0), (0.12, 1.0), (0.5, 0.9), (0.95, 0.9), (1.4, 0.9)):  # it dies away by itself too soon
+            k = int(late * SR)
+            if k < n:
+                part = data[:n - k]
+                out_[k:k + len(part)] += part * np.minimum(1, np.arange(len(part)) / (0.05 * SR) if late else 1) * much
+        level = np.sqrt(np.convolve(out_ ** 2, np.ones(4800) / 4800, "same")) + 0.002
+        out_ = out_ / level * np.minimum(1, np.arange(n) / (0.06 * SR)) * 0.15 * np.linspace(0.65, 1.25, n)
+        fade = int(0.10 * SR)
+        out_[-fade:] *= np.linspace(1, 0, fade)
+        lay(at, out_, loud, pan)
+
+    def dread(at, until, name, loud, strings):
+        """Nobody there: one of the sounds of the game's own caves, a deep breath under it, and strings that do not agree with one another."""
+        add(at, name, loud, 0.9, until=until)
+        n = int((until - at) * SR)
+        t = np.arange(n) / SR
+        deep = np.sin(2 * np.pi * np.cumsum(52 - 9 * np.minimum(1, t / 1.6)) / SR) * np.minimum(1, t / 0.08) * np.exp(-t * 0.75)
+        for side in (0, 1):
+            high = np.zeros(n)
+            for i, hz in enumerate((466.2, 493.9, 523.3, 698.5, 740.0, 1396.9)):
+                slides = hz * (1 + 0.035 * np.minimum(1, t / 2.2) * (-1) ** i + 0.004 * np.sin(t * (5 + i * 0.7) + i + side))
+                wave = np.cumsum(slides) / SR % 1
+                high += (2 * wave - 1) * (0.7 + 0.3 * np.sin(t * (17 + i * 2.3) + side * 2)) / (1 + i * 0.35)
+            high = low(high, 1900) * np.minimum(1, t / 0.55) ** 1.5 * np.exp(-np.maximum(0, t - 1.1) * 1.3)
+            both = deep * 0.42 + high * strings
+            fade = min(n, int(0.3 * SR))
+            both[-fade:] *= np.linspace(1, 0, fade)
+            lay(at, both, 1.0, (1, 0) if side == 0 else (0, 1))
+
+    nobody = [when("mine", i) for i in m["nobody"]]
+    hiss(first, nobody[0] + 0.05, 0.75, (0.7, 1))
+    dread(nobody[0], nobody[0] + 3.0, "ambient/cave/cave7", 1.0, 0.030)
+    hiss(second, nobody[1] + 0.05, 0.95, (1, 0.7))
+    dread(nobody[1], third, "ambient/cave/cave9", 0.95, 0.048)
+    for i in range(4):  # and now it is not one
+        hiss(third + 0.13 * i, seen + 0.12, 0.55, ((1, 0.45), (0.45, 1))[i % 2], 0.5 + 0.035 * i)
     lay(seen, thump(0.55, 1.2))
     add(seen, "block/bell/resonate", 0.35, 0.55, until=pause)
     for i, name in enumerate(("mob/zombie/say1", "mob/skeleton/say1", "mob/spider/say2", "mob/zombie/say3", "mob/zombie/say2")):
