@@ -5,9 +5,11 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.LockSupport;
@@ -17,6 +19,8 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -134,7 +138,28 @@ final class Film {
 		return read;
 	}
 
+	/**
+	 * The game thickens the fog of rain little by little, by the time since the last picture. Drawing here is so slow
+	 * that it would overshoot and fill every other tick with fog, so the fog is put where it would settle.
+	 */
+	private static void settleFog(Minecraft client, float part) {
+		try {
+			Field all = FogRenderer.class.getDeclaredField("FOG_ENVIRONMENTS");
+			all.setAccessible(true);
+			for (Object one : (List<?>) all.get(null)) {
+				if (one instanceof AtmosphericFogEnvironment) {
+					Field thick = AtmosphericFogEnvironment.class.getDeclaredField("rainFogMultiplier");
+					thick.setAccessible(true);
+					thick.setFloat(one, client.level.getRainLevel(part));
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
 	private static void draw(Minecraft client, DeltaTracker moment) {
+		settleFog(client, moment.getGameTimeDeltaPartialTick(false));
 		client.gameRenderer.update(moment, true);
 		client.gameRenderer.extract(moment, true);
 		client.gameRenderer.render(moment, true);
