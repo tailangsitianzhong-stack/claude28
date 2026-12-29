@@ -3,7 +3,9 @@
 The sound of "Dream House": the game's own noises at the moments of the film, with no tune under them (Play.java). The noises are read from
 the game's asset folder while this runs and are not kept here.
 
-  tools/film/dreamhouse_audio.py <asset folder with indexes/ and objects/> <out.wav>
+  tools/film/dreamhouse_audio.py <asset folder with indexes/ and objects/> <out.wav> [boom]
+
+The boom is a sound of one's own, struck when the house lies, when the dirt hut is looked at and when that lies too; it is not kept here either.
 """
 import json
 import os
@@ -177,6 +179,21 @@ mix = np.tanh(mix / max(1.0, peak / 1.6))
 tail = int(0.25 * SR)
 mix[-tail:] *= np.linspace(1, 0, tail)[:, None]
 mix *= 0.93 / max(1e-9, np.abs(mix).max())
+if len(sys.argv) > 3:
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[3], "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    boom = np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2).copy()
+    boom = boom[int(np.argmax(np.abs(boom).max(1) > 0.1 * np.abs(boom).max())):]       # no silence before the blow
+    boom *= np.minimum(1, (len(boom) - np.arange(len(boom))) / (0.12 * SR))[:, None]
+    boom *= 0.9 / np.abs(boom).max()
+    booms = (LIES, 26.8, 31.75)
+    under = np.ones(len(mix))                                                          # the game steps back while it sounds
+    now = np.arange(len(mix)) / SR
+    for t in booms:
+        under = np.minimum(under, 1 - 0.65 * np.clip(np.minimum((now - t + 0.03) / 0.03, (t + 1.3 - now) / 0.4), 0, 1))
+    mix *= under[:, None]
+    for t in booms:
+        put(mix, boom, t)
+    mix = np.clip(mix, -1, 1)
 with wave.open(sys.argv[2], "wb") as out:
     out.setnchannels(2)
     out.setsampwidth(2)
