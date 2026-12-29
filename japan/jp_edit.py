@@ -125,7 +125,7 @@ def main():
         shown = args.script.parent / h["video"] if h.get("video") else args.video
         skip = h["from"] - h.get("video_starts", 0) if h.get("video") else h["from"]
         parts.append((h["from"], h["to"] - h["from"], texts, shown, skip))
-    parts.append((0, length, [caption(c) for c in s["captions"]], args.video, 0))
+    parts.append((0, length + s.get("tail", 0), [caption(c) for c in s["captions"]], args.video, 0))   # tail: 最後の絵を止めて延ばす秒数
 
     total = sum(round(p[1] * rate) for p in parts) / rate
     inputs, chains = sound_args({"video": args.video, "script": s, "base": args.script.parent}, has_sound,
