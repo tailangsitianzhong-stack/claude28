@@ -85,7 +85,7 @@ def sound_args(a, has_sound, parts, total):
     chains.append(f"{under}amix=inputs={1 + ('bgm' in extra)}:duration=first:normalize=0[under]")
     if "voice" in extra:           # 声がある間は、ゲームの音と曲を下げる
         chains.append(f"[voice]loudnorm=I=-16:TP=-2,aresample=48000,asplit[say][key]")
-        chains.append("[under]volume=0.6[low];[low][key]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=300[ducked]")
+        chains.append("[under][key]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=300[ducked]")
         chains.append("[ducked][say]amix=inputs=2:duration=first:normalize=0[mixed]")
     last = "[mixed]" if "voice" in extra else "[under]"
     chains.append(f"{last}loudnorm=I=-14:TP=-1.5[out]")
