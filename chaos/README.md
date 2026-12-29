@@ -32,3 +32,6 @@ with elbows, knees and fingers, and the throne); and `tools/looks.py` paints the
 In the mine nobody's movements are made up: `src/gametest/resources/mine.tsv` (from `tools/hands.py`) is how real people looked, walked and dug when
 they turned round while digging, out of the recordings of OpenAI's Video-Pre-Training; `Track` plays it in the game. `hands.py` wants the three
 recordings it names, and `buttons.json`: `[recording, from line, to line of the click, x, y]` for ways of a mouse to a button.
+
+The last scene of the first video is the plains at night (`Takes.plains`, at -671 66 -416, found with `CHAOS_FLAT=1600`): real hands again until the
+shield is up, then one arrow, then 8 in every tick, real ones, until the shield breaks.

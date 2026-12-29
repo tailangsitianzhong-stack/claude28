@@ -16,14 +16,14 @@ WIDE, TALL, TOP_AT = 1080, 608, 656  # the picture in the middle
 TAKES, TEX, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]) / "assets/minecraft/textures", Path(sys.argv[3]), sys.argv[4]
 EVERY = int(sys.argv[5]) if len(sys.argv) > 5 else 1
 # two videos: what is added to the name, the first cut, the one after the last, and how much faster than it was played
-PARTS = [("", 0, 3, 1.5), ("-mine", 3, 4, 1.0)]
+PARTS = [("", 0, 4, 1.5), ("-mine", 4, 5, 1.0)]
 if len(sys.argv) > 6:  # only the one of that name
     PARTS = [p for p in PARTS if p[0] == sys.argv[6]]
 MARK_TEXT = "@Minefoot"
 WHITE = (255, 255, 255)
 
 # take, first picture, last picture (none: to the end), brighter, and seconds of black after it
-CUTS = [("village", 111, None, 1.0, 0.0), ("cave", 0, None, 1.35, 0.0), ("domain", 0, None, 1.0, 0.3), ("mine", 0, None, 1.3, 0.4)]
+CUTS = [("village", 111, None, 1.0, 0.0), ("cave", 0, None, 1.35, 0.0), ("domain", 0, None, 1.0, 0.2), ("plains", 0, 434, 1.5, 0.3), ("mine", 0, None, 1.3, 0.4)]
 KINDS = ["heli", "plane", "heli", "plane", "heli", "plane", "heli", "plane", "plane", "heli"]  # as Takes sends them
 
 
@@ -182,7 +182,7 @@ def mix():
         close = {}
         for at, name, volume, pitch, x, y, z, ex, ey, ez, yaw, reach, how in table(take, "sounds.tsv"):
             i = float(at) * FPS
-            if how == "loop" or "/music/" in name or "ambient/cave" in name or i < first or i >= first + LONG[k]:
+            if how == "loop" or "/music/" in name or "ambient/cave" in name or take == "plains" and ("trial_spawner" in name or "minecart" in name) or i < first or i >= first + LONG[k]:
                 continue
             way = np.array([float(x) - float(ex), float(y) - float(ey), float(z) - float(ez)])
             far = np.linalg.norm(way)
@@ -194,9 +194,15 @@ def mix():
                 pan = (1 - 0.5 * max(side, 0), 1 + 0.5 * min(side, 0))
             if take == "mine":  # there is nothing else to be heard, and so it should be
                 loud *= 3.2 if "step/stone" in name else 1.5 if "dig/" in name else 1
+            crowd = 3
+            if take == "plains" and "step/" in name:  # somebody in iron who runs, and no other sound for miles
+                loud = 5.5
+                add(begins + (i - first) / FPS, f"item/armor/equip_iron{round(i) % 6 + 1}", 0.10, 1.3, until=ends)
+            if take == "plains" and ("bow" in name or "shield/block" in name) and i > MARKS[take]["burst"][0]:  # hundreds of them
+                loud, crowd = loud * 0.3, 1
             same = (round(i), name)
             close[same] = close.get(same, 0) + 1
-            if loud < 0.01 or close[same] > 3:
+            if loud < 0.01 or close[same] > crowd:
                 continue
             add(begins + (i - first) / FPS, name, loud, float(pitch), pan, ends, how == "there")
 
@@ -301,9 +307,35 @@ def mix():
     lay(shot, low(rng.normal(0, 1, n), 2600) * np.linspace(0.1, 1, n) ** 1.6, 0.7)
     for i in range(5):
         add(end - 0.015 + i * 0.012, f"random/bowhit{i % 4 + 1}", 0.8, 0.7 + 0.08 * i, until=end + 0.2)
-    last = thump(0.8, 0.5)[:int(0.28 * SR)]  # gone before the mine begins, which is a video of its own
+    last = thump(0.8, 0.5)[:int(0.28 * SR)]  # gone before the next one begins
     last[-int(0.03 * SR):] *= np.linspace(1, 0, int(0.03 * SR))
     lay(end, last)
+
+    # ---- the plains at night
+    q = MARKS["plains"]
+    rattle, shot, burst, breaks, dead = (when("plains", q[w][0]) for w in ("rattle", "shot", "burst", "breaks", "dead"))
+    end = when("plains", LONG[3])
+    begins = when("plains", 0)
+    for name, peak in (("block/firefly_bush/firefly_bush1", 0.16), ("block/firefly_bush/firefly_bush10", 0.12), ("block/dry_grass/wind2", 0.10)):  # a night outside
+        add(begins, name, peak / np.abs(sound(name)).max(), 1.0, until=dead)
+    add(rattle, "mob/skeleton/say1", 6.5, 1.0, (1, 0.5), mono=True)
+    add(rattle + 1.15, "mob/skeleton/say3", 4.0, 1.0, mono=True)
+    add(shot - 0.5, "mob/skeleton/say2", 5.0, 1.0, mono=True)
+    add(shot, "random/bow", 0.9, 1.0)
+    at = burst
+    while at < end - 0.1:  # a bow that has become something else
+        part = min(1, (at - burst) / (breaks - burst))
+        quiet = 1 if at < dead else 0.35
+        add(at, "random/bow", 0.8 * quiet, 1.1 + 0.5 * part + rng.uniform(-0.08, 0.08), (rng.uniform(0.6, 1), rng.uniform(0.6, 1)), end)
+        lay(at, thump(0.55 * quiet, 0.12))
+        at += 0.031
+    n = int((dead - burst) * SR)
+    lay(burst, low(rng.normal(0, 1, n), 3000) * np.linspace(0.3, 1, n), 0.45)  # what all of them do to the air
+    add(breaks, "random/break", 1.0, 0.8)
+    add(breaks, "item/shield/block4", 1.0, 0.6)
+    lay(dead, thump(1.0, 1.2))
+    add(dead, "damage/hit2", 1.0, 0.9)
+    add(dead + 0.75, "mob/skeleton/say3", 6.0, 0.9, until=end, mono=True)
 
     # ---- the mine
     m = MARKS["mine"]
@@ -336,7 +368,7 @@ def mix():
         add(seen + 0.45 + i * 0.5, "mob/warden/heartbeat_2", 0.9, 0.9 + 0.08 * i, until=pause)
     for i in m["click"]:
         add(when("mine", i), "random/click_stereo", 0.4)
-    out[int((when("mine", LONG[3]) + 0.12) * SR):] = 0
+    out[int((when("mine", LONG[4]) + 0.12) * SR):] = 0
     return np.tanh(out[:int(START[-1] / FPS * SR)] * 1.1)
 
 

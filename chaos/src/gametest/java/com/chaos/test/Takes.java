@@ -56,6 +56,7 @@ public class Takes implements FabricClientGameTest {
 		takes.put("village", this::village);
 		takes.put("cave", this::cave);
 		takes.put("domain", this::domain);
+		takes.put("plains", this::plains);
 		takes.put("mine", this::mine);
 		String only = System.getenv("CHAOS_TAKES");
 		context.getInput().resizeWindow(Film.WIDTH, Film.HEIGHT);
@@ -464,6 +465,136 @@ public class Takes implements FabricClientGameTest {
 		film.end();
 		run("item replace entity @p weapon.offhand with air");
 		context.runOnClient(client -> client.options.cloudStatus().set(CloudStatus.FANCY));
+	}
+
+	// ---------------------------------------------------------------- the plains at night
+
+	private static final int EACH_TICK = 8; // arrows: 160 in a second
+
+	private void plains() {
+		Place p = Place.PLAINS;
+		run("time set 14400");
+		arrive(p);
+		run("item replace entity @p weapon.offhand with shield", "effect clear @p");
+		for (String tree : new String[] {"#minecraft:leaves", "#minecraft:logs"}) { // none in the way
+			run("fill " + pos(p, -9, -2, -6) + " " + pos(p, 9, 14, 40) + " air replace " + tree);
+		}
+		run("gamerule keep_inventory true", "kill @e[type=item]");
+		land(p, 0, 0);
+		context.waitTicks(40);
+		Track track = Track.of("plains"); // somebody who runs, looks to the side, and then has seen something
+		double seen = 1.35;
+		double shield = (track.many("keys") - 1) / 20.0;
+		double shot = shield + 0.35; // one arrow, as it should be
+		double burst = shield + 0.85;
+		double breaks = burst + 1.35;
+		double dead = breaks + 0.2;
+		double end = dead + 1.5;
+		Film film = film("plains", (t, eye) -> {
+			double[] look = track.at("look", (int) Math.round(t * Film.FPS));
+			return new Film.View(p.yaw() + look[0], look[1]);
+		});
+		film.track = track;
+		film.note = t -> {
+			Vec3 me = film.eye();
+			return String.format(Locale.ROOT, "%.2f\t%.2f\t%.2f", me.x - p.x(), me.y - p.y(), me.z - p.z());
+		};
+		var input = context.getInput();
+		double[] him = {2.75, 30.0}; // five or six steps from where they stop
+		film.at(seen, () -> {
+			film.mark("rattle");
+			double y = server.computeOnServer(s -> high(s.overworld(), p.point(him[0], 0, him[1])));
+			run("fill " + pos(p, 0, -3, 27) + " " + pos(p, 5, 6, 33) + " air replace #minecraft:replaceable_by_trees", "setblock " + pos(p, 3, (int) Math.round(y - p.y()) + 3, 28) + " light[level=8]"); // to be seen
+			run("summon skeleton " + p.at(him[0], y - p.y(), him[1]) + " {Tags:[\"stage\",\"him\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,equipment:{mainhand:{id:\"bow\"}},Rotation:[" + (p.yaw() + 180) + "f,0f]}");
+		});
+		film.at(shield - 0.8, () -> server.runOnServer(s -> {
+			him(s.overworld()).setAggressive(true);
+			him(s.overworld()).startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+		}));
+		film.at(shield, () -> {
+			film.mark("shield");
+			input.holdMouse(1);
+		});
+		film.at(shot, () -> {
+			film.mark("shot");
+			server.runOnServer(s -> shoot(s.overworld(), 1, 0.3f, 2, new Random(1)));
+		});
+		film.shakes(shot + 0.15, 0.7, 0.4);
+		film.at(burst, () -> film.mark("burst"));
+		Random random = new Random(7);
+		for (int i = 0; burst + i * 0.05 < end - 0.3; i++) {
+			double now = burst + i * 0.05;
+			int tick = i;
+			film.at(now, () -> server.runOnServer(s -> {
+				shoot(s.overworld(), EACH_TICK, 3.2f, now < breaks + 0.05 ? 1 : now < dead ? 3 : 90, random);
+				var shieldNow = s.getPlayerList().getPlayers().getFirst().getOffhandItem();
+				if (now < breaks - 0.03) { // as good as new, and then it is not
+					shieldNow.setDamageValue((int) (330 * Math.min(1, (now - burst) / (breaks - burst))));
+				}
+			}));
+			if (now < dead) {
+				film.shakes(now + 0.12, 0.35 + 0.05 * (tick % 3), 0.35);
+			}
+			film.at(now + 0.12, () -> {
+				if (now < dead) { // it pushes them back
+					Vec3 back = p.point(0, 0, -1).subtract(p.point(0, 0, 0));
+					context.runOnClient(client -> client.player.setDeltaMovement(client.player.getDeltaMovement().add(back.x * 0.035, 0, back.z * 0.035)));
+				}
+			});
+		}
+		film.at(breaks, () -> {
+			film.mark("breaks");
+			server.runOnServer(s -> {
+				var player = s.getPlayerList().getPlayers().getFirst();
+				player.getOffhandItem().hurtAndBreak(9999, player, net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+			});
+		});
+		film.at(dead, () -> film.mark("dead"));
+		film.shakes(dead, 4, 1);
+		film.at(dead + 0.3, () -> input.releaseMouse(1));
+		film.roll(end);
+		film.end();
+		context.runOnClient(client -> client.player.respawn());
+		context.waitTicks(40);
+		context.runOnClient(client -> client.setScreen(null));
+		run("time set 3000", "kill @e[type=arrow]");
+	}
+
+	private static net.minecraft.world.entity.Mob him(ServerLevel level) {
+		for (Entity one : level.getAllEntities()) {
+			if (one.entityTags().contains("him")) {
+				return (net.minecraft.world.entity.Mob) one;
+			}
+		}
+		throw new AssertionError("nobody there");
+	}
+
+	/** That many arrows in one twentieth of a second, one behind the other, from his bow at whoever plays. */
+	private static void shoot(ServerLevel level, int many, float wide, double hurts, Random random) {
+		var him = him(level);
+		var player = level.getServer().getPlayerList().getPlayers().getFirst();
+		Vec3 bow = him.position().add(0, 1.45, 0);
+		Vec3 way = player.position().add(0, 1.35, 0).subtract(bow);
+		bow = bow.add(way.normalize().scale(0.7));
+		for (int i = 0; i < many; i++) {
+			var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, him, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), him.getMainHandItem());
+			arrow.setPos(bow.add(way.normalize().scale(2.6 * i / many)).add((random.nextDouble() - 0.5) * 0.2, (random.nextDouble() - 0.5) * 0.2, (random.nextDouble() - 0.5) * 0.2));
+			arrow.shoot(way.x, way.y + way.length() * 0.03, way.z, 2.6f, wide);
+			arrow.setBaseDamage(hurts);
+			arrow.pickup = net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.DISALLOWED;
+			level.addFreshEntity(arrow);
+		}
+		him.setYRot(him.getYRot() + (many > 1 ? (random.nextFloat() - 0.5f) * 5 : 0));
+	}
+
+	private static double high(ServerLevel level, Vec3 at) {
+		return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
+	}
+
+	/** On the ground there. */
+	private void land(Place p, double a, double c) {
+		double y = server.computeOnServer(s -> high(s.overworld(), p.point(a, 0, c)));
+		run("tp @p " + p.at(a, y - p.y(), c) + " " + p.yaw() + " 0");
 	}
 
 	// ---------------------------------------------------------------- the mine

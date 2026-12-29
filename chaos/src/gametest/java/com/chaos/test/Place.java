@@ -10,6 +10,8 @@ record Place(double x, double y, double z, boolean east) {
 	/** A real, large cave; its east side has broken into a real vault with a spawner for skeletons, at 979 -33 745. Found by Scout. */
 	static final Place CAVE = new Place(964.5, -34, 748.5, true);
 	static final Place DOMAIN = new Place(1000.5, 200, 1000.5, false);
+	/** Flat land under the open sky, with nothing on it but grass; to the east, where the moon rises. Found by Scout. */
+	static final Place PLAINS = new Place(-671.5, 66, -415.5, true);
 	static final Place MINE = new Place(1100.5, 20, 1000.5, false);
 
 	Vec3 point(double a, double b, double c) {

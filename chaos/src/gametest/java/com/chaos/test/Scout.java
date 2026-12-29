@@ -30,6 +30,10 @@ public class Scout implements FabricClientGameTest {
 			map(context);
 			return;
 		}
+		if (System.getenv("CHAOS_FLAT") != null) {
+			flat(context);
+			return;
+		}
 		if (System.getenv("CHAOS_SCOUT") == null) {
 			return;
 		}
@@ -64,6 +68,45 @@ public class Scout implements FabricClientGameTest {
 				}
 			}
 			System.out.printf("[scout] done in %.0f s%n", (System.nanoTime() - start) / 1e9);
+		}
+	}
+
+	/** CHAOS_FLAT=how far: plains around the start without a hill in them, 30 to the east and 9 to each side, by what the generator says. */
+	private static void flat(ClientGameTestContext context) {
+		int far = Integer.parseInt(System.getenv("CHAOS_FLAT"));
+		try (TestSingleplayerContext world = Worlds.real(context, "1")) {
+			world.getServer().runOnServer(s -> {
+				var source = s.overworld().getChunkSource();
+				var maker = source.getGenerator();
+				Map<Long, Integer> known = new HashMap<>();
+				java.util.function.BiFunction<Integer, Integer, Integer> high = (x, z) -> known.computeIfAbsent(((long) x << 32) ^ (z & 0xffffffffL), k -> maker.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, s.overworld(), source.randomState()));
+				long start = System.nanoTime();
+				int found = 0;
+				int plains = 0;
+				for (int x = -far; x <= far; x += 32) {
+					for (int z = -far; z <= far && (System.nanoTime() - start) / 1e9 < 60; z += 32) {
+						var biome = maker.getBiomeSource().getNoiseBiome(x + 20 >> 2, 18, z >> 2, source.randomState().sampler());
+						if (!biome.is(net.minecraft.world.level.biome.Biomes.PLAINS)) {
+							continue;
+						}
+						plains++;
+						int low = 999;
+						int top = 0;
+						for (int a = -4; a <= 32 && top - Math.min(low, top + 9) < 4; a += 6) {
+							for (int b = -9; b <= 9; b += 6) {
+								int h = high.apply(x + a, z + b);
+								low = Math.min(low, h);
+								top = Math.max(top, h);
+							}
+						}
+						if (top - low <= 2 && low > 62) {
+							found++;
+							System.out.println("[scout] flat " + x + " " + low + ".." + top + " " + z);
+						}
+					}
+				}
+				System.out.printf("[scout] %d places of %d in %.0f s%n", found, plains, (System.nanoTime() - start) / 1e9);
+			});
 		}
 	}
 

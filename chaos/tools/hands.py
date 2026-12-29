@@ -1,8 +1,8 @@
 """The movements of the mine are not made up: they are those of real people, from the recordings of keys and mouse published with
 Video-Pre-Training (github.com/openai/Video-Pre-Training, index 10.x). This puts three moments, in which somebody digging looks behind them,
-one after the other, and two of a mouse going to a button.
+one after the other, and two of a mouse going to a button; and for the plains, how somebody runs, looks about, and has seen something.
 
-    hands.py <folder with the .jsonl of the recordings> src/gametest/resources/mine.tsv
+    hands.py <folder with the .jsonl of the recordings> src/gametest/resources
 """
 import json, sys
 import numpy as np
@@ -13,6 +13,8 @@ KEYS = ["w", "s", "d", "a", "space", "left.control"]  # and the button of the mo
 CLIPS = [("cheeky-cornflower-setter-f153ac423f61-20220417-164810", 5645, -28, 68, (9, 38), (180, None)),
          ("shabby-viridian-beaver-17bc4310e13b-20220419-223230", 5346, -16, 101, (14, 56), (182, None)),
          ("lovely-persimmon-angora-71e999b8825e-20220416-161141", 4643, -14, 11, (8, 11), (180, -4))]
+# somebody runs across the grass, and at the end straight up to an animal: from which to which tick, and how much higher they shall look
+RUNS = ("trippy-red-llama-28402705d5ed-20220415-211256", 3732 - 113, 3732 - 38, 11)
 BUTTONS = [("click", (87, 196)), ("quit", (160, 108))]  # how far it is to them on the screen
 
 
@@ -87,7 +89,7 @@ def button(want):
     return np.array([smooth(way.real), smooth(way.imag)]).T
 
 
-with open(OUT, "w") as out:
+with open(f"{OUT}/mine.tsv", "w") as out:
     for tick, side in marks:
         out.write(f"turn\t{tick}\n")
     for tick in keys:
@@ -98,3 +100,11 @@ with open(OUT, "w") as out:
         for along, beside in button(want):
             out.write(f"{name}\t{along:.4f}\t{beside:.4f}\n")
 print(len(keys), "ticks; they turn at", [m[0] / 20 for m in marks])
+
+name, start, end, higher = RUNS
+rows = read(name)[start:end + 1]
+with open(f"{OUT}/plains.tsv", "w") as out:
+    for row in rows:
+        out.write("keys\t" + "\t".join(str(int("key.keyboard." + key in row["keyboard"]["keys"])) for key in KEYS) + "\t0\n")
+    for yaw, pitch in zip(smooth([row["yaw"] - rows[-1]["yaw"] for row in rows]), smooth([row["pitch"] - higher for row in rows])):
+        out.write(f"look\t{yaw:.2f}\t{pitch:.2f}\n")
