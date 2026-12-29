@@ -24,11 +24,12 @@ import org.lwjgl.opengl.GL11;
  * should, however long drawing one takes.
  *
  *   TOP5_FILM=folder TOP5_FILM_EVERY=1 TOP5_FILM_FROM=0 TOP5_FILM_TO=9999 (ticks)
+ *   TOP5_FILM_WIDE=1080 TOP5_FILM_HIGH=1920 for a picture that is higher than wide
  */
 final class Film {
 	private static final int FPS = 60;
 	private static final int WIDTH = Watch.number("TOP5_FILM_WIDE", 1920);
-	private static final int HEIGHT = WIDTH * 9 / 16;
+	private static final int HEIGHT = Watch.number("TOP5_FILM_HIGH", WIDTH * 9 / 16);
 
 	private Film() {}
 
