@@ -66,7 +66,7 @@ final class Suburb {
 			new House(-37, 13, -6, 9, true, Blocks.WHITE_TERRACOTTA, Blocks.STONE_BRICKS, Blocks.STONE_BRICK_SLAB, 8, 3, Blocks.WHITE_CONCRETE, new int[] {2, 5}),
 			new House(24, 12, -9, 9, true, Blocks.SMOOTH_SANDSTONE, Blocks.STONE_BRICKS, Blocks.STONE_BRICK_SLAB, 7, 3, Blocks.WHITE_TERRACOTTA, new int[] {2, 5}),
 			new House(38, 13, -7, 9, true, Blocks.WHITE_TERRACOTTA, Blocks.STONE_BRICKS, Blocks.STONE_BRICK_SLAB, 2, 3, Blocks.LIGHT_GRAY_TERRACOTTA, new int[] {7, 10}),
-			new House(13, 14, 16, 8, false, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.MUD_BRICKS, Blocks.MUD_BRICK_SLAB, 20, 0, Blocks.AIR, new int[] {2, 6, 7, 11}),
+			new House(15, 14, 16, 8, false, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.MUD_BRICKS, Blocks.MUD_BRICK_SLAB, 20, 0, Blocks.AIR, new int[] {2, 6, 7, 11}),
 			new House(-5, 13, 16, 8, false, Blocks.QUARTZ_BLOCK, Blocks.SMOOTH_STONE, Blocks.SMOOTH_STONE_SLAB, 20, 0, Blocks.AIR, new int[] {3, 6, 10}),
 			new House(-24, 13, 16, 8, false, Blocks.SMOOTH_SANDSTONE, Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_SLAB, 2, 3, Blocks.WHITE_CONCRETE, new int[] {8, 10}),
 			new House(33, 13, 16, 8, false, Blocks.WHITE_TERRACOTTA, Blocks.STONE_BRICKS, Blocks.STONE_BRICK_SLAB, 8, 3, Blocks.BROWN_TERRACOTTA, new int[] {2, 5})};
@@ -134,10 +134,10 @@ final class Suburb {
 			return slab(Blocks.OAK_SLAB, SlabType.BOTTOM);
 		}
 		// between the houses across the road: an orange garage door, and walls
-		if (z == 17 && x >= 8 && x < 13 && y < 3) {
-			return y < 2 && x > 8 && x < 12 ? Blocks.ORANGE_TERRACOTTA.defaultBlockState() : Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
+		if (z == 17 && x >= 8 && x < 15 && y < 4) {
+			return y < 3 && x > 8 && x < 14 ? Blocks.ORANGE_TERRACOTTA.defaultBlockState() : Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
 		}
-		if (z == 18 && y < 2 && (x < -24 || x >= 46 || x >= -11 && x < -5 || x >= 27 && x < 33)) {
+		if (z == 18 && y < 2 && (x < -24 || x >= 46 || x >= -11 && x < -5 || x >= 29 && x < 33)) {
 			return Blocks.SMOOTH_SANDSTONE.defaultBlockState();
 		}
 		if (z == -14 && y < 2) {
@@ -148,7 +148,7 @@ final class Suburb {
 			return Blocks.SMOOTH_SANDSTONE.defaultBlockState();
 		}
 		// poles for the wires
-		if (z == 14 && Math.floorMod(x, 24) == 12 && y < 9) {
+		if (z == 14 && Math.floorMod(x, 24) == 8 && y < 9) {
 			return Blocks.DARK_OAK_FENCE.defaultBlockState();
 		}
 		// bushes
