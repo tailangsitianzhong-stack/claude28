@@ -359,7 +359,8 @@ final class Takes {
 		lights(home, 15, 1, 5, 13);
 		ready(new Vec3(243.5, -23, -470.5), 180, Gear.LEAF);
 		spawn(TFEntities.MINOSHROOM.get(), new Vec3(243.5, -23, -479.5), home, boss -> boss.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(1.6));
-		Player player = new Player(5);
+		stage.say("effect give @s minecraft:night_vision infinite 0 true");
+		Player player = new Player(25);
 		player.middle = new Vec3(243.5, 0, -474);
 		Drone drone = new Drone(20, () -> near(Minoshroom.class));
 		drone.least = 6.5;
@@ -375,7 +376,8 @@ final class Takes {
 		lights(home, 26, 1, 5, 15);
 		ready(new Vec3(-247.5, 4, 14.5), 180, Gear.IRON);
 		spawn(TFEntities.NAGA.get(), new Vec3(-247.5, 4, -6.5), home, boss -> {});
-		Player player = new Player(7);
+		stage.say("effect give @s minecraft:night_vision infinite 0 true");
+		Player player = new Player(8);
 		player.middle = new Vec3(-247.5, 0, 8.5);
 		player.near = 2.2;
 		Drone drone = new Drone(14, () -> near(Naga.class));

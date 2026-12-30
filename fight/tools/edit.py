@@ -20,7 +20,6 @@ W, H, TOP, LEFT = 1080, 1920, 420, 484  # the square in the middle, and where it
 BEAT = 0.60365
 FLASH, DROP = 1.8, 8 * BEAT
 AGAIN = 32 * BEAT  # in between the track only repeats its beginning, louder
-# fight, beats, first picture, how bright, and where in it one comes nearer: (how much, across, down)
 CUTS = eval(Path(__file__).with_name("cuts.txt").read_text())
 END = DROP + sum(c[1] for c in CUTS) * BEAT
 
@@ -121,16 +120,16 @@ def picture(k):
         else:
             at = DROP
             before = None
-            for name, beats, first, light, near in CUTS:
+            for name, beats, first, light, near, fast in CUTS:
                 if t < at + beats * BEAT:
                     break
                 at += beats * BEAT
                 before = name
             s = t - at
-            new = name != before
+            new = before is None or name.split("-")[0] != before.split("-")[0]
             punch = 1 + (.09 if new else .05) * math.exp(-s / .09)
             jolt = (.012 if new else .006) * math.cos(2 * math.pi * 7 * s) * math.exp(-s / .08)
-            im[:] = film(name, first + round(s * FPS), light, near, punch, jolt)
+            im[:] = film(name, first + round(s * FPS * fast), light, near, punch, jolt)
             if new and before is not None:
                 im += (255 - im) * .22 * max(0, 1 - s / .12)
             white = max(max(0, 1 - s / .36) ** 1.5 if before is None else 0, max(0, 1 - (END - t) / .1))
