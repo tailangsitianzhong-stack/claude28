@@ -38,11 +38,11 @@ abstract class Other extends Scene {
 	}
 
 	protected Ender ender(double x, double y, double z, double body, Gamer whom) {
-		ender = new Ender(v(x, y, z), body, t -> whom.at(t).eyes(), t -> false);
+		ender = new Ender(v(x, y, z), body, t -> whom.at(t).eyes());
 		return ender;
 	}
 
-	private static Function<Float, ItemStack> holds(net.minecraft.world.item.Item what) {
+	private static Function<Float, ItemStack> always(net.minecraft.world.item.Item what) {
 		ItemStack stack = new ItemStack(what);
 		return t -> stack;
 	}
@@ -59,7 +59,7 @@ abstract class Other extends Scene {
 			Gamer alex = new Gamer(from - 1, to, -1306.6, 80, 2353, -90, 4, 3).go(from - 0.1, to, 1, 0);
 			cast.add(ender(-1301.3, 80, 2352.2, 90, alex));
 			alex.look(from + 0.08, 0.24, ender.at.add(0, 2.2, 0)).turn(from + 0.42, 0.13, -84, 74).turn(from + 0.75, 0.2, -97, 70).fidget(from + 0.95, to);
-			cast.add(new Friend(Friend.ALEX, alex, holds(Items.OAK_SAPLING)));
+			cast.add(new Friend(Friend.ALEX, alex, always(Items.OAK_SAPLING)));
 		}
 	}
 
@@ -77,7 +77,7 @@ abstract class Other extends Scene {
 			Gamer noor = new Gamer(from - 1, to, o.x + 0.9, o.y, o.z, 90, 20, 4).spam(from - 1, from + 0.1, 4.2);
 			cast.add(ender(o.x + 3.5, o.y, o.z - 0.2, 90, noor));
 			noor.look(from + 0.12, 0.25, ender.at.add(0, 2.1, 0)).turn(from + 0.47, 0.14, -88, -82).turn(from + 0.78, 0.16, -50, -76).turn(from + 1.0, 0.16, -120, -74);
-			cast.add(new Friend(Friend.NOOR, noor, holds(Items.IRON_PICKAXE)));
+			cast.add(new Friend(Friend.NOOR, noor, always(Items.IRON_PICKAXE)));
 		}
 	}
 
@@ -93,7 +93,7 @@ abstract class Other extends Scene {
 			Gamer efe = new Gamer(from - 1, to + 0.4, -1262.6, 76, 2519.3, 90, 6, 5).go(from - 0.3, from + 0.38, 1, 0).go(from + 0.5, to + 0.4, 1, 0).sprint(from + 0.5, to + 0.4);
 			cast.add(ender(-1268.6, 76, 2520.6, -80, efe));
 			efe.look(from + 0.05, 0.2, ender.at.add(0, 2.2, 0)).turn(from + 0.4, 0.2, -99, 12).fidget(from + 0.7, to);
-			cast.add(new Friend(Friend.EFE, efe, holds(Items.TORCH)));
+			cast.add(new Friend(Friend.EFE, efe, always(Items.TORCH)));
 		}
 	}
 
@@ -109,7 +109,7 @@ abstract class Other extends Scene {
 			Gamer kai = new Gamer(from - 1, to, -1274.0, 76, 2510.9, 150, 30, 6);
 			cast.add(ender(-1272.8, 76, 2507.35, 20, kai));
 			kai.look(from + 0.1, 0.24, ender.at.add(0, 2.35, 0)).turn(from + 0.45, 0.16, 62, 26).fidget(from + 0.8, to);
-			cast.add(new Friend(Friend.KAI, kai, holds(Items.BOOK)).pose(t -> t > from + 0.55 ? ArmPose.TOOT_HORN : ArmPose.ITEM));
+			cast.add(new Friend(Friend.KAI, kai, always(Items.BOOK)).pose(t -> t > from + 0.55 ? ArmPose.TOOT_HORN : ArmPose.ITEM));
 		}
 	}
 

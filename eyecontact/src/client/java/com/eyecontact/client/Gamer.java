@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Function;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,7 +27,7 @@ final class Gamer {
 		}
 	}
 
-	private record Row(Vec3 at, float body, float legs, float brisk, float swing, float walked, float bob, float lagYaw, float lagPitch, float eye, float lens, float hand, int shown, int slot, boolean low) {}
+	private record Row(Vec3 at, float body, float legs, float brisk, float swing, float walked, float bob, float lagYaw, float lagPitch, float eye, float lens, float hand, int shown, int slot, boolean low, double[] view) {}
 
 	/** A move of the hand on the mouse. */
 	private static final class Flick {
@@ -61,6 +62,7 @@ final class Gamer {
 	private final List<Double> jumps = new ArrayList<>();
 	private final List<double[]> slots = new ArrayList<>();
 	private final List<Flick> flicks = new ArrayList<>();
+	private Function<Float, Vec3> follows;
 	private double yaw;
 	private double pitch;
 	/** Everything before that is known. */
@@ -128,7 +130,7 @@ final class Gamer {
 	}
 
 	/** Follows something with the eyes. */
-	Gamer track(double from, double to, java.util.function.Function<Float, Vec3> what) {
+	Gamer track(double from, double to, Function<Float, Vec3> what) {
 		for (double t = from; t < to; t += 0.1) {
 			Vec3 at = what.apply((float) (t + 0.18));
 			look(t, 0.22, at.x, at.y, at.z);
@@ -160,10 +162,16 @@ final class Gamer {
 		return this;
 	}
 
-	/** Runs round and round that place, sideways, that far from it, and looks at it. */
-	Gamer round(double from, double to, double x, double y, double z, double wide) {
+	/** Goes round and round that place, sideways, that far from it. */
+	Gamer round(double from, double to, double x, double z, double wide) {
 		orbits.add(new double[] {from, to, x, z, wide});
-		return track(from, to, t -> new Vec3(x, y, z));
+		return this;
+	}
+
+	/** All the time looks at that, as steadily as a hand can do it: for whoever is seen through. */
+	Gamer follow(Function<Float, Vec3> what) {
+		follows = what;
+		return this;
 	}
 
 	/** At the other one. */
@@ -295,6 +303,9 @@ final class Gamer {
 		double vy = 0;
 		double vz = 0;
 		boolean ground = true;
+		double[] view0 = {yaw, pitch};
+		double turnYaw = 0;
+		double turnPitch = 0;
 		float body = (float) yaw;
 		float legs = 0;
 		float brisk = 0;
@@ -319,7 +330,17 @@ final class Gamer {
 		for (int i = 0; i < many; i++) {
 			double t = from + i / 20.0;
 			decide(t, new Vec3(x, y, z), new Vec3(vx, 0, vz));
-			double[] view = view(t);
+			double[] view = follows == null ? view(t) : view0.clone();
+			if (follows != null) {
+				// the hand sees where it has to go, and goes there softly
+				Vec3 head = new Vec3(x + vx * 2, y + eye(t), z + vz * 2);
+				Vec3 goal = follows.apply((float) t + 0.1f);
+				turnYaw += (Mth.wrapDegrees(Shot.yaw(head, goal) + 0.9 * Math.sin(t * 2.7) + 0.4 * Math.sin(t * 7.1) - view0[0]) * 0.42 - turnYaw) * 0.7;
+				turnPitch += ((Shot.pitch(head, goal) + 0.6 * Math.sin(t * 3.3 + 1) - view0[1]) * 0.42 - turnPitch) * 0.7;
+				view0[0] += turnYaw;
+				view0[1] += turnPitch;
+				view = view0.clone();
+			}
 			boolean low = on(sneaks, t);
 			double forward = 0;
 			double left = 0;
@@ -456,9 +477,22 @@ final class Gamer {
 			if (hand < 0.1f) {
 				shown = slot;
 			}
-			rows[i] = new Row(new Vec3(x, y, z), body, legs, brisk, swing / 6f + (swing < before ? 1 : 0), walked, bob, lagYaw, lagPitch, eye, lens, hand, shown, slot, low);
+			rows[i] = new Row(new Vec3(x, y, z), body, legs, brisk, swing / 6f + (swing < before ? 1 : 0), walked, bob, lagYaw, lagPitch, eye, lens, hand, shown, slot, low, view);
 		}
 		this.rows = rows;
+	}
+
+	private float eye(double t) {
+		return on(sneaks, t) ? 1.27f : 1.62f;
+	}
+
+	/** Between two ticks as a mouse does it, not in corners. */
+	private static double soft(Row[] rows, int i, double u, int k) {
+		double a = rows[Math.max(i - 1, 0)].view[k];
+		double b = rows[i].view[k];
+		double c = rows[i + 1].view[k];
+		double d = rows[Math.min(i + 2, rows.length - 1)].view[k];
+		return b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
 	}
 
 	/** Before the first and after the last moment they stay as they are. */
@@ -472,7 +506,7 @@ final class Gamer {
 		float part = Math.min(ticks - i, 1);
 		Row a = rows[i];
 		Row b = rows[i + 1];
-		double[] view = view(t);
+		double[] view = follows == null ? view(t) : new double[] {soft(rows, i, part, 0), soft(rows, i, part, 1)};
 		float swing = Mth.lerp(part, a.swing % 1, b.swing) % 1;
 		return new Now(a.at.lerp(b.at, part), (float) view[0], (float) view[1], Mth.lerp(part, a.body, b.body), Mth.lerp(part, a.legs, b.legs), Mth.lerp(part, a.brisk, b.brisk), swing,
 				Mth.lerp(part, a.walked, b.walked), Mth.lerp(part, a.bob, b.bob), Mth.lerp(part, a.lagYaw, b.lagYaw), Mth.lerp(part, a.lagPitch, b.lagPitch), Mth.lerp(part, a.eye, b.eye),

@@ -1,6 +1,7 @@
 package com.eyecontact.client;
 
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.eyecontact.Actor;
 import com.eyecontact.Stage;
 import com.eyecontact.EyeContact;
@@ -14,6 +15,8 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraEntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -221,6 +224,27 @@ public final class Show {
 	/** What time of the day it is while the film is on, otherwise less than nothing. */
 	public static long day() {
 		return level == null ? -1 : Reel.clip(time(drawn)).day(time(drawn));
+	}
+
+	/** Through whose eyes it is seen right now, or null. */
+	private static Gamer.Now eyes() {
+		return level == null ? null : Reel.clip(time(drawn)).eyes(time(drawn));
+	}
+
+	/** Rocks the picture like the game does it with whoever walks. */
+	public static void rock(CameraEntityRenderState state) {
+		Gamer.Now now = eyes();
+		state.bob = now == null ? 0 : now.bob();
+		state.backwardsInterpolatedWalkDistance = now == null ? 0 : -now.walked();
+	}
+
+	public static void hand(PoseStack poses, SubmitNodeCollector nodes) {
+		Gamer.Now now = eyes();
+		if (now != null) {
+			Window window = Minecraft.getInstance().getWindow();
+			Hand.rock(now, poses);
+			Hand.draw(now, Reel.clip(time(drawn)).holds(time(drawn)), window.getHeight() > window.getWidth(), poses, nodes);
+		}
 	}
 
 	static void draw(GuiGraphicsExtractor graphics, DeltaTracker delta) {

@@ -2,7 +2,6 @@ package com.eyecontact.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.EndermanRenderState;
@@ -18,14 +17,11 @@ final class Ender implements Role {
 	final Vec3 at;
 	private final float body;
 	private final Function<Float, Vec3> looks;
-	private final Predicate<Float> rages;
 
-	/** Rages is when he opens his mouth, and shakes. */
-	Ender(Vec3 at, double body, Function<Float, Vec3> looks, Predicate<Float> rages) {
+	Ender(Vec3 at, double body, Function<Float, Vec3> looks) {
 		this.at = at;
 		this.body = (float) body;
 		this.looks = looks;
-		this.rages = rages;
 	}
 
 	Vec3 eyes() {
@@ -53,7 +49,6 @@ final class Ender implements Role {
 		state.bodyRot = body;
 		state.yRot = Mth.clamp(Mth.wrapDegrees(Shot.yaw(eyes(), what) - body), -75, 75);
 		state.xRot = Mth.clamp(Shot.pitch(eyes(), what), -40, 40);
-		state.isCreepy = rages.test(t);
 		poses.pushPose();
 		Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(state).submit(state, poses, nodes, camera);
 		poses.popPose();
