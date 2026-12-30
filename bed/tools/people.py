@@ -1,4 +1,4 @@
-"""The villager who does not sleep, and Steve who does."""
+"""The villager who does not sleep, and Steve who does. `ragged`: the same man, no older, but his clothes have seen a lot."""
 import math
 import sys
 from pathlib import Path
@@ -129,8 +129,9 @@ def cleric(tex, name="cleric", ragged=False):
         sleeve = np.repeat(np.repeat(sleeve, 2, 0), 2, 1)
         for x in range(32):
             n = r.integers(0, 6)
-            sleeve[18 - n:18, x] = FLESH * .86
-        sleeve = dirt(sleeve, .28)
+            sleeve[18 - n:18, x] = FLESH * .96
+        sleeve[:18] = dirt(sleeve[:18], .28)
+        sleeve[18:] = np.repeat(np.repeat(speckle(FLESH, 16, 3, .05, 2), 2, 0), 2, 1)
     leg = wound(d, 0, 22, 4, 12, 4)
     if ragged:
         leg = dirt(leg, .35)
@@ -138,45 +139,21 @@ def cleric(tex, name="cleric", ragged=False):
     who = Robed(name, dict(body=paint(name + " coat", top, .85, .15), body_sides=(8, 6, 8, 6), arm=(wool, wool), leg=(trousers, trousers)), 6.0,
                 paint(name + " robe", robe if ragged else robe[..., :3], .85, .15, clear=ragged))
     face = wound(a, 0, 0, 8, 10, 8)
-    if ragged:
-        face = np.repeat(np.repeat(face, 2, 0), 2, 1)
-        q = face.copy()
-        for x in list(range(2, 7)) + list(range(9, 14)):  # no sleep for a very long time
-            q[14, x] = q[14, x] * [.62, .52, .62]
-        q = dirt(q, .16)
-        q[13:14, 2:14] = q[13:14, 2:14] * .9
-        face = q
-        s = 2
-    else:
-        s = 1
+    s = 1
     plain = speckle(FLESH, 6 * s, 3 * s, .04, 41)
-    face[5 * s:8 * s, 1 * s:7 * s] = np.concatenate([plain[:2 * s], face[7 * s:8 * s, 1 * s:7 * s]]) if not ragged else np.concatenate([plain[:2 * s], face[7 * s:8 * s, 1 * s:7 * s]])
+    face[5 * s:8 * s, 1 * s:7 * s] = np.concatenate([plain[:2 * s], face[7 * s:8 * s, 1 * s:7 * s]])
     who.head.append((box(name + " skull", paint(name + " face", face, .7, .2), 8, 8, 10, (8, 8, 8, 8)), place()))
     top_ = card(name + " crown", paint(name + " crown", a[0:8, 8:16, :3], .7, .2), 7.9, 7.9)
     who.head.append((top_, place(0, 0, 10.02, rot(X, -90))))
     eyes(who, 1.0, -4, 3.6, 2.0, speckle(FLESH * .95, 6, 3, .03, 13), (0, 150, 17))
-    grey = (206, 204, 198) if ragged else (51, 36, 17)
-    hair = paint(name + " brow", speckle(grey, 6, 3, .14, 14), .9, .1)
+    hair = paint(name + " brow", speckle((51, 36, 17), 6, 3, .14, 14), .9, .1)
     for k, sign in ((0, 1), (1, -1)):
-        o = box(f"{name} brow {k}", hair, 3.0 if not ragged else 3.3, .5, .9 if not ragged else 1.2)
+        o = box(f"{name} brow {k}", hair, 3.0, .5, .9)
         who.head.append((o, lambda q, s=sign: place(s * 1.55, -4.1, 5.0 + q["brow"][0], rot(Y, -s * q["brow"][1])) @ place(0, 0, -.45)))
     n = np.roll(a[2:6, 24:32, :3], -2, axis=1)
     nose = box(name + " nose", paint(name + " nose", n, .7, .25), 2, 2, 4, (2, 2, 2, 2))
     who.head.append((nose, lambda q: place(0, -5, -1 + q.get("nose", 0), rot(X, -q.get("mouth", 0) * 14))))
-    mouth(who, -4, 1.8, 4.4, 4.2, speckle(FLESH * .97, 32, 6, .05, 9), off=.86 if ragged else .03)
-    if ragged:  # a beard, as long as he has waited
-        w = speckle((222, 220, 214), 10, 18, .07, 15)
-        al = np.full((18, 10, 1), 255.0)
-        for x in range(10):
-            al[18 - int(1 + abs(x - 4.5) * 1.4 + r.integers(0, 4)):, x] = 0
-        al[:3, 3:7] = 0
-        m = paint(name + " beard", np.concatenate([w, al], -1), .95, .05, clear=True)
-        for i, (y, wide, tall, z) in enumerate(((-4.25, 8.2, 13, 2.6), (-4.75, 6.6, 11, 1.7), (-3.9, 8.3, 9, 2.4))):
-            o = card(f"{name} beard {i}", m, wide, tall)
-            who.head.append((o, lambda q, y=y, tall=tall, z=z, i=i: place(0, y, z - q.get("mouth", 0) * 2.2, rot(X, -7 - 1.5 * i + q.get("beard", 0))) @ place(0, 0, -tall / 2)))
-        for sign in (1, -1):
-            o = card(f"{name} whisker {sign}", m, 5, 7)
-            who.head.append((o, place(sign * 4.06, -1.6, 1.2, rot(Z, sign * 90))))
+    mouth(who, -4, 1.8, 4.4, 4.2, speckle(FLESH * .97, 32, 6, .05, 9))
     who.tall_head = 10
     return who
 

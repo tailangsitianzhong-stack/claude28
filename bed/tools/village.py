@@ -266,7 +266,7 @@ def bed(at, way=0, colour="red"):
 HOME = (2, 8, 7, 6)  # Steve's house: x, y, wide, deep
 
 
-def village(tex, lit=True, inside=False, gone=()):
+def village(tex, lit=True, inside=False, gone=(), free=None):
     """Everything that stands still. Gives what will be needed: panes of his window and so on."""
     global TEX
     TEX = str(tex)
@@ -350,6 +350,8 @@ def village(tex, lit=True, inside=False, gone=()):
             if home:
                 out.setdefault("door", []).append(o)
     grass = [(i * 16 + 8 + r.uniform(-3, 3), j * 16 + 8 + r.uniform(-3, 3), 0) for i in range(X0, X1) for j in range(Y0, 26) if b.get((i, j, -1)) == "grass" and (i, j, 0) not in b and r.uniform() < .13]
+    if free:  # x, y, how far: nothing in front of the camera
+        grass = [g for g in grass if math.hypot(g[0] - free[0], g[1] - free[1]) > free[2]]
     if not inside:
         cross("grass", "short_grass", grass[::3] + grass[1::3], 15)
         cross("dandelion", "dandelion", grass[2::9])
