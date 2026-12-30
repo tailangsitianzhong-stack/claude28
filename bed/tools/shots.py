@@ -200,7 +200,7 @@ class Bed(Shot):
 
 class Field(Shot):
     """An evening like all others. Then the sun goes down as if it had fallen."""
-    long, low, spin = 2.75, 24.0, 38.0
+    long, low, spin = 2.75, 66.0, 76.0
 
     def set(self):
         self.v = V.village(TEX)
