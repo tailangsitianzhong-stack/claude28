@@ -10,7 +10,8 @@ import sys
 import tempfile
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-CUT = 7.15    # when it is red
+START = 15    # so many pictures at the beginning are left out, and as much of the sound
+CUT = 7.15 - START / 60  # when it is red
 DANCES = 7.5  # for so long
 FLASH = 0.3   # until the red is gone
 DARK = (6.4, 7.25)  # it gets dark, in seconds of the dance
@@ -65,7 +66,7 @@ with tempfile.TemporaryDirectory() as folder:
         f'color=c=0xff0000:s={W}x{H}:r=60:d={FLASH},format=gbrap,fade=t=out:st=0:d={FLASH}:alpha=1,setpts=PTS+{CUT}/TB[r]',
         '[c][r]overlay=eof_action=pass:format=gbrp[e]',
         f'[e][2:v]overlay=x={right - 18 - mark.width}:y={bottom - 14 - mark.height}:format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]'])
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '60', '-start_number', '1', '-i', os.path.join(pictures, '%05d.png'), '-i', dance,
-                    '-i', os.path.join(folder, 'mark.png'), '-i', os.path.join(folder, 'label.png'), '-i', sound, '-filter_complex', graph, '-map', '[v]', '-map', '4:a',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '60', '-start_number', str(START + 1), '-i', os.path.join(pictures, '%05d.png'), '-i', dance,
+                    '-i', os.path.join(folder, 'mark.png'), '-i', os.path.join(folder, 'label.png'), '-ss', str(START / 60), '-i', sound, '-filter_complex', graph, '-map', '[v]', '-map', '4:a',
                     '-r', '60', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '26M', '-bufsize', '52M', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
                     '-c:a', 'aac', '-b:a', '256k', '-t', str(CUT + DANCES), '-movflags', '+faststart', out], check=True, stdin=subprocess.DEVNULL)

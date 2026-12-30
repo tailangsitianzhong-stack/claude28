@@ -3,7 +3,9 @@
 The sound of "House Cat": the game's own noises at the moments of the film, with no tune under them (Play.java). The noises are read from
 the game's asset folder while this runs and are not kept here.
 
-  tools/film/housecat_audio.py <asset folder with indexes/ and objects/> <out.wav>
+  tools/film/housecat_audio.py <asset folder with indexes/ and objects/> <out.wav> [cuts]
+
+With "cuts" it is for the film with cuts, where nobody opens a chest.
 """
 import json
 import math
@@ -17,6 +19,7 @@ import numpy as np
 SR = 48000
 LONG = 8.0
 ASSETS, OUT = sys.argv[1], sys.argv[2]
+CHEST = "cuts" not in sys.argv[3:]
 rng = np.random.default_rng(4)
 
 with open(os.path.join(ASSETS, "indexes", sorted(os.listdir(os.path.join(ASSETS, "indexes")))[-1])) as f:
@@ -91,17 +94,19 @@ fire[-int(0.03 * SR):] *= np.linspace(1, 0, int(0.03 * SR))
 put(fire, 0, 1, 0.1)
 
 # a chest, and a cat
-snd("mob/cat/meow1", 0.06, 0.75, 1.0, -0.35)
-snd("random/chestopen", 0.38, 0.55, 0.95)
-for t, item in ((0.56, 1), (0.7, 2), (0.84, 3), (0.99, 1)):
-    snd("random/click", t, 0.16, 1.5)
+snd("mob/cat/meow1", 0.06 if CHEST else 0.3, 0.75 if CHEST else 1.7, 1.0, -0.35 if CHEST else 0)
+if CHEST:
+    snd("random/chestopen", 0.38, 0.55, 0.95)
+    for t, item in ((0.56, 1), (0.7, 2), (0.84, 3), (0.99, 1)):
+        snd("random/click", t, 0.16, 1.5)
 snd("step/wood2", 1.0, 0.4, 1.3, -0.4)
 for i in range(7):
     snd("step/wood%d" % (1 + i % 6), 1.12 + i * 0.09, 0.16, 1.7, -0.6 + 0.08 * i)
 
 # somebody comes in
 snd("block/wooden_door/open1", 1.08, 0.95, 0.78, -0.8)
-snd("random/chestclosed", 1.27, 0.4, 0.95, 0.3)
+if CHEST:
+    snd("random/chestclosed", 1.27, 0.4, 0.95, 0.3)
 for i in range(5):
     snd("step/wood%d" % (1 + i), 1.3 + i * 0.24, 0.22, 0.9, -0.3)
 snd("mob/cat/hiss1", 2.2, 0.55, 1.0, 0.2, 0.6)
