@@ -1,0 +1,7 @@
+{
+	"type": "overbuilt:stage",
+	"generator": {
+		"type": "overbuilt:stage",
+		"biome": "overbuilt:stage"
+	}
+}

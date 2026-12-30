@@ -1,0 +1,80 @@
+// Overbuilt: two show each other their robots, and each is bigger than the one before. A mod of its own; needs Create Fly.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = providers.gradleProperty('overbuilt_version').get()
+group = 'com.overbuilt'
+
+base {
+	archivesName = 'overbuilt'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"overbuilt" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "overbuilt-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// only with -Poverbuilt, so that "./gradlew runClientGameTest" does not start one more game
+def overbuilt = providers.gradleProperty("overbuilt").present
+tasks.named('runClientGameTest') {
+	enabled = overbuilt
+}
+
+repositories {
+	// only for Create Fly, which is neither built nor given away here
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	runtimeOnly "maven.modrinth:create-fly:${project.createfly_version}"
+}
+
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

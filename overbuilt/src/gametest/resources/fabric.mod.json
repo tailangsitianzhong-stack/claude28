@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "overbuilt-test",
+	"version": "1.0.0",
+	"name": "Overbuilt tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.overbuilt.test.Watch"
+		]
+	},
+	"depends": {
+		"overbuilt": "*"
+	}
+}

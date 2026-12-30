@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "overbuilt",
+	"version": "${version}",
+	"name": "Overbuilt",
+	"description": "He has built a robot. So have you.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.overbuilt.Overbuilt"
+		],
+		"client": [
+			"com.overbuilt.client.OverbuiltClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "overbuilt.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*",
+		"create": "*"
+	}
+}
