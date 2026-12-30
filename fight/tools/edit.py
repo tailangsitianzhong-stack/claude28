@@ -27,7 +27,7 @@ AGAIN = 32 * BEAT  # in between the track only repeats its beginning, louder
 CUTS = eval(Path(__file__).with_name("cuts.txt").read_text())
 END = DROP + CUTS[-1]["at"][1] * BEAT
 OUT, IN = .11, .30  # how long a shot needs to fly out and to come to rest
-SEEN = 12  # so many looks make one blurred picture
+SEEN = 32  # so many looks make one blurred picture
 
 
 def main():
@@ -140,7 +140,7 @@ def view(c, s, before):
         dx, dy = before["out"]
         x, y, r, z = -.42 * dx * u, -.30 * dy * u, 7 * (dx or dy) * u, 1 + .30 * u
     if "out" in c and left < OUT:
-        u = (1 - max(left, 0) / OUT) ** 2.6
+        u = (1 - max(left, -.02) / OUT) ** 2.6
         dx, dy = c["out"]
         x, y, r, z = x + .50 * dx * u, y + .34 * dy * u, r - 6 * (dx or dy) * u, z + .28 * u
     for b, hard in c.get("blows", ()):
@@ -171,7 +171,7 @@ def blur(draw, s):
     a, b = draw(s, True), draw(s + 1 / FPS, True)
     corners = np.array([[0, 0, 1], [1100, 0, 1], [0, 2000, 1], [1100, 2000, 1]], float).T
     far = np.abs((a - b) @ corners).max()
-    n = 1 if far < 3 else int(min(SEEN, 2 + far / 14))
+    n = 1 if far < 3 else int(min(SEEN, 2 + far / 8))
     return sum(draw(s + (i + .5) / n / FPS, False).astype(np.float32) for i in range(n)) / n
 
 
@@ -281,15 +281,15 @@ def armour(c, s, before):
         left = long - t
         o = 0
         if final and left < OUT:
-            o = (1 - max(left, 0) / OUT) ** 2.6
+            o = (1 - max(left, -.02) / OUT) ** 2.6
         m = matrix((z * (1 + .5 * o), 0, .02 + c["out"][1] * .4 * o * final, 0), (W, H))
         return m if only else warp(him, m, cv2.BORDER_CONSTANT)
     h = blur(at, s)
     h = np.clip(h, 0, 1)
     halo = cv2.resize(cv2.GaussianBlur(cv2.resize(h[..., 3], (W // 6, H // 6)), (0, 0), 16 if final else 9), (W, H))[..., None]
-    x += (colour - x) * np.clip(halo * (.75 if final else .55) + .3 * e, 0, 1)
+    x += (colour - x) * np.clip(halo * (.75 if final else .55) + (.3 if final else .1) * e, 0, 1)
     body = h[..., :3] * 255
-    body = body + (h[..., 3:] * 255 - body) * .85 * e  # for a moment only his shape, white
+    body = body + (h[..., 3:] * 255 - body) * (.85 if final else .32) * e  # for a moment only his shape, white
     x = x * (1 - h[..., 3:]) + body
     return split(x, 8 * e)
 
