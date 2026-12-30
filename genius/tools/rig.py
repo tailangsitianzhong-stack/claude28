@@ -546,7 +546,8 @@ def genius(tex, name="genius"):
     return who
 
 
-def steve(tex, name="steve"):
+def steve(tex, name="steve", plain=False):
+    """plain: only his skin as it is, no eyes that move."""
     a = skin_of(Path(tex) / "entity/player/wide/steve.png")
     shirt, arm, arm2 = wound(a, 16, 16, 8, 12, 4), wound(a, 40, 16, 4, 12, 4), wound(a, 32, 48, 4, 12, 4)
     leg, leg2 = wound(a, 0, 16, 4, 12, 4), wound(a, 16, 48, 4, 12, 4)
@@ -558,10 +559,12 @@ def steve(tex, name="steve"):
     who = Person(name, dict(body=paint(name + " shirt", shirt, 0.8, 0.2), body_sides=(8, 4, 8, 4), arm=(paint(name + " arm0", arm2, 0.8, 0.2), paint(name + " arm1", arm, 0.8, 0.2)),
                             leg=(paint(name + " leg0", leg2, 0.8, 0.2), paint(name + " leg1", leg, 0.8, 0.2)), tall=(t0, t1, t2)))
     face = wound(a, 0, 0, 8, 8, 8)
-    face[4, 1:7] = flesh
+    if not plain:
+        face[4, 1:7] = flesh
     who.head.append((box(name + " skull", paint(name + " face", face, 0.75, 0.2), 8, 8, 8, (8, 8, 8, 8)), place()))
     hair = card(name + " hair", paint(name + " hair", a[0:8, 8:16, :3], 0.9, 0.1), 7.9, 7.9)
     who.head.append((hair, place(0, 0, 8.02, rot(X, -90))))
-    eyes(who, 1.0, -4, 3.5, 1.0, speckle(flesh * 0.95, 6, 3, 0.03, 13), (82, 61, 137))
+    if not plain:
+        eyes(who, 1.0, -4, 3.5, 1.0, speckle(flesh * 0.95, 6, 3, 0.03, 13), (82, 61, 137))
     who.tall_head = 8
     return who
