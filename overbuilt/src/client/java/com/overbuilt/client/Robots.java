@@ -152,6 +152,45 @@ final class Robots {
 		return again;
 	}
 
+	/** What stands behind while something is built: two towers, and planks between them so many times. */
+	static Rig scaffold(int wide, int back, int thick, int high, int every) {
+		Rig rig = new Rig();
+		Part all = rig.part("body", null, 0.5, 0, 0.5);
+		for (int y = 0; y < high; y++) {
+			for (int x = wide; x < wide + thick; x++) {
+				for (int z = back - thick + 1; z <= back; z++) {
+					all.two(x, y, z, "scaffolding[bottom=false,distance=0]");
+				}
+			}
+			if (y % every == every - 1) {
+				all.box(-wide - thick, y, back - thick + 1, wide + thick, y, back, "spruce_planks");
+				all.two(wide, y + 1, back, "lantern[hanging=false]");
+			}
+		}
+		return rig;
+	}
+
+	/** On which one can stand. */
+	static Rig stand(int high) {
+		Rig rig = new Rig();
+		Part all = rig.part("body", null, 0.5, 0, 0.5);
+		for (int y = 0; y < high - 1; y++) {
+			all.two(1, y, -1, "scaffolding[bottom=false,distance=0]");
+			all.two(1, y, 1, "scaffolding[bottom=false,distance=0]");
+		}
+		all.box(-1, high - 1, -1, 1, high - 1, 1, "spruce_planks");
+		return rig;
+	}
+
+	/** A chain with something at its lower end, from so high to so high. */
+	static Rig chain(int from, int to) {
+		Rig rig = new Rig();
+		Part all = rig.part("body", null, 0.5, 0, 0.5);
+		all.set(0, from, 0, "create:brass_block");
+		all.box(0, from + 1, 0, 0, to, 0, "iron_chain[axis=y]");
+		return rig;
+	}
+
 	/** Twenty blocks high, on four legs. */
 	static Rig third() {
 		Rig rig = new Rig();

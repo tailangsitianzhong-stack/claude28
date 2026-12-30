@@ -34,7 +34,7 @@ final class Rig {
 	}
 
 	/** Something that turns around itself: a block, as big as told, around an axis, so many times as fast as the others. */
-	private record Wheel(BlockState state, float x, float y, float z, float size, Direction.Axis axis, float speed, float phase, float order) {}
+	private record Wheel(BlockState state, float x, float y, float z, float size, Direction.Axis axis, float speed, float phase) {}
 
 	static final class Part {
 		final String name;
@@ -47,7 +47,7 @@ final class Rig {
 		Direction.Axis axis;
 		float speed;
 		private Map<ChunkSectionLayer, List<Grid.Face>> faces;
-		private Map<ChunkSectionLayer, List<Grid.Face>> all;
+		private Map<ChunkSectionLayer, List<Grid.Face>> loose;
 
 		Part(String name, Part of, double x, double y, double z) {
 			this.name = name;
@@ -70,7 +70,7 @@ final class Rig {
 				grid.set(BlockPos.getX(at) + x, BlockPos.getY(at) + y, BlockPos.getZ(at) + z, cell.getValue());
 			}
 			for (Wheel one : other.wheels) {
-				wheels.add(new Wheel(one.state, one.x + x, one.y + y, one.z + z, one.size, one.axis, one.speed, one.phase, one.order));
+				wheels.add(new Wheel(one.state, one.x + x, one.y + y, one.z + z, one.size, one.axis, one.speed, one.phase));
 			}
 			axis = other.axis;
 			speed = other.speed;
@@ -142,7 +142,7 @@ final class Rig {
 
 		/** A wheel in the middle of that block. */
 		void wheel(String state, double x, double y, double z, double size, Direction.Axis axis, double speed) {
-			wheels.add(new Wheel(state(state), (float) x + 0.5f, (float) y + 0.5f, (float) z + 0.5f, (float) size, axis, (float) speed, 0, -1));
+			wheels.add(new Wheel(state(state), (float) x + 0.5f, (float) y + 0.5f, (float) z + 0.5f, (float) size, axis, (float) speed, 0));
 		}
 
 		void wheels(String state, double x, double y, double z, double size, Direction.Axis axis, double speed) {
@@ -173,6 +173,31 @@ final class Rig {
 		Stance part(String name, double x, double y, double z) {
 			parts.put(name, new double[] {x, y, z});
 			return this;
+		}
+
+		/** That much of the way to another one. */
+		Stance to(Stance other, double part) {
+			Stance now = new Stance();
+			now.x = x + (other.x - x) * part;
+			now.y = y + (other.y - y) * part;
+			now.z = z + (other.z - z) * part;
+			now.nods = nods + (other.nods - nods) * part;
+			now.turns = turns + (other.turns - turns) * part;
+			now.leans = leans + (other.leans - leans) * part;
+			for (int i = 0; i < 4; i++) {
+				now.toes[i] = toes[i] + (other.toes[i] - toes[i]) * part;
+				for (int k = 0; k < 3; k++) {
+					now.feet[i][k] = feet[i][k] + (other.feet[i][k] - feet[i][k]) * part;
+				}
+			}
+			java.util.Set<String> names = new java.util.HashSet<>(parts.keySet());
+			names.addAll(other.parts.keySet());
+			for (String name : names) {
+				double[] a = parts.getOrDefault(name, new double[3]);
+				double[] b = other.parts.getOrDefault(name, new double[3]);
+				now.part(name, a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, a[2] + (b[2] - a[2]) * part);
+			}
+			return now;
 		}
 	}
 
@@ -205,7 +230,7 @@ final class Rig {
 			other.grid.set(-BlockPos.getX(at), BlockPos.getY(at), BlockPos.getZ(at), cell.getValue().mirror(Mirror.FRONT_BACK));
 		}
 		for (Wheel one : part.wheels) {
-			other.wheels.add(new Wheel(one.state, 1 - one.x, one.y, one.z, one.size, one.axis, one.speed, one.phase, one.order));
+			other.wheels.add(new Wheel(one.state, 1 - one.x, one.y, one.z, one.size, one.axis, one.speed, one.phase));
 		}
 		other.axis = part.axis;
 		other.speed = part.speed;
@@ -316,27 +341,26 @@ final class Rig {
 		return new Vector3f((float) x, (float) y, (float) z).mulPosition(pose(stance, 0).get(parts.get(part)));
 	}
 
-	/** All of them in the order in which they are built, each by its height and a little by chance. */
-	private double[] ranks;
-
-	private static double height(double x, double y, double z) {
-		double noise = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
-		return y + (noise - Math.floor(noise)) * 1.6;
-	}
-
-	/** The part of all blocks that are there before it. */
-	private float order(double x, double y, double z) {
-		int at = java.util.Arrays.binarySearch(ranks, height(x, y, z));
-		return (at < 0 ? -at - 1 : at) / (float) ranks.length;
+	private static double height(BlockPos at) {
+		double noise = Math.sin(at.getX() * 12.9898 + at.getY() * 78.233 + at.getZ() * 37.719) * 43758.5453;
+		return at.getY() + (noise - Math.floor(noise)) * 1.4;
 	}
 
 	/** Works out what it looks like; takes a moment. */
 	void bake() {
-		ranks = parts.values().stream().flatMapToDouble(part -> part.grid.cells.keySet().longStream().mapToDouble(at -> height(BlockPos.getX(at), BlockPos.getY(at), BlockPos.getZ(at)))).sorted().toArray();
 		for (Part part : parts.values()) {
 			part.faces = part.grid.faces(false, pos -> 0);
-			part.wheels.replaceAll(one -> new Wheel(one.state, one.x, one.y, one.z, one.size, one.axis, one.speed, ((int) Math.floor(one.x) + (int) Math.floor(one.y) + (int) Math.floor(one.z) & 1) * (float) Math.PI / 8, order(one.x, one.y, one.z)));
+			part.wheels.replaceAll(one -> new Wheel(one.state, one.x, one.y, one.z, one.size, one.axis, one.speed, ((int) Math.floor(one.x) + (int) Math.floor(one.y) + (int) Math.floor(one.z) & 1) * (float) Math.PI / 8));
 		}
+	}
+
+	/** Its blocks one by one, from below. */
+	private static Map<ChunkSectionLayer, List<Grid.Face>> loose(Part part) {
+		if (part.loose == null) {
+			double[] ranks = part.grid.cells.keySet().longStream().mapToDouble(at -> height(BlockPos.of(at))).sorted().toArray();
+			part.loose = part.grid.faces(true, pos -> Math.max(0, java.util.Arrays.binarySearch(ranks, height(pos))) / (double) ranks.length);
+		}
+		return part.loose;
 	}
 
 	private static final Map<BlockState, Map<ChunkSectionLayer, List<Grid.Face>>> WHEELS = new HashMap<>();
@@ -350,53 +374,73 @@ final class Rig {
 	}
 
 	/**
-	 * Draws it where the poses are. The eye is from there; spins is how far its wheels have turned; built is how much of it is there already,
-	 * 0 to 1; red is how hot it is.
+	 * Draws it where the poses are. The eye is from there; spins is how far its wheels have turned; red is how hot it is; works is how it is
+	 * put together, or null.
 	 */
-	void draw(Stance stance, float spins, float built, float red, Vector3f eye, PoseStack poses, SubmitNodeCollector nodes) {
+	void draw(Stance stance, float spins, float red, Works works, float t, Vector3f eye, PoseStack poses, SubmitNodeCollector nodes) {
 		if (parts.values().iterator().next().faces == null) {
 			bake();
 		}
 		Map<Part, Matrix4f> at = pose(stance, spins);
-		float fresh = Math.max(0.012f, 1.5f / ranks.length);
+		Matrix4f wobble = works == null ? null : works.wobble(t);
 		for (Part part : parts.values()) {
 			Matrix4f m = at.get(part);
+			Works.Step step = works == null ? null : works.step(part.name);
+			boolean loose = works != null && works.loose(step, t);
+			if (works != null) {
+				Matrix4f place = works.place(step, t);
+				if (place == null) {
+					continue;
+				}
+				m = new Matrix4f(wobble).mul(place).mul(m);
+			}
+			Matrix4f whole = m;
 			Vector3f from = new Matrix4f(m).invert().transformPosition(new Vector3f(eye));
 			poses.pushPose();
 			poses.mulPose(m);
-			boolean whole = built >= 1;
-			if (!whole && part.all == null) {
-				part.all = part.grid.faces(true, pos -> order(pos.getX(), pos.getY(), pos.getZ()));
-			}
-			(whole ? part.faces : part.all).forEach((layer, faces) -> nodes.submitCustomGeometry(poses, type(layer), (pose, buffer) -> {
+			(loose ? loose(part) : part.faces).forEach((layer, faces) -> nodes.submitCustomGeometry(poses, type(layer), (pose, buffer) -> {
 				PoseStack each = new PoseStack();
+				if (loose) {
+					Grid.Face last = null;
+					Matrix4f place = null;
+					for (Grid.Face face : faces) {
+						if (last == null || last.x() != face.x() || last.y() != face.y() || last.z() != face.z()) {
+							place = works.block(step, t, face.x(), face.y(), face.z(), face.order(), whole);
+							last = face;
+						}
+						if (place != null) {
+							each.pushPose();
+							each.mulPose(pose.pose());
+							each.mulPose(place);
+							put(buffer, each.last(), face, red);
+							each.popPose();
+						}
+					}
+					return;
+				}
 				for (Grid.Face face : faces) {
-					if (!whole && face.order() >= built || face.full() != null && behind(face, from)) {
+					if (face.full() != null && behind(face, from)) {
 						continue;
 					}
 					each.pushPose();
 					each.mulPose(pose.pose());
 					each.translate(face.x(), face.y(), face.z());
-					if (!whole && built - face.order() < fresh) { // it has just been put there
-						float size = 0.4f + 0.6f * (built - face.order()) / fresh;
-						each.translate(0.5f, 0.5f, 0.5f);
-						each.scale(size, size, size);
-						each.translate(-0.5f, -0.5f, -0.5f);
-					}
 					put(buffer, each.last(), face, red);
 					each.popPose();
 				}
 			}));
-			for (Wheel one : part.wheels) {
-				if (one.order >= built) {
+			for (int i = 0; i < part.wheels.size(); i++) {
+				Wheel one = part.wheels.get(i);
+				float[] on = works == null ? new float[] {1, 0} : works.wheel(step, t, i);
+				if (on == null) {
 					continue;
 				}
 				poses.pushPose();
 				poses.translate(one.x, one.y, one.z);
 				Matrix4f turned = new Matrix4f();
-				spin(turned, one.axis, one.phase + spins * one.speed * ((one.phase > 0) ? -1 : 1));
+				spin(turned, one.axis, one.phase + spins * one.speed * ((one.phase > 0) ? -1 : 1) + on[1]);
 				poses.mulPose(turned);
-				poses.scale(one.size, one.size, one.size);
+				poses.scale(one.size * on[0], one.size * on[0], one.size * on[0]);
 				poses.translate(-0.5f, -0.5f, -0.5f);
 				wheel(one.state).forEach((layer, faces) -> nodes.submitCustomGeometry(poses, type(layer), (pose, buffer) -> {
 					for (Grid.Face face : faces) {

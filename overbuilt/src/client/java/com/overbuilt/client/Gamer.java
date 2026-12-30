@@ -85,6 +85,23 @@ final class Gamer {
 		return this;
 	}
 
+	private double lift;
+
+	/** They are so much higher than told, on something that is not there; what they look at is where it is. */
+	Gamer lift(double lift) {
+		this.lift = lift;
+		return this;
+	}
+
+	/** Looks there from the beginning; how high is told from the ground on. */
+	Gamer face(double x, double up, double z) {
+		Vec3 eye = start.add(0, 1.62 + lift, 0);
+		Vec3 at = new Vec3(x, Terrain.GROUND + up, z);
+		yaw = Shot.yaw(eye, at);
+		pitch = Shot.pitch(eye, at);
+		return this;
+	}
+
 	/** Holds the keys from then to then: forward and to the left, 1, 0 or -1. */
 	Gamer go(double from, double to, int forward, int left) {
 		goes.add(new double[] {from, to, forward, left});
@@ -245,7 +262,7 @@ final class Gamer {
 					y += flicks.get(i).yaw;
 					p += flicks.get(i).pitch;
 				}
-				Vec3 eye = at.add(moves.scale(one.lasts * 20)).add(0, 1.62, 0);
+				Vec3 eye = at.add(moves.scale(one.lasts * 20)).add(0, 1.62 + lift, 0);
 				one.yaw = Mth.wrapDegrees((goal == null ? one.angles[0] : Shot.yaw(eye, goal)) - y) + random.nextGaussian() * 0.5;
 				one.pitch = (goal == null ? one.angles[1] : Shot.pitch(eye, goal)) - p + random.nextGaussian() * 0.4;
 				double far = Math.hypot(one.yaw, one.pitch);

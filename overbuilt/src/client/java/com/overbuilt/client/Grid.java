@@ -82,16 +82,16 @@ final class Grid implements BlockAndTintGetter {
 		return true;
 	}
 
-	/** All faces; those between two blocks only if wanted, which is how it has to be while not all blocks are there. */
+	/** All faces; those between two blocks only if wanted, which is how it has to be while not all blocks are there; then they do not shade each other. */
 	Map<ChunkSectionLayer, List<Face>> faces(boolean between, java.util.function.ToDoubleFunction<BlockPos> order) {
 		Map<ChunkSectionLayer, List<Face>> faces = new EnumMap<>(ChunkSectionLayer.class);
 		Minecraft client = Minecraft.getInstance();
 		shine();
-		ModelBlockRenderer renderer = new ModelBlockRenderer(true, !between, client.getBlockColors());
+		ModelBlockRenderer renderer = new ModelBlockRenderer(!between, !between, client.getBlockColors());
 		for (var cell : cells.long2ObjectEntrySet()) {
 			BlockPos pos = BlockPos.of(cell.getLongKey());
 			BlockState state = cell.getValue();
-			if (buried(pos)) {
+			if (!between && buried(pos)) {
 				continue;
 			}
 			boolean full = state.isSolidRender();
