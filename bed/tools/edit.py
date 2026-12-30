@@ -1,4 +1,4 @@
-"""edit.py <takes> <textures> <assets of the game> <out.mp4> [every nth picture] [width]
+"""edit.py <takes> <textures> <assets of the game> <out.mp4> [every nth picture] [width] [what is heard while the sky turns]
 
 Puts the sky behind what was filmed, cuts it together and makes the sound. Nothing is written over it but whose it is.
 """
@@ -37,7 +37,7 @@ def main():
     import sound
     wav = Path(tempfile.mkdtemp()) / "sound.wav"
     with Pool(4) as p:
-        noise = p.apply_async(sound.make, (TAKES, ASSETS, START, END, str(wav)))
+        noise = p.apply_async(sound.make, (TAKES, ASSETS, START, END, str(wav), sys.argv[7] if len(sys.argv) > 7 else None))
         silent = wav.with_name("picture.mp4")
         w = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / nth), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p", str(silent)], stdin=subprocess.PIPE)
         for a in p.imap(picture, range(0, round(END * FPS), nth), 4):

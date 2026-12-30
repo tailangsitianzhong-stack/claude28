@@ -1,4 +1,5 @@
-"""All one hears: the game's own sounds, as they are. Nothing is made here and nothing is bent."""
+"""All one hears: the game's own sounds, as they are. Nothing is made here and nothing is bent.
+While the sky turns, a sound out of a file that is given goes round and round."""
 import json
 import subprocess
 from functools import lru_cache
@@ -18,7 +19,25 @@ def sound(name):
     return d / max(.05, np.abs(d).max())
 
 
-def make(takes, assets, start, end, to):
+def around(path, seconds, begin=.24, long=1.34, over=.10):
+    """A piece of it, again and again; each time the end goes over into the beginning, so that one does not hear where."""
+    d = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    d = np.frombuffer(d, np.float32).reshape(-1, 2)
+    a, n, x = int(begin * SR), int(long * SR), int(over * SR)
+    # the place near the end at which the waves lie on each other best
+    head = d[a:a + x].mean(1)
+    n += max(range(-480, 481, 2), key=lambda q: float(np.dot(head, d[a + n + q:a + n + q + x].mean(1)) / (np.linalg.norm(d[a + n + q:a + n + q + x].mean(1)) + 1e-6)))
+    one = d[a:a + n].copy()
+    k = np.linspace(0, 1, x)[:, None]
+    one[:x] = one[:x] * np.sin(k * np.pi / 2) + d[a + n:a + n + x] * np.cos(k * np.pi / 2)
+    first = d[a:a + x]
+    o = np.concatenate([one] * (int(seconds * SR / n) + 2))
+    o[:x] = first
+    o = o[:int(seconds * SR)]
+    return o / np.sqrt((o ** 2).mean())
+
+
+def make(takes, assets, start, end, to, turning=None):
     global ASSETS
     ASSETS = Path(assets)
     OBJECTS.update(json.load(open(next((ASSETS / "indexes").glob("*.json"))))["objects"])
@@ -77,6 +96,14 @@ def make(takes, assets, start, end, to):
     # ---- again
     add(A + .72, "step/wood2", .25, .2)
     add(A + .90, "mob/villager/hit4", 1.0)
+    # ---- the sky turns: from where the sun begins to fall until all is white, then nothing
+    if turning:
+        a, b = F + .85, start["white"]
+        d = around(turning, b - a)
+        t = np.arange(len(d)) / SR
+        d = d * (np.interp(t, [0, 1.1, b - a], [0, .85, 1.15]) * np.minimum(1, (b - a - t) / .012))[:, None]
+        k = int(a * SR)
+        o[k:k + len(d)] += d * .16
     cut = int((start["black"]) * SR)
     o[cut:] = 0
     o[cut - 240:cut] *= np.linspace(1, 0, 240)[:, None]
@@ -89,6 +116,6 @@ def make(takes, assets, start, end, to):
         y.astype(np.float32).tofile(raw)
         said = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", raw, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
         now = float(said.split("Summary:")[1].split("I:")[1].split("LUFS")[0])
-        gain *= 10 ** ((-16 - now) / 20)
+        gain *= 10 ** ((-14.5 - now) / 20)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", raw, to], check=True)
     print("loudness", now, flush=True)

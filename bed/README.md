@@ -6,8 +6,8 @@ What the villager outside sees while Steve sleeps: time runs away and only he st
 - `tools/people.py` – the cleric villager (`ragged`: the same man, his clothes torn) and Steve who can yawn; bodies come from `../genius/tools/rig.py`
 - `tools/sky.py` – the sky, painted behind the film: only day and night, the square sun and the square moon
 - `tools/shots.py` – all that moves: `shots.py <textures> <folder> <shot> [every nth] [width] [samples] [part/parts]`; shots: bed, field, sky, grow, bread, primes, eye, morning, again
-- `tools/edit.py` – `edit.py <takes> <textures> <assets of the game> <out.mp4> [every nth] [width]`: sky behind it, cuts, the mark
-- `tools/sound.py` – all one hears; only sounds of the game, unchanged
+- `tools/edit.py` – `edit.py <takes> <textures> <assets of the game> <out.mp4> [every nth] [width] [sound for the turning sky]`: sky behind it, cuts, the mark
+- `tools/sound.py` – all one hears; only sounds of the game, unchanged, and the loop out of the given file
 
 Day and night never change more than 2.5 times a second, because faster flicker is unpleasant and can be dangerous for some people.
 
