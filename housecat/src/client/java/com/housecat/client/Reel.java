@@ -2,7 +2,7 @@ package com.housecat.client;
 
 /** All of the clips, in their order. */
 final class Reel {
-	static final Clip[] CLIPS = {Meadow.VIEWS != null ? new Meadow() : Moves.FILE != null ? new Dance() : new Play()};
+	static final Clip[] CLIPS = {Meadow.VIEWS != null ? new Meadow() : Moves.FILE != null ? new Dance() : Cuts.ON ? new Cuts() : new Play()};
 	static final float END = CLIPS[CLIPS.length - 1].to;
 
 	private Reel() {}

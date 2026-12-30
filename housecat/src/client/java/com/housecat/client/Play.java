@@ -22,7 +22,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** All of it in one shot, through the eyes of the one who only wanted to put a chest in order. */
-final class Play extends Scene {
+class Play extends Scene {
 	static final float END = 8;
 	private static final double Y = Terrain.GROUND;
 	private static final double RUG = Y + 0.0625;
@@ -51,7 +51,7 @@ final class Play extends Scene {
 	private static final float LOOKS = 85;
 	private static final float FACES = -28;
 
-	private final Gamer gamer;
+	final Gamer gamer;
 	private Sorting sorting;
 	private final Keys lens = Keys.line(0, 1, 2.8, 0.98, 4.4, 0.88, 6.4, 0.75, 6.5, 0.75, 6.58, 0.81, 8, 0.74);
 	private final Keys lensTall = Keys.line(0, 1, 2.8, 1, 4.4, 0.97, 6.4, 0.88, 6.5, 0.88, 6.58, 0.93, 8, 0.88);
@@ -324,14 +324,20 @@ final class Play extends Scene {
 		}
 	}
 
-	@Override
-	Shot shot(float t, boolean upright) {
-		Gamer.Now now = gamer.at(t);
+	/** How much everything trembles, when something heavy happens. */
+	static double jolt(float t) {
 		double jolt = 0;
 		for (double[] one : new double[][] {{CRACKS[0], 0.25}, {CRACKS[1], 0.35}, {CRACKS[2], 0.4}, {CRACKS[3], 0.5}, {STEPS[0] + 0.22, 0.5}, {STEPS[1] + 0.22, 0.6}, {GRAB, 1}, {RIP, 2.4}}) {
 			double ago = t - one[0];
 			jolt += ago < 0 || ago > 1.4 ? 0 : one[1] * Math.exp(-ago * 7);
 		}
+		return jolt;
+	}
+
+	@Override
+	Shot shot(float t, boolean upright) {
+		Gamer.Now now = gamer.at(t);
+		double jolt = jolt(t);
 		return new Shot(now.eyes(), now.yaw() + (float) (Math.sin(t * 71) * jolt), now.pitch() + (float) (Math.sin(t * 83 + 1) * jolt), (float) (Math.sin(t * 65) * jolt * 0.6), (upright ? TALL : 70) * now.lens() * (float) (upright ? lensTall : lens).get(t));
 	}
 
