@@ -70,6 +70,10 @@ TNT動画は次の順です (`scripts/tnt.json`)。
     python3 japan/race_label.py 元の動画.mp4 out/race_labeled.mp4
     python3 japan/jp_edit.py out/race_labeled.mp4 japan/scripts/race.json out/race_jp_novoice.mp4
 
+ドリームハウス動画は画面に英語がないので、そのまま仕上げます (`scripts/dreamhouse.json`)。縦長の動画は `crop` で正方形に切ります。
+
+    python3 japan/jp_edit.py 元の動画.mp4 japan/scripts/dreamhouse.json out/dreamhouse_jp_novoice.mp4
+
 台本の時刻は元の動画の秒数です。`scripts/jump.json` が例です。
 
 | 項目 | 意味 |
