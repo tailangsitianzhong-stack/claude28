@@ -31,6 +31,7 @@ def hero(tex):
 
 def sword(name="iron_sword", size=.98, deep=1.0, mod=False):
     a = V.item(name) if not mod else np.array(mobs.Image.open(mobs.TF / f"item/{name}.png").convert("RGBA"), float)
+    a = a[:a.shape[1]]  # one that moves has all its pictures below each other
     o = V.solid(name, a, size, deep)
     o["size"] = size
     return o

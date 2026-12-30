@@ -1,7 +1,8 @@
-"""The old picture, with Steve and the Twilight Forest's minotaur in it: still.py <textures> <mod sources> <mod pictures> <out.png> [width] [samples]
+"""The old picture, with Steve and the Twilight Forest's minotaur in it: still.py <textures> <mod sources> <mod pictures> <out.png> [width] [samples] [hydra]
 
 Everything is placed the way it is seen in the painting: right (r) and deep (d) from the camera, in sixteenths of a block. The temple stands along the
 axes; the camera looks a little to the right of them, which gives its lines the slope they have in the painting.
+With `hydra` he has got the fiery armour, and it is the hydra he stands before: the end of the video.
 """
 import math
 import sys
@@ -115,6 +116,14 @@ STEVE = dict(at=where(2.6, 91), turn=(-150 - ASIDE, 0, 0), hip=(-1.0, -1.6, -2.4
              footL=(5.8, -9.6, 0), footR=(-4.6, 4.6, 0), kneeL=(.4, -1, 0), kneeR=(-.6, -1, 0), shrug=(.8, 0))
 BLADE = ((-.10, -.02, 1), (1, -.1, 0))
 
+
+def hydra():
+    """Too large for the picture; its three heads bend down to him."""
+    m = mobs.Mob("HydraModel", "entity/hydra4", .47, glow=.10)
+    turns = {"head_1": (22, -30, 0), "head_2": (26, -10, 0), "head_3": (22, 20, 0), "jaw_1": (34, 0, 0), "jaw_2": (44, 0, 0), "jaw_3": (30, 0, 0)}
+    m.lay(mobs.home(where(-13, 205, -2), 16 - ASIDE), turns)
+    return m
+
 if __name__ == "__main__":
     stage.fresh(WIDE, round(WIDE * 1080 / 596 / 2) * 2, SAMPLES, 0)
     bpy.context.scene.cycles.denoising_quality = "HIGH"
@@ -122,9 +131,16 @@ if __name__ == "__main__":
     mobs.begin(TEX, SRC, PICS)
     tinted()
     temple()
-    steve, bull = H.hero(TEX), mobs.bull()
-    lay(steve, pose(STEVE), BLADE, H.sword("iron_sword"))
-    lay(bull, pose(BULL), None, None)
+    steve, last = H.hero(TEX), "hydra" in sys.argv[7:]
+    if last:
+        import gear
+        armour = gear.Outfit("fiery", "fiery_sword", .12)
+        lay(steve, pose(STEVE), BLADE, armour.sword)
+        armour.lay(pose(STEVE))
+        hydra()
+    else:
+        lay(steve, pose(STEVE), BLADE, H.sword("iron_sword"))
+        lay(mobs.bull(), pose(BULL), None, None)
     s = bpy.data.lights.new("sun", "SUN")
     s.energy, s.color, s.angle = 2.6, (1, .95, .86), .05
     o = bpy.data.objects.new("sun", s)
