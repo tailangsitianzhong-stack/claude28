@@ -2,7 +2,7 @@
 
   housecat_cuts.py <pictures of the horror> <dance.mp4> <sound.wav> <out.mp4> <wide> <high> <right> <bottom> <text left> <text bottom>
 
-The faint name ends at right, bottom; the word on whom it is not for begins at text left, measured from the dance's own left edge.
+The faint name ends at right, bottom; who has won and who has not begins at text left, measured from the dance's own left edge.
 """
 import os
 import subprocess
@@ -34,25 +34,37 @@ def name():
     return mark
 
 
-def word():
-    """White, narrow and slanted with a black edge, and a red minus."""
+def word(who, plus):
+    """White, narrow and slanted with a black edge, and a red minus or a green plus."""
     k = 3
     font = ImageFont.truetype(SLANTED, 88 * k)
     box = font.getbbox('Creeper', stroke_width=5 * k)
+    box = (box[0], font.getbbox('Pl', stroke_width=5 * k)[1], font.getbbox(who, stroke_width=5 * k)[2], box[3])
     text = Image.new('RGBA', (box[2] - box[0], box[3] - box[1]))
-    ImageDraw.Draw(text).text((-box[0], -box[1]), 'Creeper', font=font, fill=(255, 255, 255, 255), stroke_width=5 * k, stroke_fill=(0, 0, 0, 255))
+    ImageDraw.Draw(text).text((-box[0], -box[1]), who, font=font, fill=(255, 255, 255, 255), stroke_width=5 * k, stroke_fill=(0, 0, 0, 255))
     text = text.resize((round(text.width / k * 0.8), round(text.height / k)), Image.LANCZOS)
-    both = Image.new('RGBA', (text.width + 56, text.height))
+    both = Image.new('RGBA', (text.width + 66, text.height))
     both.alpha_composite(text)
     middle = round((font.getbbox('x')[1] + font.getbbox('x')[3]) / 2 / k - box[1] / k)
-    bar = Image.new('RGBA', (50 * k, 25 * k))
-    ImageDraw.Draw(bar).rectangle((0, 0, 50 * k - 1, 25 * k - 1), fill=(255, 0, 0, 255), outline=(0, 0, 0, 255), width=5 * k)
-    both.alpha_composite(bar.resize((50, 25), Image.LANCZOS), (text.width + 6, middle - 12))
+    size = 60 if plus else 50
+    sign = Image.new('RGBA', (size * k, size * k))
+    draw = ImageDraw.Draw(sign)
+    e, thick, edge = size * k - 1, (22 if plus else 25) * k, 5 * k
+    lo, hi = (size * k - thick) // 2, (size * k + thick) // 2 - 1
+    bars = [(0, lo, e, hi)] + ([(lo, 0, hi, e)] if plus else [])
+    for bar in bars:
+        draw.rectangle(bar, fill=(0, 0, 0, 255))
+    for x0, y0, x1, y1 in bars:
+        draw.rectangle((x0 + edge, y0 + edge, x1 - edge, y1 - edge), fill=(0, 230, 0, 255) if plus else (255, 0, 0, 255))
+    both.alpha_composite(sign.resize((size, size), Image.LANCZOS), (text.width + 6, max(0, middle - size // 2)))
     return both
 
 
 with tempfile.TemporaryDirectory() as folder:
-    mark, label = name(), word()
+    mark, rows = name(), [word('Player', True), word('Creeper', False)]
+    label = Image.new('RGBA', (max(row.width for row in rows), rows[1].height + 84))
+    label.alpha_composite(rows[0], (0, 0))
+    label.alpha_composite(rows[1], (0, 84))
     mark.save(os.path.join(folder, 'mark.png'))
     label.save(os.path.join(folder, 'label.png'))
     d0, d1 = DARK
