@@ -4,12 +4,16 @@ import com.eyecontact.Mine;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /** Where the tunnels come together, through the eyes of his friend: he looks the enderman in the eye, and does not stop, however often one goes round him. */
 final class Bro extends Scene {
+	/** As long as the song is. */
+	private static final float LASTS = 4.41f;
+	private static final double B = Reel.BEAT;
 	private static final Vec3 O = Vec3.atBottomCenterOf(Mine.HUB);
 	private static final Vec3 STEVE = O.add(-1.5, 0, 0);
 	private final Gamer steve;
@@ -17,17 +21,16 @@ final class Bro extends Scene {
 	private final Ender ender;
 
 	Bro(float from) {
-		super(0, from, from + 7.1f);
+		super(0, from, from + LASTS);
 		steve = new Gamer(from - 1, to, STEVE.x, STEVE.y, STEVE.z, -90, 0, 1);
 		ender = new Ender(O.add(1.75, 0, 0), 90, t -> STEVE.add(0, 1.62, 0));
 		steve.look(from - 0.9, 0.3, ender.eyes());
-		// where one looks: at both; at him; behind oneself, who is that; at him again; and over his head
-		Keys looks = new Keys(at(0, 0.1, 1.8, 0), at(0.4, 0.05, 1.75, 0), at(1.25, -1.4, 1.55, 0), at(4.1, -1.5, 1.5, 0), at(4.22, 0.2, 1.6, -1.6), at(4.36, 1.75, 1.9, 0), at(4.56, 1.75, 2.35, 0), at(4.68, 0.2, 1.7, -1.6),
-				at(4.82, -1.5, 1.45, 0), at(6.0, -1.4, 1.6, 0), at(6.5, -0.4, 2.0, 0), at(7.2, -0.2, 2.05, 0));
-		me = new Gamer(from - 0.3, to, O.x + 0.1, STEVE.y, O.z + 5.2, 180, 4, 8).follow(t -> O.add(looks.get(t - from, 1), looks.get(t - from, 2), looks.get(t - from, 3)))
-				.go(from + 0.3, from + 0.95, 1, 0).round(from + 0.95, from + 3.4, STEVE.x, STEVE.z, 1.75)
-				.spam(from + 3.45, from + 4.05, 5.5).sneak(from + 3.6, from + 3.75, from + 3.88, from + 4.03)
-				.round(from + 4.8, from + 6.36, STEVE.x, STEVE.z, 1.75);
+		// where one looks: at both; at him; on the fifth beat into his face; on the sixth behind oneself; at him again; and over his shoulder
+		Keys looks = new Keys(at(0, 0.05, 1.9, 0), at(0.2, -0.2, 1.85, 0), at(0.55, -1.3, 1.65, 0), at(4 * B, -1.5, 1.55, 0), at(5 * B - 0.2, -1.5, 1.55, 0), at(5 * B - 0.12, 0.2, 1.7, -1.6), at(5 * B - 0.02, 1.75, 2.1, 0), at(5 * B + 0.2, 1.75, 2.4, 0),
+				at(6 * B - 0.18, 1.75, 2.4, 0), at(6 * B - 0.1, 0.2, 1.7, 1.6), at(6 * B, -1.5, 1.6, 0), at(7 * B, -1.3, 1.7, 0), at(7 * B + 0.3, -0.2, 1.95, 0), at(LASTS, -0.1, 2.0, 0));
+		me = new Gamer(from - 0.5, to, O.x - 0.6, STEVE.y, O.z + 5.6, 180, 4, 8).follow(t -> O.add(looks.get(t - from, 1), looks.get(t - from, 2), looks.get(t - from, 3)))
+				.go(from - 0.35, from + 0.48, 1, 0).sprint(from - 0.35, from + 0.48).round(from + 0.42, from + 4 * B - 0.05, STEVE.x, STEVE.z, 1.5)
+				.spam(from + 4 * B - 0.02, from + 5 * B - 0.12, 6.5).round(from + 6 * B - 0.05, from + 7 * B + 0.02, STEVE.x, STEVE.z, 1.6);
 	}
 
 	@Override
@@ -36,9 +39,21 @@ final class Bro extends Scene {
 	}
 
 	@Override
+	List<Gaze> gazes(float t) {
+		Gaze his = Gaze.of(ender, t);
+		Gaze steves = Gaze.of(steve.at(t), 3.5, 2);
+		return List.of(steves.to(his.middle(), true), his.to(steves.middle(), true));
+	}
+
+	@Override
 	Shot shot(float t, boolean upright) {
 		Gamer.Now now = me.at(t);
-		return new Shot(now.eyes(), now.yaw(), now.pitch(), 0, upright ? 88 : 70);
+		double u = t - from;
+		// one leans into the bend
+		double lean = 4.5 * (Shot.smooth(0.4f, 0.8f, (float) u) - Shot.smooth((float) (4 * B - 0.3), (float) (4 * B), (float) u)) + 4 * (Shot.smooth((float) (6 * B), (float) (6 * B + 0.3), (float) u) - Shot.smooth((float) (7 * B), (float) (7 * B + 0.4), (float) u));
+		double rush = 26 * Math.exp(-u * 5);
+		double close = 9 * Shot.smooth((float) (7 * B), LASTS, (float) u);
+		return new Shot(now.eyes(), now.yaw(), now.pitch(), (float) lean, (float) ((upright ? 88 : 74) + rush - close) * kicked(t));
 	}
 
 	@Override
@@ -55,11 +70,18 @@ final class Bro extends Scene {
 		ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
 		cast.add(ender);
 		cast.add(new Friend(Friend.STEVE, steve, t -> pickaxe));
+		for (int i = 1; i <= 8; i++) {
+			kick(from + i * B, i == 4 || i == 5 ? 0.13 : 0.06);
+		}
+		for (int i : new int[] {0, 4, 5}) {
+			cue(from + i * B, () -> burst(ParticleTypes.PORTAL, 60, ender.at.add(0, 1.6, 0), 0.5, 0.9));
+		}
 	}
 
 	@Override
 	void tick(float t) {
 		super.tick(t);
+		portal(ender.at);
 		portal(ender.at);
 	}
 

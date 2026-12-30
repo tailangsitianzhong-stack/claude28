@@ -28,6 +28,14 @@ final class Ender implements Role {
 		return at.add(0, EYES, 0);
 	}
 
+	float yaw(float t) {
+		return body + Mth.clamp(Mth.wrapDegrees(Shot.yaw(eyes(), looks.apply(t - 0.12f)) - body), -75, 75);
+	}
+
+	float pitch(float t) {
+		return Mth.clamp(Shot.pitch(eyes(), looks.apply(t - 0.12f)), -40, 40);
+	}
+
 	@Override
 	public Vec3 at(float t) {
 		return at;
@@ -45,10 +53,9 @@ final class Ender implements Role {
 		state.lightCoords = light;
 		state.ageInTicks = t * 20 + 300;
 		// the head comes after with a little delay
-		Vec3 what = looks.apply(t - 0.12f);
 		state.bodyRot = body;
-		state.yRot = Mth.clamp(Mth.wrapDegrees(Shot.yaw(eyes(), what) - body), -75, 75);
-		state.xRot = Mth.clamp(Shot.pitch(eyes(), what), -40, 40);
+		state.yRot = yaw(t) - body;
+		state.xRot = pitch(t);
 		poses.pushPose();
 		Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(state).submit(state, poses, nodes, camera);
 		poses.popPose();

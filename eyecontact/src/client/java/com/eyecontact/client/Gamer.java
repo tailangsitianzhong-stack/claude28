@@ -343,6 +343,7 @@ final class Gamer {
 			}
 			boolean low = on(sneaks, t);
 			double forward = 0;
+			double quick = 1;
 			double left = 0;
 			for (double[] one : goes) {
 				if (t >= one[0] && t < one[1]) {
@@ -353,6 +354,7 @@ final class Gamer {
 			for (double[] one : orbits) {
 				if (t >= one[0] && t < one[1]) {
 					left += 1;
+					quick = 1.22;
 					forward += Math.hypot(one[2] - x, one[3] - z) > one[4] ? 1 : 0; // the other key now and then, or one gets farther and farther away
 				}
 			}
@@ -360,7 +362,7 @@ final class Gamer {
 			double rest = run == null ? 0 : Math.hypot(run.x - x, run.z - z);
 			boolean sprints = (forward > 0 && on(this.sprints, t) || rest > 1.2) && !low;
 			double long_ = Math.max(1, Math.hypot(forward, left));
-			double speed = (ground ? sprints ? 0.13 : 0.1 : sprints ? 0.026 : 0.02) * 0.98 * (low ? 0.3 : 1) / long_;
+			double speed = (ground ? sprints ? 0.13 : 0.1 : sprints ? 0.026 : 0.02) * 0.98 * (low ? 0.3 : 1) * quick / long_;
 			double sin = Math.sin(Math.toRadians(view[0]));
 			double cos = Math.cos(Math.toRadians(view[0]));
 			if (run != null && run.hops && rest > 6 && ground && brisk > 0.8f) {

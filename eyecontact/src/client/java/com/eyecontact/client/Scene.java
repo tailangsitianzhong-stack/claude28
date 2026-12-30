@@ -19,6 +19,8 @@ abstract class Scene extends Clip {
 	private final List<Cut> cuts = new ArrayList<>();
 	private final List<Cue> cues = new ArrayList<>();
 	private final List<double[]> shakes = new ArrayList<>();
+	private final List<double[]> kicks = new ArrayList<>();
+	private Keys[] flies;
 	private int next;
 
 	Scene(int stand, float from, float to) {
@@ -45,6 +47,43 @@ abstract class Scene extends Clip {
 		cuts.add(new Cut((float) from, numbers, upright));
 	}
 
+	/** A camera that flies: when after the beginning, where, looking where, tilted how much, how wide; and the same for an upright screen. */
+	protected void fly(double[][] wide, double[][] tall) {
+		flies = new Keys[] {new Keys(wide), new Keys(tall)};
+	}
+
+	/** Then the picture jumps at one, and back. */
+	protected void kick(double when, double much) {
+		kicks.add(new double[] {when, much});
+	}
+
+	/** How much wider or narrower it is seen by that. */
+	protected float kicked(float t) {
+		double lens = 1;
+		for (double[] one : kicks) {
+			double ago = t - one[0];
+			lens -= ago < 0 || ago > 1 ? 0 : one[1] * Math.exp(-ago * 9);
+		}
+		return (float) lens;
+	}
+
+	/** What a pair of eyes meets, no farther away than that; his eyes hold every look that comes near. */
+	protected static Gaze meet(Gaze gaze, Gaze his, double far, boolean walls) {
+		Vec3 from = gaze.middle();
+		Vec3 way = Gaze.way(gaze.yaw(), gaze.pitch());
+		Vec3 at = from;
+		for (double s = 0; s < far; s += 0.04) {
+			at = from.add(way.scale(s));
+			if (at.distanceTo(his.middle()) < 0.33) {
+				return gaze.to(his.middle(), true);
+			}
+			if (walls && com.eyecontact.Terrain.solid(at.x, at.y, at.z)) {
+				break;
+			}
+		}
+		return gaze.to(at, false);
+	}
+
 	protected void cue(double when, Runnable does) {
 		cues.add(new Cue(when, does));
 	}
@@ -55,6 +94,17 @@ abstract class Scene extends Clip {
 
 	@Override
 	Shot shot(float t, boolean upright) {
+		if (flies != null) {
+			Keys keys = flies[upright ? 1 : 0];
+			double u = t - from;
+			double hit = 0;
+			for (double[] one : shakes) {
+				double ago = t - one[0];
+				hit += ago < 0 || ago > 0.9 ? 0 : one[1] * Math.exp(-ago * 7);
+			}
+			Vec3 at = v(keys.get(u, 4), keys.get(u, 5), keys.get(u, 6)).add(Math.sin(t * 71) * hit, Math.sin(t * 83) * hit, Math.sin(t * 77 + 1) * hit);
+			return Shot.of(v(keys.get(u, 1), keys.get(u, 2), keys.get(u, 3)), at, (float) (keys.get(u, 7) + Math.sin(t * 65) * hit * 12), (float) keys.get(u, 8) * kicked(t));
+		}
 		int i = cuts.size() - 1;
 		while (i > 0 && t < cuts.get(i).from) {
 			i--;
@@ -83,6 +133,7 @@ abstract class Scene extends Clip {
 	final List<Role> cast() {
 		cues.clear();
 		shakes.clear();
+		kicks.clear();
 		next = 0;
 		List<Role> cast = new ArrayList<>();
 		play(cast);

@@ -69,6 +69,7 @@ final class Film {
 		Deque<CompletableFuture<Void>> writing = new ArrayDeque<>();
 		long start = System.nanoTime();
 		int ticks = 0;
+		StringBuilder lines = new StringBuilder();
 		int[] many = {0};
 		int[] stood = {-1};
 		for (int i = 0; ; i++) {
@@ -101,6 +102,8 @@ final class Film {
 				if (cut) {
 					Watch.land(context);
 				}
+				String line = context.computeOnClient(client -> Show.track(part));
+				lines.append(file.getFileName()).append(' ').append(line).append('\n');
 				writing.add(context.computeOnClient(client -> picture(client, new Moment(part)).thenAcceptAsync(image -> {
 					try (image) {
 						image.writeToFile(file);
@@ -115,6 +118,11 @@ final class Film {
 			}
 		}
 		writing.forEach(CompletableFuture::join);
+		try {
+			java.nio.file.Files.writeString(folder.resolve("lines.txt"), lines);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 		context.runOnClient(client -> Show.fixed = -1);
 		System.out.printf(Locale.ROOT, "[film] %d pictures, %.2f s each, %d ticks%n", many[0], (System.nanoTime() - start) / 1e9 / Math.max(1, many[0]), ticks);
 	}

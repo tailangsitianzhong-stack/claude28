@@ -154,6 +154,16 @@ public final class Mine {
 		put(HUB, -5, 0, 5, "torch");
 		put(HUB, 5, 0, 5, "torch");
 
+		// high grass right in front of the cameras
+		for (int y = 0; y < 2; y++) {
+			for (int x = 0; x < 6; x++) {
+				for (int z = 0; z < 4; z++) {
+					BLOCKS.put(new BlockPos(-1270 + x, 76 + y, 2505 + z), of("air"));
+					BLOCKS.put(new BlockPos(-1304 + x, 80 + y, 2352 + z), of("air"));
+				}
+			}
+		}
+
 		// a wider window for the house, and the lamp not in front of it
 		BLOCKS.put(new BlockPos(-1276, 78, 2512), of("air"));
 		BLOCKS.put(new BlockPos(-1276, 78, 2514), of("lantern[hanging=true]"));

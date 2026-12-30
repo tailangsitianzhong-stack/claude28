@@ -221,6 +221,13 @@ public final class Show {
 		return Reel.clip(t).shot(t, window.getHeight() > window.getWidth());
 	}
 
+	/** For the film: what was seen from where, and who looked where, as JSON. */
+	public static String track(float partialTick) {
+		float t = time(partialTick);
+		Shot shot = shot(partialTick);
+		return String.format(java.util.Locale.ROOT, "{\"t\":%.5f,\"eye\":[%.4f,%.4f,%.4f],\"yaw\":%.4f,\"pitch\":%.4f,\"roll\":%.4f,\"fov\":%.4f,\"walked\":%.4f,\"bob\":%.4f,\"gazes\":%s}", t, shot.eye().x, shot.eye().y, shot.eye().z, shot.yaw(), shot.pitch(), shot.roll(), shot.fov(), eyes() == null ? 0f : eyes().walked(), eyes() == null ? 0f : eyes().bob(), Reel.clip(t).gazes(t));
+	}
+
 	/** What time of the day it is while the film is on, otherwise less than nothing. */
 	public static long day() {
 		return level == null ? -1 : Reel.clip(time(drawn)).day(time(drawn));

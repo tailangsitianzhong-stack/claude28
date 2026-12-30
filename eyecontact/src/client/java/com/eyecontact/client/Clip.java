@@ -36,6 +36,11 @@ abstract class Clip {
 		return ItemStack.EMPTY;
 	}
 
+	/** Who looks where. */
+	java.util.List<Gaze> gazes(float t) {
+		return java.util.List.of();
+	}
+
 	/** What is on the screen in front of all that. */
 	void screen(float t, GuiGraphicsExtractor graphics) {}
 
