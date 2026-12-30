@@ -253,7 +253,7 @@ public final class Show {
 		if (now != null) {
 			Window window = Minecraft.getInstance().getWindow();
 			Hand.rock(now, poses);
-			Hand.draw(now, Reel.clip(time(drawn)).holds(time(drawn)), window.getHeight() > window.getWidth(), poses, nodes);
+			Hand.draw(now, Reel.clip(time(drawn)).holds(time(drawn)), window.getHeight() > window.getWidth(), Reel.clip(time(drawn)).lit(time(drawn)), poses, nodes);
 		}
 	}
 

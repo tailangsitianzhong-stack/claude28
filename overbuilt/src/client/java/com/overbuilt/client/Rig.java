@@ -216,6 +216,12 @@ final class Rig {
 		});
 	}
 
+	/** It is seen in the dark as well. */
+	Rig bright() {
+		parts.values().forEach(part -> part.grid.bright = true);
+		return this;
+	}
+
 	Part part(String name, Part of, double x, double y, double z) {
 		Part part = new Part(name, of, x, y, z);
 		parts.put(name, part);

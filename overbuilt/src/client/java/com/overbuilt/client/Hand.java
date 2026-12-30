@@ -38,8 +38,8 @@ final class Hand {
 	}
 
 	/** On an upright screen the hand is further in, or nobody would see it. */
-	static void draw(Gamer.Now now, ItemStack holds, boolean upright, PoseStack poses, SubmitNodeCollector nodes) {
-		int light = LevelRenderer.getLightCoords(Minecraft.getInstance().level, BlockPos.containing(now.eyes()));
+	static void draw(Gamer.Now now, ItemStack holds, boolean upright, boolean lit, PoseStack poses, SubmitNodeCollector nodes) {
+		int light = lit ? 0xf000f0 : LevelRenderer.getLightCoords(Minecraft.getInstance().level, BlockPos.containing(now.eyes()));
 		poses.pushPose();
 		poses.mulPose(Axis.XP.rotationDegrees((now.pitch() - now.lagPitch()) * 0.1f));
 		poses.mulPose(Axis.YP.rotationDegrees((now.yaw() - now.lagYaw()) * 0.1f));

@@ -32,6 +32,9 @@ final class Grid implements BlockAndTintGetter {
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 	final Long2ObjectLinkedOpenHashMap<BlockState> cells = new Long2ObjectLinkedOpenHashMap<>();
 
+	/** Whether there is light everywhere, whatever time it is. */
+	boolean bright;
+
 	/** How much light there is from lamps and fires around. */
 	private Long2ByteOpenHashMap glow;
 
@@ -141,7 +144,7 @@ final class Grid implements BlockAndTintGetter {
 
 	@Override
 	public int getBrightness(LightLayer layer, BlockPos pos) {
-		return layer == LightLayer.SKY ? 15 : glow == null ? 0 : glow.get(pos.asLong());
+		return layer == LightLayer.SKY || bright ? 15 : glow == null ? 0 : glow.get(pos.asLong());
 	}
 
 	@Override

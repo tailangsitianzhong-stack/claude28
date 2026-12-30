@@ -1,6 +1,7 @@
 package com.overbuilt.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.overbuilt.Overbuilt;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -53,6 +54,14 @@ final class Friend implements Role {
 		return this;
 	}
 
+	private Function<Float, float[]> turns;
+
+	/** Has no ground: is turned around the middle by so many degrees around x, y and z, and is seen in the dark as well. */
+	Friend turns(Function<Float, float[]> turns) {
+		this.turns = turns;
+		return this;
+	}
+
 	/** Stands there, whatever the ground is. */
 	Friend on(Function<Float, Vec3> place) {
 		this.place = place;
@@ -82,7 +91,7 @@ final class Friend implements Role {
 		state.entityType = EntityType.PLAYER;
 		state.skin = skin;
 		state.showCape = false;
-		state.lightCoords = light;
+		state.lightCoords = turns == null ? light : 0xf000f0;
 		state.ageInTicks = t * 20 + 300;
 		state.bodyRot = now.body();
 		state.yRot = Mth.wrapDegrees(now.yaw() - now.body());
@@ -103,6 +112,14 @@ final class Friend implements Role {
 			client.getItemModelResolver().updateForTopItem(state.rightHandItemState, item, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, client.level, null, 0);
 		}
 		poses.pushPose();
+		if (turns != null) {
+			float[] by = turns.apply(t);
+			poses.translate(0, 1, 0);
+			poses.mulPose(Axis.YP.rotationDegrees(by[1]));
+			poses.mulPose(Axis.XP.rotationDegrees(by[0]));
+			poses.mulPose(Axis.ZP.rotationDegrees(by[2]));
+			poses.translate(0, -1, 0);
+		}
 		if (state.isCrouching) {
 			poses.translate(0, -0.125f, 0);
 		}

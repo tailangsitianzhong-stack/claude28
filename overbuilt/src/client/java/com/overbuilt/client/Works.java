@@ -49,6 +49,7 @@ final class Works {
 	private Function<Float, Vector3f> hand;
 	private float bursts = Float.MAX_VALUE;
 	private Vector3f middle;
+	private boolean everywhere;
 
 	Works hand(Function<Float, Vector3f> hand) {
 		this.hand = hand;
@@ -90,6 +91,12 @@ final class Works {
 		bursts = (float) when;
 		this.middle = middle;
 		return this;
+	}
+
+	/** Then it flies to pieces to all sides, and nothing falls down. */
+	Works explodes(double when) {
+		everywhere = true;
+		return bursts(when, new Vector3f(0.5f, 0, 0.5f));
 	}
 
 	Step step(String part) {
@@ -169,6 +176,22 @@ final class Works {
 	Matrix4f block(Step step, float t, float x, float y, float z, float order, Matrix4f part) {
 		Matrix4f m = new Matrix4f();
 		if (t >= bursts) {
+			if (everywhere) {
+				float ago = t - bursts;
+				Vector3f out = new Vector3f(x + 0.5f - middle.x, y + 0.5f - middle.y, z + 0.5f - middle.z);
+				float far = Math.max(out.length(), 0.1f);
+				// quick at first; what was outside flies ahead
+				float by = (1 - (float) Math.exp(-ago * 6)) * (3 + far * 0.7f) + ago * (6 + far * (0.6f + 2.2f * noise(x, y, z, 4)));
+				// most of it burns up on the way
+				float lasts = noise(x, y, z, 7) > 0.93f ? 9 : 0.5f + 1.3f * noise(x, y, z, 8);
+				float size = 1 - (float) Math.pow(Math.min(1, ago / lasts), 3);
+				if (size <= 0) {
+					return null;
+				}
+				out.div(far).add(noise(x, y, z, 2) * 0.5f - 0.25f, noise(x, y, z, 3) * 0.5f - 0.25f, noise(x, y, z, 6) * 0.5f - 0.25f).mul(by);
+				float turn = ago * (1 + 5 * noise(x, y, z, 5));
+				return m.translate(x + out.x + 0.5f, y + out.y + 0.5f, z + out.z + 0.5f).rotateXYZ(turn, turn * 0.7f, turn * 0.4f).scale(size).translate(-0.5f, -0.5f, -0.5f);
+			}
 			float ago = t - bursts - 0.12f * noise(x, y, z, 1);
 			if (ago > 1.5f) {
 				return null;

@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 
 /** All of it, through the eyes of the one who does not say a word, but builds a bigger one. */
 final class Play extends Scene {
-	static final float END = 27.9f;
+	static final float END = 38.3f;
 	private static final double Y = Terrain.GROUND;
 	private static final float TALL = 86;
 
@@ -68,10 +68,25 @@ final class Play extends Scene {
 	private static final double[] DOWN2B = {9.5, 2, 0.45};
 	private static final double[] DOWN3 = {12.45, 3, 0.5};
 	private static final double[] DOWN4 = {20.3, 3, 0.55};
-	private static final double[] DOWN5 = {27.1, 9, 0.75};
+	/** The biggest does it faster and faster: how long each time takes. */
+	private static final double[] SQUATS = {0.52, 0.44, 0.37, 0.31, 0.25, 0.2, 0.17, 0.14};
+	private static final double SQUATS_FROM = 27.05;
+
+	// ---- it gets too hot, and then there is no ground any more
+	private static final float STUCK = 29.38f;
+	private static final float PANIC = 29.75f;
+	private static final float PANICKED = 31;
+	private static final float BOOM = 32.15f;
+	private static final float SPACE = 32.35f;
+	private static final double[] CRACKS = {33.45, 33.8, 34.05};
+	private static final float BANG = 34.4f;
+	private static final float PASSES = 35;
+	private static final float PLAN9 = 37.2f;
+	private static final Vec3 OUT = new Vec3(0.5, Y + 260, 0.5);
+	private static final Vec3 EARTH = OUT.add(0, -1, 36);
 
 	/** While they build a day goes by, each time. */
-	private static final Keys DAY = Keys.line(0, 2200, 3.1, 2500, 3.4, 3000, 5.1, 12900, 5.55, 23100, 6.8, 26300, 7.1, 26700, 10.3, 29000, 14.3, 29400, 14.6, 30000, 16, 36800, 16.75, 46900, 18.7, 58600, 19.1, 59000, 22, 59900, 27.9, 60500);
+	private static final Keys DAY = Keys.line(0, 2200, 3.1, 2500, 3.4, 3000, 5.1, 12900, 5.55, 23100, 6.8, 26300, 7.1, 26700, 10.3, 29000, 14.3, 29400, 14.6, 30000, 16, 36800, 16.75, 46900, 18.7, 58600, 19.1, 59000, 22, 59900, 27.9, 60500, SPACE - 0.05, 61000, SPACE, 66000, END, 66000);
 
 	/** From when on one is where, through whose eyes, that high above the ground. */
 	private record View(double from, Gamer who, double lift) {}
@@ -80,6 +95,7 @@ final class Play extends Scene {
 	private final Gamer steve;
 	private final Gamer rider;
 	private final Gamer little;
+	private final Gamer drifter;
 	private final List<double[]> jolts = new ArrayList<>();
 	private Robot first;
 	private Robot second;
@@ -125,6 +141,13 @@ final class Play extends Scene {
 		}
 		last.turn(25.3, 0.2, 90, -22).slot(25.4, 4);
 		dips(last, DOWN4);
+		// it cannot be helped
+		last.turn(31.12, 0.28, 3, -9).turn(31.66, 0.26, 91, -27).slot(31.05, 0);
+		Gamer lost = view(SPACE, END, 0, 0, OUT.y - Y, 0, 0).slot(SPACE - 1, 0).fidget(33, 37);
+		for (int i = 0; i < 5; i++) {
+			lost.sneak(36.1 + i * 0.22, 36.21 + i * 0.22);
+		}
+		lost.spam(32.4, 33.2, 5);
 		steve = new Gamer(-0.5, 10.6, 13.2, Y, -1.8, -70, 0, 5)
 				.look(2, 0.25, 11.8, Y + 3, -5).spam(2.2, 2.7, 5).look(2.75, 0.3, 20, Y + 1.6, 1).look(3.6, 0.35, 12, Y + 1, 5).look(6, 0.5, 11.6, Y + 9.5, 5.4)
 				// he has seen enough
@@ -140,7 +163,21 @@ final class Play extends Scene {
 		for (double t = 25.4; t < 27; t += 0.27) {
 			little.sneak(t, t + 0.14);
 		}
-		dips(little, DOWN5);
+		double when = SQUATS_FROM;
+		for (double lasts : SQUATS) {
+			little.sneak(when + 0.02, when + 0.55 * lasts);
+			when += lasts;
+		}
+		// something is wrong
+		little.turn(29.86, 0.1, -90, 62).turn(30.08, 0.08, -20, 10);
+		double[][] ways = {{0, 1.9}, {-0.4, -1.9}, {0, 1.9}, {-0.4, -1.9}, {0, 1.9}, {-0.4, -1.9}, {0, 1.9}};
+		for (int i = 0; i < ways.length; i++) {
+			little.run(30.14 + i * 0.01, ways[i][0], ways[i][1], false);
+		}
+		drifter = new Gamer(SPACE, END, 0, Y, 0, 180, 0, 9).fidget(34, END);
+		for (double t = PASSES - 0.4; t < END; t += 0.25) {
+			drifter.sneak(t, t + 0.13);
+		}
 	}
 
 	/** One is there from then on; what one looks at first has to be told next. */
@@ -181,6 +218,32 @@ final class Play extends Scene {
 		return u < 0.38 ? 0.5 - 0.5 * Math.cos(u / 0.38 * Math.PI) : 0.5 + 0.5 * Math.cos((u - 0.38) / 0.62 * Math.PI);
 	}
 
+	/** The same for the biggest, until it is stuck. */
+	private static double lowest(float t) {
+		double when = SQUATS_FROM;
+		for (double lasts : SQUATS) {
+			if (t < when + lasts) {
+				return low(t, new double[] {when, 1, lasts});
+			}
+			when += lasts;
+		}
+		return 0.55 * Shot.smooth((float) when, STUCK, t);
+	}
+
+	/** How hot it is. */
+	private static float heat(float t) {
+		if (t < SQUATS_FROM) {
+			return 0;
+		}
+		float warm = 0.5f * Shot.smooth(27.4f, STUCK, t);
+		if (t < STUCK) {
+			return warm;
+		}
+		// blinks faster and faster
+		double u = t - STUCK;
+		return warm + (Math.sin(Math.PI * 2 * (2.2 * u + 1.7 * u * u)) > 0 ? 0.5f : 0);
+	}
+
 	private void jolt(double when, double much) {
 		jolts.add(new double[] {when, much});
 	}
@@ -203,11 +266,20 @@ final class Play extends Scene {
 	private Rig[] planned;
 
 	private static boolean zoomed(float t) {
-		return t >= LOOKS && t < LOOKED;
+		return t >= LOOKS && t < LOOKED || t >= PANIC && t < PANICKED;
+	}
+
+	@Override
+	boolean lit(float t) {
+		return t >= SPACE;
 	}
 
 	/** Where they really stand: on the ground, on some planks, or on a shoulder. */
 	private Vec3 feet(float t) {
+		if (t >= SPACE) {
+			double u = Math.max(0, t - BANG);
+			return OUT.add(0, -1.62, -(t - SPACE) * 0.25 - 7 * (1 - Math.exp(-u * 1.6)));
+		}
 		if (t >= SHOULDER) {
 			return fourth.point(t, "armr", -10.6, 35, 0.4);
 		}
@@ -230,7 +302,8 @@ final class Play extends Scene {
 		if (zoomed(t)) {
 			int wide = graphics.guiWidth();
 			int high = graphics.guiHeight();
-			int size = (int) (Math.min(wide, high) * 1.125f * Shot.smooth(LOOKS - 0.12f, LOOKS + 0.1f, t));
+			float since = t < PANIC ? LOOKS : PANIC;
+			int size = (int) (Math.min(wide, high) * 1.125f * Shot.smooth(since - 0.12f, since + 0.1f, t));
 			int left = (wide - size) / 2;
 			int top = (high - size) / 2;
 			graphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/misc/spyglass_scope.png"), left, top, 0, 0, size, size, size, size);
@@ -239,12 +312,19 @@ final class Play extends Scene {
 			graphics.fill(0, top, left, top + size, 0xff000000);
 			graphics.fill(left + size, top, wide, top + size, 0xff000000);
 		}
-		Hud.draw(graphics, hotbar(), me(t).slot(), 0, 20, 18, 0.4, !zoomed(t));
+		Hud.draw(graphics, hotbar(), me(t).slot(), 0, t < SPACE ? 20 : 1, t < SPACE ? 18 : 17, 0.4, !zoomed(t));
 		if (planned == null) {
 			planned = new Rig[] {Robots.second(), Robots.fourth()};
 		}
-		Blueprint.draw(graphics, planned[0], t - PLAN2, 0.68f, 10, null);
-		Blueprint.draw(graphics, planned[1], t - PLAN4, 0.78f, 40, "x4");
+		Blueprint.draw(graphics, planned[0], t - PLAN2, 0.68f, 10, "10", null);
+		Blueprint.draw(graphics, planned[1], t - PLAN4, 0.78f, 40, "40", "x4");
+		Blueprint.draw(graphics, planned[1], t - PLAN9, 9, 40, "4000", "x100");
+		float white = t < SPACE ? Shot.smooth(BOOM, BOOM + 0.12f, t) : 1 - Shot.smooth(SPACE, SPACE + 0.55f, t);
+		white = Math.max(white, t < BANG ? 0 : 0.95f - (t - BANG) * 3.2f);
+		if (white > 0) {
+			graphics.nextStratum();
+			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (white * 255) << 24 | 0xffffff);
+		}
 	}
 
 	@Override
@@ -269,7 +349,24 @@ final class Play extends Scene {
 			fov = 9;
 			jolt *= 0.15;
 		}
+		if (t >= SPACE) {
+			// over and over, until it can be made out what that is there; and then it blows one away once more
+			double spins = Math.exp(-(t - SPACE) * 3.6);
+			double u = Math.max(0, t - BANG);
+			double passes = Shot.smooth(PASSES + 0.2f, PASSES + 2.2f, t);
+			Vec3 at = EARTH.lerp(drifts(t).add(0, 1, 0), 0.7 * Shot.smooth(PASSES - 0.2f, PASSES + 0.6f, t) * (1 - 0.6 * passes));
+			yaw = (float) (Shot.yaw(eye, at) - 700 * spins + now.yaw() * 0.4);
+			pitch = (float) (Shot.pitch(eye, at) + 70 * spins * Math.sin((t - SPACE) * 9) + now.pitch() * 0.4);
+			return new Shot(eye, yaw + (float) (Math.sin(t * 71) * jolt), pitch + (float) (Math.sin(t * 83 + 1) * jolt),
+					(float) (260 * spins + 7 * Math.sin(t * 0.8) + 34 * (Math.exp(-u * 1.1) - Math.exp(-u * 6)) * (u > 0 ? 1 : 0)), fov);
+		}
 		return new Shot(eye, yaw + (float) (Math.sin(t * 71) * jolt), pitch + (float) (Math.sin(t * 83 + 1) * jolt), (float) (Math.sin(t * 65) * jolt * 0.6), fov);
+	}
+
+	/** Where he comes by, out there. */
+	private static Vec3 drifts(float t) {
+		double u = (t - PASSES) / 2.5;
+		return OUT.add(-6 + 11 * u, -1.7 + 0.7 * Math.sin(u * 3), -7 - 0.25 * (t - SPACE) + 3.9);
 	}
 
 	/** Where he is on the biggest one. */
@@ -295,6 +392,9 @@ final class Play extends Scene {
 	@Override
 	void tick(float t) {
 		super.tick(t);
+		if (t >= SPACE) {
+			return;
+		}
 		if (t > THIRD && Math.round(t * 20) % 2 == 0) {
 			smoke(third.point(t, "body", 0.5, 27, -5.5), 0.5, 1);
 		}
@@ -314,7 +414,13 @@ final class Play extends Scene {
 			}
 			smoke(fifth.point(t, "body", 0.5, 127, -24.5), 2, 1);
 		}
-		if (t > RISES && t < 21.2) { // water and leaves run off it
+		if (t > 27.6) { // it sparks and smokes everywhere
+			for (int i = 0; i < (t < STUCK ? 5 : 16); i++) {
+				Vec3 at = fifth.point(t, i % 3 == 0 ? "head" : "body", random.nextDouble() * 36 - 18, 74 + random.nextDouble() * 28, i % 3 == 0 ? 63 : random.nextDouble() * 40);
+				add(i % 4 == 0 ? ParticleTypes.LAVA : i % 4 == 1 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : i % 4 == 2 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, at, random.nextGaussian() * 0.15, 0.2 + random.nextDouble() * 0.3, 0.2 * random.nextDouble());
+			}
+		}
+		if (t > RISES && t < 24.7) { // water and leaves run off it
 			for (int i = 0; i < 16; i++) {
 				Vec3 at = fifth.point(t, "body", random.nextDouble() * 36 - 18, 74, random.nextDouble() * 64 - 32);
 				add(i % 2 == 0 ? ParticleTypes.FALLING_WATER : new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BIRCH_LEAVES.defaultBlockState()), at, 0, -0.1, 0);
@@ -325,7 +431,7 @@ final class Play extends Scene {
 	/** Its feet are on the ground, and that is not level. */
 	private Rig.Stance fifth(float t) {
 		double up = RISE.get(t);
-		double low = low(t, DOWN5);
+		double low = lowest(t);
 		Rig.Stance now = Moves.four(t, low, 100, 16, 0, 0);
 		now.y -= 66 * (1 - up);
 		now.nods += 7 * Math.sin(up * Math.PI);
@@ -471,7 +577,8 @@ final class Play extends Scene {
 			double low = low(t, DOWN4);
 			Rig.Stance now = Moves.two(t, low, 40, 2);
 			double looks = Shot.smooth(22.4f, 24.1f, t);
-			now.part("head", -8 * low - 14 * looks, -48 * (1 - Shot.smooth(19.8f, 20.2f, t)), 0);
+			double meets = Shot.smooth(31.05f, 31.3f, t) * (1 - Shot.smooth(31.72f, 31.9f, t)); // did you see that?
+			now.part("head", (-8 * low - 14 * looks) * (1 - meets), -48 * (1 - Shot.smooth(19.8f, 20.2f, t)) - 78 * meets, 0);
 			// askew, until somebody hits it
 			double ago = t - SMACK4;
 			double askew = ago < 0 ? 27 : -20 * Math.exp(-ago * 8) * Math.sin(ago * 26);
@@ -512,17 +619,45 @@ final class Play extends Scene {
 			double along = (i < 2 ? 1 : -1) * (23 + 9.6);
 			ground[i] = Terrain.floor(FIFTH.x + along, FIFTH.z - side, FIFTH.y) - FIFTH.y;
 		}
-		fifth = new Robot(huge, eye, t -> t < RISES ? null : new Now(FIFTH, -90, fifth(t), t * 2, 0));
+		fifth = new Robot(huge, eye, t -> {
+			if (t < RISES) {
+				return null;
+			}
+			double u = t - STUCK;
+			// blows itself up, and just before it goes it gets small
+			double size = u < 0 ? 1 : 1 + 0.2 * Math.pow(Math.clamp(u / (BOOM - STUCK), 0, 1), 2) + 0.012 * Math.sin(u * 34) - 0.32 * Shot.smooth(BOOM - 0.14f, BOOM + 0.02f, t);
+			Vec3 shakes = u < 0 ? FIFTH : FIFTH.add(0, 0, Math.sin(t * 90) * 0.35 * Math.min(1, u));
+			return new Now(shakes, -90, fifth(t), (float) (t * 2 + 9 * Math.pow(Math.max(0, t - 27.5), 2)), heat(t), (float) size);
+		});
 		jolt(RISES, 1.6);
 		for (int i = 0; i < 8; i++) {
 			jolt(RISES + 0.3 + i * 0.28, 0.5);
 		}
 		jolt(STAMPS, 3);
 		cue(STAMPS, () -> dust(Blocks.DIRT.defaultBlockState(), v(FIFTH.x + 23 + 9.6 + 17, Y, FIFTH.z + 42), 160, 14, 0.4));
-		stamps(DOWN5, 2.6, FIFTH, 40);
+		double squat = SQUATS_FROM;
+		for (double lasts : SQUATS) {
+			stamps(new double[] {squat, 1, lasts}, 1.2 + 2.4 * lasts, FIFTH, 40);
+			squat += lasts;
+		}
+		for (double when = STUCK; when < BOOM; when += 0.16) {
+			jolt(when, 0.35 + 0.5 * (when - STUCK));
+		}
+		jolt(STUCK, 1.6);
+		space(cast, eye);
+		// a wheel comes off, and only just misses
+		cast.add(new Robot(Robots.cog(), eye, t -> {
+			double u = (t - 28.35) / 0.85;
+			if (u < 0 || u > 1.35) {
+				return null;
+			}
+			Vec3 from = FIFTH.add(24, 95, -10);
+			Vec3 to = feet(28.9f).add(-1.5, 3.2, -4.5);
+			return new Now(from.lerp(to, u).add(0, 26 * u * (1 - u), 0), 60, spun(0, 0, 40), (float) u * 26, 0.4f);
+		}));
 
 		for (Robot one : new Robot[] {first, second, third, fourth, fifth}) {
-			cast.add(one);
+			cast.add(one.until(SPACE));
 		}
 		Function<Float, ItemStack> empty = t -> ItemStack.EMPTY;
 		cast.add(new Friend(Friend.STEVE, steve, empty).there(t -> t < 3.12 || t >= 7.05 && t < 10.3));
@@ -532,7 +667,73 @@ final class Play extends Scene {
 		cast.add(new Friend(Friend.STEVE, new Gamer(4, 5, 13.6, Y, 8.6, 180, 0, 22).look(4, 0.2, 11.5, Y + 5, 5.5).sneak(4.3, 4.45, 4.6, 4.75), empty).there(t -> t >= 4.1 && t < 4.86));
 		cast.add(new Friend(Friend.STEVE, new Gamer(5.5, 6.4, 14.4, Y, 1.2, 0, 0, 23).look(5.5, 0.2, 11.5, Y + 8, 5.5).spam(5.5, 6.3, 5), t -> bread).there(t -> t >= 5.62 && t < 6.28));
 		cast.add(new Friend(Friend.STEVE, rider, empty).on(t -> third.point(t, "head", 0.5, 21, 14)).there(t -> t >= THIRD && t < 22.2));
-		cast.add(new Friend(Friend.STEVE, little, empty).on(this::little).there(t -> t >= RISES));
+		cast.add(new Friend(Friend.STEVE, little, empty).on(t -> little(t).add(little.at(t).at().subtract(0.0, Y, 0.0))).there(t -> t >= RISES && t < SPACE));
+	}
+
+	/** Where there is nothing but what they have left. */
+	private void space(List<Role> cast, Function<Float, Vec3> eye) {
+		Rig.Stance still = new Rig.Stance();
+		cast.add(new Robot(Robots.nothing(), eye, t -> t < SPACE ? null : new Now(eye.apply(t), 0, still, 0, 0)));
+		cast.add(new Robot(Robots.stars(420, 270), eye, t -> t < SPACE ? null : new Now(eye.apply(t), 0, still, 0, 0, 0.33f)));
+		for (int i = 0; i <= 3; i++) {
+			int broken = i;
+			cast.add(new Robot(Robots.earth(i), eye, t -> {
+				if (t < (broken == 0 ? SPACE : CRACKS[broken - 1]) || broken < 3 && t >= CRACKS[broken]) {
+					return null;
+				}
+				Rig.Stance now = new Rig.Stance();
+				now.turns = 212 + 8 * (t - 33.9);
+				now.leans = 5;
+				now.nods = 21;
+				double u = Math.clamp((t - CRACKS[0]) / (BANG - CRACKS[0]), 0, 1);
+				double size = 1 + 0.16 * u * u + (u > 0 && t < BANG ? 0.012 * Math.sin(t * 60) : 0) - 0.3 * Shot.smooth(BANG - 0.1f, BANG, t);
+				return new Now(EARTH, 0, now, 0, 0, (float) (t < BANG ? size : 1));
+			}).works(new Works().explodes(BANG)));
+		}
+		for (double crack : CRACKS) {
+			jolt(crack, 0.7);
+		}
+		jolt(BANG, 3.5);
+		cast.add(new Robot(Robots.fire(), eye, t -> {
+			double u = t - BANG;
+			return u < 0 || u > 0.9 ? null : new Now(EARTH, 0, spun(t * 160, 20, 0), 0, 0, (float) (4.6 * Math.sin(Math.PI * Math.sqrt(u / 0.9))));
+		}));
+		cast.add(new Robot(Robots.wave(), eye, t -> {
+			double u = t - BANG;
+			return u < 0 || u > 1.3 ? null : new Now(EARTH, 0, spun(0, 14, 16), 0, 0, (float) (0.4 + 5.5 * u));
+		}));
+		// the moon has nobody any more to go round
+		Rig moon = new Rig();
+		moon.part("body", null, 0.5, 0.5, 0.5).box(-2, -2, -2, 2, 2, 2, "end_stone");
+		moon.bright();
+		cast.add(new Robot(moon, eye, t -> {
+			if (t < SPACE) {
+				return null;
+			}
+			double u = Math.max(0, t - BANG - 0.12);
+			return new Now(EARTH.add(-17 - 0.6 * (t - SPACE) - 9 * u, 9 + 5 * u, -6 - 13 * u), 0, spun(t * 12 + u * 200, u * 90, 0), 0, 0);
+		}));
+		cast.add(new Robot(Robots.litter(34, 14, 3), eye, t -> t < SPACE ? null : new Now(OUT.add(0, 0, 13 - 1.1 * (t - SPACE)), 0, spun(6 * (t - SPACE), 3 * (t - SPACE), 0), 0, 0, 0.8f)));
+		// he does not stop, and it does not either
+		Rig small = Robots.first().bright();
+		cast.add(new Robot(small, eye, t -> {
+			if (t < PASSES) {
+				return null;
+			}
+			Rig.Stance now = Moves.first(t, low((float) ((t - PASSES + 2) % 0.27 + 100), new double[] {100, 1, 0.27}));
+			now.turns = -35 * (t - PASSES);
+			now.leans = 20 + 30 * (t - PASSES);
+			return new Now(drifts((float) (t - 1.05)).add(0, 1.1, 2.6), 180, now, t * 3, 0);
+		}));
+		cast.add(new Friend(Friend.STEVE, drifter, t -> ItemStack.EMPTY).on(Play::drifts).turns(t -> new float[] {12 * (float) Math.sin(t), 0, 150 - 42 * (t - PASSES)}).there(t -> t >= PASSES - 0.5));
+	}
+
+	private static Rig.Stance spun(double turns, double nods, double leans) {
+		Rig.Stance now = new Rig.Stance();
+		now.turns = turns;
+		now.nods = nods;
+		now.leans = leans;
+		return now;
 	}
 
 	/** So long after the plan is gone. */

@@ -38,7 +38,7 @@ final class Blueprint {
 	}
 
 	/** Comes up at 0 and is gone after so long; high is how many blocks, mark is what is stamped onto it. */
-	static void draw(GuiGraphicsExtractor graphics, Rig rig, float t, float lasts, int high, String mark) {
+	static void draw(GuiGraphicsExtractor graphics, Rig rig, float t, float lasts, int high, String label, String mark) {
 		if (t < 0 || t > lasts) {
 			return;
 		}
@@ -101,13 +101,14 @@ final class Blueprint {
 		pose.pushMatrix();
 		pose.translate(80, -101);
 		pose.scale(1.6f, 1.6f);
-		graphics.text(font, "" + high, -font.width("" + high) / 2, 0, 0xffffffff, false);
+		graphics.text(font, label, -font.width(label) / 2, 0, 0xffffffff, false);
 		pose.popMatrix();
 		float stamp = t - 0.36f;
 		if (mark != null && stamp > 0) {
-			float big = 5 * (1 + 1.6f * (float) Math.exp(-stamp * 24));
+			float full = Math.min(5, 84f / font.width(mark));
+			float big = full * (1 + 1.6f * (float) Math.exp(-stamp * 24));
 			pose.pushMatrix();
-			pose.translate(-60, -76);
+			pose.translate(-92 + font.width(mark) * full / 2, -76);
 			pose.rotate(-0.24f);
 			pose.scale(big, big);
 			graphics.text(font, mark, -font.width(mark) / 2, -4, 0xffff4a3d, false);

@@ -31,6 +31,11 @@ abstract class Clip {
 		return null;
 	}
 
+	/** Whether the hand is seen in the dark as well. */
+	boolean lit(float t) {
+		return false;
+	}
+
 	/** What is in their hand. */
 	ItemStack holds(float t) {
 		return ItemStack.EMPTY;
