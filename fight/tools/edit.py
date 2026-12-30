@@ -53,6 +53,7 @@ def sound(music, wav):
     two[:f] = two[:f] * k + one[n:] * (1 - k)
     x = np.concatenate([one[:n], two])
     x[-f:] *= 1 - k
+    x *= .78  # the track is so loud that it would be cut off
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(r), "-i", "-", "-c:a", "pcm_s24le", str(wav)], input=x.astype(np.float32).tobytes(), check=True)
 
 
@@ -62,8 +63,8 @@ def old():
     a[:, :2], a[-2:] = 253, np.where(np.arange(a.shape[1])[None, :, None] < 190, 253, a[-4:-2])  # a dark line runs along its edge
     a = cv2.resize(a, (W, W), interpolation=cv2.INTER_LANCZOS4)
     b = a + .7 * (a - cv2.GaussianBlur(a, (0, 0), 2.2))
-    x = np.clip((cv2.GaussianBlur(a[:, :LEFT - 14], (0, 0), .8).mean(-1, keepdims=True) - 95) / 75, 0, 1)
-    b[:, :LEFT - 14] = 253 * x * x * (3 - 2 * x)  # its words, made sharp
+    x = np.clip((cv2.GaussianBlur(a[:, :LEFT - 8], (0, 0), .8).mean(-1, keepdims=True) - 95) / 75, 0, 1)
+    b[:, :LEFT - 8] = 253 * x * x * (3 - 2 * x)  # its words, made sharp
     return np.clip(b, 0, 255)
 
 
@@ -114,7 +115,7 @@ def picture(k):
     sq[:] = old()
     white = 0.0
     if t >= FLASH:
-        sq[:, LEFT - 14:LEFT] = 253
+        sq[:, LEFT - 8:LEFT] = 253
         if t < DROP:
             sq[:, LEFT:] = still()
             white = max(0, 1 - (t - FLASH) / .36) ** 1.5
@@ -131,8 +132,9 @@ def picture(k):
             punch = 1 + (.09 if new else .05) * math.exp(-s / .09)
             jolt = (.012 if new else .006) * math.cos(2 * math.pi * 7 * s) * math.exp(-s / .08)
             sq[:, LEFT:] = film(name, first + round(s * FPS), light, near, punch, jolt)
-            white = max(0, 1 - s / .36) ** 1.5 if before is None else .28 * max(0, 1 - s / .12) if new else 0
-            white = max(white, max(0, 1 - (END - t) / .1))
+            if new and before is not None:  # a small one, and not over the words
+                sq[:, LEFT:] += (255 - sq[:, LEFT:]) * .28 * max(0, 1 - s / .12)
+            white = max(max(0, 1 - s / .36) ** 1.5 if before is None else 0, max(0, 1 - (END - t) / .1))
     elif FLASH - t < .05:
         white = 1 - (FLASH - t) / .05
     sq += (255 - sq) * white

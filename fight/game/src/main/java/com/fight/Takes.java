@@ -202,9 +202,9 @@ final class Takes {
 
 	private void film(String name, double seconds, Player player, Class<? extends LivingEntity> kind, Drone drone, Consumer<Double> also) {
 		stage.game(() -> Eye.now = drone.at(0, 0));
-		for (int i = 0; i < 60; i++) { // until the light has found its way
+		for (int i = 0; i < 80; i++) { // until the light has found its way
 			stage.tick();
-			Stage.nap(5);
+			Stage.nap(60);
 		}
 		land();
 		each(Mob.class, mob -> mob.setNoAi(false));
@@ -383,6 +383,7 @@ final class Takes {
 		lights(home, 12, 3, 6, 11);
 		ready(new Vec3(7.5, 90, 243.5), 180, Gear.IRON);
 		spawn(TFEntities.LICH.get(), new Vec3(7.5, 91, 228.5), home, boss -> {});
+		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(9);
 		Drone drone = new Drone(-22, () -> near(Lich.class));
 		drone.least = 6.5;
@@ -408,13 +409,20 @@ final class Takes {
 			double a = i * Math.PI / 3;
 			spawn(TFEntities.KNIGHT_PHANTOM.get(), new Vec3(-483.5 + 5 * Math.sin(a), -15, 321.5 + 5 * Math.cos(a)), home, boss -> boss.setNumber(number));
 		}
+		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(11);
+		player.near = 3.4;
 		Drone drone = new Drone(26, () -> near(KnightPhantom.class));
 		drone.least = 9.5;
-		drone.pitch = 47;
+		drone.pitch = 52;
 		drone.gives = 0.5;
-		drone.weight = 0.2;
-		film(name, seconds(12), player, KnightPhantom.class, drone, t -> player.foe = near(KnightPhantom.class));
+		drone.weight = 0.25;
+		film(name, seconds(12), player, KnightPhantom.class, drone, t -> {
+			player.foe = near(KnightPhantom.class);
+			Vec3 middle = new Vec3(-483.5, -16, 321.5);
+			Vec3 me = net.minecraft.client.Minecraft.getInstance().player.position();
+			player.runs = player.runs != null ? (me.distanceTo(middle) > 1.5 ? middle : null) : me.distanceTo(middle) > 4 ? middle : null; // not to be driven into a corner
+		});
 	}
 
 	private void yeti(String name) {
@@ -438,8 +446,10 @@ final class Takes {
 		open(home, 12, 1, 24);
 		lights(home, 6, 1, 3, 15);
 		lights(home, 6, 5, 3, 15);
+		fill(home.offset(-3, -4, -3), home.offset(3, 4, 3), Blocks.AIR.defaultBlockState(), state -> state.getBlock() instanceof net.minecraft.world.level.block.BaseEntityBlock); // her spawner
 		ready(new Vec3(575.5, 142, 261.5), 180, Gear.YETI);
 		spawn(TFEntities.SNOW_QUEEN.get(), new Vec3(575.5, 143, 251.5), home, boss -> boss.setCurrentPhase(SnowQueen.Phase.BEAM));
+		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(15);
 		player.shield = true;
 		Drone drone = new Drone(24, () -> near(SnowQueen.class));
@@ -518,6 +528,7 @@ final class Takes {
 		lights(home, 28, 4, 4, 15);
 		ready(new Vec3(507.5, 1, -447.5), 150, Gear.FIERY);
 		spawn(TFEntities.HYDRA.get(), new Vec3(497.5, 1, -465.5), home, boss -> {});
+		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(19);
 		player.near = 3.5;
 		Drone drone = new Drone(20, () -> near(Hydra.class));

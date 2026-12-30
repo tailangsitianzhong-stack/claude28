@@ -111,9 +111,9 @@ def pose(d):
 
 BULL = dict(size=1.58, at=where(-12.5, 122), turn=(26 - ASIDE, 0, 0), hip=(0, -.4, -1.4), pelvis=(0, 24, 0), chest=(6, 46, 0), head=(4, -6, 6), shrug=(2.4, 1.6),
             handL=(-6.0, -4.6, -11.5), handR=(-5.4, -7.4, -.6), elbowL=(1, .1, -.3), elbowR=(-1, .1, -.7), footL=(5.0, 6.4, 0), footR=(-6.4, -5.2, 0), kneeL=(.3, -1, 0), kneeR=(-.3, -1, 0))
-STEVE = dict(at=where(2.6, 91), turn=(-150 - ASIDE, 0, 0), hip=(-1.0, -1.6, -2.4), pelvis=(-10, 10, -4), chest=(-24, 12, -4), head=(10, -10, 4), handL=(8.6, -5.6, 6.0), handR=(-8.0, -4.4, -6.0), elbowL=(1, .1, -.7), elbowR=(-1, .8, -.4),
+STEVE = dict(at=where(2.6, 91), turn=(-150 - ASIDE, 0, 0), hip=(-1.0, -1.6, -2.4), pelvis=(-10, 10, -4), chest=(-24, 12, -4), head=(10, -10, 4), handL=(8.6, -5.6, 6.0), handR=(-9.6, -6.6, -3.0), elbowL=(1, .1, -.7), elbowR=(-1, .8, -.4),
              footL=(5.8, -9.6, 0), footR=(-4.6, 4.6, 0), kneeL=(.4, -1, 0), kneeR=(-.6, -1, 0), shrug=(.8, 0))
-BLADE = ((-.20, -.02, 1), (1, -.1, 0))
+BLADE = ((-.10, -.02, 1), (1, -.1, 0))
 
 if __name__ == "__main__":
     stage.fresh(WIDE, round(WIDE * 1080 / 596 / 2) * 2, SAMPLES, 0)
