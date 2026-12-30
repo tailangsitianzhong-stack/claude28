@@ -1,0 +1,7 @@
+{
+	"type": "housecat:stage",
+	"generator": {
+		"type": "housecat:stage",
+		"biome": "housecat:stage"
+	}
+}

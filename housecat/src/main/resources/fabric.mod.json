@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "housecat",
+	"version": "${version}",
+	"name": "House Cat",
+	"description": "A cat at home, and a creeper at the door.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.housecat.HouseCat"
+		],
+		"client": [
+			"com.housecat.client.HouseCatClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "housecat.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

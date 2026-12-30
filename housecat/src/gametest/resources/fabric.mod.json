@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "housecat-test",
+	"version": "1.0.0",
+	"name": "HouseCat tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.housecat.test.Watch"
+		]
+	},
+	"depends": {
+		"housecat": "*"
+	}
+}
