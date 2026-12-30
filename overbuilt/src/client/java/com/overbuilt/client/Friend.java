@@ -30,7 +30,7 @@ final class Friend implements Role {
 	private Function<Float, HumanoidModel.ArmPose> pose = t -> HumanoidModel.ArmPose.ITEM;
 	private Predicate<Float> there = t -> true;
 	private Function<Float, Vec3> place;
-	private final Gamer gamer;
+	private Function<Float, Gamer> who;
 	private final Function<Float, ItemStack> holds;
 
 	private static PlayerSkin skin(Identifier picture) {
@@ -39,12 +39,18 @@ final class Friend implements Role {
 
 	Friend(PlayerSkin skin, Gamer gamer, Function<Float, ItemStack> holds) {
 		this.skin = skin;
-		this.gamer = gamer;
+		this.who = t -> gamer;
 		this.holds = holds;
 	}
 
 	Friend helmet(Function<Float, ItemStack> helmet) {
 		this.helmet = helmet;
+		return this;
+	}
+
+	/** Not always moves by the same script. */
+	Friend who(Function<Float, Gamer> who) {
+		this.who = who;
 		return this;
 	}
 
@@ -76,7 +82,7 @@ final class Friend implements Role {
 
 	@Override
 	public Vec3 at(float t) {
-		return !there.test(t) ? null : place == null ? gamer.at(t).at() : place.apply(t);
+		return !there.test(t) ? null : place == null ? who.apply(t).at(t).at() : place.apply(t);
 	}
 
 	@Override
@@ -86,7 +92,7 @@ final class Friend implements Role {
 
 	@Override
 	public void draw(float t, PoseStack poses, SubmitNodeCollector nodes, int light, CameraRenderState camera) {
-		Gamer.Now now = gamer.at(t);
+		Gamer.Now now = who.apply(t).at(t);
 		AvatarRenderState state = new AvatarRenderState();
 		state.entityType = EntityType.PLAYER;
 		state.skin = skin;

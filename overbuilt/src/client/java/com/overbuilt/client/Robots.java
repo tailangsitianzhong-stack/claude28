@@ -184,6 +184,13 @@ final class Robots {
 		return rig;
 	}
 
+	/** What they build under their own feet to get up. */
+	static Rig pillar(int high) {
+		Rig rig = new Rig();
+		rig.part("body", null, 0.5, 0, 0.5).box(0, 0, 0, 0, high - 1, 0, "scaffolding[bottom=false,distance=0]");
+		return rig;
+	}
+
 	/** A chain with something at its lower end, from so high to so high. */
 	static Rig chain(int from, int to) {
 		Rig rig = new Rig();

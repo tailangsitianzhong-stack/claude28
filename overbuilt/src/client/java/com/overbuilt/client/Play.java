@@ -86,7 +86,7 @@ final class Play extends Scene {
 	private static final Vec3 EARTH = OUT.add(0, -1, 36);
 
 	/** While they build a day goes by, each time. */
-	private static final Keys DAY = Keys.line(0, 2200, 3.1, 2500, 3.4, 3000, 5.1, 12900, 5.55, 23100, 6.8, 26300, 7.1, 26700, 10.3, 29000, 14.3, 29400, 14.6, 30000, 16, 36800, 16.75, 46900, 18.7, 58600, 19.1, 59000, 22, 59900, 27.9, 60500, SPACE - 0.05, 61000, SPACE, 66000, END, 66000);
+	private static final Keys DAY = Keys.line(0, 2200, 3.1, 2500, 3.4, 3000, 5.1, 12900, 5.55, 23100, 6.8, 26300, 7.1, 26700, 10.3, 29000, 14.3, 29400, 14.6, 30000, 15.5, 36600, 16.05, 47300, 18.7, 58600, 19.1, 59000, 22, 59900, 27.9, 60500, SPACE - 0.05, 61000, SPACE, 66000, END, 66000);
 
 	/** From when on one is where, through whose eyes, that high above the ground. */
 	private record View(double from, Gamer who, double lift) {}
@@ -111,28 +111,44 @@ final class Play extends Scene {
 				.look(0.3, 0.3, 11.8, Y + 3, -4.8).look(1.15, 0.3, 13, Y + 1.6, -2).look(1.95, 0.3, 12.3, Y + 2, -3.8)
 				// so that is how it is
 				.look(2.4, 0.35, 12.4, Y + 1, 4).fidget(0, 3);
-		// feet, legs, the rest, arms, a head: each time from where one sees it best
-		Gamer one = view(3.12, 4.1, 17, 7.6, 0, 0, 0).face(12, 1.2, 5.6).slot(3, 1).look(3.72, 0.2, 11.6, Y + 2, 5.4);
-		for (double click : CLICKS) {
-			one.spam(click - 0.04, click - 0.03, 1);
-		}
-		one.spam(3.74, 4.1, 9);
-		view(4.1, 4.86, 18.6, 2.6, 0, 0, 0).face(11.5, 4.4, 5.5).slot(4, 2).spam(4.1, 4.86, 9).look(4.4, 0.3, 11.5, Y + 6, 5.5);
-		view(4.86, 5.62, 19.2, 7.4, 5, 0, 0).face(11.7, 7.2, 5.5).slot(4.8, 2).spam(4.86, 5.25, 9).slot(5.2, 5).spam(5.36, 5.37, 1).spam(5.52, 5.53, 1);
-		view(5.62, 6.28, 21.4, 5.6, 0, 0, 0).face(11.5, 5.6, 5.5).slot(5.5, 5);
-		view(6.28, 7.05, 18.3, 3.4, 8.6, 0, 0).face(11.5, 10, 5.5).slot(6, 5).spam(SMACK2 - 0.1, SMACK2 - 0.09, 1);
+		// the building is seen from outside: from place to place in no time, and always at it
+		works(3.12, 15.2, 8.4, 0, 12, 0.6, 5.5, 1);
+		works(3.52, 15.6, 2.2, 0, 11.8, 1.2, 5.5, 1);
+		works(3.86, 14.6, 9.8, 0, 11.5, 2, 5.5, 2);
+		works(4.2, 15.6, 1.4, 3, 11.5, 4.5, 5.5, 2);
+		works(4.55, 14.8, 10.4, 5, 11.5, 6.5, 5.5, 2);
+		works(4.88, 15.8, 1, 6, 11.5, 7.5, 5.5, 5);
+		works(5.2, 15.8, 8.2, 5, 12.8, 7, 5.5, 5);
+		works(5.56, 17.6, 4.6, 0, 11.5, 7, 5.5, 5);
+		Vec3 stands = Robot.out(SECOND, TURN2, -2.9, 9, 0.9);
+		works(6.16, stands.x, stands.z, 9, 11.7, 10, 5.4, 5).spam(SMACK2 - 0.13, SMACK2 - 0.12, 1);
 		dips(view(7.05, PLAN4 + 0.72, 21.6, -1.6, 0, 0, 0).face(11.6, 7, 5.2).slot(7, 5)
 				.look(8.3, 0.32, 13, Y + 1.4, -1.6).look(9.3, 0.4, 11.5, Y + 9, 4)
 				// what was that
 				.look(10.42, 0.32, -10, Y + 6, 0).look(10.9, 0.4, -14, Y + 13, 2).look(11.6, 0.5, 0, Y + 15, 2).look(12.25, 0.35, 4, Y + 16.5, 2)
 				// and again
 				.look(13.7, 0.35, 21, Y + 1.5, 7).fidget(7.3, 10.3).fidget(12.1, 13.8), DOWN2, DOWN2B);
-		double at = PLAN4 + 0.72;
-		view(at, 15.4, 13.2, 18, 0, 0, 0).face(25.5, 3, 12.5).slot(at - 1, 1).spam(at, 15.4, 9).look(14.85, 0.35, 26, Y + 8.5, 12.5);
-		view(15.4, 16.1, 12.5, 15.5, 12, 0, 0).face(27, 16, 12.5).slot(15, 2).spam(15.4, 15.9, 9);
-		view(16.1, 17.05, 9.5, 8, 25, 0, 0).face(27, 30, 12.5).slot(16, 5).spam(16.86, 16.87, 1);
-		view(17.05, 17.85, 3, -13, 10, 0, 0).face(26, 24, 11).slot(17, 5);
-		view(17.85, 18.95, 15.3, 10.4, 34.5, 0, 0).face(27, 38, 12.5).slot(17, 5).spam(SMACK4 - 0.1, SMACK4 - 0.09, 1);
+		works(PLAN4 + 0.72, 16.8, 18, 0, 25, 2, 13, 2);
+		works(14.82, 17.4, 7.4, 0, 26, 6, 12, 1);
+		works(15.1, 16.4, 13.2, 0, 26, 9, 12.5, 2);
+		works(15.38, 15.5, 20, 14, 27, 15, 13, 2);
+		works(15.68, 15.5, 5.2, 19, 27, 19, 12, 2);
+		works(16, 14.2, 17.6, 24, 27, 27, 12.5, 5);
+		works(16.42, 13.6, 7.6, 27, 27, 27, 12.5, 5);
+		works(16.8, 14.6, 16.4, 28, 19, 29, 12.6, 5);
+		works(17.12, 15, 1.4, 31, 27, 31, 3, 5);
+		works(17.46, 15, 23.6, 31, 27, 31, 21, 5);
+		Vec3 top = Robot.out(FOURTH, TURN4, -5.4, 34, 1.8);
+		works(17.8, top.x, top.z, 34, 26.6, 37.5, 12.5, 5).spam(SMACK4 - 0.13, SMACK4 - 0.12, 1);
+		// eye from, eye to, looks at from, at to, how wide; and for an upright screen
+		film(3.12, 4.3, at(20.6, 2, -2.2, 21, 3, -0.4, 12.4, 1.9, 4, 12, 2.8, 4.6, 50), at(24, 2.4, -1, 24, 3.4, 0.6, 12.2, 2.4, 5.4, 12, 3.4, 5, 66));
+		film(4.3, 6.2, at(24, 3.6, -3.4, 24.6, 7, 1.4, 11.8, 5.6, 3.2, 11.8, 6.4, 4, 56), at(27, 3.4, 0, 28.5, 7, 3, 11.8, 5.4, 4.9, 11.6, 6, 5.2, 62));
+		film(6.2, 7.05, at(21, 11.4, 3.6, 20, 11, 3.9, 11.8, 9.5, 5.4, 11.8, 9.7, 5.4, 46), at(25.5, 11.9, 4.4, 24.5, 11.5, 4.6, 11.8, 9.4, 6.7, 11.8, 9.6, 6.7, 60));
+		film(PLAN4 + 0.72, 15.4, at(7.5, 3, 22, 8, 6, 22.5, 23, 4.5, 11.5, 23, 7.5, 11.5, 62), at(4, 3.5, 22, 4, 6.5, 22, 24, 6.5, 12.6, 24, 9.5, 12.6, 72));
+		film(15.4, 16.3, at(-1, 13, 37, 1, 18, 35, 23, 14.5, 12, 23, 18, 12, 58), at(-6, 13, 40, -4, 18, 38, 25, 16, 12.5, 25, 19, 12.5, 66));
+		film(16.3, 17.2, at(4.5, 25.5, 25, 5, 27.5, 23, 23, 25.5, 11, 23, 26.5, 11, 58), at(1, 26, 24, 2, 28, 22.5, 24, 24.5, 12, 24, 25.5, 12, 68));
+		film(17.2, 17.82, at(-1, 25, 37, -3, 29, 35, 24, 22, 12, 24, 23, 12, 62), at(-6, 24, 40, -8, 28, 38, 25, 20, 12.5, 25, 21, 12.5, 68));
+		film(17.82, 18.95, at(11, 41, 10, 12, 40, 11, 26, 38, 13, 26, 38.3, 13, 56), at(4, 42.5, 10, 5, 41, 10.6, 26, 37, 11, 26, 37.4, 11, 70));
 		Gamer last = view(18.95, END, 19.5, -1.5, HIGH4, 0, 0).face(26, 38.5, 11.5).slot(18, 3)
 				.look(19.24, 0.2, 26, Y + 42, 3).spam(PEARL, PEARL + 0.02, 1).slot(20, 0)
 				.turn(19.88, 0.42, 88, 41).turn(21.82, 0.34, 28, -6).turn(22.36, 0.3, 92, 12).fidget(20.1, 22.1).fidget(24.7, END);
@@ -178,6 +194,59 @@ final class Play extends Scene {
 		for (double t = PASSES - 0.4; t < END; t += 0.25) {
 			drifter.sneak(t, t + 0.13);
 		}
+	}
+
+	/** While they build: from when on they are where, and have been going there before. */
+	private record Spot(double from, Gamer who, Vec3 at) {}
+
+	private final List<Spot> spots = new ArrayList<>();
+	/** From when to when it is seen from outside, and from where: wide and upright. */
+	private final List<double[][]> films = new ArrayList<>();
+
+	private Gamer works(double from, double x, double z, double lift, double lookX, double up, double lookZ, int slot) {
+		Gamer who = new Gamer(from - 0.4, from + 1.4, x, Y, z, 0, 0, 60 + spots.size()).lift(lift).face(lookX, up, lookZ).slot(from - 1, slot);
+		if (lookX != 11.7 && lookX != 26.6) { // those only hit once
+			who.spam(from, from + 0.8, 9);
+		}
+		spots.add(new Spot(from, who, v(x, Y + lift, z)));
+		return who;
+	}
+
+	private void film(double from, double to, double[] wide, double[] tall) {
+		films.add(new double[][] {{from, to}, wide, tall});
+	}
+
+	/** How it is filmed then, or null if through their own eyes. */
+	private double[][] film(float t) {
+		for (double[][] one : films) {
+			if (t >= one[0][0] && t < one[0][1]) {
+				return one;
+			}
+		}
+		return null;
+	}
+
+	private Spot spot(float t) {
+		Spot now = spots.getFirst();
+		for (Spot one : spots) {
+			now = one.from - DASH <= t ? one : now;
+		}
+		return now;
+	}
+
+	private static final float DASH = 0.12f;
+
+	private boolean dashes(float t) {
+		Spot now = spot(t);
+		return t < now.from && spots.indexOf(now) > 0;
+	}
+
+	/** Where they are while they build. */
+	private Vec3 busy(float t) {
+		Spot now = spot(t);
+		int i = spots.indexOf(now);
+		double u = Math.clamp((t - now.from + DASH) / DASH, 0, 1);
+		return i == 0 || u >= 1 ? now.at : spots.get(i - 1).at.lerp(now.at, u).add(0, 3 * u * (1 - u), 0);
 	}
 
 	/** One is there from then on; what one looks at first has to be told next. */
@@ -289,7 +358,7 @@ final class Play extends Scene {
 
 	@Override
 	Gamer.Now eyes(float t) {
-		return zoomed(t) ? null : me(t);
+		return zoomed(t) || film(t) != null ? null : me(t);
 	}
 
 	@Override
@@ -312,12 +381,16 @@ final class Play extends Scene {
 			graphics.fill(0, top, left, top + size, 0xff000000);
 			graphics.fill(left + size, top, wide, top + size, 0xff000000);
 		}
-		Hud.draw(graphics, hotbar(), me(t).slot(), 0, t < SPACE ? 20 : 1, t < SPACE ? 18 : 17, 0.4, !zoomed(t));
+		if (film(t) == null) {
+			Hud.draw(graphics, hotbar(), me(t).slot(), 0, t < SPACE ? 20 : 1, t < SPACE ? 18 : 17, 0.4, !zoomed(t));
+		}
 		if (planned == null) {
 			planned = new Rig[] {Robots.second(), Robots.fourth()};
 		}
-		Blueprint.draw(graphics, planned[0], t - PLAN2, 0.68f, 10, "10", null);
-		Blueprint.draw(graphics, planned[1], t - PLAN4, 0.78f, 40, "40", "x4");
+		if (film(t) == null) {
+			Blueprint.draw(graphics, planned[0], t - PLAN2, 0.68f, 10, "10", null);
+			Blueprint.draw(graphics, planned[1], t - PLAN4, 0.78f, 40, "40", "x4");
+		}
 		Blueprint.draw(graphics, planned[1], t - PLAN9, 9, 40, "4000", "x100");
 		float white = t < SPACE ? Shot.smooth(BOOM, BOOM + 0.12f, t) : 1 - Shot.smooth(SPACE, SPACE + 0.55f, t);
 		white = Math.max(white, t < BANG ? 0 : 0.95f - (t - BANG) * 3.2f);
@@ -339,8 +412,15 @@ final class Play extends Scene {
 		float yaw = now.yaw();
 		float pitch = now.pitch();
 		float fov = (upright ? TALL : 70) * now.lens();
-		if (t > 3 && t < 19) { // each time one is somewhere else it jumps at one a little
-			fov *= 1 - 0.07f * (float) Math.exp(-(t - view(t).from) * 9);
+		double[][] film = film(t);
+		if (film != null) {
+			double[] n = film[upright ? 2 : 1];
+			double u = Shot.smooth((float) film[0][0], (float) film[0][1], t) * 0.5 + 0.5 * (t - film[0][0]) / (film[0][1] - film[0][0]);
+			Vec3 from = v(n[0], n[1], n[2]).lerp(v(n[3], n[4], n[5]), u).add(0, Y, 0);
+			Vec3 at = v(n[6], n[7], n[8]).lerp(v(n[9], n[10], n[11]), u).add(0, Y, 0);
+			double hit = jolt * 0.55;
+			return new Shot(from, Shot.yaw(from, at) + (float) (Math.sin(t * 71) * hit), Shot.pitch(from, at) + (float) (Math.sin(t * 83 + 1) * hit), (float) (Math.sin(t * 65) * hit * 0.5),
+					(float) n[12] * (1 - 0.06f * (float) Math.exp(-(t - film[0][0]) * 9)) * (1 - 0.012f * (float) Math.min(hit, 1.5)));
 		}
 		if (zoomed(t)) {
 			Vec3 at = little(t).add(0, 1.15, 0);
@@ -518,8 +598,6 @@ final class Play extends Scene {
 		lands(SMACK2, 0.4, Robot.out(SECOND, TURN2, 0.5, 10, 2.5), 0.4);
 		lands(5.34, 0.4, Robot.out(SECOND, TURN2, 0.5, 7.5, 4), 0.4);
 		scaffold(cast, eye, SECOND, TURN2, Robots.scaffold(7, -3, 1, 12, 6), 4.0, 1.9, STANDS - 0.1, 0.7);
-		stands(cast, eye, 5);
-		stands(cast, eye, 8.6);
 		stamps(DOWN2, 0.75, SECOND, 3.5);
 		stamps(DOWN2B, 0.6, SECOND, 3.5);
 
@@ -597,10 +675,6 @@ final class Play extends Scene {
 		lands(HEAD4, 1, Robot.out(FOURTH, TURN4, 0.5, 35, 3), 3);
 		lands(SMACK4, 0.6, Robot.out(FOURTH, TURN4, 0.5, 38, 4), 1);
 		scaffold(cast, eye, FOURTH, TURN4, Robots.scaffold(19, -10, 2, 44, 11), at4(0), 3.4, BURST4, 1.5);
-		for (int high : new int[] {12, 25, 10}) {
-			stands(cast, eye, high);
-		}
-		stands(cast, eye, 34.5);
 		stands(cast, eye, HIGH4);
 		stamps(DOWN4, 1.7, FOURTH, 9);
 		Vec3 shoulder = fourth.point(SHOULDER, "armr", -10.6, 35, 0.4);
@@ -660,12 +734,29 @@ final class Play extends Scene {
 			cast.add(one.until(SPACE));
 		}
 		Function<Float, ItemStack> empty = t -> ItemStack.EMPTY;
+		for (Spot one : spots) {
+			int high = (int) Math.round(one.at.y - Y);
+			boolean early = one.from < 10;
+			if (high > 0 && high != 9 && high != 34) {
+				double bursts = early ? STANDS - 0.1 : BURST4;
+				cast.add(new Robot(Robots.pillar(high), eye, t -> t < one.from - 0.3 || t > bursts + 1.7 ? null : new Now(new Vec3(one.at.x, Y, one.at.z), 0, new Rig.Stance(), 0, 0))
+						.works(new Works().grows(one.from - 0.3, 0.12, "body").bursts(bursts, new Vector3f(0.5f, 0, 3))));
+			}
+			cue(one.from, () -> burst(ParticleTypes.POOF, 5, one.at.add(0, 0.2, 0), 0.3, 0.05));
+		}
+		Function<Float, ItemStack> tool = t -> hotbar().get(spot(t).who.at(t).shown());
+		for (int ghost = 0; ghost < 4; ghost++) { // so quick that one sees them more than once
+			float late = ghost * 0.028f;
+			boolean real = ghost == 0;
+			cast.add(new Friend(Friend.MINER, null, tool).who(t -> spot(t - late).who).on(t -> busy(t - late)).there(t -> film(t) != null && (real || dashes(t - late) && film(t - late) == film(t))));
+		}
 		cast.add(new Friend(Friend.STEVE, steve, empty).there(t -> t < 3.12 || t >= 7.05 && t < 10.3));
 		// each time one looks he is somewhere else
 		ItemStack bread = new ItemStack(Items.BREAD);
-		cast.add(new Friend(Friend.STEVE, new Gamer(3, 4.2, 7.4, Y, 8.4, -90, 10, 21).look(3.4, 0.2, 11.5, Y + 0.6, 5.5), empty).there(t -> t >= 3.12 && t < 4.1));
-		cast.add(new Friend(Friend.STEVE, new Gamer(4, 5, 13.6, Y, 8.6, 180, 0, 22).look(4, 0.2, 11.5, Y + 5, 5.5).sneak(4.3, 4.45, 4.6, 4.75), empty).there(t -> t >= 4.1 && t < 4.86));
-		cast.add(new Friend(Friend.STEVE, new Gamer(5.5, 6.4, 14.4, Y, 1.2, 0, 0, 23).look(5.5, 0.2, 11.5, Y + 8, 5.5).spam(5.5, 6.3, 5), t -> bread).there(t -> t >= 5.62 && t < 6.28));
+		cast.add(new Friend(Friend.STEVE, new Gamer(3, 4.2, 12.6, Y, -1.4, 0, 10, 21).look(3.2, 0.2, 12.5, Y + 1, 5.5), empty).there(t -> t >= 3.12 && t < 3.95));
+		cast.add(new Friend(Friend.STEVE, new Gamer(3.9, 5, 13.4, Y, -1, 0, 0, 22).look(3.9, 0.2, 11.5, Y + 4, 5.5).sneak(3.9, 4.9), empty).there(t -> t >= 3.95 && t < 4.75));
+		cast.add(new Friend(Friend.STEVE, new Gamer(4.7, 6.3, 12.8, Y, -1.6, 0, 0, 23).look(4.7, 0.2, 11.5, Y + 7, 5.5).spam(4.7, 5.5, 5), t -> bread).there(t -> t >= 4.75 && t < 5.5));
+		cast.add(new Friend(Friend.STEVE, new Gamer(5.4, 7.2, 13.6, Y, -1.4, 0, -20, 24).look(5.4, 0.2, 11.5, Y + 10, 5.5), empty).there(t -> t >= 5.5 && t < 7.05));
 		cast.add(new Friend(Friend.STEVE, rider, empty).on(t -> third.point(t, "head", 0.5, 21, 14)).there(t -> t >= THIRD && t < 22.2));
 		cast.add(new Friend(Friend.STEVE, little, empty).on(t -> little(t).add(little.at(t).at().subtract(0.0, Y, 0.0))).there(t -> t >= RISES && t < SPACE));
 	}
@@ -743,6 +834,10 @@ final class Play extends Scene {
 
 	/** Where one's hand is. */
 	private Vec3 hand(float t) {
+		if (film(t) != null) {
+			Vec3 ahead = Vec3.directionFromRotation(0, spot(t).who.at(t).yaw());
+			return busy(t).add(ahead.scale(0.7)).add(0, 1.4, 0);
+		}
 		Shot now = shot(t, false);
 		Vec3 ahead = Vec3.directionFromRotation(now.pitch(), now.yaw());
 		Vec3 aside = Vec3.directionFromRotation(0, now.yaw() + 90);
