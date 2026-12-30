@@ -78,6 +78,10 @@ TNT動画は次の順です (`scripts/tnt.json`)。
 
     python3 japan/eye_label.py 元の動画.mp4 out/eyecontact_jp.mp4
 
+ロボット対決の動画も画面に英語がないので、そのまま仕上げます (`scripts/overbuilt.json`)。切り抜きで投稿者名が消えるときは `mark` に書くと右下に書き直します。
+
+    python3 japan/jp_edit.py 元の動画.mp4 japan/scripts/overbuilt.json out/overbuilt_jp_novoice.mp4
+
 台本の時刻は元の動画の秒数です。`scripts/jump.json` が例です。
 
 | 項目 | 意味 |

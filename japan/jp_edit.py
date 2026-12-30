@@ -114,6 +114,15 @@ def main():
         for text, y, size, color in zip(lines, ys, sizes, colors):
             put(frame, words(args.font, text, color, size), y)
 
+    mark = None                       # 切り抜きで消える投稿者名をゲーム画面の右下に書き直す
+    if s.get("mark"):
+        f = ImageFont.truetype(args.font, 34)
+        l, t, r, b = f.getbbox(s["mark"])
+        mark = Image.new("RGBA", (r - l + 3, b - t + 3))
+        d = ImageDraw.Draw(mark)
+        d.text((3 - l, 3 - t), s["mark"], font=f, fill=(0, 0, 0, 90))
+        d.text((-l, -t), s["mark"], font=f, fill=(225, 225, 225, 170))
+
     # (元の動画の開始秒, 長さ, 字幕[(開始, 終了, 画像)]) を流す順に
     def caption(c):
         start, end, text, color, *size = c
@@ -148,6 +157,8 @@ def main():
                 t = start + got / rate
                 picture = frame.copy()
                 picture.paste(last, (0, TOP))
+                if mark:
+                    picture.paste(mark, (W - mark.width - 24, TOP + TALL - mark.height - 20), mark)
                 for begin, end, im in texts:
                     if begin <= t < end:
                         k = min(1, (t - begin) / POP)
