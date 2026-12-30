@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / "genius/tools"))
 import rig  # noqa: E402
-from rig import X, Y, Z, Loft, Person, box, card, carry, curve, ends, eyes, paint, pick, place, reach, rot, skin_of, speckle, turn, unit, wound  # noqa: E402
+from rig import X, Y, Z, Loft, Person, box, capped, card, carry, curve, ends, eyes, paint, pick, place, reach, rot, skin_of, speckle, turn, unit, wound  # noqa: E402
 
 FLESH = np.array([190, 136, 108.0])
 
@@ -135,8 +135,18 @@ def cleric(tex, name="cleric", ragged=False):
     leg = wound(d, 0, 22, 4, 12, 4)
     if ragged:
         leg = dirt(leg, .35)
+    # the ends: shoulders of the same cloth as the sleeve, the neck as the skin has it
+    neck = over(a[20:26, 22:30], b[20:26, 22:30], b[38:44, 6:14], c[38:44, 6:14])
+    bare = (np.abs(neck[..., :3] - FLESH).sum(-1) < 90)[..., None]
+    neck = np.where(bare, neck, dye(neck))[::-1]
+    sew = dye(np.concatenate([d[22:26, 48:52, :3], np.full((4, 4, 1), 255.0)], -1))[..., :3]
+    if ragged:
+        sew, neck = dirt(np.repeat(np.repeat(sew, 2, 0), 2, 1), .30), dirt(np.repeat(np.repeat(neck[..., :3], 2, 0), 2, 1), .30)
+    f = 2 if ragged else 4
+    top, t0 = capped(top, neck[..., :3] * .6, neck[..., :3], f)
+    sleeve, t1 = capped(sleeve, sew, speckle(FLESH, 4, 4, .05, 3), f)
     wool, trousers = paint(name + " sleeve", sleeve, .85, .15), paint(name + " leg", leg, .85, .15)
-    who = Robed(name, dict(body=paint(name + " coat", top, .85, .15), body_sides=(8, 6, 8, 6), arm=(wool, wool), leg=(trousers, trousers)), 6.0,
+    who = Robed(name, dict(body=paint(name + " coat", top, .85, .15), body_sides=(8, 6, 8, 6), arm=(wool, wool), leg=(trousers, trousers), tall=(t0, t1, 1.0)), 6.0,
                 paint(name + " robe", robe if ragged else robe[..., :3], .85, .15, clear=ragged))
     face = wound(a, 0, 0, 8, 10, 8)
     s = 1

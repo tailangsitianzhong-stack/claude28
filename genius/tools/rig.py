@@ -66,6 +66,7 @@ def paint(name, a, rough=0.75, shine=0.25, glow=0.0, clear=False):
     b = n["Principled BSDF"]
     t = n.new("ShaderNodeTexImage")
     t.image, t.interpolation = image(name, a), "Closest"
+    t.extension = "EXTEND"  # the edge of a picture never shows what is on its other side
     l.new(t.outputs[0], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = rough
     b.inputs["Specular IOR Level"].default_value = shine
@@ -141,7 +142,7 @@ class Loft:
         n, m = len(self.ts), COUNT
         faces, uv = [], []
         tall = size  # the part of the picture's height that is the wound part; below it are the ends
-        v = lambda t: 1 - tall * (t if down else 1 - t)
+        v = lambda t: 1 - tall * (.001 + .998 * (t if down else 1 - t))
         for i in range(n - 1):
             for j in range(m):
                 k = (j + 1) % m
@@ -154,7 +155,7 @@ class Loft:
             half = 0.5 if i else 0.0
             for j in order:
                 x, y = flat[j] * 0.96 + 0.5
-                uv.append(((x + 2 * half) / 2, (1 - tall) * (1 - y)) if tall < 1 else (us[j], v(self.ts[i])))
+                uv.append(((x + 2 * half) / 2, (1 - tall) * (.004 + .992 * (1 - y))) if tall < 1 else (us[j], v(self.ts[i])))
         self.ob = mesh(name, np.zeros((n * m, 3)), faces, uv, mat)
         for e in list(self.ob.data.polygons)[-2:]:  # the two ends are flat
             e.use_smooth = False
@@ -251,10 +252,11 @@ class Person:
         self.name, self.deep = name, deep
         c = clothes
         self.body_s, self.body_i = ends(30, self.back, EDGE, EDGE)
-        self.body = Loft(name + " body", c["body"], 1.0, self.body_s, c["body_sides"])
+        tall = c.get("tall", (1.0, 1.0, 1.0))  # how much of the pictures is wound around: body, arms, legs; the rest are the ends
+        self.body = Loft(name + " body", c["body"], tall[0], self.body_s, c["body_sides"])
         self.limb_s, self.limb_i = ends(40, 12.0, EDGE, EDGE)
-        self.arms = [Loft(f"{name} arm {k}", c["arm"][k], 1.0, self.limb_s, (1, 1, 1, 1), down=True) for k in (0, 1)]
-        self.legs = [Loft(f"{name} leg {k}", c["leg"][k], 1.0, self.limb_s, (1, 1, 1, 1), down=True) for k in (0, 1)]
+        self.arms = [Loft(f"{name} arm {k}", c["arm"][k], tall[1], self.limb_s, (1, 1, 1, 1), down=True) for k in (0, 1)]
+        self.legs = [Loft(f"{name} leg {k}", c["leg"][k], tall[2], self.limb_s, (1, 1, 1, 1), down=True) for k in (0, 1)]
         self.tie = None
         if "tie" in c:
             self.tie_s, self.tie_i = ends(24, 8.0, 0.05, 0.05)
@@ -421,7 +423,7 @@ def eyes(who, p, front, high, tall, skin, colour, wide=2.0, gap=1.0):
         def ball_at(q, mid=mid, sign=sign, size=size):
             return place(mid - sign * (wide / 2 - 0.5) * p * 0.98 * 0.55 + q["look"][0] * wide * p * 0.22, front - 0.04, high + q["look"][1] * tall * 0.12)
         who.head.append((card(f"{who.name} iris {k}", ball, size, min(size * 1.25, tall)), ball_at))
-        who.head.append((card(f"{who.name} bang {k}", bang, size, size), lambda q, f=ball_at: f(q) @ place(0, -0.015, 0, scale=(1, 1, 1)) if q["bang"] > 0.01 else place(0, 5, 0)))
+        who.head.append((card(f"{who.name} bang {k}", bang, size, size), lambda q, f=ball_at: f(q) @ place(0, -0.015, 0, scale=(1, 1, 1)) if q["bang"] > 0.01 else place(0, 0, 3)))
         shine = paint("shine", np.full((2, 2, 3), 255.0), 1, 0, glow=1.0)
         who.head.append((card(f"{who.name} shine {k}", shine, size * 0.13, size * 0.17), lambda q, f=ball_at: f(q) @ place(size * 0.24, -0.02, size * 0.33)))
         up = still(f"{who.name} lid up {k}", lid, (2, 1, 2, 1), [(-1, wide * p + 0.12, 0.28, 0.05), (0, wide * p + 0.12, 0.28, 0.05)])
@@ -438,6 +440,15 @@ def wound(a, x, y, w, h, d):
     """front, left, back, right of a box in a skin, next to each other."""
     s = a[y + d:y + d + h, x:x + 2 * d + 2 * w, :3]
     return np.roll(s, -d, axis=1)
+
+
+def capped(a, first, last, fine=4):
+    """The wound part and below it both ends of a limb, each as the skin has it (its row next to the front first). Gives the picture and how much of its height is wound."""
+    h, w = a.shape[:2]
+    high = max(4, h // 3)
+    k = lambda q: np.asarray(Image.fromarray(np.clip(q[..., :3], 0, 255).astype(np.uint8)).resize((w * fine // 2, high * fine), Image.NEAREST), float)
+    big = np.repeat(np.repeat(a[..., :3], fine, 0), fine, 1)
+    return np.concatenate([big, np.concatenate([k(np.asarray(first, float)), k(np.asarray(last, float))], 1)]), h / (h + high)
 
 
 def box(name, mat, w, d, h, sides=(1, 1, 1, 1), edge=EDGE):
@@ -540,8 +551,12 @@ def steve(tex, name="steve"):
     shirt, arm, arm2 = wound(a, 16, 16, 8, 12, 4), wound(a, 40, 16, 4, 12, 4), wound(a, 32, 48, 4, 12, 4)
     leg, leg2 = wound(a, 0, 16, 4, 12, 4), wound(a, 16, 48, 4, 12, 4)
     flesh = np.array([170, 114, 89.0])
+    top = lambda x, y, w: a[y:y + 4, x:x + w][::-1]  # the ends are in the skin above the wound part
+    shirt, t0 = capped(shirt, top(28, 16, 8), top(20, 16, 8))
+    (arm, t1), (arm2, _) = capped(arm, top(44, 16, 4), top(48, 16, 4)), capped(arm2, top(36, 48, 4), top(40, 48, 4))
+    (leg, t2), (leg2, _) = capped(leg, top(4, 16, 4), top(8, 16, 4)), capped(leg2, top(20, 48, 4), top(24, 48, 4))
     who = Person(name, dict(body=paint(name + " shirt", shirt, 0.8, 0.2), body_sides=(8, 4, 8, 4), arm=(paint(name + " arm0", arm2, 0.8, 0.2), paint(name + " arm1", arm, 0.8, 0.2)),
-                            leg=(paint(name + " leg0", leg2, 0.8, 0.2), paint(name + " leg1", leg, 0.8, 0.2))))
+                            leg=(paint(name + " leg0", leg2, 0.8, 0.2), paint(name + " leg1", leg, 0.8, 0.2)), tall=(t0, t1, t2)))
     face = wound(a, 0, 0, 8, 8, 8)
     face[4, 1:7] = flesh
     who.head.append((box(name + " skull", paint(name + " face", face, 0.75, 0.2), 8, 8, 8, (8, 8, 8, 8)), place()))
