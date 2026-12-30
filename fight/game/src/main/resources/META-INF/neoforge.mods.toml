@@ -1,0 +1,12 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All rights reserved"
+
+[[mods]]
+modId = "fight"
+version = "0.1.0"
+displayName = "Fight"
+description = "Films real fights."
+
+[[mixins]]
+config = "fight.mixins.json"

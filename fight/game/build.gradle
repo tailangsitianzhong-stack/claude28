@@ -1,0 +1,37 @@
+// Real fights with the monsters of the Twilight Forest, filmed picture by picture in the real game.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = '0.1.0'
+group = 'com.fight'
+
+repositories {
+	maven {
+		name = 'Twilight Forest'
+		url = 'https://maven.tamaized.com/releases'
+	}
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+	version = project.neo_version
+	runs {
+		client {
+			client()
+			jvmArgument '-Xmx4G'
+			programArguments.addAll '--width', System.getenv('FIGHT_WIDE') ?: '596', '--height', System.getenv('FIGHT_HIGH') ?: '1080'
+		}
+	}
+	mods {
+		fight {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	implementation("team-twilight:twilightforest:${project.twilight_version}")
+}

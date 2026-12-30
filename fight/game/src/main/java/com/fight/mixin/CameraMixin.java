@@ -1,0 +1,41 @@
+package com.fight.mixin;
+
+import com.fight.Eye;
+import net.minecraft.client.Camera;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Looks from wherever the film wants it. */
+@Mixin(Camera.class)
+public abstract class CameraMixin {
+	@Shadow
+	private boolean detached;
+
+	@Shadow
+	protected abstract void setRotation(float yRot, float xRot, float roll);
+
+	@Shadow
+	protected abstract void setPosition(Vec3 position);
+
+	@Inject(method = "alignWithEntity", at = @At("TAIL"))
+	private void fight$from(float partialTicks, CallbackInfo ci) {
+		Eye eye = Eye.now;
+		if (eye != null) {
+			detached = true;
+			setRotation(eye.yaw(), eye.pitch(), eye.roll());
+			setPosition(eye.at());
+		}
+	}
+
+	@Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
+	private void fight$lens(float partialTicks, CallbackInfoReturnable<Float> cir) {
+		if (Eye.now != null) {
+			cir.setReturnValue(Eye.now.lens());
+		}
+	}
+}
