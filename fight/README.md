@@ -1,7 +1,7 @@
 # how it feels to fight someone you know is stronger
 
 A vertical short after the old meme picture: first the picture itself, then the same picture with Steve and the Twilight Forest's minotaur (3D, still), and when the music breaks loose one boss of the
-Twilight Forest after the other, filmed in the real game from above, while his armour gets better from fight to fight.
+Twilight Forest after the other over the whole screen, filmed in the real game from above, while his armour gets better from fight to fight.
 
 | | |
 |---|---|
@@ -19,7 +19,7 @@ FIGHT=naga,lich,mino,minoshroom,knights,ghast,yeti,queen,hydra FIGHT_EVERY=1 FIG
 
 The mod waits for each picture, so it does not matter how slow the computer is: three pictures belong to one tick of the game. The monsters fight by their own rules, and he plays with keys and mouse; so no run is like
 the one before, and the best moments are chosen afterwards. The first run makes the world `fight` (seed 1). Without a screen: `xvfb-run`, `ALSOFT_DRIVERS=null`, `SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER=0`, and `earlyWindowControl = false` in
-`run/config/fml.toml`. `FIGHT_SECONDS` makes every take that long.
+`run/config/fml.toml`. `FIGHT_SECONDS` makes every take that long; `FIGHT=map:x_y_z` prints the ground plan of a place.
 
 ## Cutting
 

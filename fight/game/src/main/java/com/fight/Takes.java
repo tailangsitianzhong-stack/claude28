@@ -48,12 +48,14 @@ final class Takes {
 		for (String name : names) {
 			if (name.startsWith("look:")) {
 				look(name.substring(5));
+			} else if (name.startsWith("map:")) {
+				map(name.substring(4));
 			} else if (name.startsWith("probe:")) {
 				probe(name.substring(6));
 			} else {
 				rules();
 				switch (name) {
-					case "mino" -> temple(name);
+					case "mino" -> maze(name);
 					case "still" -> still();
 					case "minoshroom" -> minoshroom(name);
 					case "naga" -> naga(name);
@@ -283,16 +285,22 @@ final class Takes {
 		bull.setHealth(200);
 	}
 
-	private void temple(String name) {
-		quartz();
-		ready(new Vec3(-2, 200, 6), 180, Gear.LEAF);
-		spawn(TFEntities.MINOTAUR.get(), new Vec3(-3, 200, -5), null, this::bull);
+	/** An empty room of the labyrinth, north-east of the minoshroom's. */
+	private void maze(String name) {
+		BlockPos home = new BlockPos(288, -22, -520);
+		arrive(home);
+		open(home, 26, 2, 21);
+		lights(home, 24, 1, 4, 13);
+		ready(new Vec3(288, -23, -515.5), 180, Gear.LEAF);
+		stage.say("effect give @s minecraft:night_vision infinite 0 true");
+		spawn(TFEntities.MINOTAUR.get(), new Vec3(288, -23, -523.5), null, this::bull);
 		Player player = new Player(3);
-		Drone drone = new Drone(-22, () -> near(Minotaur.class));
-		drone.least = 5.2;
+		player.middle = new Vec3(288, 0, -519.5);
+		Drone drone = new Drone(-18, () -> near(Minotaur.class));
+		drone.least = 5.4;
 		drone.gives = 0.7;
-		drone.pitch = 36;
-		film(name, seconds(8), player, Minotaur.class, drone, t -> {});
+		drone.pitch = 42;
+		film(name, seconds(11), player, Minotaur.class, drone, t -> {});
 	}
 
 	/** The old picture, with the two of them in it. */
@@ -352,11 +360,12 @@ final class Takes {
 		ready(new Vec3(243.5, -23, -470.5), 180, Gear.LEAF);
 		spawn(TFEntities.MINOSHROOM.get(), new Vec3(243.5, -23, -479.5), home, boss -> boss.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(1.6));
 		Player player = new Player(5);
+		player.middle = new Vec3(243.5, 0, -474);
 		Drone drone = new Drone(20, () -> near(Minoshroom.class));
 		drone.least = 6.5;
 		drone.gives = 0.6;
 		drone.pitch = 40;
-		film(name, seconds(7), player, Minoshroom.class, drone, t -> {});
+		film(name, seconds(9), player, Minoshroom.class, drone, t -> {});
 	}
 
 	private void naga(String name) {
@@ -367,12 +376,13 @@ final class Takes {
 		ready(new Vec3(-247.5, 4, 14.5), 180, Gear.IRON);
 		spawn(TFEntities.NAGA.get(), new Vec3(-247.5, 4, -6.5), home, boss -> {});
 		Player player = new Player(7);
+		player.middle = new Vec3(-247.5, 0, 8.5);
 		player.near = 2.2;
-		Drone drone = new Drone(24, () -> near(Naga.class));
+		Drone drone = new Drone(14, () -> near(Naga.class));
 		drone.least = 8;
 		drone.most = 19;
 		drone.gives = 0.7;
-		film(name, seconds(11), player, Naga.class, drone, t -> {});
+		film(name, seconds(14), player, Naga.class, drone, t -> {});
 	}
 
 	private void lich(String name) {
@@ -385,11 +395,12 @@ final class Takes {
 		spawn(TFEntities.LICH.get(), new Vec3(7.5, 91, 228.5), home, boss -> {});
 		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(9);
+		player.middle = new Vec3(7.5, 0, 235.5);
 		Drone drone = new Drone(-22, () -> near(Lich.class));
 		drone.least = 6.5;
 		drone.gives = 0.7;
 		drone.most = 11;
-		film(name, seconds(7), player, Lich.class, drone, t -> {
+		film(name, seconds(9), player, Lich.class, drone, t -> {
 			Minecraft game = Minecraft.getInstance();
 			game.level.getEntitiesOfClass(LichBolt.class, game.player.getBoundingBox().inflate(3.4), bolt -> bolt.getOwner() != game.player).stream().findFirst().ifPresent(bolt -> { // back to where it came from
 				game.gameMode.attack(game.player, bolt);
@@ -411,17 +422,18 @@ final class Takes {
 		}
 		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(11);
-		player.near = 3.4;
+		player.middle = new Vec3(-483.5, 0, 321.5);
 		Drone drone = new Drone(26, () -> near(KnightPhantom.class));
 		drone.least = 9.5;
 		drone.pitch = 52;
 		drone.gives = 0.5;
 		drone.weight = 0.25;
-		film(name, seconds(12), player, KnightPhantom.class, drone, t -> {
-			player.foe = near(KnightPhantom.class);
-			Vec3 middle = new Vec3(-483.5, -16, 321.5);
-			Vec3 me = net.minecraft.client.Minecraft.getInstance().player.position();
-			player.runs = player.runs != null ? (me.distanceTo(middle) > 1.5 ? middle : null) : me.distanceTo(middle) > 4 ? middle : null; // not to be driven into a corner
+		double[] turns = {0};
+		film(name, seconds(10), player, KnightPhantom.class, drone, t -> {
+			if (t > turns[0]) { // one after the other
+				turns[0] = t + 1.1;
+				player.foe = near(KnightPhantom.class);
+			}
 		});
 	}
 
@@ -433,11 +445,12 @@ final class Takes {
 		ready(new Vec3(264.5, 1, 270.5), 180, Gear.KNIGHT);
 		spawn(TFEntities.ALPHA_YETI.get(), new Vec3(264.5, 1, 256.5), home, boss -> {});
 		Player player = new Player(13);
-		player.near = 1.2;
+		player.middle = new Vec3(264.5, 0, 264.5);
+		player.near = 2.0;
 		Drone drone = new Drone(-20, () -> near(AlphaYeti.class));
 		drone.least = 7.5;
 		drone.gives = 0.7;
-		film(name, seconds(8), player, AlphaYeti.class, drone, t -> {});
+		film(name, seconds(10), player, AlphaYeti.class, drone, t -> {});
 	}
 
 	private void queen(String name) {
@@ -451,12 +464,13 @@ final class Takes {
 		spawn(TFEntities.SNOW_QUEEN.get(), new Vec3(575.5, 143, 251.5), home, boss -> boss.setCurrentPhase(SnowQueen.Phase.BEAM));
 		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(15);
+		player.middle = new Vec3(575.5, 0, 256.5);
 		player.shield = true;
 		Drone drone = new Drone(24, () -> near(SnowQueen.class));
 		drone.least = 7.5;
 		drone.gives = 0.6;
 		drone.most = 13;
-		film(name, seconds(8), player, SnowQueen.class, drone, t -> {});
+		film(name, seconds(9), player, SnowQueen.class, drone, t -> {});
 	}
 
 	private void ghast(String name) {
@@ -471,6 +485,9 @@ final class Takes {
 		ready(new Vec3(-713.5, 213, 268.5), 90, Gear.KNIGHT);
 		spawn(TFEntities.UR_GHAST.get(), new Vec3(-744.5, 218, 272.5), home, boss -> {});
 		Player player = new Player(17);
+		player.roams = true;
+		player.bats = twilightforest.entity.projectile.UrGhastFireball.class;
+		player.middle = new Vec3(-711, 0, 272);
 		Drone drone = new Drone(-7, () -> near(UrGhast.class));
 		drone.least = 9;
 		drone.weight = 0.3;
@@ -480,8 +497,6 @@ final class Takes {
 		drone.lens = 60;
 		drone.up = 2;
 		film(name, seconds(8), player, UrGhast.class, drone, t -> {
-			int k = (int) (t / 1.15) % 4; // he runs, there is nothing else he can do
-			player.runs = Vec3.atLowerCornerOf(home).add(k == 0 || k == 3 ? -5 : 6, -3, k < 2 ? 6 : -5);
 			stage.server(me -> { // or one does not see him any more
 				me.clearFire();
 				for (BlockPos p : BlockPos.betweenClosed(me.blockPosition().offset(-6, -3, -6), me.blockPosition().offset(6, 4, 6))) {
@@ -530,7 +545,8 @@ final class Takes {
 		spawn(TFEntities.HYDRA.get(), new Vec3(497.5, 1, -465.5), home, boss -> {});
 		stage.say("effect give @s minecraft:night_vision infinite 0 true");
 		Player player = new Player(19);
-		player.near = 3.5;
+		player.middle = new Vec3(503, 0, -446);
+		player.roams = true;
 		Drone drone = new Drone(20, () -> near(Hydra.class));
 		drone.least = 9;
 		drone.gives = 0.62;
@@ -560,6 +576,26 @@ final class Takes {
 		Vec3 at = new Vec3(n[0] + 0.5, n[1], n[2] + 0.5);
 		film.still(where, Eye.look(at.add(0, 34, 16), at, 0, 80), 0);
 		film.end();
+	}
+
+	/** The ground plan around a place: walls, air, and the first letter of everything else. */
+	private void map(String where) {
+		int[] n = java.util.Arrays.stream(where.split("_")).mapToInt(Integer::parseInt).toArray();
+		BlockPos at = new BlockPos(n[0], n[1], n[2]);
+		go(Vec3.atCenterOf(at));
+		land();
+		stage.server(player -> {
+			for (int z = -60; z <= 60; z++) {
+				StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "[fight] map %5d ", at.getZ() + z));
+				for (int x = -60; x <= 60; x++) {
+					var state = player.level().getBlockState(at.offset(x, 0, z));
+					String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+					row.append(state.isAir() ? '.' : name.contains("mazestone") ? '#' : name.contains("deepslate") || name.contains("stone") && state.isSolidRender() ? '%' : name.charAt(0));
+				}
+				System.out.println(row);
+			}
+			return null;
+		});
 	}
 
 	/** How high and how wide it is there. */

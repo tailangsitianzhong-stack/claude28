@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A hand on a mouse. It does not follow anything smoothly: it sees that something is elsewhere, throws the mouse there in one go, lands a little
- * beside it, and puts that right; and in between it lies still.
+ * A hand on a mouse. What moves evenly it follows, a little too slowly; what is suddenly elsewhere it is thrown at in one go, lands a little beside
+ * it, and puts that right.
  */
 final class Hand {
 	private record Stroke(double from, double lasts, double yaw, double pitch) {
@@ -21,6 +21,9 @@ final class Hand {
 	private double yaw;
 	private double pitch;
 	private double looksAgain;
+	private double before = Double.NaN;
+	private double wanted;
+	private double drifts;
 
 	Hand(long seed, double yaw, double pitch) {
 		random = new Random(seed);
@@ -30,6 +33,14 @@ final class Hand {
 
 	/** Where they look then, if they want to look there. */
 	double[] at(double t, double wantsYaw, double wantsPitch) {
+		double lasted = t - before;
+		if (lasted > 0 && lasted < 0.5) {
+			double moved = net.minecraft.util.Mth.wrapDegrees(wantsYaw - wanted) / lasted;
+			drifts += 0.35 * ((Math.abs(moved) < 260 ? moved : 0) - drifts);
+			yaw += 0.8 * drifts * lasted;
+		}
+		before = t;
+		wanted = wantsYaw;
 		double endYaw = yaw;
 		double endPitch = pitch;
 		for (Stroke stroke : strokes) {
@@ -39,7 +50,7 @@ final class Hand {
 		double offYaw = net.minecraft.util.Mth.wrapDegrees(wantsYaw - endYaw);
 		double offPitch = wantsPitch - endPitch;
 		double off = Math.hypot(offYaw, offPitch);
-		if (t >= looksAgain && off > 3) {
+		if (t >= looksAgain && off > 5) {
 			double part = Math.min(1, 190 / off);
 			double hits = (off > 25 ? 1.02 : 0.97) + 0.05 * random.nextGaussian();
 			double lasts = (0.09 + 0.036 * Math.log(1 + off * part / 3) / Math.log(2)) * (0.9 + 0.25 * random.nextDouble());

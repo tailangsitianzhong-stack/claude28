@@ -1,7 +1,7 @@
 """edit.py <takes> <still.png> <the old picture> <music> <textures> <out.mp4> [every nth picture]
 
 The old picture; a flash; the same picture with Steve in it, still; another flash when the music breaks loose, and then one fight after the other.
-The words of the old picture stay where they are from the first to the last moment.
+The words of the old picture stay as long as the picture is still; the fights fill the whole screen.
 """
 import math
 import subprocess
@@ -89,19 +89,18 @@ def mark():
 
 
 def film(name, k, light, near, punch, jolt):
-    """One picture of a fight, as large as the picture beside the words."""
+    """One picture of a fight, as large as the screen."""
     a = cv2.imread(str(TAKES / name / f"{k:05d}.png"))
     h, w = a.shape[:2]
     z, x, y = near
     z *= punch
-    cw, ch = w / z, h / z
+    cw, ch = w / z, w / z * H / W
+    if ch > h:
+        cw, ch = h * W / H / z, h / z
     x0 = min(max(x * w - cw / 2, 0), w - cw)
     y0 = min(max(y * h - ch / 2 + jolt * h, 0), h - ch)
-    pw = W - LEFT
-    m = np.array([[pw / cw, 0, (-x0) * pw / cw], [0, W / ch, (-y0) * W / ch]], np.float32)
-    if w / cw * pw / w < .8:
-        a = cv2.GaussianBlur(a, (0, 0), .45 * cw / pw)
-    a = cv2.warpAffine(a, m, (pw, W), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)[..., ::-1].astype(np.float32) / 255
+    m = np.array([[W / cw, 0, -x0 * W / cw], [0, H / ch, -y0 * H / ch]], np.float32)
+    a = cv2.warpAffine(a, m, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)[..., ::-1].astype(np.float32) / 255
     a = 1 - (1 - a) ** light if light > 1 else a * light
     a = a + .12 * (a - .5) * (1 - np.abs(2 * a - 1))
     g = a.mean(-1, keepdims=True)
@@ -131,18 +130,27 @@ def picture(k):
             new = name != before
             punch = 1 + (.09 if new else .05) * math.exp(-s / .09)
             jolt = (.012 if new else .006) * math.cos(2 * math.pi * 7 * s) * math.exp(-s / .08)
-            sq[:, LEFT:] = film(name, first + round(s * FPS), light, near, punch, jolt)
-            if new and before is not None:  # a small one, and not over the words
-                sq[:, LEFT:] += (255 - sq[:, LEFT:]) * .28 * max(0, 1 - s / .12)
+            im[:] = film(name, first + round(s * FPS), light, near, punch, jolt)
+            if new and before is not None:
+                im += (255 - im) * .22 * max(0, 1 - s / .12)
             white = max(max(0, 1 - s / .36) ** 1.5 if before is None else 0, max(0, 1 - (END - t) / .1))
     elif FLASH - t < .05:
         white = 1 - (FLASH - t) / .05
-    sq += (255 - sq) * white
+    if t < DROP:
+        sq += (255 - sq) * white
+    else:
+        im += (255 - im) * white
     m = mark()
     h, w = m.shape
-    y0, x0 = TOP + W - h - 34, LEFT - 24 - w
-    p = im[y0:y0 + h, x0:x0 + w]
-    p += (120 - p) * (m * .55)[..., None]
+    if t < DROP:
+        y0, x0 = TOP + W - h - 34, LEFT - 24 - w
+        p = im[y0:y0 + h, x0:x0 + w]
+        p += (120 - p) * (m * .55)[..., None]
+    else:
+        y0, x0 = round(H * .775), (W - w) // 2
+        for d, c, a in ((4, 0, .30), (0, 255, .46)):
+            p = im[y0 + d:y0 + d + h, x0 + d:x0 + d + w]
+            p += (c - p) * (m * a)[..., None]
     return np.clip(im + .5, 0, 255).astype(np.uint8).tobytes()
 
 
