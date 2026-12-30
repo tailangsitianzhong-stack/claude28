@@ -141,18 +141,24 @@ class Shot:
         self.crop.lay([4 + k for k in self.kind])
 
 
-def grip(ob, a, b, side, slip=0.0):
-    """The hoe between two hands: a the upper one, b the lower one; side: across the swing."""
-    way = rig.unit(b - a)
-    side = rig.unit(side - way * (side @ way))
-    third = np.cross(side, way)
+HOE = 24.0  # how long it is
+
+
+def grip(ob, home, r, c, angle):
+    """The hoe: c is the middle between the hands in his own directions (y, z), angle where its head points: 0 forward, 90 up."""
+    a = math.radians(angle)
+    way = r @ np.array([0, -math.cos(a), math.sin(a)])
+    blade = r @ np.array([0, math.sin(a), math.cos(a)])  # square to the handle, and towards the ground when the head is in front
     k = 1 / math.sqrt(2)
-    r = np.stack([(way + third) * k, side, (way - third) * k], 1)  # the picture's own way is from below left to above right
-    if np.linalg.det(r) < 0:
-        r[:, 1] *= -1
+    # the picture: the handle goes from below left to above right, the blade hangs from there to the lower right or the upper left
+    x, z = (way - BLADE * blade) * k, (way + BLADE * blade) * k
     m = np.eye(4)
-    m[:3, :3], m[:3, 3] = r, a + way * (6.5 + slip)
+    m[:3, :3] = np.stack([x, np.cross(z, x), z], 1)
+    m[:3, 3] = home + r @ np.array([0, *c], float) + way * (HOE / 2 - 5.2)
     ob.matrix_world = Matrix(m.tolist())
+
+
+BLADE = -1  # to which side the longer part of its head looks
 
 
 class Bed(Shot):
@@ -199,31 +205,65 @@ class Bed(Shot):
 
 
 class Field(Shot):
-    """An evening like all others. Then the sun goes down as if it had fallen."""
+    """An evening like all others: he works his field. Then the sun goes down as if it had fallen."""
     long, low, spin = 2.75, 66.0, 76.0
+    hits = (.24, 1.12)
 
     def set(self):
-        self.v = V.village(TEX)
+        self.v = V.village(TEX, soil=[(i, -1) for i in range(-2, 2)], free=(-20, -60, 70))
         self.wheat()
         self.who = people.cleric(TEX)
-        self.hoe = people.hoe(TEX)
+        self.hoe = V.solid("hoe", V.item("iron_hoe"), HOE / 16 / math.sqrt(2), 1.0)
         self.day = Days(.455, (0, .004), (.75, .02), (1.1, .16), (1.7, .42), (2.75, .72))
-        ready = dict(handL=(3.0, -7.0, -8.2), handR=(-3.6, -4.8, -4.0), chest=(6, 18, 0), pelvis=(0, 8, 0), head=(4, 14, 0), look=(0, -.5), footL=(3.0, -3.0, 0), footR=(-2.6, 2.6, 0), hip=(0, 0, -.35))
-        high = dict(handL=(1.0, -6.4, 3.2), handR=(-3.0, -5.6, -2.4), chest=(-4, -4, 0), head=(4, 14, 0), pelvis=(0, 0, 0), hip=(0, .4, 0))
-        hit = dict(handL=(3.6, -7.2, -9.4), handR=(-3.4, -5.6, -5.0), chest=(8, 30, 0), pelvis=(0, 13, 0), head=(4, 10, 0), hip=(0, 0, -.8))
-        self.act = Act(dict(ready, at=(16, -18, 0), turn=(-48, 0, 0)),
-                       (-.12, .26, high), (.16, .14, hit), (.42, .28, high), (.72, .15, hit),
-                       (1.10, .30, dict(chest=(6, 22, 0), head=(-6, 22, -6), look=(-.5, -.8), lids=(.12, .04), brow=(.5, 0))),  # what is it with my shadow?
-                       (1.62, .30, dict(chest=(2, 4, 0), pelvis=(0, 2, 0), hip=(0, 0, 0), head=(20, -8, 4), look=(.6, .3), handL=(4.4, -6.4, -8.6), handR=(-4.6, -5.6, -6.0), lids=(.02, 0), brow=(1.0, -8), mouth=(.10,))),
-                       (2.10, .34, dict(head=(8, -26, -4), look=(0, .9), chest=(4, -10, 0), turn=(-40, 0, 0), mouth=(.34,), footR=(-3.2, 4.0, 0))), blinks=(1.38, 1.98))
+        wide = dict(footL=(3.2, -4.2, 0), footR=(-3.0, 3.6, 0))
+        up = dict(chest=(0, -12, 0), pelvis=(0, -3, 0), hip=(0, .8, -.4), head=(3, 8, 0), look=(0, -.8), lids=(.24, .06), shrug=(1.2, 1.2))
+        down = dict(chest=(0, 38, 0), pelvis=(0, 16, 0), hip=(0, 2.6, -1.9), head=(3, 26, 0), look=(0, -.7), lids=(.40, .1), shrug=(0, 0))
+        pull = dict(chest=(0, 30, 0), pelvis=(0, 12, 0), hip=(0, 3.4, -1.6), head=(3, 24, 0))
+        a, b = self.hits
+        self.act = Act(dict(up, **wide, at=(27, -8, 0), turn=(-64, 0, 0)),
+                       (a - .16, .16, down), (a + .10, .22, pull), (a + .36, .40, up), (b - .16, .16, down),
+                       (1.42, .26, dict(head=(22, 24, -6), look=(.7, -.8), lids=(.08, .02), brow=(.6, 0))),  # what is it with my shadow?
+                       (1.80, .34, dict(chest=(4, 2, 0), pelvis=(0, 0, 0), hip=(0, 0, 0), head=(34, -4, 6), look=(.5, .3), lids=(.02, 0), brow=(1.0, -8), mouth=(.12,))),
+                       (2.22, .32, dict(head=(40, -24, -4), look=(.2, .9), chest=(10, -8, 0), mouth=(.36,))), blinks=(1.60, 2.16))
+        # the tool leads, the hands go where it is: time, how long, (y, z) between the hands, the angle, how far apart the hands are
+        self.tool = [(-1, .1, -9.6, 23.0, 106, 2.7), (a - .13, .13, -8.8, 13.6, -44, 3.6), (a + .10, .22, -5.8, 13.0, -47, 3.6), (a + .34, .42, -9.6, 23.0, 106, 2.7), (b - .13, .13, -8.8, 13.6, -44, 3.6),
+                     (1.76, .36, -7.4, 17.6, -60, 3.4)]
+        soil = rig.paint("clod", rig.speckle((104, 68, 44), 4, 4, .16, 3), .95, .05)
+        r = np.random.default_rng(6)
+        self.clods = []
+        for h in self.hits:
+            for k in range(11):
+                s = r.uniform(.7, 1.7)
+                self.clods.append((h, rig.box("clod", soil, s, s, s), np.array([r.normal(0, 9), r.uniform(-26, 6), r.uniform(26, 58)]), r.uniform(-9, 9, 3)))
+
+    def held(self, t):
+        v = np.array(self.tool[0][2:], float)
+        for k, (at, takes, *to) in enumerate(self.tool[1:]):
+            x = min(1, max(0, (t - at) / takes))
+            hit = takes < .2
+            x = x ** 1.9 if hit else x * x * (3 - 2 * x)  # it falls faster and faster; it is lifted in peace
+            arc = math.sin(math.pi * x) * (4.5 if hit else 3.0 if to[2] > 90 else 0)  # not through his own chest
+            v = v * (1 - x) + np.array(to, float) * x
+            v[0] -= arc
+        return v
 
     def at(self, t):
-        self.who.lay(self.act(t))
-        a, b = (np.array(h[0]) for h in self.who.hands[::-1])
-        side = rig.turn(*self.act(t)["turn"]) @ np.array([1.0, 0, 0])
-        grip(self.hoe, a, b, side)
+        p = self.act(t)
+        y, z, angle, apart = self.held(t)
+        a = math.radians(angle)
+        d = np.array([0, -math.cos(a), math.sin(a)])
+        c = np.array([0, y, z])
+        p["arms"] = ({"hand": c + d * apart + [.7, 0, 0], "elbow": (1, .5, -.5), "own": False}, {"hand": c - d * apart - [.7, 0, 0], "elbow": (-1, .6, -.3), "own": False})
+        self.who.lay(p)
+        r, home = rig.turn(*p["turn"]), np.array(p["at"], float)
+        grip(self.hoe, home, r, (y, z), angle)
+        for h, o, v, w in self.clods:
+            s = t - h
+            o.hide_render = not 0 < s < .6
+            q = home + r @ np.array([0, -21.5, 0]) + r @ np.array([v[0], v[1], 0]) * s + np.array([0, 0, v[2] * s - 130 * s * s])
+            o.location, o.rotation_euler = [float(q[0]), float(q[1]), float(max(q[2], -1))], [float(k * s) for k in w]
         k = s01(t, .3, self.long)
-        stage.camera(mix((-26, -112, 14), (-16, -92, 8), k), mix((20, 30, 46), (15, 20, 48), k), 146 - 16 * k, roll=-2 * k)
+        stage.camera(mix((-26, -112, 15), (-14, -92, 9), k), mix((20, 30, 45), (18, 20, 47), k), 142 - 14 * k, roll=-2 * k)
 
 
 class Sky(Shot):

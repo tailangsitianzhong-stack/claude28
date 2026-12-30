@@ -266,7 +266,7 @@ def bed(at, way=0, colour="red"):
 HOME = (2, 8, 7, 6)  # Steve's house: x, y, wide, deep
 
 
-def village(tex, lit=True, inside=False, gone=(), free=None):
+def village(tex, lit=True, inside=False, gone=(), free=None, soil=()):
     """Everything that stands still. Gives what will be needed: panes of his window and so on."""
     global TEX
     TEX = str(tex)
@@ -302,6 +302,8 @@ def village(tex, lit=True, inside=False, gone=(), free=None):
     for x in range(-2, 9):
         for y in (-1, 5):
             b[x, y, -1] = "strip" if y == 5 else b[x, y, -1]
+    for i, j in soil:  # freshly dug
+        b[i, j, -1] = "farm"
     x, y, w, d = HOME
     panes = house(b, x, y, w, d, 3, 1, (4,), wall="planks", roof="dark")
     other = house(b, -15, 11, 7, 6, 3, 5, (2,), wall="plaster", roof="spruce")
