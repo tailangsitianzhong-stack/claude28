@@ -74,6 +74,10 @@ TNT動画は次の順です (`scripts/tnt.json`)。
 
     python3 japan/jp_edit.py 元の動画.mp4 japan/scripts/dreamhouse.json out/dreamhouse_jp_novoice.mp4
 
+アイコンタクト動画は編集せず、画面の英語だけを日本語にします (帯もハイライトも付けません。要 opencv-python-headless, fonts-inter)。
+
+    python3 japan/eye_label.py 元の動画.mp4 out/eyecontact_jp.mp4
+
 台本の時刻は元の動画の秒数です。`scripts/jump.json` が例です。
 
 | 項目 | 意味 |
