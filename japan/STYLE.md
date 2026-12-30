@@ -64,6 +64,12 @@ TNT動画は次の順です (`scripts/tnt.json`)。
     python3 japan/tnt_label.py 元の動画.mp4 out/tnt_labeled.mp4 --teaser 17.7 20.5 out/tnt_teaser.mp4
     python3 japan/jp_edit.py out/tnt_labeled.mp4 japan/scripts/tnt.json out/tnt_jp_novoice.mp4
 
+速さ比べ動画 (別のチャットの `race`) は次の順です (`scripts/race.json`)。`race_label.py` の時刻と速さは `race` のコードの写しなので、
+あちらを変えたら合わせます。
+
+    python3 japan/race_label.py 元の動画.mp4 out/race_labeled.mp4
+    python3 japan/jp_edit.py out/race_labeled.mp4 japan/scripts/race.json out/race_jp_novoice.mp4
+
 台本の時刻は元の動画の秒数です。`scripts/jump.json` が例です。
 
 | 項目 | 意味 |
