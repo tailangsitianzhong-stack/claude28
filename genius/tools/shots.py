@@ -67,13 +67,14 @@ class Study:
         self.v = rig.genius(TEX)
         props.study(TEX)
         props.board((0, -29, 17.6), 0.62, turned=True)
-        stage.world(0.10)
-        stage.lamp((-46, -46, 66), (0, -5, 30), 52000, 16)
-        stage.lamp((40, -20, 30), (0, 0, 32), 6000, 14)
-        stage.lamp((34, 26, 62), (0, 4, 34), 26000, 10)
-        stage.lamp((10, 4, 84), (10, 34, 60), 8000, 16)
+        stage.world(0.03)
+        stage.lamp((-44, -30, 40), (0, -5, 33), 42000, 6)
+        self.fill = stage.lamp((24, -44, 40), (0, 0, 32), 2500, 10)
+        stage.lamp((34, 26, 62), (0, 4, 34), 9000, 10)
+        stage.lamp((10, 0, 84), (10, 34, 62), 5000, 16)
 
     def at(self, t):
+        self.fill.data.energy = 2500 + 26000 * ease(t, .80, 1.02)  # for the eye alone
         s = sway(t, 0.5)
         frown = ease(t, 0.75, 1.0)
         wide = ease(t, 1.68, 1.86)
@@ -81,14 +82,14 @@ class Study:
         self.v.lay(dict(at=(0, 0, 4.6), chest=(s[0], 5 - 2 * frown, s[1]), head=(s[2], 6 * ease(t, .1, .5) - 5 * frown - 1, s[3] - 3 * frown), arms=(rest(1), rest(-1)), look=(0.0, -0.1),
                         lids=(0.10 + .26 * frown - .36 * wide + blink(t, .34), .04 + .16 * frown - .2 * wide), brow=(-.10 * frown + .4 * wide, 9 * frown - 4 * wide), bang=1 if t > 1.93 else 0))
         for k in (0, 1):
-            bpy.data.objects[f"genius pane {k}"].hide_render = t > 1.12
+            bpy.data.objects[f"genius pane {k}"].hide_render = t > .91
         eye = np.array(bpy.data.objects["genius iris 0"].matrix_world.translation)
         way = self.v.head_way @ np.array([0, -1, 0])
         face = np.array([0.0, -5, 36.0])
         half = eye + np.array([3.4, 0, -1.0])
         # (when, where it looks, how wide)
-        a, b, c, d, e = (np.array([0, -4, 33.0]), 62), (face + [0, 0, -1.4], 40), (half, 20), (eye + [0.2, 0, .2], 5.4), (eye, 1.72)
-        cuts = [(0.36, .56, b), (.56, .74, c), (1.04, 1.27, d), (1.72, 1.92, e)]
+        a, b, c, d, e = (np.array([0, -4, 32.0]), 50), (face + [0, 0, -1.4], 40), (half, 20), (eye + [0.2, 0, .2], 5.4), (eye, 1.72)
+        cuts = [(0.36, .56, b), (.56, .74, c), (.82, 1.02, d), (1.72, 1.92, e)]
         to, wide = a[0], math.log(a[1] - 3 * ease(t, 0, .4, 1.5))
         for s0, s1, (p, w) in cuts:
             f = ease(t, s0, s1, 2.4)
@@ -123,20 +124,22 @@ class Hold:
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
         self.v = rig.genius(TEX)
-        self.e = props.world(6.6)
-        stage.world(0.012)
-        stage.lamp((-30, -40, 64), (0, -6, 30), 30000, 7)
-        stage.lamp((34, -26, 6), (0, -8, 20), 9000, 6)
-        stage.camera((0, -110, 26), (0, -4, 27.0), 37)
+        self.v.upper, self.v.lower = 7.0, 9.4  # arms that go round the world
+        self.e = props.world(9.6)
+        stage.world(0.0)
+        stage.lamp((-34, -44, 14), (0, -10, 18), 11000, 4)
+        stage.lamp((-34, -18, 30), (0, -5, 28), 9000, 4)
+        stage.lamp((30, -40, 2), (4, -10, 10), 16000, 5)
+        stage.camera((0, -110, 24), (0, -4, 24.0), 41)
 
     def at(self, t):
         f = out(t, 0, .5, .8)
-        a, bob = .8 * math.sin(t * 3.1), .3 * math.sin(t * 2.6)
-        high = (-2.4 + a, -8.0, 4.4 - 2.2 * f + bob)
-        low = (2.6 - a, -6.4, -9.4 + bob)
-        self.v.lay(dict(chest=(3 * math.sin(t * 2), 4, -2), head=(-4 + 5 * t, 8 - 5 * f, 5), look=(0, -.8), lids=(.22, .05), brow=(-.05, 9),
-                        arms=({"hand": low, "elbow": (1, .5, -.4)}, {"hand": high, "elbow": (-1, .2, .5)})))
-        self.e.location = (0, -8.6, 19.9 + bob)
+        a, bob = .9 * math.sin(t * 3.1), .35 * math.sin(t * 2.6)
+        high = (-3.4 + a, -11.0, 2.2 - 1.6 * f + bob)
+        low = (3.6 - a, -9.6, -15.2 + bob)
+        self.v.lay(dict(chest=(3 * math.sin(t * 2), 4, -2), head=(-9 + 6 * t, 9 - 4 * f, 5), look=(0, -.8), lids=(.22, .05), brow=(-.05, 9),
+                        arms=({"hand": low, "elbow": (1, .5, -.2)}, {"hand": high, "elbow": (-1, .2, -.3)})))
+        self.e.location = (0, -11.4, 17.0 + bob)
         self.e.rotation_euler = (math.radians(12), math.radians(14), math.radians(-40 - 70 * t))
 
 
@@ -146,12 +149,14 @@ class Face:
 
     def __init__(self):
         rig.MONO = True
-        stage.fresh(SIZE, SIZE, SAMPLES, 1, clear=False)
+        stage.fresh(SIZE, SIZE, SAMPLES, 1)
         self.v = rig.genius(TEX)
-        stage.world(0.08)
-        stage.lamp((-44, -40, 50), (0, -5, 30), 34000, 10)
-        stage.lamp((40, -10, 40), (0, 0, 30), 22000, 8)
-        stage.camera((0, -62, 29), (0, 0, 30.6), 17)
+        stage.world(0.05)
+        stage.lamp((-34, -44, 38), (0, -5, 30), 30000, 7)
+        stage.lamp((44, 8, 36), (0, 0, 30), 24000, 6)
+        for k in (0, 1):
+            bpy.data.objects[f"genius pane {k}"].hide_render = True
+        stage.camera((0, -62, 26.6), (0, 0, 28.4), 15.4)
 
     def at(self, t):
         f = out(t, .02, .5, .4)
@@ -164,10 +169,12 @@ class Board:
 
     def __init__(self):
         rig.MONO = True
-        stage.fresh(SIZE, SIZE, SAMPLES, 1, clear=False)
+        stage.fresh(SIZE, SIZE, SAMPLES, 1)
         props.board()
-        stage.world(0.15)
-        stage.lamp((-50, 10, 60), (0, 0, 0), 90000, 20)
+        for o in bpy.data.objects:
+            o.hide_render = o.name.startswith("board")
+        stage.world(0.05)
+        stage.lamp((-50, 0, 50), (0, 0, 0), 90000, 12)
 
     def at(self, t):
         a = math.radians(-70 + 12 * t)
@@ -195,10 +202,11 @@ class Worry:
 
 
 def light():
-    stage.world(0.12)
-    stage.lamp((-62, -48, 66), (0, 0, 26), 80000, 14)
-    stage.lamp((60, -20, 40), (0, 0, 26), 16000, 18)
-    stage.lamp((20, 60, 60), (0, 0, 30), 60000, 14)
+    """One hard light from the left and one from behind; the rest is black."""
+    stage.world(0.05)
+    stage.lamp((-46, -34, 44), (0, 0, 27), 62000, 7)
+    stage.lamp((-10, -70, 8), (0, 0, 24), 9000, 12)
+    stage.lamp((44, 34, 44), (0, 0, 30), 60000, 9)
 
 
 class Fall:
@@ -210,6 +218,7 @@ class Fall:
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
         self.v = rig.genius(TEX)
         light()
+        stage.lamp((40, -56, 20), (0, 0, 0), 30000, 9)
         stage.camera((0, -120, 0), (0, 0, 0), 60)
 
     def at(self, t):
@@ -259,7 +268,9 @@ class Point:
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
         self.v = rig.genius(TEX)
+        self.v.upper, self.v.lower = 5.0, 6.8
         light()
+        stage.lamp((34, -50, 38), (0, 0, 28), 34000, 8)
         stage.camera((0, -140, 22), (0, 0, 21.6), 48)
 
     def at(self, t):
@@ -267,9 +278,9 @@ class Point:
         jab = 1.5 * math.sin(min(1, max(0, (t - .72) / .3)) * math.pi) + 1.5 * math.sin(min(1, max(0, (t - 1.02) / .3)) * math.pi)
         up = ease(t, 1.25, 1.6)  # and now he sees how big the other one is
         s = sway(t, .5, 1)
-        far = {"hand": (-5.2, -9.6 + jab, -1.6 + .8 * jab + 2.4 * up), "elbow": (-.3, .1, -1)}
+        far = {"hand": (-5.6, -11.6 + jab, -1.0 + .8 * jab + 2.4 * up), "elbow": (-.3, .1, -1)}
         hip = {"hand": (8.0, -1.2, -9.2), "elbow": (1, .7, 0)}
-        self.v.lay(dict(turn=(64, 0, 0), pelvis=(-6, 0, 0), chest=(6 + 8 * f, 3 - 8 * up + s[0], s[1]), head=(-18 + 2 * f, 2 - 18 * up + s[2], s[3]), arms=(mix(rig.HANGING[0], hip, f), mix(rig.HANGING[1], far, f)), legs=({"foot": (2.4, 1.6, 0)}, {"foot": (-2.2, -2.4, 0)}),
+        self.v.lay(dict(turn=(80, 0, 0), pelvis=(-2, 0, 0), chest=(2 + 6 * f, 3 - 8 * up + s[0], s[1]), head=(-56 + 6 * f, 2 - 18 * up + s[2], s[3]), arms=(mix(rig.HANGING[0], hip, f), mix(rig.HANGING[1], far, f)), legs=({"foot": (2.2, .7, 0)}, {"foot": (-2.2, -1.1, 0)}),
                         lids=(.24 - .24 * up + blink(t, .2, 1.36, 2.05), .08 * (1 - up)), brow=(.42 * up, 8 - 18 * up), look=(0, .2 + .8 * up)))
 
 
@@ -282,10 +293,10 @@ class Giant:
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
         self.v = rig.steve(TEX)
         self.v.lower = 8.4  # it has to be a place to stand on
-        stage.world(0.05)
-        stage.lamp((-60, -50, 50), (0, 0, 28), 110000, 14)
-        stage.lamp((40, 50, 50), (0, 0, 32), 60000, 10)
-        stage.lamp((0, -60, 20), (4, 0, 26), 5000, 20)
+        stage.world(0.04)
+        stage.lamp((-54, -34, 40), (0, 0, 27), 70000, 8)
+        stage.lamp((44, 40, 50), (0, 0, 32), 90000, 9)
+        stage.lamp((0, -60, 10), (4, 0, 24), 9000, 14)
         stage.camera((-3.2, -110, 24.5), (-3.2, 0, 24.0), 28.2)
 
     def at(self, t):
@@ -323,12 +334,12 @@ class Think:
 
     def __init__(self):
         rig.MONO = True
-        stage.fresh(int(SIZE * .56), int(SIZE * .77), SAMPLES, 1, clear=False)
+        stage.fresh(int(SIZE * .56), int(SIZE * .77), SAMPLES, 1)
         self.v = rig.steve(TEX)
         o = props.board((2, -13, 11.4), .45)
-        stage.world(0.02)
-        stage.lamp((-34, -36, 56), (0, -4, 30), 26000, 8)
-        stage.lamp((36, 24, 50), (0, 0, 30), 20000, 8)
+        stage.world(0.01)
+        stage.lamp((-30, -30, 44), (0, -4, 27), 15000, 5)
+        stage.lamp((36, 24, 44), (0, 0, 28), 16000, 7)
         stage.camera((0, -100, 27), (0, 0, 22.4), 25)
 
     def at(self, t):
@@ -345,25 +356,26 @@ class Reach:
         rig.MONO = False
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
         self.v = rig.genius(TEX)
+        self.v.upper, self.v.lower = 5.6, 8.0
         self.man = props.man("queen", props.men_paint()[0], "queen")
-        stage.world(0.10)
-        stage.lamp((-44, -60, 60), (0, 0, 30), 62000, 14, (1, .96, .9))
-        stage.lamp((50, 10, 50), (0, 0, 30), 60000, 12, (.75, .86, 1))
-        stage.lamp((10, -70, 6), (6, -14, 26), 14000, 14)
-        stage.camera((4.4, -31, 28), (4.4, 0, 28.0), 39)
+        stage.world(0.05)
+        stage.lamp((-34, -46, 46), (0, 0, 29), 29000, 7, (1, .95, .88))
+        stage.lamp((46, 16, 44), (0, 0, 30), 90000, 8, (.70, .84, 1))
+        stage.lamp((26, -44, 20), (10, -14, 24), 9000, 8, (1, .97, .92))
+        stage.camera((6, -29, 27), (3, 0, 27.4), 42)
 
     def at(self, t):
         f = out(t, .0, 1.3)
         q = lambda k, much=1.0, fast=1.7: much * math.sin(t * fast + k)
-        back, go = ease(t, 2.55, 2.80, 2), max(0, (t - 2.84) / .30) ** 2.2  # he draws back - and puts it down on you
-        hand = {"hand": (11.4 + q(0, .5) - 7.5 * min(1, go), -7.6 - 1.4 * f + q(1, .5) + 4.2 * back - 7 * min(1, go), -1.6 + 2.2 * f + q(2, .5) + 2.2 * back - 1.0 * min(1, go)), "elbow": (.5, .4, -1)}
+        back, go = ease(t, 2.50, 2.78, 2), min(1.0, max(0, (t - 2.82) / .28) ** 2.0)  # he draws back - and puts it down on you
+        hand = {"hand": (12.6 + q(0, .5) - 9.0 * go, -10.0 - 3.0 * f + q(1, .6) + 7.0 * back - 9.0 * go, -1.0 + 3.6 * f + q(2, .6) + 3.0 * back - 2.0 * go), "elbow": (.7, .3, -1)}
         wind = lambda k, m: m * math.sin(t * 5.2 - k * 1.1)
         tie = ((-.5, -3.0, -2.4), (-2.6, -4.2 + wind(1, .5), -3.6 + wind(1, .5)), (-5.2, -4.8 + wind(2, .8), -4.2 + wind(2, .9)), (-7.8, -4.4 + wind(3, 1.0), -4.2 + wind(3, 1.5)))
-        self.v.lay(dict(at=(0, 3 * back - 11.5 * min(1.1, go), 0), turn=(-14, 0, 0), chest=(-12 * f + q(3, 1.5) - 10 * back + 16 * min(1, go), 10 * f + 6 * min(1, go), 5 * f), head=(14 * f + q(0, 1.5) + 8 * back - 12 * min(1, go), -2 + q(1, 1.5) + 5 * back, 7 * f + q(2, 1.5)), shrug=(.6 * f, 0),
+        self.v.lay(dict(at=(0, 2.5 * back - 6 * go, 0), turn=(-9, 0, 0), pelvis=(0, 0, -5 * f), chest=(-8 * f + q(3, 1.5) - 10 * back + 16 * go, 14 * f + 8 * go, -9 * f), head=(12 * f + q(0, 1.5) + 8 * back - 12 * go, -4 + q(1, 1.5) + 6 * back, 2 + 5 * f + q(2, 1.5)), shrug=(.6 * f, 0),
                         arms=(hand, {"hand": (-7.6, -2.0, -10.6), "elbow": (-.4, 1, 0)}), tie=tie, lids=(.20 + .12 * back + blink(t, .75, 2.1), .06 + .1 * back), brow=(-.02 - .1 * back, 7 + 7 * back), look=(.1, 0)))
         at, way = self.v.hands[0]
-        r = rot(X, 6 + 34 * back - 10 * min(1, go)) @ rot(Y, 8 + q(1, 3))
-        self.man.matrix_world = props.rig_matrix(r @ rot(Z, 30) * .62, at + way * .3 - r @ Z * 3.0)
+        r = rot(X, 16 + 24 * back - 10 * go) @ rot(Y, 14 + q(1, 3))
+        self.man.matrix_world = props.rig_matrix(r @ rot(Z, 30) * .62, at + way * .3 - r @ Z * 4.0)
 
 
 SHOTS = {c.__name__.lower(): c for c in (Study, Earth, Hold, Face, Board, Worry, Fall, Tumble, Point, Giant, Bow, Think, Reach)}

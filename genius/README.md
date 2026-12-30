@@ -11,7 +11,7 @@ Here they are the same boxes with the same pixels, but an arm, a leg and a back 
 | `tools/props.py` | chess men, the board, the square earth, the study |
 | `tools/stage.py` | camera, light, taking a picture |
 | `tools/shots.py` | what he does: one class for each shot, `at(t)` is the pose at a time |
-| `tools/edit.py` | the clock without an end, paper edges, bangs, words, music |
+| `tools/edit.py` | the clock without an end, paper edges, words, music. `ink` leaves only the brightest or darkest part of a picture (the frames that bang, listed one by one in `hits`), `shaken` lets the picture swing after a cut |
 | `tools/look.py` | the people from three sides, to look at them |
 
 ```sh

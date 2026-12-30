@@ -134,7 +134,7 @@ class Loft:
     def __init__(self, name, mat, size, ts, sides, cap=(0.5, 0.5), down=False):
         """size: how many of the picture's points belong to the four sides and to its height; ts: where the rings are, 0 to 1."""
         self.ts = np.asarray(ts, float)
-        _, where = ring(4, 4, 1)
+        _, where = ring(4, 4, 0.06)
         widths = np.array(sides, float) / sum(sides)
         begin = np.concatenate([[0], np.cumsum(widths)])
         us = np.array([begin[s] + widths[s] * f for s, f in where] + [1.0])
@@ -405,7 +405,7 @@ def eyes(who, p, front, high, tall, skin, colour, wide=2.0, gap=1.0):
     """Eyes that can look, blink and frown. p: how long one pixel of the face is."""
     white = paint("white", np.full((2, 2, 3), 246.0), 0.35, 0.5)
     ball = paint("iris", iris(colour, (6, 8, 6)), 0.35, 0.5)
-    bang = paint("bang", bangs(), 1, 0, glow=1.0, clear=True)
+    bang = paint("bang", bangs() * (.62, .62, .62, 1), 1, 0, glow=0.16, clear=True)
     who.bang = bang
     lid = paint("lid", skin, 0.8, 0.2)
     for k, sign in ((0, 1), (1, -1)):
@@ -487,12 +487,18 @@ def genius(tex, name="genius"):
     w = 8 * p
     front = -w / 2
     who.head.append((box(name + " skull 0", paint(name + " face", face[4:], 0.7, 0.2), w, w, 6 * p, (8, 8, 8, 8)), place()))
-    for k, (z, wide, high) in enumerate(((6, 10, 8),)):
-        m = paint(f"{name} skull {k}", speckle(flesh, wide * 4, max(1, int(high)), 0.045, 20 + k), 0.7, 0.2)
+    for k, (z, wide, high) in enumerate(((6, 10, 7),)):
+        brain = speckle(flesh, wide * 8, high * 2, 0.045, 20 + k).reshape(high * 2, wide * 8, 3)
+        for y, x0, x1 in ((11, 4, 15), (9, 6, 14)):  # so much thinking
+            brain[y, x0:x1] *= 0.87
+        for x, y in ((24, 3), (24, 4), (25, 5), (26, 5), (26, 6), (27, 7), (27, 8), (26, 9), (23, 5), (28, 7)):  # a vein on his temple
+            for q in (x, 8 * wide - 1 - (x - 2 * wide)):
+                brain[y, q % (wide * 8)] *= 0.80
+        m = paint(f"{name} skull {k}", brain, 0.7, 0.2)
         o = box(f"{name} skull {k + 1}", m, wide * p, wide * p, high * p)
         who.head.append((o, place(0, (wide - 8) / 2 * p * 0.45, z * p)))
     top = card(name + " skull top", paint(name + " top", speckle(flesh, 10, 10, 0.045, 31), 0.7, 0.2), 10 * p - 0.2, 10 * p - 0.2)
-    who.head.append((top, place(0, p * 0.45, 14 * p + 0.01, rot(X, -90))))
+    who.head.append((top, place(0, p * 0.45, 13 * p + 0.01, rot(X, -90))))
     eyes(who, p, front, 3.45 * p, 1.6 * p, speckle(flesh * 0.93, 6, 3, 0.03, 13), (0, 150, 17))
     hair = paint(name + " brow", speckle((51, 36, 17), 6, 3, 0.18, 14), 0.9, 0.1)
     for k, sign in ((0, 1), (1, -1)):
@@ -519,7 +525,7 @@ def genius(tex, name="genius"):
         a0, a1 = gx + gw / 2 - t, w / 2 + t + 0.02
         who.head.append((box(f"{name} rim end {k}", rim, max(t, a1 - a0), t, t, edge=0.04), place(sign * (a0 + a1) / 2, gy, gz + 0.5)))
     who.head.append((box(name + " rim bridge", rim, 2 * gx - gw + t, t, t, edge=0.04), place(0, gy, gz + 0.4 * p)))
-    who.tall_head = 14 * p
+    who.tall_head = 13 * p
     return who
 
 
