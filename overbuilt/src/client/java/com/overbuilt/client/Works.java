@@ -232,14 +232,14 @@ final class Works {
 	}
 
 	/** A wheel is put on when the rest is there: how big it is and how much further it has turned; null if it is not there yet. */
-	float[] wheel(Step step, float t, int which) {
+	float[] wheel(Step step, float t, int which, boolean still) {
 		if (t >= bursts) {
 			return null;
 		}
 		if (step == null || step.way != null) {
 			return new float[] {1, 0};
 		}
-		float ago = t - step.ends() - 0.02f - 0.08f * which;
+		float ago = t - step.ends() - 0.02f - (still ? 0.012f : 0.05f) * (which % 12);
 		return ago < 0 ? null : new float[] {1 + 1.2f * (float) Math.exp(-ago * 13), -14 * (float) Math.exp(-ago * 4)};
 	}
 }

@@ -2,6 +2,7 @@ package com.overbuilt.client;
 
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -10,10 +11,14 @@ import com.mojang.blaze3d.vertex.QuadInstance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
@@ -107,9 +112,48 @@ final class Grid implements BlockAndTintGetter {
 					copy.setLightCoords(i, lit ? 0xf000f0 : light.getLightCoords(i));
 				}
 				faces.computeIfAbsent(quad.materialInfo().layer(), layer -> new ArrayList<>()).add(new Face(quad, copy, x, y, z, full ? quad.direction() : null, when));
-			}, pos.getX(), pos.getY(), pos.getZ(), this, pos, state, client.getModelManager().getBlockStateModelSet().get(state), state.getSeed(pos));
+			}, pos.getX(), pos.getY(), pos.getZ(), this, pos, state, joined(client.getModelManager().getBlockStateModelSet().get(state), pos, state), state.getSeed(pos));
 		}
 		return faces;
+	}
+
+	private static final Map<Class<?>, java.util.Optional<Method>> JOINS = new java.util.HashMap<>();
+
+	/** Create has models that look at what is around them, so that casings next to each other become one big plate; the game's own way of drawing does not ask for that. */
+	private BlockStateModel joined(BlockStateModel model, BlockPos pos, BlockState state) {
+		Method joins = JOINS.computeIfAbsent(model.getClass(), type -> {
+			if (!type.getSimpleName().equals("CTModel")) {
+				return java.util.Optional.empty(); // others ask for what is only in a world
+			}
+			try {
+				return java.util.Optional.of(type.getMethod("addPartsWithInfo", BlockAndTintGetter.class, BlockPos.class, BlockState.class, RandomSource.class, List.class));
+			} catch (NoSuchMethodException e) {
+				return java.util.Optional.empty();
+			}
+		}).orElse(null);
+		if (joins == null) {
+			return model;
+		}
+		return new BlockStateModel() {
+			@Override
+			public void collectParts(RandomSource random, List<BlockStateModelPart> parts) {
+				try {
+					joins.invoke(model, Grid.this, pos, state, random, parts);
+				} catch (ReflectiveOperationException e) {
+					model.collectParts(random, parts);
+				}
+			}
+
+			@Override
+			public Material.Baked particleMaterial() {
+				return model.particleMaterial();
+			}
+
+			@Override
+			public int materialFlags() {
+				return model.materialFlags();
+			}
+		};
 	}
 
 	@Override

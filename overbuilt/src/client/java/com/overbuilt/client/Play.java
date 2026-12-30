@@ -125,7 +125,7 @@ final class Play extends Scene {
 		dips(view(7.05, PLAN4 + 0.72, 21.6, -1.6, 0, 0, 0).face(11.6, 7, 5.2).slot(7, 5)
 				.look(8.3, 0.32, 13, Y + 1.4, -1.6).look(9.3, 0.4, 11.5, Y + 9, 4)
 				// what was that
-				.look(10.42, 0.32, -10, Y + 6, 0).look(10.9, 0.4, -14, Y + 13, 2).look(11.6, 0.5, 0, Y + 15, 2).look(12.25, 0.35, 4, Y + 16.5, 2)
+				.look(10.42, 0.32, -10, Y + 6, -2).look(10.9, 0.4, -14, Y + 13, -2).look(11.6, 0.5, 0, Y + 13, -2).look(12.25, 0.35, 4, Y + 14.5, -2)
 				// and again
 				.look(13.7, 0.35, 21, Y + 1.5, 7).fidget(7.3, 10.3).fidget(12.1, 13.8), DOWN2, DOWN2B);
 		works(PLAN4 + 0.72, 16.8, 18, 0, 25, 2, 13, 2);
@@ -151,14 +151,14 @@ final class Play extends Scene {
 		film(17.82, 18.95, at(11, 41, 10, 12, 40, 11, 26, 38, 13, 26, 38.3, 13, 56), at(4, 42.5, 10, 5, 41, 10.6, 26, 37, 11, 26, 37.4, 11, 70));
 		Gamer last = view(18.95, END, 19.5, -1.5, HIGH4, 0, 0).face(26, 38.5, 11.5).slot(18, 3)
 				.look(19.24, 0.2, 26, Y + 42, 3).spam(PEARL, PEARL + 0.02, 1).slot(20, 0)
-				.turn(19.88, 0.42, 88, 41).turn(21.82, 0.34, 28, -6).turn(22.36, 0.3, 92, 12).fidget(20.1, 22.1).fidget(24.7, END);
+				.turn(19.88, 0.42, 88, 41).turn(21.82, 0.34, 11, -6).turn(22.36, 0.3, 92, 12).fidget(20.1, 22.1).fidget(24.7, END);
 		for (double t = 22.7; t < 24.7; t += 0.2) {
 			last.turn(t, 0.32, 92 + 2 * Math.sin(t * 3), 10 - 38 * RISE.get(t + 0.25));
 		}
 		last.turn(25.3, 0.2, 90, -22).slot(25.4, 4);
 		dips(last, DOWN4);
 		// it cannot be helped
-		last.turn(31.12, 0.28, 3, -9).turn(31.66, 0.26, 91, -27).slot(31.05, 0);
+		last.turn(31.12, 0.28, -13, -9).turn(31.66, 0.26, 91, -27).slot(31.05, 0);
 		Gamer lost = view(SPACE, END, 0, 0, OUT.y - Y, 0, 0).slot(SPACE - 1, 0).fidget(33, 37);
 		for (int i = 0; i < 5; i++) {
 			lost.sneak(36.1 + i * 0.22, 36.21 + i * 0.22);
@@ -350,7 +350,7 @@ final class Play extends Scene {
 			return OUT.add(0, -1.62, -(t - SPACE) * 0.25 - 7 * (1 - Math.exp(-u * 1.6)));
 		}
 		if (t >= SHOULDER) {
-			return fourth.point(t, "armr", -10.6, 35, 0.4);
+			return fourth.point(t, "armr", -10.6, 35, 3.2);
 		}
 		double falls = Math.max(0, t - BURST4 - 0.05);
 		return me(t).at().add(0, view(t).lift - 16 * falls * falls, 0);
@@ -385,7 +385,7 @@ final class Play extends Scene {
 			Hud.draw(graphics, hotbar(), me(t).slot(), 0, t < SPACE ? 20 : 1, t < SPACE ? 18 : 17, 0.4, !zoomed(t));
 		}
 		if (planned == null) {
-			planned = new Rig[] {Robots.second(), Robots.fourth()};
+			planned = new Rig[] {Knights.second(), Knights.fourth()};
 		}
 		if (film(t) == null) {
 			Blueprint.draw(graphics, planned[0], t - PLAN2, 0.68f, 10, "10", null);
@@ -544,7 +544,7 @@ final class Play extends Scene {
 		Function<Float, Vec3> eye = t -> shot(t, false).eye();
 
 		// four blocks: it hops up to us
-		first = new Robot(Robots.first(), eye, t -> {
+		first = new Robot(Beasts.first(), eye, t -> {
 			double y = 0;
 			double back = 0;
 			if (t < HOPS[1]) {
@@ -574,7 +574,7 @@ final class Play extends Scene {
 				.comes(ARM2 + 0.1, 0.2, 0.09, shoulder2, aside, Works.flies(-17, 5, 0, -1.5, shoulder2), "armr", "handr")
 				.comes(HEAD2 - 0.2, 0.2, 0.13, chin, up, Works.falls(14, chin), "head")
 				.hit(4.05, 0.05).hit(5.34, 0.07).hit(5.46, 0.05).hit(SMACK2, 0.05).hit(STANDS - 0.28, 0.24).hit(STANDS, -0.2);
-		second = new Robot(Robots.second(), eye, t -> {
+		second = new Robot(Knights.second(), eye, t -> {
 			if (t < CLICKS[0]) {
 				return null;
 			}
@@ -602,7 +602,7 @@ final class Play extends Scene {
 		stamps(DOWN2B, 0.6, SECOND, 3.5);
 
 		// twenty: with him on its head
-		third = new Robot(Robots.third(), eye, t -> {
+		third = new Robot(Beasts.third(), eye, t -> {
 			if (t < THIRD) {
 				return null;
 			}
@@ -614,7 +614,7 @@ final class Play extends Scene {
 			if (t > 14.7) {
 				now.part("head", -2 - 20 * Shot.smooth(15.5f, 19.1f, t), 0, 0); // up, up it looks
 			}
-			return new Now(v(x, Y, 2), -90, now, t * 2.4f, 0);
+			return new Now(v(x, Y, -2.5), -90, now, t * 2.4f, 0);
 		});
 		for (int i = 1; i <= 4; i++) {
 			double goes = i / 2.0;
@@ -624,10 +624,10 @@ final class Play extends Scene {
 			}
 			double lands = when;
 			jolt(lands, 0.5 + 0.35 * i);
-			cue(lands, () -> dust(Blocks.GRASS_BLOCK.defaultBlockState(), v(COMES.get(lands) + 10, Y, 2 + (random.nextBoolean() ? 9 : -9)), 40, 4, 0.12));
+			cue(lands, () -> dust(Blocks.GRASS_BLOCK.defaultBlockState(), v(COMES.get(lands) + 10, Y, -2.5 + (random.nextBoolean() ? 9 : -9)), 40, 4, 0.12));
 		}
 		jolt(10.28, 0.6);
-		stamps(DOWN3, 1.3, v(-3, Y, 2), 8);
+		stamps(DOWN3, 1.3, v(-3, Y, -2.5), 8);
 
 		// forty: the same, but with everything there is
 		Vector3f chin4 = new Vector3f(0.5f, 34.5f, 0.5f);
@@ -647,7 +647,7 @@ final class Play extends Scene {
 				.comes(ARMS4[0] - 0.24, 0.24, 0.07, left, aside, Works.flies(46, -14, 0, 2, left), "arml", "handl", "shoulderl")
 				.comes(ARMS4[1] - 0.24, 0.24, 0.07, right, aside, Works.flies(-46, -14, 0, -2, right), "armr", "handr", "shoulderr")
 				.comes(HEAD4 - 0.24, 0.24, 0.08, chin4, up, Works.falls(26, chin4), "head").hit(SMACK4, 0.04).hit(BURST4 - 0.02, 0.13).hit(BURST4 + 0.2, -0.12);
-		fourth = new Robot(Robots.fourth(), eye, t -> {
+		fourth = new Robot(Knights.fourth(), eye, t -> {
 			if (t < PLAN4) {
 				return null;
 			}
@@ -677,7 +677,7 @@ final class Play extends Scene {
 		scaffold(cast, eye, FOURTH, TURN4, Robots.scaffold(19, -10, 2, 44, 11), at4(0), 3.4, BURST4, 1.5);
 		stands(cast, eye, HIGH4);
 		stamps(DOWN4, 1.7, FOURTH, 9);
-		Vec3 shoulder = fourth.point(SHOULDER, "armr", -10.6, 35, 0.4);
+		Vec3 shoulder = fourth.point(SHOULDER, "armr", -10.6, 35, 3.2);
 		cast.add(new Pearl(PEARL, SHOULDER, feet(PEARL).add(0, 2.4, 0), shoulder));
 		cue(SHOULDER, () -> {
 			for (int i = 0; i < 32; i++) {
@@ -686,7 +686,7 @@ final class Play extends Scene {
 		});
 
 		// and no end to it
-		huge = Robots.fifth();
+		huge = Beasts.fifth();
 		ground = new double[4];
 		for (int i = 0; i < 4; i++) {
 			double side = (i % 2 == 0 ? 1 : -1) * (26 + 16);
@@ -757,7 +757,7 @@ final class Play extends Scene {
 		cast.add(new Friend(Friend.STEVE, new Gamer(3.9, 5, 13.4, Y, -1, 0, 0, 22).look(3.9, 0.2, 11.5, Y + 4, 5.5).sneak(3.9, 4.9), empty).there(t -> t >= 3.95 && t < 4.75));
 		cast.add(new Friend(Friend.STEVE, new Gamer(4.7, 6.3, 12.8, Y, -1.6, 0, 0, 23).look(4.7, 0.2, 11.5, Y + 7, 5.5).spam(4.7, 5.5, 5), t -> bread).there(t -> t >= 4.75 && t < 5.5));
 		cast.add(new Friend(Friend.STEVE, new Gamer(5.4, 7.2, 13.6, Y, -1.4, 0, -20, 24).look(5.4, 0.2, 11.5, Y + 10, 5.5), empty).there(t -> t >= 5.5 && t < 7.05));
-		cast.add(new Friend(Friend.STEVE, rider, empty).on(t -> third.point(t, "head", 0.5, 21, 14)).there(t -> t >= THIRD && t < 22.2));
+		cast.add(new Friend(Friend.STEVE, rider, empty).on(t -> third.point(t, "head", 0.5, 20, 16.8)).there(t -> t >= THIRD && t < 22.2));
 		cast.add(new Friend(Friend.STEVE, little, empty).on(t -> little(t).add(little.at(t).at().subtract(0.0, Y, 0.0))).there(t -> t >= RISES && t < SPACE));
 	}
 
@@ -806,7 +806,7 @@ final class Play extends Scene {
 		}));
 		cast.add(new Robot(Robots.litter(34, 14, 3), eye, t -> t < SPACE ? null : new Now(OUT.add(0, 0, 13 - 1.1 * (t - SPACE)), 0, spun(6 * (t - SPACE), 3 * (t - SPACE), 0), 0, 0, 0.8f)));
 		// he does not stop, and it does not either
-		Rig small = Robots.first().bright();
+		Rig small = Beasts.first().bright();
 		cast.add(new Robot(small, eye, t -> {
 			if (t < PASSES) {
 				return null;
@@ -867,12 +867,9 @@ final class Play extends Scene {
 		for (int i = 0; i < views.size(); i++) {
 			View one = views.get(i);
 			if (one.lift == lift) {
-				double until = i + 1 < views.size() ? views.get(i + 1).from : BURST4 + 1.7;
+				double until = BURST4 + 1.7;
 				Vec3 at = one.who.at((float) one.from).at().add(0, lift - Math.ceil(lift), 0);
-				Works works = new Works();
-				if (i + 1 == views.size()) {
-					works.bursts(BURST4, new Vector3f(3, 0, -2));
-				}
+				Works works = new Works().bursts(BURST4, new Vector3f(3, 0, -2));
 				cast.add(new Robot(Robots.stand((int) Math.ceil(lift)), eye, t -> t < one.from || t >= until ? null : new Now(at, 0, new Rig.Stance(), 0, 0)).works(works));
 			}
 		}

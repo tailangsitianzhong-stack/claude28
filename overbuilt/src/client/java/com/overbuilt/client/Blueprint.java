@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.core.BlockPos;
 
 /** The plan of a robot, seen from the front, drawn in white on blue. */
 final class Blueprint {
@@ -22,12 +21,10 @@ final class Blueprint {
 		return DRAWN.computeIfAbsent(rig, key -> {
 			Int2IntOpenHashMap front = new Int2IntOpenHashMap();
 			front.defaultReturnValue(-99);
-			for (Rig.Part part : rig.parts.values()) {
-				for (long at : part.grid.cells.keySet()) {
-					int place = key(-BlockPos.getX(at), BlockPos.getY(at));
-					front.put(place, Math.max(front.get(place), BlockPos.getZ(at)));
-				}
-			}
+			rig.each(at -> {
+				int place = key(Math.round((0.5f - at.x) / rig.fine()), Math.max(0, (int) Math.floor(at.y / rig.fine())));
+				front.put(place, Math.max(front.get(place), (int) Math.floor(at.z / rig.fine())));
+			});
 			return front;
 		});
 	}
@@ -60,6 +57,7 @@ final class Blueprint {
 			graphics.fill(-97, i, 97, i + 1, 0x24ffffff);
 		}
 		Int2IntOpenHashMap front = front(rig);
+		high = Math.round(high / rig.fine());
 		int cell = 10;
 		float small = 176f / (cell * (high + 3));
 		pose.pushMatrix();
