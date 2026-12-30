@@ -28,6 +28,7 @@ final class Friend implements Role {
 	private Function<Float, ItemStack> helmet = t -> ItemStack.EMPTY;
 	private Function<Float, HumanoidModel.ArmPose> pose = t -> HumanoidModel.ArmPose.ITEM;
 	private Predicate<Float> there = t -> true;
+	private Function<Float, Vec3> place;
 	private final Gamer gamer;
 	private final Function<Float, ItemStack> holds;
 
@@ -52,6 +53,12 @@ final class Friend implements Role {
 		return this;
 	}
 
+	/** Stands there, whatever the ground is. */
+	Friend on(Function<Float, Vec3> place) {
+		this.place = place;
+		return this;
+	}
+
 	/** Only then one sees them. */
 	Friend there(Predicate<Float> there) {
 		this.there = there;
@@ -60,12 +67,12 @@ final class Friend implements Role {
 
 	@Override
 	public Vec3 at(float t) {
-		return there.test(t) ? gamer.at(t).at() : null;
+		return !there.test(t) ? null : place == null ? gamer.at(t).at() : place.apply(t);
 	}
 
 	@Override
 	public float shadow() {
-		return 0.5f;
+		return place == null ? 0.5f : 0;
 	}
 
 	@Override

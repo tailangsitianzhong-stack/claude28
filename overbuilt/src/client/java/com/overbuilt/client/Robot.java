@@ -24,6 +24,13 @@ final class Robot implements Role {
 		this.plays = plays;
 	}
 
+	/** Where a point of one of its parts is in the world; the point is told by the blocks it is made of. */
+	Vec3 point(float t, String part, double x, double y, double z) {
+		Now now = plays.apply(t);
+		Vector3f p = rig.where(now.stance, part, x, y, z).sub(0.5f, 0, 0.5f).rotateY((float) Math.toRadians(-now.yaw));
+		return now.at.add(p.x, p.y, p.z);
+	}
+
 	/** As big as they are they would not be drawn if just their feet were out of sight, so they are where the eye is. */
 	@Override
 	public Vec3 at(float t) {

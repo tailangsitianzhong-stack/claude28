@@ -1,5 +1,6 @@
 package com.overbuilt.client;
 
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -31,6 +32,33 @@ final class Grid implements BlockAndTintGetter {
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 	final Long2ObjectLinkedOpenHashMap<BlockState> cells = new Long2ObjectLinkedOpenHashMap<>();
 
+	/** How much light there is from lamps and fires around. */
+	private Long2ByteOpenHashMap glow;
+
+	private static boolean shines(BlockState state) {
+		return state.getLightEmission() > 7 || state.is(Blocks.REDSTONE_BLOCK);
+	}
+
+	private void shine() {
+		glow = new Long2ByteOpenHashMap();
+		for (var cell : cells.long2ObjectEntrySet()) {
+			if (shines(cell.getValue())) {
+				long at = cell.getLongKey();
+				for (int x = -4; x <= 4; x++) {
+					for (int y = -4; y <= 4; y++) {
+						for (int z = -4; z <= 4; z++) {
+							int far = Math.abs(x) + Math.abs(y) + Math.abs(z);
+							if (far <= 5) {
+								long key = BlockPos.offset(at, x, y, z);
+								glow.put(key, (byte) Math.max(glow.get(key), 14 - far * 2));
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
 	void set(int x, int y, int z, BlockState state) {
 		long key = BlockPos.asLong(x, y, z);
 		if (state == null || state.isAir()) {
@@ -58,6 +86,7 @@ final class Grid implements BlockAndTintGetter {
 	Map<ChunkSectionLayer, List<Face>> faces(boolean between, java.util.function.ToDoubleFunction<BlockPos> order) {
 		Map<ChunkSectionLayer, List<Face>> faces = new EnumMap<>(ChunkSectionLayer.class);
 		Minecraft client = Minecraft.getInstance();
+		shine();
 		ModelBlockRenderer renderer = new ModelBlockRenderer(true, !between, client.getBlockColors());
 		for (var cell : cells.long2ObjectEntrySet()) {
 			BlockPos pos = BlockPos.of(cell.getLongKey());
@@ -66,12 +95,13 @@ final class Grid implements BlockAndTintGetter {
 				continue;
 			}
 			boolean full = state.isSolidRender();
+			boolean lit = shines(state);
 			float when = (float) order.applyAsDouble(pos);
 			renderer.tesselateBlock((x, y, z, quad, light) -> {
 				QuadInstance copy = new QuadInstance();
 				for (int i = 0; i < 4; i++) {
 					copy.setColor(i, light.getColor(i));
-					copy.setLightCoords(i, light.getLightCoords(i));
+					copy.setLightCoords(i, lit ? 0xf000f0 : light.getLightCoords(i));
 				}
 				faces.computeIfAbsent(quad.materialInfo().layer(), layer -> new ArrayList<>()).add(new Face(quad, copy, x, y, z, full ? quad.direction() : null, when));
 			}, pos.getX(), pos.getY(), pos.getZ(), this, pos, state, client.getModelManager().getBlockStateModelSet().get(state), state.getSeed(pos));
@@ -111,7 +141,7 @@ final class Grid implements BlockAndTintGetter {
 
 	@Override
 	public int getBrightness(LightLayer layer, BlockPos pos) {
-		return layer == LightLayer.SKY ? 15 : 0;
+		return layer == LightLayer.SKY ? 15 : glow == null ? 0 : glow.get(pos.asLong());
 	}
 
 	@Override

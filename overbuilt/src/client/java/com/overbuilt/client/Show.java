@@ -80,6 +80,9 @@ public final class Show {
 		if (level == null) {
 			return;
 		}
+		if (Minecraft.getInstance().level == level) {
+			Changes.undo(level);
+		}
 		CAST.keySet().forEach(Entity::discard);
 		CAST.clear();
 		Minecraft client = Minecraft.getInstance();

@@ -180,9 +180,6 @@ final class Rig {
 	private static final QuadInstance LIT = new QuadInstance();
 	final Map<String, Part> parts = new LinkedHashMap<>();
 	final List<Leg> legs = new ArrayList<>();
-	/** How high it is when all of its blocks are there, for the order in which they come. */
-	private double high;
-	private double low;
 
 	static BlockState state(String text) {
 		return STATES.computeIfAbsent(text, key -> {
@@ -319,23 +316,25 @@ final class Rig {
 		return new Vector3f((float) x, (float) y, (float) z).mulPosition(pose(stance, 0).get(parts.get(part)));
 	}
 
-	private float order(double x, double y, double z) {
+	/** All of them in the order in which they are built, each by its height and a little by chance. */
+	private double[] ranks;
+
+	private static double height(double x, double y, double z) {
 		double noise = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
-		return (float) ((y - low) / (high - low + 1) * 0.92 + (noise - Math.floor(noise)) * 0.08);
+		return y + (noise - Math.floor(noise)) * 1.6;
+	}
+
+	/** The part of all blocks that are there before it. */
+	private float order(double x, double y, double z) {
+		int at = java.util.Arrays.binarySearch(ranks, height(x, y, z));
+		return (at < 0 ? -at - 1 : at) / (float) ranks.length;
 	}
 
 	/** Works out what it looks like; takes a moment. */
 	void bake() {
-		low = Double.MAX_VALUE;
-		high = -Double.MAX_VALUE;
+		ranks = parts.values().stream().flatMapToDouble(part -> part.grid.cells.keySet().longStream().mapToDouble(at -> height(BlockPos.getX(at), BlockPos.getY(at), BlockPos.getZ(at)))).sorted().toArray();
 		for (Part part : parts.values()) {
-			for (long at : part.grid.cells.keySet()) {
-				low = Math.min(low, BlockPos.getY(at));
-				high = Math.max(high, BlockPos.getY(at));
-			}
-		}
-		for (Part part : parts.values()) {
-			part.faces = part.grid.faces(false, pos -> order(pos.getX(), pos.getY(), pos.getZ()));
+			part.faces = part.grid.faces(false, pos -> 0);
 			part.wheels.replaceAll(one -> new Wheel(one.state, one.x, one.y, one.z, one.size, one.axis, one.speed, ((int) Math.floor(one.x) + (int) Math.floor(one.y) + (int) Math.floor(one.z) & 1) * (float) Math.PI / 8, order(one.x, one.y, one.z)));
 		}
 	}
@@ -359,6 +358,7 @@ final class Rig {
 			bake();
 		}
 		Map<Part, Matrix4f> at = pose(stance, spins);
+		float fresh = Math.max(0.012f, 1.5f / ranks.length);
 		for (Part part : parts.values()) {
 			Matrix4f m = at.get(part);
 			Vector3f from = new Matrix4f(m).invert().transformPosition(new Vector3f(eye));
@@ -371,14 +371,14 @@ final class Rig {
 			(whole ? part.faces : part.all).forEach((layer, faces) -> nodes.submitCustomGeometry(poses, type(layer), (pose, buffer) -> {
 				PoseStack each = new PoseStack();
 				for (Grid.Face face : faces) {
-					if (!whole && face.order() > built || face.full() != null && behind(face, from)) {
+					if (!whole && face.order() >= built || face.full() != null && behind(face, from)) {
 						continue;
 					}
 					each.pushPose();
 					each.mulPose(pose.pose());
 					each.translate(face.x(), face.y(), face.z());
-					if (!whole && built - face.order() < 0.02f) { // it has just been put there
-						float size = 0.4f + 0.6f * (built - face.order()) / 0.02f;
+					if (!whole && built - face.order() < fresh) { // it has just been put there
+						float size = 0.4f + 0.6f * (built - face.order()) / fresh;
 						each.translate(0.5f, 0.5f, 0.5f);
 						each.scale(size, size, size);
 						each.translate(-0.5f, -0.5f, -0.5f);
@@ -388,7 +388,7 @@ final class Rig {
 				}
 			}));
 			for (Wheel one : part.wheels) {
-				if (one.order > built) {
+				if (one.order >= built) {
 					continue;
 				}
 				poses.pushPose();
