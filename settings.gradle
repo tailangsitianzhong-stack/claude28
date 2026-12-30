@@ -38,3 +38,6 @@ include 'dreamhouse'
 
 // Checkmate: two play chess, and one of them gives his queen away. A mod of its own.
 include 'checkmate'
+
+// Eye Contact: nobody looks an enderman in the eye, but one. A mod of its own.
+include 'eyecontact'

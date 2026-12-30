@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "eyecontact",
+	"version": "${version}",
+	"name": "Eye Contact",
+	"description": "One does not look an enderman in the eye. Except for one.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.eyecontact.EyeContact"
+		],
+		"client": [
+			"com.eyecontact.client.EyeContactClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "eyecontact.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

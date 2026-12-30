@@ -1,0 +1,7 @@
+{
+	"type": "eyecontact:stage",
+	"generator": {
+		"type": "eyecontact:stage",
+		"biome": "eyecontact:stage"
+	}
+}
