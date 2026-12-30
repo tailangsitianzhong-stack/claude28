@@ -406,7 +406,13 @@ def eyes(who, p, front, high, tall, skin, colour, wide=2.0, gap=1.0):
     white = paint("white", np.full((2, 2, 3), 246.0), 0.35, 0.5)
     ball = paint("iris", iris(colour, (6, 8, 6)), 0.35, 0.5)
     bang = paint("bang", bangs() * (.62, .62, .62, 1), 1, 0, glow=0.16, clear=True)
-    who.bang = bang
+    n, l = bang.node_tree.nodes, bang.node_tree.links  # it can come slowly
+    much = n.new("ShaderNodeMath")
+    much.operation = "MULTIPLY"
+    l.new(next(k for k in n if k.type == "TEX_IMAGE").outputs[1], much.inputs[0])
+    l.new(much.outputs[0], n["Principled BSDF"].inputs["Alpha"])
+    much.inputs[1].default_value = 1
+    who.bang_much = much.inputs[1]
     lid = paint("lid", skin, 0.8, 0.2)
     for k, sign in ((0, 1), (1, -1)):
         mid = sign * (gap + wide / 2) * p

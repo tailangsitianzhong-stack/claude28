@@ -476,13 +476,26 @@ def cards(im, t, since, seed=4, n=13):
 
 # ---- the scenes
 
+def jolt(im, t, since, much=.10, fast=6.0, calm=.070, long=.24):
+    """What a new picture does when it comes too fast: up and down, once more, and it stands."""
+    a = t - since
+    if not 0 < a < long:
+        return im
+    fade = much * math.exp(-a / calm) * min(1, (long - a) / .05)
+    w = 2 * math.pi * fast
+    y, v = -fade * math.sin(w * a) * 1.5, -fade * 1.5 * (w * math.cos(w * a) - math.sin(w * a) / calm)
+    im = cv2.warpAffine(im.astype(np.float32), move(1 + .25 * fade, .5 + .18 * y, .5 + y, 8 * y)[:2], (N, N), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+    return smeared(im, .18 * v / 60 * 1.6, v / 60 * 1.6)
+
+
 def study(t):
-    im = curve(take("study", t), .03, .95, 1.1)[..., :3]
-    im = zoomed(im, bell(t, .47, .68) * .10 + bell(t, .94, 1.15) * .26 + bell(t, 1.83, 2.06) * .34)
-    im = smeared(im, .06 * bell(t, .67, .87), 0)
-    im = warp(im, move(1.03 + .015 * math.sin(t * 1.9), .5 + .006 * math.sin(t * 2.6), .5 + .006 * math.sin(t * 2.1)))
+    n = round(t * 60)
+    im = curve(take("study", t), .03, .95 if n < 40 else .80 if n < 76 else 1.0, 1.1)[..., :3].mean(2, keepdims=True) * np.ones(3, np.float32)
+    im = zoomed(im, .16 * min(1, max(0, (n - 104) / 8)) if n < 112.5 else 0)  # only the last time it is too fast to see
+    for k, much in ((13, .035), (40, .10), (76, .10), (113, .07)):
+        im = jolt(im, t, k / 60, much)
     im = dust(vignette(im, .8), t, n=22)
-    return im * (1 - ease(t, 2.34, 2.45))
+    return im * (1 - ease(t, 2.32, 2.47))
 
 
 def earth(t):
@@ -755,9 +768,9 @@ def mate(t):
 def hits():
     """The pictures that bang: number -> what of which scene is left."""
     f = {k: None for k in range(4)}
-    f[4] = lambda: edges(study(.3))
+    f[4] = lambda: edges(study(.44))
     for k, p in zip(range(5, 13), (.42, .22, .06, .035, .02, .01, .004, .002)):
-        f[k] = lambda p=p, k=k: ink(study(.3), p, True, .06 + .02 * (k - 5), 3)
+        f[k] = lambda p=p, k=k: ink(study(.44), p, True, .06 + .02 * (k - 5), 3)
     for k, p in zip(range(212, 217), (.045, .018, .007, .002, 0)):
         f[k] = lambda p=p, k=k: ink(earth(3.5), p, False, .12 + .05 * (k - 212), 20, k == 212)
     for k, p in zip(range(217, 225), (.003, .010, .014, .010, .004, 0, 0, .012)):

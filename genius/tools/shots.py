@@ -31,6 +31,11 @@ def out(t, a, b, over=0.0):
     return 1 + (c + 1) * (f - 1) ** 3 + c * (f - 1) ** 2
 
 
+def gather(t, a, b, p=1.6):
+    """Slow at first, then faster and faster; it does not slow down again."""
+    return min(1, max(0, (t - a) / (b - a))) ** p
+
+
 def mix(a, b, t):
     if isinstance(a, dict):
         return {k: (mix(a[k], b[k], t) if k in a and k in b else a.get(k, b.get(k))) for k in {**a, **b}}
@@ -74,29 +79,35 @@ class Study:
         stage.lamp((10, 0, 84), (10, 34, 62), 5000, 16)
 
     def at(self, t):
-        self.fill.data.energy = 2500 + 26000 * ease(t, .80, 1.02)  # for the eye alone
-        s = sway(t, 0.5)
-        frown = ease(t, 0.75, 1.0)
-        wide = ease(t, 1.68, 1.86)
+        """Three times: slowly, faster, faster - and at its fastest it is suddenly another picture. n: the number of the picture in the video."""
+        n = round(t * 60) + 7
+        s = sway(t, 0.15)
+        near, eye_only, inside = n >= 40, n >= 76, n >= 113
+        frown = 1.0 if near else 0.3
+        self.fill.data.energy = 19000 if eye_only else 13000 + 6000 * gather(n, 62, 76) if near else 2500
         rest = lambda k: {"hand": (k * 4.4, -7.6, -8.4), "elbow": (k * 1.0, .8, -.2)}
-        self.v.lay(dict(at=(0, 0, 4.6), chest=(s[0], 5 - 2 * frown, s[1]), head=(s[2], 6 * ease(t, .1, .5) - 5 * frown - 1, s[3] - 3 * frown), arms=(rest(1), rest(-1)), look=(0.0, -0.1),
-                        lids=(0.10 + .26 * frown - .36 * wide + blink(t, .34), .04 + .16 * frown - .2 * wide), brow=(-.10 * frown + .4 * wide, 9 * frown - 4 * wide), bang=1 if t > 1.93 else 0))
+        self.v.lay(dict(at=(0, 0, 4.6), chest=(s[0], 4, s[1]), head=(s[2], 1, -1.5 + s[3]), arms=(rest(1), rest(-1)), look=(0.0, -0.1),
+                        lids=(.17 if eye_only and not inside else .10, .05), brow=(-.04 * frown, 6 * frown), bang=1 if inside else 0))
         for k in (0, 1):
-            bpy.data.objects[f"genius pane {k}"].hide_render = t > .91
+            bpy.data.objects[f"genius pane {k}"].hide_render = near
+        self.v.bang_much.default_value = .24 * ease(n, 116, 130, 1.6)
         eye = np.array(bpy.data.objects["genius iris 0"].matrix_world.translation)
         way = self.v.head_way @ np.array([0, -1, 0])
-        face = np.array([0.0, -5, 36.0])
-        half = eye + np.array([3.4, 0, -1.0])
-        # (when, where it looks, how wide)
-        a, b, c, d, e = (np.array([0, -4, 32.0]), 50), (face + [0, 0, -1.4], 40), (half, 20), (eye + [0.2, 0, .2], 5.4), (eye, 1.72)
-        cuts = [(0.36, .56, b), (.56, .74, c), (.82, 1.02, d), (1.72, 1.92, e)]
-        to, wide = a[0], math.log(a[1] - 3 * ease(t, 0, .4, 1.5))
-        for s0, s1, (p, w) in cuts:
-            f = ease(t, s0, s1, 2.4)
-            to, wide = to + (p - to) * f, wide + (math.log(w) - wide) * f
-        wide = math.exp(wide) * (1 - .05 * (t % .5))
+        # where the eye is in the picture (0..1) and how wide the picture is
+        if inside:
+            x, y, wide = .50, .50, 1.64 - .09 * (n - 113) / 34
+        elif eye_only:
+            f = gather(n, 103, 113)
+            x, y, wide = .47 + .03 * f, .47 + .03 * f, 4.4 * (1 - .06 * (n - 76) / 27) * .50 ** f
+        elif near:
+            f = gather(n, 61, 76)
+            x, y, wide = .26 + .17 * f, .36 + .03 * f, 19.5 * (1 - .05 * min(1, (n - 40) / 21)) * .27 ** f
+        else:
+            f = gather(n, 27, 40)
+            x, y, wide = .545 - .25 * f, .47 - .09 * f, 50 * (1 - .05 * min(1, (n - 13) / 14)) * .37 ** f
+        to = eye + np.array([(.5 - x) * wide, 0, (y - .5) * wide])
         flat = min(1, max(0, (math.log(40) - math.log(wide)) / (math.log(40) - math.log(3))))
-        look = rot(X, 0) @ np.array([0, -1, 0]) * (1 - flat) + way * flat
+        look = np.array([0, -1, 0]) * (1 - flat) + way * flat
         look = look / np.linalg.norm(look)
         stage.camera(to + look * max(1.15 * wide, .9) + Z * wide * .06 * (1 - flat), to, wide)
 
