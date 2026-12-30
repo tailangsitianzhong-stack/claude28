@@ -13,6 +13,9 @@ public final class Stage {
 	private Stage() {}
 
 	public static BlockState state(int x, int y, int z) {
+		if (Plains.ON) {
+			return Plains.state(x, y, z);
+		}
 		BlockState state = House.BLOCKS.get(new BlockPos(x, y, z));
 		if (state == null) {
 			state = Terrain.state(x, y, z);
