@@ -33,7 +33,7 @@ def grade(job):
         raise SystemExit(f"no picture {path}")
     a = cv2.resize(a, (W, H), interpolation=cv2.INTER_LANCZOS4).astype(np.float32) / 255
     a = np.clip(a + .35 * (a - cv2.GaussianBlur(a, (0, 0), 1.4)), 0, 1)
-    a = np.power(a, .84)  # lighter in the middle, and then more contrast
+    a = np.power(a, .77)  # lighter in the middle, and then more contrast
     a = a + .30 * a * (1 - a) * (2 * a - 1) * 2
     g = a.mean(-1, keepdims=True)
     a = g + (a - g) * 1.14
@@ -92,6 +92,7 @@ def sound(folder, music, start, out):
     once("random/pop", 8.70, .45)
     once("entity/wind_charge/wind_burst2", 13.02, .22)
     once("item/armor/equip_generic2", 13.68, .9)
+    x = np.tanh(x * 2.3 / .9) * .9  # as loud as a video has to be, without any needle
     if music:
         m = read(music, start)[:n]
         x[:len(m)] = x[:len(m)] * .45 + m * .8
