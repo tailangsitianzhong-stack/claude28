@@ -22,11 +22,11 @@ import net.minecraft.world.phys.Vec3;
 /** The other player, as one sees other players in the game: drawn by the game itself. */
 final class Friend implements Role {
 	static final PlayerSkin STEVE = skin(Identifier.withDefaultNamespace("entity/player/wide/steve"));
-	static final PlayerSkin ALEX = slim("alex");
-	static final PlayerSkin NOOR = slim("noor");
-	static final PlayerSkin EFE = slim("efe");
-	static final PlayerSkin KAI = skin(Identifier.withDefaultNamespace("entity/player/wide/kai"));
-	static final PlayerSkin ZURI = skin(Identifier.withDefaultNamespace("entity/player/wide/zuri"));
+	static final PlayerSkin PHONES = skin(EyeContact.id("entity/phones"));
+	static final PlayerSkin FROG = skin(EyeContact.id("entity/frog"));
+	static final PlayerSkin KNIGHT = skin(EyeContact.id("entity/knight"));
+	static final PlayerSkin SUIT = skin(EyeContact.id("entity/suit"));
+	static final PlayerSkin HEN = skin(EyeContact.id("entity/hen"));
 	/** White all over, and a face that says nothing. */
 	static final PlayerSkin MINER = skin(EyeContact.id("entity/miner"));
 	private final PlayerSkin skin;
@@ -38,10 +38,6 @@ final class Friend implements Role {
 
 	private static PlayerSkin skin(Identifier picture) {
 		return new PlayerSkin(new ClientAsset.ResourceTexture(picture), null, null, PlayerModelType.WIDE, true);
-	}
-
-	private static PlayerSkin slim(String name) {
-		return new PlayerSkin(new ClientAsset.ResourceTexture(Identifier.withDefaultNamespace("entity/player/slim/" + name)), null, null, PlayerModelType.SLIM, true);
 	}
 
 	Friend(PlayerSkin skin, Gamer gamer, Function<Float, ItemStack> holds) {

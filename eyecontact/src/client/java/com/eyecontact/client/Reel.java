@@ -2,7 +2,7 @@ package com.eyecontact.client;
 
 /** All of the clips, in their order. */
 final class Reel {
-	static final Clip[] CLIPS = {new Other.Alex(0), new Other.Noor(1), new Other.Efe(2), new Other.Kai(3), new Other.Zuri(4), new Bro(5 * Other.LASTS)};
+	static final Clip[] CLIPS = {new Other.Phones(0), new Other.Frog(1), new Other.Knight(2), new Other.Suit(3), new Other.Hen(4), new Bro(5 * Other.LASTS)};
 	static final float END = CLIPS[CLIPS.length - 1].to;
 
 	private Reel() {}
