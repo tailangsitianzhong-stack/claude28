@@ -160,7 +160,7 @@ def metal(x, seed):
     for k in range(1, 7):
         v += r.normal() / k ** 0.5 * np.cos(2 * math.pi * k * x + r.uniform(0, 7))
     v = (v - v.min()) / (v.max() - v.min())
-    return np.interp(v, [0, 0.22, 0.36, 0.50, 1], [0.02, 0.10, 0.62, 0.97, 1.0])
+    return np.interp(v, [0, 0.10, 0.22, 0.36, 1], [0.03, 0.15, 0.72, 0.99, 1.0])
 
 
 @lru_cache(None)
@@ -540,11 +540,11 @@ def onto(a, corners):
 
 def face(t):
     u = t - 5.06
-    him = curve(take("face", t), .03, .84, 1.0)
+    him = curve(take("face", t), .02, .60, .92)
     him = warp(him, move(1.02 + .05 * u, .5, .5 + .01 * u))
     him[..., :3] = him[..., :3].mean(2, keepdims=True)
-    im = np.full((N, N, 3), .035, np.float32)
-    im += columns("!!", 9, (.06, .19, .81, .94), -.12 + .22 * u, .20, 1.5)
+    im = np.full((N, N, 3), .075, np.float32)
+    im += columns("!!", 9, (.06, .19, .81, .94), -.12 + .22 * u, .26, 1.5)
     im = over(im, him)
     # what he sees before him: the board, square by square, on his own forehead
     k = min(3, int(max(0, u - .10) / .22))
@@ -558,7 +558,7 @@ def face(t):
         w = words(s, max(1, round(px * N / 1080)))
         g = warp(w, move(1, x + .10 * (u - .5) * (1 if x < .5 else -1), y, a - 6 * u, size=w.shape[::-1]))
         im = im + g[..., None] * .42 * ease(u, .2, .35)
-    men = curve(take("board", t), .03, .70)  # the men stand between him and us, much too near to be sharp
+    men = curve(take("board", t), .02, .50)  # the men stand between him and us, much too near to be sharp
     men[..., :3] = men[..., :3].mean(2, keepdims=True)
     men = warp(men, move(1.55 + .1 * u, .5, 1.13 - .06 * u, -4 + 5 * u))
     men = cv2.GaussianBlur(men, (0, 0), (.007 + .008 * u) * N)
@@ -582,7 +582,7 @@ def worry(t):
     im = cv2.GaussianBlur(im, (0, 0), .8 * N / 1080)
     fine = np.hypot(cx - x0, cy - y0)[..., None]
     im = im * np.clip(fine * 7, 0, 1)
-    him = curve(take("worry", t), .04, 1.02)
+    him = curve(take("worry", t), .04, .96)
     him = paper(warp(him, move(1.06 + .10 * lean, .52 + .10 * lean, .60 - .01 * lean, 3 * lean)), .0065)
     shadow = cv2.GaussianBlur(np.roll(him[..., 3], (int(.012 * N), int(.02 * N)), (0, 1)), (0, 0), .016 * N)
     im = over(im * (1 - .6 * shadow[..., None]), him)
@@ -613,7 +613,7 @@ def fall(t):
     d = 1 / (1 + .42 * x - .18 * y)
     x, y = x * d * 1.0, y * d * .78
     im = clock(x, y, .20 * u, .26 * u, True, 1, 2.3)
-    paperish = .93 + .05 * ragged(12) * .5
+    paperish = 1.04 + .05 * ragged(12) * .5
     im = np.where(im > .5, im * paperish, im)
     im = np.where(im > .5, np.minimum(1, im + .12 * warp(sums(), move(1.05 + .05 * u, .5 - .02 * u, .5 + .02 * u))), im)
     far, ang = np.hypot(x, y), np.arctan2(x, -y)
