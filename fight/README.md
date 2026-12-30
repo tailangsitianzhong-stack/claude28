@@ -30,6 +30,7 @@ python tools/still.py <textures> <mod sources> <mod pictures> pics/still.png 119
 python tools/still.py <textures> <mod sources> <mod pictures> pics/end.png 1192 64 hydra
 python tools/ranks.py <textures> <mod sources> <mod pictures> pics/ranks 1080 40
 python tools/edit.py <takes> pics <old picture> <music> <textures> out.mp4
+python tools/sounds.py out.mp4 <music> <pop.ogg or anvil_land.ogg of the game> <pickup or anvil> out_with_sounds.mp4
 ```
 
 The music goes from its beginning to 4.83 s and on from 19.32 s; one beat is 0.60365 s, and the hardest clap comes 2.75 beats into every four. Neither the mod, the picture nor the music is stored here.
