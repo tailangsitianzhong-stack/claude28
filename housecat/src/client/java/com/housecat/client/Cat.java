@@ -218,6 +218,50 @@ final class Cat implements Role {
 		return ends + (k < free ? k : 2 * free - 1 - k);
 	}
 
+	/** One moment of a dance: all of it in blocks around where the camera is, x to the right, y up, z towards whoever looks. */
+	static void dances(Moves.Moment m, double pixel, PoseStack poses, SubmitNodeCollector nodes, int light) {
+		if (model == null) {
+			bake();
+		}
+		poses.pushPose();
+		poses.scale((float) (pixel * 16), (float) (pixel * 16), (float) (pixel * 16));
+		Limbs limbs = new Limbs(poses, nodes, RenderTypes.entityCutout(SKIN), light);
+		Vector3f[] back = Limbs.bow(m.neck(), m.neckDown(), m.hip(), m.hipDown(), 40);
+		double long_ = 0;
+		for (int i = 1; i < back.length; i++) {
+			long_ += back[i].distance(back[i - 1]);
+		}
+		int many = Math.max(8, (int) Math.round(long_ / 2));
+		limbs.tube(back, m.chest(), m.belly(), many, 2, i -> body[which(i, many, 8, 3)], u -> 0.9 + 0.1 * Math.exp(-Math.pow((u - 0.2) / 0.2, 2)) - 0.16 * Math.exp(-Math.pow((u - 0.62) / 0.2, 2)) - 0.18 * Math.exp(-Math.pow(u / 0.09, 2)));
+		limbs.part(head, m.head(), new Vector3f(m.headUp()).negate(), m.face(), 1, 1, 1);
+		Vector3f throat = new Vector3f(m.neck()).add(new Vector3f(m.neckDown()).mul(0.8f));
+		limbs.tube(new Vector3f[] {new Vector3f(m.head()).add(new Vector3f(m.headUp()).mul(-0.6f)), throat}, m.face(), m.chest(), 2, 2, i -> body[1], u -> 0.58);
+		for (int i = 0; i < 2; i++) {
+			Vector3f[] l = m.legs()[i];
+			int bones = Math.max(5, (int) Math.round((l[0].distance(l[1]) + l[1].distance(l[2])) / 1.3));
+			limbs.tube(new Vector3f[] {l[0], l[1], l[2]}, l[4], l[4], bones, 1, k -> leg[which(k, bones, 5, 1)], u -> 1 + 0.4 * Math.max(0, 1 - u * 1.8));
+			Vector3f toe = new Vector3f(l[2]).add(new Vector3f(l[3]).mul(1.5f));
+			limbs.tube(new Vector3f[] {new Vector3f(l[2]).add(new Vector3f(l[3]).mul(-0.7f)), toe}, l[5], l[5], 1, 2, k -> foot, u -> 1.06);
+			limbs.part(foot, new Vector3f(toe).add(new Vector3f(l[3]).mul(-0.1f)), l[3], l[5], 1.12, 0.7, 1);
+
+			Vector3f[] a = m.arms()[i];
+			int parts = Math.max(8, (int) Math.round((a[0].distance(a[1]) + a[1].distance(a[2])) / 1.2));
+			limbs.tube(new Vector3f[] {a[0], a[1], a[2]}, m.chest(), m.chest(), parts, 1, k -> arm[which(k, parts, 8, 2)], u -> 0.98);
+			Vector3f palm = a[3];
+			Vector3f across = a[4];
+			Vector3f flat = new Vector3f(palm).cross(across);
+			limbs.part(paw, new Vector3f(a[2]).add(new Vector3f(palm).mul(-0.3f)), palm, flat, 1.2, 1, 0.9);
+			for (int k = 0; k < 4; k++) {
+				double aside = k - 1.5;
+				Vector3f root = new Vector3f(a[2]).add(new Vector3f(palm).mul(1.5f)).add(new Vector3f(across).mul((float) (0.62 * aside)));
+				Vector3f tip = new Vector3f(root).add(new Vector3f(palm).mul((float) (2.3 - 0.25 * aside * aside))).add(new Vector3f(across).mul((float) (0.45 * aside)));
+				limbs.tube(new Vector3f[] {root, tip}, flat, flat, 2, 1, n -> claw, u -> 0.72 - 0.18 * u);
+			}
+		}
+		limbs.tube(m.tail(), m.belly(), m.belly(), 16, 1, k -> tail[k / 2], u -> 1);
+		poses.popPose();
+	}
+
 	private static Vector3f lean(double degrees) {
 		return v(0, Math.cos(Math.toRadians(degrees)), Math.sin(Math.toRadians(degrees)));
 	}

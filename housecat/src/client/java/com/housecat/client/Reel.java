@@ -2,7 +2,7 @@ package com.housecat.client;
 
 /** All of the clips, in their order. */
 final class Reel {
-	static final Clip[] CLIPS = {new Play()};
+	static final Clip[] CLIPS = {Moves.FILE == null ? new Play() : new Dance()};
 	static final float END = CLIPS[CLIPS.length - 1].to;
 
 	private Reel() {}

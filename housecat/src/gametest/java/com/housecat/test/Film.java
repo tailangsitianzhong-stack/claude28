@@ -61,7 +61,7 @@ final class Film {
 		int to = Watch.number("CAT_FILM_TO", 9999);
 		context.runOnClient(client -> client.options.gamma().set(0.6));
 		context.getInput().resizeWindow(WIDTH, HEIGHT);
-		context.runOnClient(client -> client.options.cloudStatus().set(CloudStatus.FANCY));
+		context.runOnClient(client -> client.options.cloudStatus().set(System.getenv("CAT_DANCE") == null ? CloudStatus.FANCY : CloudStatus.OFF));
 		server.runCommand("execute as @p at @s run housecat start");
 		context.waitFor(client -> Show.plays() && Show.clock() >= 0, 1600);
 		System.out.println("[film] begins");
