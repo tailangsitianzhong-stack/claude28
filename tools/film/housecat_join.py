@@ -10,6 +10,7 @@ import sys
 import tempfile
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+FLASH = 0.3  # seconds in which the red goes away again that all of the picture is at the cut
 CUT = 408   # pictures of the horror, sixty a second: the two halves have just come apart
 
 horror, dance, out = sys.argv[1:4]
@@ -29,8 +30,10 @@ with tempfile.TemporaryDirectory() as folder:
     graph = ';'.join([
         f'[0:v]trim=end_frame={CUT},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[a]',
         f'[1:v]pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p,setsar=1,setpts=PTS-STARTPTS[b]',
-        '[a][b]concat=n=2:v=1:a=0[c]',
-        f'[c][2:v]overlay=x={right - 18 - w}:y={bottom - 14 - h},format=yuv420p[v]',
+        '[a][b]concat=n=2:v=1:a=0,scale=in_color_matrix=bt709:in_range=tv,format=gbrp[c]',
+        f'color=c=0xff0000:s={W}x{H}:r=60:d={FLASH},format=gbrap,fade=t=out:st=0:d={FLASH}:alpha=1,setpts=PTS+{s}/TB[r]',
+        f'[c][r]overlay=eof_action=pass:format=gbrp[d]',
+        f'[d][2:v]overlay=x={right - 18 - w}:y={bottom - 14 - h}:format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]',
         f'[0:a]aresample=48000,atrim=end={s + 0.3},afade=t=out:st={s}:d=0.3[p]',
         f'[1:a]aresample=48000,volume=-4.5dB,adelay={round(s * 1000)}:all=1[q]',
         '[p][q]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.89:level=false[s]'])
