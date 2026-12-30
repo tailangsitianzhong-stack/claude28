@@ -28,3 +28,23 @@ Measured, not guessed, where a number is given. Why something did well is a gues
 5. Every repetition has to look different at a glance.
 6. Show with light or colour where to look.
 7. End in the middle of the movement.
+
+## Phonk and funk edits on TikTok (looked at on 30 December 2026)
+
+Eleven edits, measured picture by picture. Seven of Minecraft (1.2 to 6.6 million views, one more of 0.2) and three with NO SIGNAL FUNK, the track of `fight/` (367 to 615 thousand views, all put up between 17 and 28 December).
+
+| | theirs | `fight/` |
+|---|---|---|
+| Pictures blurred by movement (six edits) | 13 to 32 % | 1 % |
+| Longest time nothing moves at all | 0.2 to 0.6 s, once 1.0 s of black before the break | 1.8 s and 2.7 s |
+| Between two cuts, after the break | 0.2 to 0.6 s in the fast ones | 0.6 to 1.8 s |
+| Loudness | -7.7 to -10.4 LUFS mostly, -15 to -16 in three | -7.9 LUFS |
+| Length | 15 to 37 s, one of 139 s | 14.5 s |
+
+- **From shot to shot:** the old shot speeds up and smears in the last 3 or 4 pictures of 30 a second, the new one comes in smeared and too large, and settles within 5 to 8. Hardly ever a plain cut.
+- **Before the break** it gets dark, or red, or black; then white, and the new thing appears.
+- **Every shot one colour** (red, violet, grey), the corners dark, a little glow.
+- **The figure is cut out:** the background changes behind it on the beat, or the next one jumps out in front of the old picture.
+- **One thing is being collected or gets stronger** from beat to beat; one waits for the last one.
+
+NO SIGNAL FUNK after the break: a kick on every beat, and in each bar of four the hardest clap a quarter beat before the fourth (beat 2.75). A blow belongs there too.
