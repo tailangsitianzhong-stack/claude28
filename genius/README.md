@@ -22,4 +22,4 @@ v/bin/python -B tools/edit.py <takes> <textures> <video with the music> out/mine
 ```
 
 `<textures>` is `assets/minecraft/textures` out of the game's own jar. Neither those, nor the music, nor the pictures are in git.
-The times in `START` and `WORDS` in `edit.py` follow the music.
+The times in `START` in `edit.py` follow the music. There are no subtitles (the user does not want them); the words behind him belong to the picture.

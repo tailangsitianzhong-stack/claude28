@@ -20,8 +20,6 @@ N = int(sys.argv[6]) if len(sys.argv) > 6 else 1080
 END = 19.0
 MARK = "@Minefoot"
 START = dict(study=0.12, earth=2.44, hold=3.76, face=5.08, board=5.08, worry=6.07, fall=7.28, tumble=7.28, point=9.45, giant=10.42, bow=11.93, think=14.25, reach=15.35)
-WORDS = [(0.48, 1.74, "HE IS THINKING"), (1.84, 2.40, "BRILLIANT"), (2.62, 3.45, "THE WHOLE WORLD"), (3.72, 4.85, "IN HIS HANDS"), (5.16, 6.03, "IQ 9999"), (6.28, 7.05, "NO TIME LEFT"), (7.36, 8.12, "HE FALLS"),
-         (8.18, 9.28, "WITH STYLE"), (9.94, 10.62, "HEY, YOU"), (10.98, 11.84, "STEVE"), (12.05, 12.74, "THANK YOU"), (12.80, 14.18, "FOR THE GAME"), (14.72, 15.62, "HE STILL THINKS"), (15.90, 16.62, "HE CAN WIN"), (17.10, 18.20, "ONE LAST MOVE")]
 GOLD = (232, 184, 62)
 rng = np.random.default_rng(5)
 cv2.setNumThreads(1)
@@ -154,24 +152,6 @@ def words(s, px=1):
         parts += [g[:, :used[-1] + 1] if len(used) else np.zeros((8, 3), bool), np.zeros((8, 1), bool)]
     a = np.concatenate(parts[:-1], 1).astype(np.float32)
     return a.repeat(px, 0).repeat(px, 1)
-
-
-def caption(im, t):
-    for a, b, s in WORDS:
-        if a <= t < b:
-            px = max(1, round(N / 1080 * 5))
-            w = words(s, px)
-            pad = 3 * px
-            box = np.zeros((w.shape[0] + 2 * pad - px, w.shape[1] + 2 * pad), np.float32)
-            box[pad:pad + w.shape[0], pad:pad + w.shape[1]] = w
-            up = out(t, a, a + 0.16, 0.8)
-            y = int(N * 0.955 - box.shape[0] / 2 + (1 - up) * N * 0.045)
-            x = (N - box.shape[1]) // 2
-            h = min(box.shape[0], N - y)
-            colour = np.array(GOLD, np.float32) / 255 if s == "STEVE" else np.ones(3, np.float32)
-            much = min(1, (t - a) / 0.05 + 0.3)
-            im[y:y + h, x:x + box.shape[1]] = im[y:y + h, x:x + box.shape[1]] * (1 - much) + much * box[:h, :, None] * colour
-    return im
 
 
 # ---- the clock without an end
@@ -631,7 +611,7 @@ def square(t):
     r = np.random.default_rng(int(t * 24))
     grain = cv2.resize(r.normal(size=(N // 2, N // 2)).astype(np.float32), (N, N), interpolation=cv2.INTER_LINEAR)
     im = im + (grain * .022 * np.clip(im.mean(2) * 3, .25, 1))[..., None]
-    im = caption(np.ascontiguousarray(im), t)
+    im = np.ascontiguousarray(im)
     w = words(MARK, max(1, round(3 * N / 1080)))
     y, x = int(.030 * N), N - w.shape[1] - int(.028 * N)
     part = im[y:y + w.shape[0], x:x + w.shape[1]]
