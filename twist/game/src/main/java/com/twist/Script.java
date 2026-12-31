@@ -32,7 +32,9 @@ final class Script implements Runnable {
 		});
 		world(Twist.word("TWIST_WORLD", "twist"));
 		System.out.println("[twist] in the world");
-		if (what.equals("scout")) {
+		if (what.equals("flat")) {
+			flat();
+		} else if (what.equals("scout")) {
 			scout();
 		} else if (what.equals("map")) {
 			map();
@@ -81,6 +83,45 @@ final class Script implements Runnable {
 				});
 			}
 		}
+	}
+
+	/** The most even places of plains, 100 wide and 150 long, around TWIST_WHERE. */
+	private void flat() {
+		String[] at = Twist.word("TWIST_WHERE", "0 0").split(" ");
+		stage.server(player -> {
+			var level = player.level();
+			var source = level.getChunkSource();
+			int step = 16, many = Twist.number("TWIST_FAR_OFF", 2400) / step;
+			int[][] high = new int[many][many];
+			for (int i = 0; i < many; i++) {
+				for (int k = 0; k < many; k++) {
+					int x = Integer.parseInt(at[0]) + (i - many / 2) * step, z = Integer.parseInt(at[1]) + (k - many / 2) * step;
+					int y = source.getGenerator().getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, source.randomState());
+					String biome = level.getUncachedNoiseBiome(x >> 2, y >> 2, z >> 2).unwrapKey().map(b -> b.identifier().getPath()).orElse("");
+					high[i][k] = biome.equals("plains") && y > 63 ? y : biome.equals("forest") && y > 63 ? y + 1000 : -1000;
+				}
+			}
+			java.util.List<String> all = new java.util.ArrayList<>();
+			for (int i = 0; i + 9 < many; i++) {
+				for (int k = 0; k + 13 < many; k++) {
+					int low = 9999, up = -9999, woods = 0;
+					for (int a = 0; a <= 9; a++) {
+						for (int b = 0; b <= 13; b++) {
+							int y = high[i + a][k + b];
+							woods += y > 900 ? 1 : 0;
+							y = y > 900 ? y - 1000 : y;
+							low = Math.min(low, y);
+							up = Math.max(up, y);
+						}
+					}
+					if (low > 0) {
+						all.add(String.format("%03d\t%d woods\tfrom %d to %d\tmiddle %d %d", up - low, woods, low, up, Integer.parseInt(at[0]) + (i + 4 - many / 2) * step + 8, Integer.parseInt(at[1]) + (k + 6 - many / 2) * step + 8));
+					}
+				}
+			}
+			all.stream().sorted().limit(12).forEach(s -> System.out.println("[twist] flat " + s));
+			return null;
+		});
 	}
 
 	/** The ground as letters: how high it is above the lowest, T where a trunk stands. */

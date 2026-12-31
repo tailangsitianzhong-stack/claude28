@@ -17,7 +17,9 @@ final class Takes {
 			switch (name) {
 				case "look" -> look();
 				default -> {
-					if (name.startsWith("h_")) {
+					if (name.startsWith("t_")) {
+						new Town(stage, this).run(name);
+					} else if (name.startsWith("h_")) {
 						new House(stage, this).run(name);
 					} else {
 						new Garden(stage, this).run(name);

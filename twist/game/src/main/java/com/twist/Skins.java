@@ -35,6 +35,20 @@ public final class Skins {
 		return MADE.computeIfAbsent("steve" + step, k -> make(k, steve(step)));
 	}
 
+	/** One of those that come with the game, or "friend". */
+	static PlayerSkin named(String name) {
+		return MADE.computeIfAbsent(name, k -> {
+			if (name.equals("friend")) {
+				return make(k, friend());
+			}
+			try (var in = Minecraft.getInstance().getResourceManager().open(Identifier.withDefaultNamespace("textures/entity/player/wide/" + name + ".png"))) {
+				return make("wide_" + name, NativeImage.read(in));
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		});
+	}
+
 	private static PlayerSkin make(String name, NativeImage image) {
 		Identifier id = Identifier.fromNamespaceAndPath("twist", "skins/" + name);
 		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> name, image));
