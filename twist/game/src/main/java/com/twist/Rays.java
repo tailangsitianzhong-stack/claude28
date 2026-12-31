@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,17 +20,21 @@ final class Rays {
 	/** How far the tick has gone; NaN: no rays. */
 	static volatile float part = Float.NaN;
 	private static final double FAR = 48;
+	/** Like the game's own debug_quads, but drawn in the order in which they come: sorted piece by piece, rays which cross look patchy. */
+	private static final RenderType LIGHT = RenderType.create("twist_light", RenderSetup.builder(RenderPipelines.DEBUG_QUADS).createRenderSetup());
 
-	private record Band(Vec3 from, Vec3 to, double wide, int middle, int edge, boolean always) {
+	private record Band(Vec3 from, Vec3 to, double wide, int middle, int edge, boolean always, int layer) {
 	}
 
-	private record Look(Folk who, LivingEntity seen, double yaw, double pitch, Vec3 neck, Vec3 from, Vec3 way, double reach) {
+	private record Look(Folk who, LivingEntity seen, Vec3 point, double yaw, double pitch, Vec3 neck, Vec3 from, Vec3 way, double reach) {
 	}
 
 	/** How strongly it glows where they end. */
 	static volatile double strong = 1;
 	/** How strong the rays are of those whom it is not about. */
 	static volatile double others = 1;
+	/** Whoever looks near this looks exactly there, and nobody stands in the way; null: no such place. */
+	static volatile Vec3 there;
 	/** How near to the lens a ray is gone. */
 	static volatile double gone = 1.8;
 
@@ -89,12 +95,20 @@ final class Rays {
 					end = from.add(way.scale(down));
 				}
 			}
-			if (folk.target(part) != null) {
-				end = folk.target(part);
+			Vec3 point = folk.target(part);
+			if (point == null && there != null) {
+				double on = there.subtract(from).dot(way);
+				if (on > 0 && from.add(way.scale(on)).distanceTo(there) < 0.6) {
+					point = there;
+				}
+			}
+			if (point != null) {
+				end = point;
 				seen = null;
 			}
-			looks.add(new Look(folk, seen, yaw, pitch, neck, from, way, end.subtract(from).length()));
+			looks.add(new Look(folk, seen, point, yaw, pitch, neck, from, way, end.subtract(from).length()));
 		}
+		looks.sort(java.util.Comparator.comparingDouble(l -> -l.from.distanceTo(eye)));
 		for (Look look : looks) {
 			double reach = look.reach;
 			boolean meets = false;
@@ -111,21 +125,22 @@ final class Rays {
 			if (plain == 0) {
 				continue;
 			}
-			Vec3 target = look.who.target(part);
+			Vec3 target = look.point;
 			for (int s = -1; s <= 1; s += 2) {
 				Vec3 a = point(look.neck, look.yaw, look.pitch, s * 1.5, up, 4.1);
 				Vec3 b = target == null ? a.add(look.way.scale(reach)) : target.add(a.subtract(look.from).scale(0.25));
-				bands.add(new Band(a, b, 0.12, colour, (int) (0x58 * plain), always));
-				bands.add(new Band(a, b, 0.026, colour, (int) (0xE8 * plain), always));
-				bands.add(new Band(a, b, 0.010, 0xFFFFFF, (int) (0xF0 * plain), always));
+				bands.add(new Band(a, b, 0.12, colour, (int) (0x58 * plain), always, 0));
+				bands.add(new Band(a, b, 0.026, colour, (int) (0xE8 * plain), always, 0));
+				bands.add(new Band(a, b, 0.010, 0xFFFFFF, (int) (0xF0 * plain), always, 0));
 				Vec3 dot = b.subtract(b.subtract(a).normalize().scale(0.03));
-				bands.add(new Band(dot, null, (meets ? 0.42 : 0.24) * faint, colour, (int) (0x90 * faint * plain), true));
-				bands.add(new Band(dot, null, (meets ? 0.13 : 0.055) * Math.sqrt(faint), 0xFFFFFF, (int) (0xF0 * plain), true));
+				bands.add(new Band(dot, null, (meets ? 0.42 : 0.24) * faint, colour, (int) (0x90 * faint * plain), true, 3));
+				bands.add(new Band(dot, null, (meets ? 0.13 : 0.055) * Math.sqrt(faint), 0xFFFFFF, (int) (0xF0 * plain), true, 3));
 			}
 		}
+		bands.sort(java.util.Comparator.comparingInt(Band::layer));
 		PoseStack pose = event.getPoseStack();
 		Vec3 look = Vec3.directionFromRotation(Eye.now.pitch(), Eye.now.yaw());
-		event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.debugQuads(), (at, out) -> bands.forEach(b -> band(at, out, b, eye, look)));
+		event.getSubmitNodeCollector().submitCustomGeometry(pose, LIGHT, (at, out) -> bands.forEach(b -> band(at, out, b, eye, look)));
 	}
 
 	private static void band(PoseStack.Pose at, VertexConsumer out, Band b, Vec3 eye, Vec3 look) {
@@ -146,11 +161,12 @@ final class Rays {
 		}
 		Vec3 way = b.to.subtract(b.from);
 		boolean soft = b.wide > 0.1;
-		int steps = Math.max(1, (int) Math.ceil(way.length() / 0.8)); // it turns to the camera along its way
+		double long_ = way.length();
+		int steps = Math.max(1, (int) Math.ceil(long_ / 0.8)); // it turns to the camera along its way; counted from its end, so that rays which end together lie in the same order all along
 		int[] in_ = new int[steps + 1], rim_ = new int[steps + 1];
 		Vec3[] side = new Vec3[steps + 1], middle = new Vec3[steps + 1];
 		for (int i = 0; i <= steps; i++) {
-			middle[i] = from.add(way.scale(i / (double) steps));
+			middle[i] = from.add(way.scale(Math.max(0, 1 - (steps - i) * 0.8 / Math.max(long_, 0.001))));
 			side[i] = way.cross(middle[i]).normalize().scale(Math.max(b.wide, middle[i].length() * 0.0012 * b.wide / 0.026)); // and never gets thinner than one can see
 			double there = b.always ? 1 : Math.clamp((middle[i].length() - gone) / (gone + 0.4), 0, 1); // right before the lens it would hide everything
 			in_[i] = (int) (b.edge * there) << 24 | b.middle;

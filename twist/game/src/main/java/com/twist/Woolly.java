@@ -10,6 +10,8 @@ final class Woolly extends Sheep {
 	private final float yaw;
 	/** Where it holds its head. */
 	volatile float looks, up;
+	/** How far along z it goes in a tick. */
+	double walks;
 
 	Woolly(double x, double y, double z, float yaw) {
 		super(EntityTypes.SHEEP, Minecraft.getInstance().level);
@@ -26,8 +28,12 @@ final class Woolly extends Sheep {
 	@Override
 	public void tick() {
 		float before = yHeadRot, high = getXRot();
+		double from = z + walks * Math.max(0, Folk.now - 1), to = z + walks * Folk.now;
+		setPos(x, y, to);
+		zo = from;
 		super.tick();
-		setPos(x, y, z);
+		setPos(x, y, to);
+		zOld = zo = from;
 		setDeltaMovement(0, 0, 0);
 		setYRot(yaw);
 		yRotO = yaw;

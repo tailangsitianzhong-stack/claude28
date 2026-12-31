@@ -17,7 +17,7 @@ WORDS = [(0, "In this town", 1000), (.78, "you can see", 1000), (1.32, "where", 
          (3.1, "So nobody", 1420), (3.62, "can cheat", 1420), (4.12, "on a test", 1420), (5.6, "", 0),
          (5.8, "Boyfriends", 1440), (6.45, "are never", 1440), (6.9, "safe", 1440), (8.3, "", 0),
          (8.6, "And in interviews", 1062), (9.55, "everyone knows", 1062), (10.3, "what you're", 1062), (10.75, "really looking at", 1062), (12.35, "", 0),
-         (12.7, "But the one", 1440), (13.2, "everyone looks at", 1440), (13.9, "the most", 1440), (SEEN, "is the town's", 330), (SEEN + .6, "SHEEP", 330), (SEEN + 1.7, "", 0)]
+         (12.7, "But the one", 1440), (13.2, "everyone looks at", 1440), (13.9, "the most", 1440), (SEEN, "is the town's", 1490), (SEEN + .6, "SHEEP", 1480), (SEEN + 1.7, "", 0)]
 
 
 def text(words, size, edge):

@@ -101,7 +101,8 @@ final class Town extends Scene {
 				folk.add(one);
 			}
 			if (name.equals("t_sheep")) {
-				woolly = new Woolly(X + 0.5, Y, Z + 0.5 + SQUARE, 180);
+				woolly = new Woolly(X + 0.5, Y, Z + 0.5 + FROM, 0);
+				woolly.walks = WALKS;
 				woolly.setId(899999);
 				level.addEntity(woolly);
 			}
@@ -120,17 +121,16 @@ final class Town extends Scene {
 		film = new Film(stage, name);
 		film.camera = (t, part) -> {
 			Rays.part = near ? Float.NaN : part;
+			Rays.there = woolly == null ? null : new Vec3(X + 0.5, Y + BACK, Z + 0.5 + goes(t) - 0.2);
 			return shot.at(t);
 		};
 		roll(Twist.number("TWIST_LONG", 0) > 0 ? Twist.number("TWIST_LONG", 0) / 100.0 : long_[0], t -> {
 			Folk.now = BEFORE + 1 + (int) Math.round(t * 20);
 			traffic(Folk.now, drives);
-			if (woolly != null && at(t, 3.45)) {
-				woolly.handleEntityEvent((byte) 10); // eats
-			}
 		});
 		film.end();
 		Rays.part = Float.NaN;
+		Rays.there = null;
 		stage.game(() -> {
 			folk.forEach(Folk::discard);
 			if (woolly != null) {
@@ -175,16 +175,23 @@ final class Town extends Scene {
 		return eye(5.6 - 4.0 * ease(t, 0.75, 1.9), 1.25 + 17.0 * up, him[2] + 3.3 + 9.8 * up, (him[0] - 0.35) * (1 - away) + 1.9 * away, 1.3 * (1 - up) + 1.5 * up, him[2] - 15 * up, 62 + 6 * up);
 	}
 
-	/** Where the sheep is on the square. */
-	private static final int SQUARE = 33;
+	/** The sheep goes over the square, away from them all; tools/town.py knows the same: where it is in step 0, how far it goes in each, how high its back is. */
+	private static final double FROM = 29.1, WALKS = 0.06, BACK = 1.2;
+
+	/** Where it is on its way, t seconds after the film began. */
+	private static double goes(double t) {
+		return FROM + WALKS * (BEFORE + t * 20);
+	}
+
 	/** When one sees whom they all look at. */
 	private static final double SEEN = 1.95;
 
 	private Eye sheep(double t) {
-		if (t < SEEN - 1e-6) { // where it stands: they all turn to it
-			return eye(0, 1.3, SQUARE - 0.9 - 0.12 * t, 0, 2.0, SQUARE - 12, 70);
+		double z = goes(t);
+		if (t < SEEN - 1e-6) { // from its back: they all turn to it
+			return eye(0, 1.75, z - 0.9, 0, 1.75, z - 12, 70);
 		}
-		double up = ease(t, SEEN + 1.0, 2.5), near = 0.12 * (t - SEEN);
-		return eye(0.8 + 1.2 * up, 1.15 + 9.5 * up, SQUARE - 3 + near - 6.0 * up, 0.05 * (1 - up), 0.86, SQUARE - 0.5 + 1.3 * up, 50 + 14 * up);
+		double up = ease(t, SEEN + 1.0, 2.3); // before it, and then up: all those looks come after it
+		return eye(1.5 - 0.4 * up, 2.3 + 6.95 * up, z + 3.5 + 2.7 * up, 0.05 * (1 - up), 0.95 - 0.3 * up, z + 0.15 - 4.35 * up, 54 + 10 * up);
 	}
 }

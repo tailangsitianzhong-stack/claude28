@@ -283,38 +283,42 @@ def press(rec, skins, rng):
     return take
 
 
+FROM, WALKS, BACK = 29.1, .06, 1.2  # the way of the sheep, like in Town.java
+
+
 def sheep(rec, skins, rng):
-    """Everybody turns to the sheep in the middle of the square."""
+    """The sheep walks away over the square, and everybody's look comes after it: all of them at one point of its back."""
     take = Take('t_sheep', 108, skins, rng)
     n, b = take.n, BEFORE
-    c = np.array([0, 0, 33.])
     def looks_at_it(x, z, first=None, eyes=3.5):
-        spot = c + [rng.normal(0, .16), rng.uniform(.5, .8) if z < 33 else rng.uniform(.6, 1.1), rng.normal(0, .3)]
-        away = rng.uniform(60, 170) * rng.choice([-1, 1])
-        yaw, pitch = aim((x, 0, z), spot, eyes)
-        near = np.hypot(x, z - 33)
-        t = rec.looks([(0, yaw + away, rng.uniform(-3, 7)), (b + (first if first is not None else int(rng.uniform(5, 25))), yaw, pitch)], n, .5)
-        t[b + 36:] += (np.array([yaw, pitch]) - t[b + 36:]) * (1 - min(1, 1.6 / near))  # then they hold it there
-        t[b + 26:b + 36] += (np.array([yaw, pitch]) - t[b + 26:b + 36]) * (1 - min(1, 1.6 / near)) * np.linspace(0, 1, 10)[:, None]
+        to = np.array([aim((x, 0, z), (0, BACK, FROM + WALKS * i - .2), eyes) for i in range(n)])
+        to[:, 0] = np.degrees(np.unwrap(np.radians(to[:, 0])))
+        away = np.array([to[0, 0] + rng.uniform(60, 170) * rng.choice([-1, 1]), rng.uniform(-3, 7)])
+        first = b + (first if first is not None else int(rng.uniform(5, 25)))
+        t = rec.looks([(0, *away)], n, .5)
+        p = rec.shapes[rng.integers(len(rec.shapes))]
+        for i in range(first, n):
+            part = p[i - first] if i - first < len(p) else 1
+            t[i] = away + (to[i] - away) * part + (t[i] - away) * max(0, 1 - (i - first) / 10)
         return stands((x, 0, z), t)
-    take.add(*HERO, looks_at_it(-.62, 28.9, 13, 4.5), '-')
-    take.add('ten', '30B8FF', 3.5, looks_at_it(.55, 28, 9))
-    take.add('seven', 'FF1010', 3.5, looks_at_it(1.35, 28.5, 16))
-    take.add('teacher', 'FF1010', 3.5, looks_at_it(-1.6, 27.7, 11))
-    take.add('boyfriend', '3E8BFF', 3.5, looks_at_it(-.35, 26.6, 7))
-    take.add('girlfriend_s', 'FF35D0', 3.5, looks_at_it(1.5, 26.6, 19))
+    take.add(*HERO, looks_at_it(-.62, 25.9, 13, 4.5), '-')
+    take.add('ten', '30B8FF', 3.5, looks_at_it(.55, 25, 9))
+    take.add('seven', 'FF1010', 3.5, looks_at_it(1.35, 25.5, 16))
+    take.add('teacher', 'FF1010', 3.5, looks_at_it(-1.6, 24.7, 11))
+    take.add('boyfriend', '3E8BFF', 3.5, looks_at_it(-.35, 23.6, 7))
+    take.add('girlfriend_s', 'FF35D0', 3.5, looks_at_it(1.5, 23.6, 19))
     put = 0
-    for _ in range(9000):
-        x, z = rng.uniform(-13, 13), rng.uniform(19.5, 47)
-        r = np.hypot(x, z - 33)
-        if r < 3.5 or r > 13.5 or abs(x) < 1.9 and 28 < z < 33 or rng.random() > 1.35 - r / 13:
+    for _ in range(20000):
+        x, z = rng.uniform(-10, 10), rng.uniform(17.5, 30.5)
+        if abs(x) < 2.6 and z > 24 or abs(x) < .9 * (z - 24) or rng.random() > 1.25 - np.hypot(x, z - 29) / 14:  # it has them all behind it
             continue
         t = np.zeros((1, 6)); t[0, 0], t[0, 2] = x, z
-        if clear(t, False) and take.apart(np.tile(t, (n, 1)), .95):
+        if clear(t, False) and take.apart(np.tile(t, (n, 1)), .9):
             take.somebody(looks_at_it(x, z))
             put += 1
-            if put == 74:
+            if put == 64:
                 break
+    print(put, 'behind it')
     return take
 
 
@@ -332,7 +336,7 @@ def main(recordings, skins, folder, plan=None):
         for take in takes:
             im = np.full((900, 420, 3), 40, np.uint8)
             k, oz = (10, 620) if take.name in ('t_open', 't_date') else (24, 330) if take.name == 't_sheep' else (40, 300)
-            mz = {'t_press': -39, 't_sheep': 33}.get(take.name, 0)
+            mz = {'t_press': -39, 't_sheep': 28}.get(take.name, 0)
             for _, colour, _, _, t in take.people:
                 c = tuple(int(colour[i:i + 2], 16) for i in (4, 2, 0))
                 p = np.stack([210 + t[:, 0] * k, oz + (t[:, 2] - mz) * k], 1).astype(int)
