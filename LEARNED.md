@@ -91,6 +91,23 @@ Sound: 40 of the 54 short hits were put up with a sound of their own, not with a
 - Cut without music and effects first; when it does not work bare, effects do not help.
 - No guide gave a number for how long to hold a face. Measured in the two betrayal clips: 2.2 to 2.9 s.
 
+## Memes from outside Minecraft (looked at on 31 December 2026)
+
+`EyeContact` was the Minecraft version of an edit of Messi and Ronaldo. That edit, day by day (earliest that I found, there may be older ones): 20 December the raw clip with coloured beams (4.1 M on TikTok), 25 to 28 December the edits "Normal eye tracking:" - white flash - "The GOATS eye tracking:" (YouTube, one channel alone: 11 M, 6.3 M, 5.9 M). So **a form is worth taking over within about a week**, and best when no Minecraft version is about yet.
+
+The form under it: **label and ordinary examples (about 5 s) - white flash on the drop - second label and the extreme one (about 5 s), dark, glowing.** Same form, other subjects, all put up in the last days of December: "Gym today / Gym on 1st of January" (1 M), "I learned English from school / English spawned in my head" (4.4 M), "How PC players type in chat / Controller players" (0.7 M). Nine to 16 s.
+
+| Subject | What it is | Minecraft version there already? |
+|---|---|---|
+| El Silbon | whistling giant from Venezuelan legend; whistle far away = he is close. An animation of 20 December set it off (40 M in nine days, says Know Your Meme) | few, small |
+| His height | a slider: man 5'2" "too short", "eye level", "in love", from 7'9" he turns into the giant - flash - edit (0.8 M TikTok, 0.5 M YouTube, 29 December) | none found |
+| Rey Enigma | masked chess player against the world champion (2.5 M, 2.2 M) | some, small |
+| Randy dance | South Park loop with new music, 25 November; everyone redraws it | many (0.9 M, 0.6 M): late |
+| "Define aura" | cold looks, one figure (11 M) | many: late |
+| "What's up brah?" | Randy walking round an enemy, October | over |
+
+Where to look: channels that collect such edits and name whom they took it from ("ib @..."), sorted by date. Words of trend pages are late and mostly about dances and shopping.
+
 ## How people move in Minecraft
 
 Recordings of 90 players (OpenAI's VPT data, 20 steps a second), beside the two rolls of film 2.
