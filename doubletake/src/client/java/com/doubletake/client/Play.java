@@ -163,7 +163,7 @@ final class Play extends Scene {
 		cast.add(Mob.turned(turned, VillagerProfession.FARMER, SWAPS));
 
 		// it does what it is there for, and it does not hurry
-		Way golem = new Way(-1, END + 1, -9980.5, -6374.5, Y, 80).look(-1, 9, t -> head(t).add(0, -0.7, 0));
+		Way golem = new Way(-1, END + 1, -9980.5, -6374.5, Y, 80).faces().look(-1, 9, t -> head(t).add(0, -0.7, 0));
 		golem.go(-0.5, -9983.9, -6373.8, 1.2).go(HIT + 0.2, -9987, Z + 0.1, 2.9).go(HIT + 1.3, NEAR + 0.15, Z + 0.1, 2.6).go(AWAY + 1.15, NEAR, Z + 0.1, 1.5).go(TAP + 0.45, EDGE + 0.9, Z, 2.4);
 		cast.add(new Golem(golem, Play::lifts));
 

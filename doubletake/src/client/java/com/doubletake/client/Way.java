@@ -53,6 +53,14 @@ final class Way {
 		return look(when, quick, t -> there);
 	}
 
+	private boolean faces;
+
+	/** Once it stands, all of it turns to what it looks at, not the head alone. */
+	Way faces() {
+		faces = true;
+		return this;
+	}
+
 	@SuppressWarnings("unchecked")
 	private void work() {
 		int many = Math.round((to - from) * 20) + 2;
@@ -122,7 +130,7 @@ final class Way {
 				look = (double) one[0] <= t ? one : look;
 			}
 			float wants = Math.hypot(walkX, walkZ) > 0.01 ? Shot.yaw(Vec3.ZERO, new Vec3(walkX, 0, walkZ)) : body;
-			if (Math.hypot(walkX, walkZ) > 0.01) {
+			if (Math.hypot(walkX, walkZ) > (faces ? 0.05 : 0.01)) {
 				body += Mth.clamp(Mth.wrapDegrees(wants - body), -14, 14);
 			}
 			float headWants = body;
@@ -139,6 +147,10 @@ final class Way {
 			pitch += Mth.clamp((pitchWants - pitch) * 0.5f, -quick, quick);
 			// the head does not go farther around than it can, then the body follows
 			float apart = Mth.wrapDegrees(head - body);
+			if (faces && far < 0.05) {
+				body += Mth.clamp(apart * 0.3f, -8, 8);
+				apart = Mth.wrapDegrees(head - body);
+			}
 			if (Math.abs(apart) > 50) {
 				body += apart - Math.signum(apart) * 50;
 			}
