@@ -114,7 +114,7 @@ final class Film {
 
 	/** When each picture is, and where he looks in it. */
 	private void seen(int k, double at) {
-		notes.add(String.format(Locale.ROOT, "%d\tpicture\t%.4f\t%.1f", k, at, Minecraft.getInstance().player.getYRot()));
+		notes.add(String.format(Locale.ROOT, "%d\tpicture\t%.4f\t%.2f\t%.2f\t%.3f\t%.3f", k, at, Minecraft.getInstance().player.getYRot(), Minecraft.getInstance().player.getXRot(), Minecraft.getInstance().player.getX(), Minecraft.getInstance().player.getZ()));
 	}
 
 	/** One picture of what is there now. */

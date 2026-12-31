@@ -42,6 +42,8 @@ public abstract class CameraMixin {
 	private void twist$lens(float partialTicks, CallbackInfoReturnable<Float> cir) {
 		if (Eye.now != null) {
 			cir.setReturnValue(Eye.now.lens());
+		} else if (!Double.isNaN(Eye.zoom)) {
+			cir.setReturnValue((float) Eye.zoom);
 		}
 	}
 }
