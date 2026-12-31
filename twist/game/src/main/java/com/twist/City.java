@@ -417,11 +417,5 @@ final class City {
 		for (int x = -2; x <= 2; x += 2) {
 			set(x, y + 3, z + 2, Blocks.LIGHT);
 		}
-		double x = -.93, h = y + .66, d = z + 1.04; // the ball of gold in her lap
-		piece("black_concrete", x - .1, h, d - .1, .2, .08, .2);
-		h += .06;
-		piece("gold_block", x - .2, h + .07, d - .14, .4, .26, .28);
-		piece("gold_block", x - .14, h, d - .14, .28, .4, .28);
-		piece("gold_block", x - .14, h + .07, d - .2, .28, .26, .4);
 	}
 }

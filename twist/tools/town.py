@@ -261,14 +261,14 @@ def gazes(at, goals, rec, n):
 
 
 def press(rec, skins, rng):
-    """In a hall, side by side. She asks; what they look at is the ball of gold in her lap, and in the end each other."""
+    """In a hall, side by side. She asks; their eyes go down to her hand, away, and in the end to each other."""
     take = Take('t_press', PRESS, skins, rng)
     n, b = take.n, BEFORE
-    face, ball = (-1.2, UP + 1.5, -38.86), (-.93, UP + .95, -38.76)
+    face, hand = (-1.2, UP + 1.5, -38.86), (-.93, UP + .95, -38.76)
     eyes = {'ten': (TEN[0] + .2, UP + 1.52, TEN[2] + .27), 'seven': (SEVEN[0] - .2, UP + 1.52, SEVEN[2] + .27)}
     middle = np.mean(list(eyes.values()), 0)
-    take.add('ten', '30E0FF', 3.5, gazes(TEN, [(0, face, 0), (b + 9, ball, 1), (b + 21, (-1.0, UP + 3.4, -37.6), 2), (b + 34, face, 0), (b + 42, ball, 1), (b + 62, middle, 2)], rec, n), 'leads,sits,body0')
-    take.add('seven', '30E0FF', 3.5, gazes(SEVEN, [(0, face, 0), (b + 17, ball, 1), (b + 30, (1.75, UP + .35, -38.3), 2), (b + 45, ball, 1), (b + 66, middle, 2)], rec, n), 'leads,sits,body0')
+    take.add('ten', '30E0FF', 3.5, gazes(TEN, [(0, face, 0), (b + 9, hand, 1), (b + 21, (-1.0, UP + 3.4, -37.6), 2), (b + 34, face, 0), (b + 42, hand, 1), (b + 62, middle, 2)], rec, n), 'leads,sits,body0')
+    take.add('seven', '30E0FF', 3.5, gazes(SEVEN, [(0, face, 0), (b + 17, hand, 1), (b + 30, (1.75, UP + .35, -38.3), 2), (b + 45, hand, 1), (b + 66, middle, 2)], rec, n), 'leads,sits,body0')
     a, c = aim(HOST, eyes['ten']), aim(HOST, eyes['seven'])
     take.add('host_s', 'FF6AC8', 3.5, stands(HOST, rec.looks([(0, *a), (b + 14, *c), (b + 38, *a), (b + 68, *c)], n, .6)), 'sits,asks,body-72')
     def sits(x, y, z):
