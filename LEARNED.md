@@ -141,3 +141,13 @@ Recordings of 90 players (OpenAI's VPT data, 20 steps a second), beside the two 
 - Average watch 15.3 s (84 %), watched to the end 54.56 %.
 - What the film had: one rule that is seen at once (everybody's looks are rays), one short scene per idea, a flat machine voice with the words on screen, a known interview gag, a sheep as the twist, loud booms and "GET OUT" at the very end.
 - Weak so far: few follows for the views (about 0.1 %). Which part holds people is not known yet (no watch curve seen).
+
+## Phonk edits again, for "Strongest weapon?" (looked at on 31 December 2026)
+
+Public TikTok topic pages: 97 clips, the popular ones downloaded, twelve measured and eight looked at picture by picture. These pages show what did well, not why.
+
+- **"Best villager?"** (@nnphuu, 1.4 M, 21 s, 2024) is the closest form. The question stays on top from the first picture; the candidates pop in one per beat (about 0.5 s); one huge X with a red glow, everything turns red, held 1.6 s; it darkens; on black the answer's block rises slowly; the music goes quiet for about 0.7 s; on the drop: speed lines, a glowing edge round the figure, one more thing flies in with every beat.
+- **The break:** quiet or black just before it, then the loudest part (@cavalcaedits, 9.9 M: down to -18 dB, then 0 dB, cut on the same picture).
+- **In a tier-list edit** (@kakaedits_7, 1.0 M): calm first person before; at the drop two heads jump up in front of the old picture, tinted purple and pink, then a white flash and blurred fast shots.
+- **Movement:** something moves in 70 to 97 % of the pictures; nothing is still for more than about 0.5 s.
+- **Loudness:** the big ones are -5 to -7 LUFS.
