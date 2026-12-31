@@ -20,7 +20,7 @@ FPS, R = 60, 48000
 W, H, MARK = 1080, 1920, "@Minefoot"
 STILL = 2.75  # how long the last picture stays
 BLACK = .15
-OLD = os.environ.get("OLD")  # the old picture that the last one is made after: it flashes up for a moment after the first boom
+OLD = os.environ.get("OLD")  # the old picture that the last one is made after: it flashes up for a moment after the shrieker
 SHOWN = .85
 MORE = ["item/elytra/elytra_loop", "item/mace/smash_ground_heavy", "mob/warden/heartbeat_1", "mob/warden/heartbeat_2", "mob/warden/heartbeat_3"]
 
@@ -242,15 +242,14 @@ def sound(folder, heard, keys, looks, at, music, start, out):
         x *= np.interp(t, [says - .05, says, says + .6, says + .85], [1, .6, .6, 1])[:, None]
         once("diamond", says, 1.7)
     boom = file("boom").exists()
-    if boom:  # as the sensor hears him, and with the picture at the end; the rest makes room for it
-        clicks = next(float(np.interp(m, keys[:, 1], keys[:, 0])) for m, k, *_ in heard if "sculk_clicking" in k and "stop" not in k and m >= at["lands"])
-        x *= np.interp(t, [clicks - .01, clicks, clicks + .45, clicks + 1.1], [1, .4, .5, 1])[:, None]
-        once("boom", clicks, 1.0, until=at["old"])
+    if boom:  # as the ground is gone, and with the picture at the end; the rest makes room for it
+        x *= np.interp(t, [at["falls"] - .01, at["falls"], at["falls"] + .45, at["falls"] + 1.1], [1, .4, .5, 1])[:, None]
+        once("boom", at["falls"], 1.0)
         if OLD:
             x *= np.interp(t, [at["old"] - .01, at["old"], at["old"] + SHOWN - .1, at["old"] + SHOWN + .1], [1, .12, .12, 1])[:, None]
             once("boom", at["old"], 1.15)
         once("boom", at["flash"], 1.15)
-        print("boom", round(clicks, 2), round(at["flash"], 2))
+        print("boom", round(at["falls"], 2), round(at["flash"], 2))
     else:
         once("item/mace/smash_ground_heavy", at["flash"], 1.0)
     beat = at["flash"] + (1.2 if boom else .62)
