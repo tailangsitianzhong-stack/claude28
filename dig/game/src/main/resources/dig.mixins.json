@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "com.dig.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["CameraMixin", "DarknessMixin", "SkinMixin"],
+	"client": ["CameraMixin", "DarknessMixin", "SkinMixin", "WardenLightMixin"],
 	"injectors": {"defaultRequire": 1}
 }

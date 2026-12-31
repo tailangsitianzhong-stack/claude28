@@ -39,6 +39,9 @@ final class Fall {
 	private static final BlockPos SENSOR = new BlockPos(-1858, -46, 1233);
 	private static final Vec3 WARDEN = new Vec3(-1856.7, -46, 1232.55);
 
+	/** When he begins to climb out, in seconds after the fall. */
+	private static final double COMES = 1.45;
+
 	private final Stage stage;
 	private final Takes takes;
 	private final Ears ears = new Ears();
@@ -211,7 +214,6 @@ final class Fall {
 		Options keys = game.options;
 		ears.hear(film::note);
 		boolean on = false;
-		boolean back = false;
 		digs = false;
 		if (Double.isNaN(fell)) {
 			BlockPos high = ORE.above(2);
@@ -246,11 +248,10 @@ final class Fall {
 				hit = t;
 				film.per = 3;
 				film.note("lands");
-				me.tickCount = 800 - 47; // the darkness comes and goes every four seconds: blackest as the warden climbs out, and he can be seen as he roars
+				me.tickCount = 800 - 39; // the darkness comes and goes every four seconds: blackest as the warden begins to climb out, and again as he roars
 			}
 		} else {
 			after(t - hit, me);
-			back = t - hit > 2.2 && t - hit < 2.5;
 		}
 		if (digs) {
 			dig(game, me);
@@ -258,7 +259,6 @@ final class Fall {
 			game.gameMode.stopDestroyBlock();
 		}
 		keys.keyUp.setDown(on);
-		keys.keyDown.setDown(back);
 	}
 
 	private int stepped;
@@ -278,19 +278,15 @@ final class Fall {
 		if (since > 1.0) {
 			look(-76, 24); // the shrieker
 		}
-		if (since > 1.9) {
-			look(-90, 18);
-		}
-		if (since > 3.0) {
-			look(-90, 2);
-		}
 		Warden warden = Minecraft.getInstance().level.getEntitiesOfClass(Warden.class, me.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
 		if (warden != null) {
-			warden.emergeAnimationState.fastForward(2, 1);
-			if (since > 3.0) {
-				Vec3 way = warden.getEyePosition().add(0, -0.5, 0).subtract(me.getEyePosition());
-				look(Math.toDegrees(Math.atan2(-way.x, way.z)), -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
-			}
+			warden.emergeAnimationState.fastForward(1, 1);
+			warden.setYRot(90); // he faces him all the time
+			warden.yRotO = warden.yBodyRot = warden.yBodyRotO = warden.yHeadRot = warden.yHeadRotO = 90;
+			// first at the ground that moves, then up with him
+			double high = 0.6 + 1.3 * Math.clamp((since - COMES - 1.7) / 1.3, 0, 1);
+			Vec3 way = warden.position().add(0, high, 0).subtract(me.getEyePosition());
+			look(Math.toDegrees(Math.atan2(-way.x, way.z)), -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
 		}
 		if (once(since, 0.75, 1)) {
 			later(player -> {
@@ -306,7 +302,7 @@ final class Fall {
 				level.levelEvent(3007, SHRIEKER, 0);
 				player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 260, 0, false, false));
 			});
-		} else if (once(since, 1.6, 3)) {
+		} else if (once(since, COMES, 3)) {
 			film.note("warden");
 			later(player -> {
 				Warden comes = EntityTypes.WARDEN.create(player.level(), EntitySpawnReason.TRIGGERED);
@@ -316,13 +312,13 @@ final class Fall {
 				comes.finalizeSpawn(player.level(), player.level().getCurrentDifficultyAt(comes.blockPosition()), EntitySpawnReason.TRIGGERED, null);
 				player.level().addFreshEntity(comes);
 			});
-		} else if (once(since, 1.6 + 2.2, 4)) {
+		} else if (once(since, COMES + 3.3, 4)) {
 			film.note("roar");
 			later(player -> player.level().getEntitiesOfClass(Warden.class, player.getBoundingBox().inflate(30)).forEach(w -> {
 				w.setNoAi(true);
 				w.setPose(Pose.ROARING);
 			}));
-		} else if (once(since, 1.6 + 2.2 + 1.0, 5)) {
+		} else if (once(since, COMES + 3.3 + 1.05, 5)) {
 			later(player -> player.level().playSound(null, WARDEN.x, WARDEN.y + 2, WARDEN.z, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 3, 1));
 		}
 	}

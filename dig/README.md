@@ -1,7 +1,7 @@
 # Never dig straight down
 
 Somebody finds diamonds in the deepslate, digs them from above, falls into an ancient city and wakes the warden. A flash, and he is the dog of the
-old picture, with the dinosaur behind him. 12 seconds, upright, 60 pictures a second.
+old picture, with the dinosaur behind him. 14 seconds, upright, 60 pictures a second.
 
 - `game/` – a mod for NeoForge that plays the scene in the real game (a real ancient city, seed 1) and films it picture by picture through his eyes.
   It also writes down every sound that the game plays (`notes.tsv`). `DIG=scout` finds cities, `DIG=look` takes pictures from places, `DIG=dig` films.

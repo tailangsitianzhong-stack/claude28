@@ -41,7 +41,7 @@ def plan(marks):
     """Moments of the film against moments of the game: as fast as in life, until he roars."""
     r = marks["roar"]
     keys = [(0, 0)]
-    for to, speed in ((r + 1.6, 1),):
+    for to, speed in ((r + 2.75, 1),):
         keys.append((keys[-1][0] + (to - keys[-1][1]) / speed, to))
     return np.array(keys)
 
@@ -82,8 +82,7 @@ def shake(t, strong):
 def game(a, t, falls, lands, roars, flash):
     a = a.astype(np.float32) / 255
     deep = float(np.clip((t - falls) / .5, 0, 1))  # there are torches above; the city stays as dark as it is
-    seen = float(np.clip((t - roars + 1.5) / .8, 0, 1))  # and yet one has to see who roars
-    a = np.power(a, .70 + .04 * deep - .15 * seen)
+    a = np.power(a, .70 + .04 * deep)
     a = a + (.34 - .20 * deep) * a * (1 - a) * (2 * a - .9) * 2
     a *= np.array([1.07, 1.0, .965], np.float32)  # blue, green, red
     g = a.mean(-1, keepdims=True)
@@ -97,8 +96,8 @@ def game(a, t, falls, lands, roars, flash):
         near = 1 + .06 * np.exp(-since * 8)
     if t > roars:
         part = np.clip((t - roars) / (flash - roars), 0, 1)
-        off = shake(t, 5 + 13 * part)
-        near, at = 1.03 + .55 * part ** 2.4, (.49, .47)
+        off = shake(t, 6 + 11 * part)
+        near, at = 1.03 + .30 * part ** 1.8, (.50, .44)
     if near > 1:
         a = move(a, near, at, off)
         if t > roars:  # the roar draws the colours apart
