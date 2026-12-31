@@ -1,0 +1,7 @@
+{
+	"type": "doubletake:stage",
+	"generator": {
+		"type": "doubletake:stage",
+		"biome": "doubletake:stage"
+	}
+}

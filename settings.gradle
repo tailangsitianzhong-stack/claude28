@@ -47,3 +47,6 @@ include 'overbuilt'
 
 // House Cat: a creeper comes in, and the cat stands up. A mod of its own.
 include 'housecat'
+
+// Double Take: somebody pushes a villager off a cliff, and turns around. A mod of its own.
+include 'doubletake'

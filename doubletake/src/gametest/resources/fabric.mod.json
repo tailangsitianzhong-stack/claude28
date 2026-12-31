@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "doubletake-test",
+	"version": "1.0.0",
+	"name": "DoubleTake tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.doubletake.test.Watch"
+		]
+	},
+	"depends": {
+		"doubletake": "*"
+	}
+}

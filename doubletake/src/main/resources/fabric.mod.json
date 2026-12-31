@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "doubletake",
+	"version": "${version}",
+	"name": "Double Take",
+	"description": "Somebody pushes a villager off a cliff, and turns around.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.doubletake.DoubleTake"
+		],
+		"client": [
+			"com.doubletake.client.DoubleTakeClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "doubletake.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
