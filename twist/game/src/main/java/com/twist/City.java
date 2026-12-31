@@ -402,20 +402,20 @@ final class City {
 	/** A dark hall: rows of red seats, each higher than the one before it; light only in front. */
 	private void press() {
 		int y = UP, z = -40;
-		fill(-9, y - 1, z - 10, 9, y + 8, z + 9, of("black_concrete"));
-		fill(-8, y, z - 9, 8, y + 7, z + 8, Blocks.AIR);
+		fill(-10, y - 1, z - 15, 10, y + 14, z + 9, of("black_concrete"));
+		fill(-9, y, z - 14, 9, y + 13, z + 8, Blocks.AIR);
 		for (int i = 0; i < 9; i++) {
 			seat(-4.65 + 1.15 * i, y, z);
 		}
-		for (int row = 1; row <= 5; row++) {
-			double up = .5 * row, at = z - .1 - 1.4 * row;
+		for (int row = 1; row <= 9; row++) {
+			double up = .75 * row, at = z - .1 - 1.4 * row;
 			piece("black_concrete", -8, y, at - .7, 16, up, 1.4);
 			for (int i = 0; i < 12; i++) {
 				seat(-6.4 + 1.15 * i + (row % 2) * .55, y + up, at);
 			}
 		}
 		for (int x = -2; x <= 2; x += 2) {
-			set(x, y + 3, z + 2, Blocks.LIGHT);
+			set(x, y + 4, z + 2, Blocks.LIGHT);
 		}
 	}
 }

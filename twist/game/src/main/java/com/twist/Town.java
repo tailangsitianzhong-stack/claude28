@@ -42,8 +42,8 @@ final class Town extends Scene {
 		for (String rule : List.of("spawn_mobs", "advance_time", "show_advancement_messages", "advance_weather", "random_tick_speed")) {
 			stage.say("gamerule minecraft:" + rule + (rule.equals("random_tick_speed") ? " 0" : " false"));
 		}
-		boolean inside = name.equals("t_test") || name.startsWith("t_press");
-		stage.say(String.format(Locale.ROOT, "tp @s %d %d %d", X, Y + (inside ? UP + 12 : 70), Z + (name.startsWith("t_press") ? -36 : inside ? 0 : -15)));
+		boolean inside = name.equals("t_test") || name.equals("t_press");
+		stage.say(String.format(Locale.ROOT, "tp @s %d %d %d", X, Y + (inside ? UP + 12 : 70), Z + (name.equals("t_press") ? -36 : inside ? 0 : -15)));
 		stage.ticks(20);
 		if (!stage.server(player -> player.level().getBlockState(MARK).is(Blocks.GOLD_BLOCK))) {
 			stage.ticks(60);
@@ -69,17 +69,9 @@ final class Town extends Scene {
 				long_[0] = 2.7;
 				yield t -> eye(6.1, 1.62, -8.4 - 0.13 * t, 6.48, 1.25, -13, 64);
 			}
-			case "t_press" -> { // the same three times: all of them, and each of the two from near by
-				long_[0] = 4.8;
-				yield t -> eye(-0.25, UP + 1.75, -35.0, -0.25, UP + 1.08, -40, 36.5);
-			}
-			case "t_press_10" -> {
-				long_[0] = 4.8;
-				yield t -> eye(-0.05, UP + 1.62, -37.2, -0.05, UP + 1.42, -39.95, 21);
-			}
-			case "t_press_7" -> {
-				long_[0] = 4.8;
-				yield t -> eye(1.0, UP + 1.62, -37.2, 1.1, UP + 1.42, -39.95, 21);
+			case "t_press" -> {
+				long_[0] = 4.3;
+				yield t -> eye(-0.05, UP + 2.1, -35.25 - 0.12 * t, -0.05, UP + 1.9, -40, 63);
 			}
 			case "t_sheep" -> {
 				long_[0] = 5.4;
@@ -90,7 +82,7 @@ final class Town extends Scene {
 		stage.game(() -> Eye.now = shot.at(0));
 		stage.ticks(200); // the towers at the far end come last
 		takes.land();
-		List<Folk.Track> tracks = Folk.Track.read(Path.of(Twist.word("TWIST_FOLK", "folk"), (name.startsWith("t_press") ? "t_press" : name) + ".tsv"));
+		List<Folk.Track> tracks = Folk.Track.read(Path.of(Twist.word("TWIST_FOLK", "folk"), name + ".tsv"));
 		stage.game(() -> {
 			Folk.now = 0;
 			var level = Minecraft.getInstance().level;
@@ -117,10 +109,9 @@ final class Town extends Scene {
 			traffic(i, drives);
 			stage.tick();
 		}
-		boolean near = name.startsWith("t_press_");
 		film = new Film(stage, name);
 		film.camera = (t, part) -> {
-			Rays.part = near ? Float.NaN : part;
+			Rays.part = part;
 			Rays.there = woolly == null ? null : new Vec3(X + 0.5, Y + BACK, Z + 0.5 + goes(t) - 0.2);
 			return shot.at(t);
 		};

@@ -16,9 +16,9 @@ Short films with a turn at the end, filmed in the real game (NeoForge 26.3, JDK 
   is what the friend wears. Its redstone really works. `Human.java` is the mouse and the keys of both of them.
 - `tools/edit.py` (first film) and `tools/edit2.py` (second) `<film> <textures> <sounds> <music> <out.mp4>`: cut the takes to the beat of the music. `list <film>` tells which sounds of the game it needs.
 
-The third film (`Town.java`, takes `t_build` once, then `t_open, t_test, t_date, t_press, t_sheep`) builds its town in `City.java`: shops, houses, towers, cars that drive, a square, a classroom, a hall. People keep to the walks and the square. `t_press` is filmed three times, 1080 x 870: all of them, then `t_press_10` and `t_press_7`, each of the two from near by. Its people (`Folk.java`) go and look as real players did:
+The third film (`Town.java`, takes `t_build` once, then `t_open, t_test, t_date, t_press, t_sheep`) builds its town in `City.java`: shops, houses, towers, cars that drive, a square, a classroom, a hall. People keep to the walks and the square. Its people (`Folk.java`) go and look as real players did:
 `tools/town.py <recordings> <skins> <folder>` cuts their ways and the throws of their view out of recordings and lays them so that nobody walks into another; `TWIST_FOLK=<folder>` plays them.
 `tools/skins.py <folder>` draws the people, everyone different; `TWIST_SKINS=<folder>` dresses them.
-`Rays.java` draws the rays in the world itself, so walls and bodies stop them. `tools/town_edit.py <folder of the takes> <folder of town.py> <out.mp4>` puts it together, grades it and writes the words.
+`Rays.java` draws the rays in the world itself, so walls and bodies stop them. `tools/town_voice.py <folder of the voice> <out.wav>` speaks the story (a free machine voice played 1.36 times faster, at about 168 Hz), `tools/town_edit.py <folder of the takes> <out.wav> <out.mp4>` puts it all together, grades it and writes the words when they are said.
 
 Steve's pupils are moved in a skin which is made from the game's own while it runs. Nothing of the game, its sounds, or the music is kept here.

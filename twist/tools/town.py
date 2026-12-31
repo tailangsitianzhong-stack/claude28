@@ -273,13 +273,13 @@ def press(rec, skins, rng):
     take.add('host_s', 'FF6AC8', 3.5, stands(HOST, rec.looks([(0, *a), (b + 14, *c), (b + 38, *a), (b + 68, *c)], n, .6)), 'sits,asks,body-72')
     def sits(x, y, z):
         take.somebody(stands((x, y - .15, z), rec.looks([(0, rng.normal(0, 9), rng.uniform(0, 6)), (int(rng.uniform(b, n - 15)), rng.normal(0, 16), rng.uniform(0, 6))], n, .5)), 'sits,body0')
-    for x in (-3.5, 2.25, 3.4):
+    for x in (-2.35, 2.25):
         sits(x, UP, -40)
-    for row in range(1, 6):
+    for row in range(1, 10):
         for i in range(12):
             x = -6.4 + 1.15 * i + (row % 2) * .55
-            if abs(x) < 2.6 + .45 * row and rng.random() < .9:
-                sits(x, UP + .5 * row, -40.1 - 1.4 * row)
+            if abs(x) < 2.3 + .42 * row and rng.random() < .9:
+                sits(x, UP + .75 * row, -40.1 - 1.4 * row)
     return take
 
 
