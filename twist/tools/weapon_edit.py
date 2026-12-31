@@ -15,7 +15,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 FPS, W, H, R, MARK = 60, 1080, 1920, 48000, "@Minefoot"
 B = .29125  # half a beat
@@ -77,26 +77,20 @@ def letters(words, dot):
     return np.repeat(np.repeat(a[a.any(1)], dot, 0), dot, 1).astype(np.float32)
 
 
-def grown(m, n):
-    m = np.pad(m, n)
-    return m, cv2.dilate(m, np.ones((2 * n + 1,) * 2, np.uint8))
-
-
 @lru_cache(None)
 def question():
-    """Colour, how much covers, and its light."""
-    c, a = np.zeros((H, W, 3), np.float32), np.zeros((H, W), np.float32)
-    y = 232
-    for words, dot, colour in (("STRONGEST", 17, (255, 255, 255)), ("WEAPON?", 20, (255, 214, 60))):
-        m, rim = grown(letters(words, dot), 12)
-        h, w = m.shape
-        x = (W - w) // 2
-        low = np.zeros((h, w), np.float32)
-        low[10:] = rim[:-10]
-        a[y:y + h, x:x + w] = np.maximum(a[y:y + h, x:x + w], np.maximum(rim, low))
-        c[y:y + h, x:x + w] = m[..., None] * np.array(colour, np.float32)
-        y += h + 2
-    return c, a
+    """Colour, and how much covers."""
+    big = 2
+    m, rim = (Image.new("L", (W * big, H * big)) for _ in range(2))
+    for words, size, y in (("STRONGEST", 140, 316), ("WEAPON?", 168, 458)):
+        font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Black.otf", size * big)
+        for im, wide in ((m, 0), (rim, 14 * big)):
+            ImageDraw.Draw(im).text((W * big // 2, y * big), words, 255, font, "mm", stroke_width=wide, stroke_fill=255)
+    m, rim = (np.asarray(im.resize((W, H), Image.BOX), np.float32) / 255 for im in (m, rim))
+    low = np.zeros_like(rim)
+    low[8:] = rim[:-8]
+    colour = np.where(np.arange(H)[:, None, None] < 384, np.array((255, 255, 255), np.float32), np.array((255, 210, 40), np.float32))
+    return m[..., None] * colour, np.maximum(rim, low)
 
 
 # strokes from point to point, round at their ends, seen from the middle of the sign
@@ -506,7 +500,7 @@ def main():
             w.wait()
     for wav, file in (("with", out), ("without", out.with_name(out.stem + "_nomusic.mp4"))):
         new = d / f"{wav}.mp4"
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(d / "p.mp4"), "-ss", str(t0), "-i", str(d / f"{wav}.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(new)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(d / "p.mp4"), "-ss", str(t0), "-t", str(t1 - t0), "-i", str(d / f"{wav}.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(new)], check=True)
         file.write_bytes(new.read_bytes())
     print("%.2f s; it breaks loose at %.3f s" % (END, DROP))
 
