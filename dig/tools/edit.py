@@ -20,6 +20,8 @@ FPS, R = 60, 48000
 W, H, MARK = 1080, 1920, "@Minefoot"
 STILL = 2.75  # how long the last picture stays
 BLACK = .15
+OLD = os.environ.get("OLD")  # the old picture that the last one is made after: it flashes up for a moment after the first boom
+SHOWN = .85
 MORE = ["item/elytra/elytra_loop", "item/mace/smash_ground_heavy", "mob/warden/heartbeat_1", "mob/warden/heartbeat_2", "mob/warden/heartbeat_3"]
 
 
@@ -43,6 +45,9 @@ def plan(marks):
     """Moments of the film against moments of the game: as fast as in life, until he roars."""
     r = marks["roar"]
     keys = [(0, 0)]
+    if OLD:  # the game stands still behind it
+        cut = round((marks["warden"] - .07) * FPS) / FPS
+        keys += [(cut, cut), (cut + SHOWN, cut)]
     for to, speed in ((r + 2.75, 1),):
         keys.append((keys[-1][0] + (to - keys[-1][1]) / speed, to))
     return np.array(keys)
@@ -116,15 +121,46 @@ def still(a, since):
     return night(b.astype(np.float32) / 255, seed=int(since * 15))
 
 
+def upright(path):
+    """A small wide picture made upright: the two faces over the whole width; above its dark goes on, and below it sinks into black."""
+    a = cv2.imread(str(path)).astype(np.float32)[:, 28:224]
+    high = round(a.shape[0] * W / a.shape[1])
+    a = cv2.resize(a, (W, high), interpolation=cv2.INTER_CUBIC)
+    a = a + .5 * (a - cv2.GaussianBlur(a, (0, 0), 5))
+    top = 390
+    b = cv2.copyMakeBorder(a, top, H - top - high, 0, 0, cv2.BORDER_REPLICATE)
+    y = np.arange(H, dtype=np.float32)
+    part = np.clip((top + 70 - y) / 90, 0, 1)[:, None, None]
+    b = b * (1 - part) + cv2.GaussianBlur(b, (0, 0), 45) * part
+    b *= np.interp(y, [0, top, top + high - 210, top + high - 10, H], [.35, 1, 1, .05, 0])[:, None, None]
+    return np.clip(b, 0, 255).astype(np.uint8)
+
+
+def old(a, since):
+    near = 1.02 + .10 * since / SHOWN + .10 * np.exp(-since * 16)
+    a = move(a, near, (.6, .47), shake(since, 16 * np.exp(-since * 7))).astype(np.float32) / 255
+    grain = np.random.default_rng(int(since * 30)).normal(0, .035, (H // 3, W // 3)).astype(np.float32)
+    return a * 1.15 + cv2.resize(grain, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
+
+
 def picture(job):
-    path, t, at, sign, meme = job
+    path, t, at, sign, meme, before = job
     if t >= at["dark"]:
         return bytes(W * H * 3)
+    since = t - at["old"]
+    if 0 <= since < SHOWN:
+        a = old(before, since)
+        sign_on(a, sign)
+        return (np.clip(a + (1.0 if since < .03 else np.exp(-(since - .03) * 16)), 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1].tobytes()
     a = cv2.imread(str(meme if t >= at["flash"] else path))
     if a is None:
         raise RuntimeError(f"no picture {meme if t >= at['flash'] else path}")
     a = still(a, t - at["flash"]) if t >= at["flash"] else game(a, t, at["falls"], at["lands"], at["roars"], at["flash"])
     sign_on(a, sign)
+    if since >= SHOWN:  # and back into the dark
+        a = a + .8 * np.exp(-(since - SHOWN) * 18)
+    elif since > -.034:
+        a = a + 1
     since = t - at["flash"]
     if since > -.05:
         a = a + (1.0 if since < .05 else np.exp(-(since - .05) * 13))
@@ -209,7 +245,10 @@ def sound(folder, heard, keys, looks, at, music, start, out):
     if boom:  # as the sensor hears him, and with the picture at the end; the rest makes room for it
         clicks = next(float(np.interp(m, keys[:, 1], keys[:, 0])) for m, k, *_ in heard if "sculk_clicking" in k and "stop" not in k and m >= at["lands"])
         x *= np.interp(t, [clicks - .01, clicks, clicks + .45, clicks + 1.1], [1, .4, .5, 1])[:, None]
-        once("boom", clicks, 1.0)
+        once("boom", clicks, 1.0, until=at["old"])
+        if OLD:
+            x *= np.interp(t, [at["old"] - .01, at["old"], at["old"] + SHOWN - .1, at["old"] + SHOWN + .1], [1, .12, .12, 1])[:, None]
+            once("boom", at["old"], 1.15)
         once("boom", at["flash"], 1.15)
         print("boom", round(clicks, 2), round(at["flash"], 2))
     else:
@@ -239,6 +278,7 @@ if __name__ == "__main__":
     roar = next((m for m, k, *_ in heard if "warden/roar" in k), marks["roar"] + 1)
     at = dict(diamonds=there(marks["diamonds"]), falls=there(marks["falls"]), lands=there(marks["lands"]), roars=there(roar), flash=round(keys[-1, 0] * FPS) / FPS)
     at["dark"] = at["flash"] + STILL
+    at["old"] = float(keys[1, 0]) if OLD else 1e6
     print({k: round(v, 2) for k, v in at.items()}, "warden", round(there(marks["warden"]), 2), "long", round(at["dark"] + BLACK, 2), flush=True)
     d = Path(tempfile.mkdtemp())
     sound(sounds, heard, keys, (when, looks), at, music, start, d / "sound.wav")
@@ -246,10 +286,11 @@ if __name__ == "__main__":
         sys.exit(subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", os.environ["KEEP"], "-i", str(d / "sound.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
                                  "-movflags", "+faststart", out]).returncode)
     sign = mark(tex)
+    before = upright(OLD) if OLD else None
     jobs = []
     for f in range(0, round((at["dark"] + BLACK) * FPS), nth):
         moment = np.interp(f / FPS, keys[:, 0], keys[:, 1])
-        jobs.append((Path(film) / f"{int(np.abs(when - moment).argmin()):05d}.png", f / FPS, at, sign, meme))
+        jobs.append((Path(film) / f"{int(np.abs(when - moment).argmin()):05d}.png", f / FPS, at, sign, meme, before if 0 <= f / FPS - at["old"] < SHOWN else None))
     w = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / nth), "-i", "-", "-i", str(d / "sound.wav"), "-c:v", "libx264", "-crf", "17", "-preset", "medium",
                           "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     with Pool(4) as p:
