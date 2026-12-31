@@ -246,14 +246,14 @@ final class Weapon extends Scene {
 
 	/** From one moment to another it is not itself but the picture. */
 	private static double[] turned(double t, double from, double until, double[] at, double side, double high, double wide) {
-		if (t < from || t >= until) {
-			if (t >= until || t < from && t > from - 0.2) {
-				Cast.picture = null;
-			}
+		boolean is = t >= from && t < until;
+		if (t == Cast.now) { // the way it came is asked for too
+			double q = t - from, k = 0.02 * wide;
+			Cast.picture = is ? new Cast.Picture(Cast.ground.at(at[0] + side + k * Math.sin(q * 151), at[1] + high + k * Math.sin(q * 173 + 1), at[2]), wide * (1 + 0.45 * Math.exp(-q / 0.035) + 0.22 * q), 1.5 * Math.sin(q * 97)) : null;
+		}
+		if (!is) {
 			return at;
 		}
-		double q = t - from, k = 0.02 * wide;
-		Cast.picture = new Cast.Picture(Cast.ground.at(at[0] + side + k * Math.sin(q * 151), at[1] + high + k * Math.sin(q * 173 + 1), at[2]), wide * (1 + 0.45 * Math.exp(-q / 0.035) + 0.22 * q), 1.5 * Math.sin(q * 97));
 		return at(at[0], at[1] - 60, at[2], at[3]);
 	}
 
