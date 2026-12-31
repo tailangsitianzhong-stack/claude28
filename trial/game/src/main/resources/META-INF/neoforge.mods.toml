@@ -1,0 +1,12 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All rights reserved"
+
+[[mods]]
+modId = "trial"
+version = "0.1.0"
+displayName = "Trial"
+description = "Films somebody who digs straight down."
+
+[[mixins]]
+config = "trial.mixins.json"
