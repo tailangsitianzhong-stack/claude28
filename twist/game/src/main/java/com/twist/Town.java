@@ -88,7 +88,7 @@ final class Town extends Scene {
 			default -> throw new IllegalArgumentException(name);
 		};
 		stage.game(() -> Eye.now = shot.at(0));
-		stage.ticks(20);
+		stage.ticks(200); // the towers at the far end come last
 		takes.land();
 		List<Folk.Track> tracks = Folk.Track.read(Path.of(Twist.word("TWIST_FOLK", "folk"), (name.startsWith("t_press") ? "t_press" : name) + ".tsv"));
 		stage.game(() -> {
