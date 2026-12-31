@@ -5,7 +5,7 @@ Short films with a turn at the end, filmed in the real game (NeoForge 26.3, JDK 
 1. **The one watching is you**: Steve puts a camera straight and cooks at a fire, a creaking comes nearer whenever the camera looks aside. It only stands still while it is seen, and he has known all along who sees it.
 2. **The machine**, all through the eyes of a friend: by day he looks in at Steve's window and sees dispensers put diamond armour on him at once when he steps on a plate. By night, while Steve sleeps upstairs, he creeps in and steps on it himself, and a pumpkin falls on his head. He turns round, and Steve stands on the stairs.
 3. **In this town**: a town of today where one can see everybody's looks as rays. So nobody can cheat on a test, boyfriends are never safe, two rivals give themselves away in an interview (a machine follows their eyes), and what everybody looks at the most is a sheep: it walks away and all their looks come after it.
-4. **Strongest weapon?**: diamond axe, diamond sword, netherite spear, netherite sword, and a cross for each: the iron golem does not care. A mace comes down, everything goes out, and what comes up out of the black is the hypergamy chart. Whoever looks at it is dead, from a zombie to the dragon; at last he turns it round and looks himself.
+4. **Strongest weapon?**: diamond axe, diamond sword, netherite spear, netherite sword, and a cross for each: the iron golem does not care. A mace comes down, everything goes out, and what comes up out of the black is the hypergamy chart. Whoever looks at it turns into a screaming picture for a moment and is dead, from a zombie to the dragon; at last he turns it round and looks himself.
 
 ## How it is made
 
