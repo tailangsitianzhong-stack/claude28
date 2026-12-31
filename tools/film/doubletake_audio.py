@@ -15,7 +15,7 @@ import wave
 import numpy as np
 
 SR = 48000
-LONG = 9.9
+LONG = 14.8
 ASSETS, OUT = sys.argv[1], sys.argv[2]
 rng = np.random.default_rng(4)
 
@@ -76,7 +76,7 @@ def snd(path, t, vol=1.0, pitch=1.0, pan=0.0, most=None, start=0.0):
 
 
 # the moments of Play.java
-HIT, FALLS, LEAVES, SEES, AWAY, CREEPS, TAP = 1.2, 2.4, 2.05, 2.62, 3.02, 4.55, 7.95
+HIT, FALLS, LEAVES, SEES, AWAY, CREEPS, TAP = 2.05, 3.25, 3.4, 4.27, 5.2, 7.0, 12.1
 LANDS = TAP + 1.05
 
 
@@ -97,32 +97,32 @@ def step(t, vol, pitch=1.0, pan=0.0):
 
 
 # they are down there, and have not seen anybody yet
-for t, v, p, pan, which in ((0.0, 0.8, 1.0, -0.3, 1), (0.55, 0.5, 0.92, 0.4, 2), (1.1, 0.5, 1.08, -0.5, 3), (1.7, 0.6, 0.97, 0.3, 1), (2.15, 0.7, 1.05, -0.2, 2), (2.45, 0.75, 0.95, 0.35, 3)):
+for t, v, p, pan, which in ((0.0, 0.8, 1.0, -0.3, 1), (0.75, 0.6, 0.92, 0.4, 2), (1.5, 0.55, 1.08, -0.5, 3), (2.4, 0.6, 0.97, 0.3, 1), (2.95, 0.7, 1.05, -0.2, 2), (3.4, 0.75, 0.95, 0.35, 3), (3.85, 0.75, 1.0, -0.3, 1)):
     groan(t, v, p, pan, which)
 step(0.03, 0.4, 1.0, -0.1)
-snd("mob/villager/idle1", 0.42, 1.15, 1.0)
-step(1.1, 0.4, 1.0, 0.1)
+snd("mob/villager/idle1", 1.0, 1.15, 1.0)
+step(HIT - 0.1, 0.4, 1.0, 0.1)
 snd("entity/player/attack/knockback1", HIT + 0.03, 0.75)
 snd("entity/player/attack/strong2", HIT + 0.03, 0.55)
 snd("mob/villager/hit1", HIT + 0.05, 1.25, 1.0)
-step(1.33, 0.4, 1.0, -0.1)
+step(HIT + 0.13, 0.4, 1.0, -0.1)
 # down he is, and they are on their way already
 snd("damage/fallbig", FALLS, 0.6, 1.0)
 snd("dig/grass2", FALLS, 0.35)
 snd("mob/villager/hit3", FALLS + 0.02, 0.85, 1.0)
-step(LEAVES + 0.4, 0.4, 1.0, 0.1)
-step(LEAVES + 0.6, 0.4, 1.0, -0.1)
+step(LEAVES + 0.5, 0.4, 1.0, 0.1)
+step(LEAVES + 0.85, 0.4, 1.0, -0.1)
 
 # nothing at all
-until(SEES + 0.08)
+until(SEES + 0.14)
 # but what comes nearer behind
-snd("mob/irongolem/walk1", 3.95, 0.55, 0.9, 0.05)
-snd("mob/irongolem/walk3", 4.32, 0.75, 0.9, -0.05)
+snd("mob/irongolem/walk1", 6.15, 0.55, 0.9, 0.05)
+snd("mob/irongolem/walk3", 6.6, 0.75, 0.9, -0.05)
 # one hears only a little wind while they look again
-n = int((TAP - 4.5) * SR)
+n = int((TAP - 7.0) * SR)
 hiss = np.convolve(rng.standard_normal(n + 400), np.ones(90) / 90, "same")[:n]
-hiss *= np.interp(np.arange(n) / SR, (0, 0.8, 2.6, TAP - 4.5), (0, 0.13, 0.13, 0.03))
-put(hiss, 4.5, 1.0)
+hiss *= np.interp(np.arange(n) / SR, (0, 0.8, 4.2, TAP - 7.0), (0, 0.13, 0.13, 0.03))
+put(hiss, 7.0, 1.0)
 
 # it is only a tap
 snd("mob/irongolem/hit2", TAP, 0.75, 1.5)
@@ -137,11 +137,11 @@ snd("damage/fallbig", LANDS, 1.1)
 snd("dig/grass3", LANDS, 0.6, 0.85)
 snd("damage/hit3", LANDS + 0.01, 0.8)
 # all of them want to say hello
-groan(LANDS + 0.12, 0.7, 0.95, 0.5, 3)
-snd("mob/zombie_villager/say1", LANDS + 0.28, 1.3, 0.95, 0.0)
-groan(LANDS + 0.42, 0.8, 1.06, -0.5, 1)
+groan(LANDS + 0.3, 0.7, 0.95, 0.5, 3)
+snd("mob/zombie_villager/say1", LANDS + 0.65, 1.3, 0.95, 0.0)
+groan(LANDS + 1.05, 0.8, 1.06, -0.5, 1)
 for i in range(4):
-    snd("mob/zombie/step%d" % (1 + i), LANDS + 0.2 + 0.17 * i, 0.3, 1.0, 0.5 - 0.3 * i)
+    snd("mob/zombie/step%d" % (1 + i), LANDS + 0.35 + 0.28 * i, 0.3, 1.0, 0.5 - 0.3 * i)
 
 mix = fx[:int(LONG * SR)]
 peak = np.abs(mix).max()
