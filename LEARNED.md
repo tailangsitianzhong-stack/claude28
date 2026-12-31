@@ -135,3 +135,9 @@ Recordings of 90 players (OpenAI's VPT data, 20 steps a second), beside the two 
 3. The game picture as a player sees it: hotbar, hearts, wide picture.
 4. Movement out of a real recording, not out of a formula.
 5. Look at it as a film in real speed before it is sent, or say that this could not be done.
+
+## "In this town" posted: what it got (screenshot from the user, 31 Dec 2026, about 2.5 hours after posting)
+- 18.1 s: 23K views, 1,637 likes, 90 comments, 259 shares, 294 saves, 24 new followers.
+- Average watch 15.3 s (84 %), watched to the end 54.56 %.
+- What the film had: one rule that is seen at once (everybody's looks are rays), one short scene per idea, a flat machine voice with the words on screen, a known interview gag, a sheep as the twist, loud booms and "GET OUT" at the very end.
+- Weak so far: few follows for the views (about 0.1 %). Which part holds people is not known yet (no watch curve seen).
