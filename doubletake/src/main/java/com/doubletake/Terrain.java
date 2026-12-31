@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** The land as the game itself has made it, a village and all that is around it; what has been changed about it is in Stage. */
+/** The land as the game itself has made it, a village and all that is around it. */
 public final class Terrain {
 	public static final int HIGH;
 	public static final int WIDE;
@@ -28,7 +28,7 @@ public final class Terrain {
 	public static final int Z;
 	public static final int X;
 	/** On what height one stands by the edge. */
-	public static final int GROUND = 80;
+	public static final int GROUND = 79;
 	/** 0: ground that nobody sees, 1: air. */
 	private static final BlockState[] STATES;
 	/** How high one stands on a block, from its foot. */

@@ -15,7 +15,7 @@ import wave
 import numpy as np
 
 SR = 48000
-LONG = 10.4
+LONG = 9.9
 ASSETS, OUT = sys.argv[1], sys.argv[2]
 rng = np.random.default_rng(4)
 
@@ -76,7 +76,8 @@ def snd(path, t, vol=1.0, pitch=1.0, pan=0.0, most=None, start=0.0):
 
 
 # the moments of Play.java
-HIT, DOWN, TURNS, SEES, AWAY, AGAIN, SEEN, TAP, LANDS, ASIDE = 1.1, 2.15, 3.2, 3.5, 4.0, 4.75, 6.55, 7.2, 8.2, 8.85
+HIT, FALLS, LEAVES, SEES, AWAY, CREEPS, TAP = 1.2, 2.4, 2.05, 2.62, 3.02, 4.55, 7.95
+LANDS = TAP + 1.05
 
 
 def groan(t, vol, pitch=1.0, pan=0.0, which=None):
@@ -95,39 +96,33 @@ def step(t, vol, pitch=1.0, pan=0.0):
     snd("step/grass%d" % rng.integers(1, 7), t, vol, pitch, pan)
 
 
-# they wait down there
-for t, v, p, pan, which in ((0.0, 0.85, 1.0, -0.3, 1), (0.62, 0.6, 0.92, 0.4, 2), (1.2, 0.6, 1.08, -0.5, 3), (1.75, 0.55, 0.97, 0.3, 1), (2.2, 0.75, 1.05, -0.2, 2), (2.6, 0.8, 0.95, 0.35, 3), (2.95, 0.8, 1.1, -0.3, 1)):
+# they are down there, and have not seen anybody yet
+for t, v, p, pan, which in ((0.0, 0.8, 1.0, -0.3, 1), (0.55, 0.5, 0.92, 0.4, 2), (1.1, 0.5, 1.08, -0.5, 3), (1.7, 0.6, 0.97, 0.3, 1), (2.15, 0.7, 1.05, -0.2, 2), (2.45, 0.75, 0.95, 0.35, 3)):
     groan(t, v, p, pan, which)
-# and somebody has no idea
-snd("mob/villager/idle1", 0.25, 1.1, 1.0)
+step(0.03, 0.4, 1.0, -0.1)
+snd("mob/villager/idle1", 0.42, 1.15, 1.0)
+step(1.1, 0.4, 1.0, 0.1)
 snd("entity/player/attack/knockback1", HIT + 0.03, 0.75)
 snd("entity/player/attack/strong2", HIT + 0.03, 0.55)
 snd("mob/villager/hit1", HIT + 0.05, 1.25, 1.0)
-for i, t in enumerate((1.4, 1.65, 1.88)):
-    step(t, 0.25, 1.0, 0.1 * (-1) ** i)
-snd("damage/fallsmall", DOWN, 0.6, 1.0)
-snd("dig/grass2", DOWN, 0.4)
-snd("mob/villager/hit3", DOWN + 0.02, 0.75, 1.0)
-snd("mob/villager/hit2", 2.5, 0.8, 1.02)
-snd("damage/hit2", 2.5, 0.45)
-snd("mob/villager/hit4", 3.0, 0.8, 1.0)
-snd("damage/hit1", 3.0, 0.45)
-# their knees, very pleased
-for t in (2.12, 2.24, 2.36, 2.48, 2.6, 2.72, 2.84, 2.95):
-    snd("step/cloth%d" % rng.integers(1, 5), t, 0.22, 1.35)
+step(1.33, 0.4, 1.0, -0.1)
+# down he is, and they are on their way already
+snd("damage/fallbig", FALLS, 0.6, 1.0)
+snd("dig/grass2", FALLS, 0.35)
+snd("mob/villager/hit3", FALLS + 0.02, 0.85, 1.0)
+step(LEAVES + 0.4, 0.4, 1.0, 0.1)
+step(LEAVES + 0.6, 0.4, 1.0, -0.1)
 
 # nothing at all
-until(SEES)
-
-# the hop, and the feet are back on the ground
-step(AWAY - 0.12, 0.3, 1.2)
-step(AWAY + 0.48, 0.55, 0.95)
-snd("dig/grass1", AWAY + 0.48, 0.25, 0.9)
+until(SEES + 0.08)
+# but what comes nearer behind
+snd("mob/irongolem/walk1", 3.95, 0.55, 0.9, 0.05)
+snd("mob/irongolem/walk3", 4.32, 0.75, 0.9, -0.05)
 # one hears only a little wind while they look again
-n = int((TAP - 4.55) * SR)
+n = int((TAP - 4.5) * SR)
 hiss = np.convolve(rng.standard_normal(n + 400), np.ones(90) / 90, "same")[:n]
-hiss *= np.interp(np.arange(n) / SR, (0, 0.8, 2.0, TAP - 4.55), (0, 0.13, 0.13, 0.05))
-put(hiss, 4.55, 1.0)
+hiss *= np.interp(np.arange(n) / SR, (0, 0.8, 2.6, TAP - 4.5), (0, 0.13, 0.13, 0.03))
+put(hiss, 4.5, 1.0)
 
 # it is only a tap
 snd("mob/irongolem/hit2", TAP, 0.75, 1.5)
@@ -137,18 +132,16 @@ snd("damage/hit1", TAP + 0.02, 0.75)
 long = LANDS - TAP - 0.1
 fall = tuned(load("item/elytra/elytra_loop")[int(1.0 * SR):], 1.25)[:int(long * SR)]
 put(fall * np.linspace(0.02, 1, len(fall)) ** 1.2 * 2.2, TAP + 0.1)
-for t in (TAP + 0.5, TAP + 0.88):
-    snd("mob/irongolem/walk%d" % rng.integers(1, 5), t, 0.4, 0.95, -0.1)
+groan(TAP + 0.6, 0.5, 1.0, -0.4, 2)
 snd("damage/fallbig", LANDS, 1.1)
 snd("dig/grass3", LANDS, 0.6, 0.85)
 snd("damage/hit3", LANDS + 0.01, 0.8)
-# they are not alone there
-groan(LANDS + 0.35, 0.4, 0.95, 0.5, 2)
-snd("mob/zombie_villager/say1", ASIDE - 0.25, 1.15, 0.95, -0.5)
-for i in range(5):
-    snd("mob/zombie/step%d" % (1 + i), ASIDE + 0.3 + 0.27 * i, 0.22, 1.0, 0.6 - 0.05 * i)
-groan(ASIDE + 0.55, 0.45, 1.05, 0.6, 3)
-snd("mob/zombie_villager/say3", 9.72, 1.3, 0.9, 0.0)
+# all of them want to say hello
+groan(LANDS + 0.12, 0.7, 0.95, 0.5, 3)
+snd("mob/zombie_villager/say1", LANDS + 0.28, 1.3, 0.95, 0.0)
+groan(LANDS + 0.42, 0.8, 1.06, -0.5, 1)
+for i in range(4):
+    snd("mob/zombie/step%d" % (1 + i), LANDS + 0.2 + 0.17 * i, 0.3, 1.0, 0.5 - 0.3 * i)
 
 mix = fx[:int(LONG * SR)]
 peak = np.abs(mix).max()

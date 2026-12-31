@@ -79,8 +79,7 @@ final class Hand {
 		poses.translate(5.6f, 0, 0);
 		arm.resetPose();
 		arm.zRot = 0.1f;
-		// white as it is, whatever the lamps make of it
-		nodes.submitModelPart(arm, poses, RenderTypes.entityTranslucent(SKIN), 0xf000f0, OverlayTexture.NO_OVERLAY, null, false, false, 0xffd4d8e0, null, 0);
+		nodes.submitModelPart(arm, poses, RenderTypes.entityTranslucent(SKIN), light, OverlayTexture.NO_OVERLAY, null, false, false, 0xffeeeadc, null, 0);
 	}
 
 	/** How everything rocks while one walks; the same for the hand as for all else. */

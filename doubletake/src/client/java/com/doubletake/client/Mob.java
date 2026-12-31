@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.SheepRenderState;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieVillagerRenderState;
@@ -48,6 +49,14 @@ final class Mob implements Role {
 			state.villagerData = data(job);
 			return state;
 		}, 0, to, 0, hurt);
+	}
+
+	static Mob sheep(Way way) {
+		return new Mob(way, () -> {
+			SheepRenderState state = new SheepRenderState();
+			state.entityType = EntityType.SHEEP;
+			return state;
+		}, 0, 99, 0);
 	}
 
 	static Mob zombie(Way way, float age) {

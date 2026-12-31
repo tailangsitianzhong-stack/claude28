@@ -27,6 +27,10 @@ public class Watch implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (Find.asked()) {
+			Find.run(context);
+			return;
+		}
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
 			world.getClientLevel().waitForChunksRender();
 			context.runOnClient(client -> {

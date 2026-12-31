@@ -37,8 +37,9 @@ final class Gamer {
 		private final Gamer who;
 		private double yaw;
 		private double pitch;
-		private double over;
-		private double arc;
+		/** What the hand does for it: when, how long, how far aside and down, and how early it is at its fastest. */
+		private final List<double[]> strokes = new ArrayList<>();
+		private boolean plain;
 		/** Where to exactly, whoever may be there. */
 		private double[] angles;
 
@@ -199,6 +200,24 @@ final class Gamer {
 		return this;
 	}
 
+	/** One pull of the mouse and no more, by so many degrees. */
+	Gamer drag(double when, double lasts, double yaw, double pitch) {
+		Flick one = new Flick(when, lasts, null, null);
+		one.yaw = yaw;
+		one.pitch = pitch;
+		one.plain = true;
+		flicks.add(one);
+		return this;
+	}
+
+	private final List<double[]> stills = new ArrayList<>();
+
+	/** The hand does not move at all. */
+	Gamer still(double from, double to) {
+		stills.add(new double[] {from, to});
+		return this;
+	}
+
 	/** At the other one. */
 	Gamer look(double when, double lasts, Gamer who) {
 		flicks.add(new Flick(when, lasts, null, who));
@@ -237,10 +256,32 @@ final class Gamer {
 		return u * u * u * (10 + u * (6 * u - 15));
 	}
 
-	/** A little too far, and back. */
-	private static double part(Flick one, double t) {
-		double u = (t - one.when) / one.lasts;
-		return (1 + one.over) * soft(u) - one.over * soft((u - 0.95) / 0.8);
+	/** How a hand gets from here to there: off quickly, and slower and slower at the end. */
+	private static double pull(double[] stroke, double t) {
+		double u = Mth.clamp((t - stroke[0]) / stroke[1], 0, 1);
+		return soft(Math.pow(u, stroke[4]));
+	}
+
+	/** Anything between -1 and 1, and it goes on softly. */
+	private static double loose(double t, int which) {
+		int i = Mth.floor(t);
+		double u = t - i;
+		u = u * u * (3 - 2 * u);
+		return Mth.lerp(u, chance(i, which), chance(i + 1, which));
+	}
+
+	private static double chance(int i, int which) {
+		double x = Math.sin(i * 127.1 + which * 311.7) * 43758.5453;
+		return 2 * (x - Math.floor(x)) - 1;
+	}
+
+	/** How little the hand rests: most while they walk, not at all when they do not dare to. */
+	private double restless(double t) {
+		double much = 1;
+		for (double[] one : stills) {
+			much = Math.min(much, 1 - soft((t - one[0]) / 0.08) * (1 - soft((t - one[1]) / 0.3)));
+		}
+		return much;
 	}
 
 	/** Yaw and pitch. */
@@ -248,13 +289,52 @@ final class Gamer {
 		double y = yaw;
 		double p = pitch;
 		for (int i = 0; i < known; i++) {
-			Flick one = flicks.get(i);
-			if (t > one.when) {
-				y += one.yaw * part(one, t);
-				p += one.pitch * part(one, t) + one.arc * Math.sin(Math.PI * soft((t - one.when) / one.lasts));
+			for (double[] one : flicks.get(i).strokes) {
+				if (t > one[0]) {
+					double far = pull(one, t);
+					y += one[2] * far;
+					p += one[3] * far;
+				}
 			}
 		}
+		double loose = restless(t);
+		y += loose * (0.75 * loose(t * 1.7, 1) + 0.22 * loose(t * 5.3, 2));
+		p += loose * (0.45 * loose(t * 1.4, 3) + 0.14 * loose(t * 6.1, 4));
 		return new double[] {y, Mth.clamp(p, -90, 90)};
+	}
+
+	/** Nobody moves a mouse in one go: a big turn needs the mouse lifted and put down again, all of them end beside it, and then comes the rest. */
+	private void strokes(Flick one) {
+		double t = one.when;
+		if (one.plain) {
+			one.strokes.add(new double[] {t, one.lasts, one.yaw, one.pitch, 0.8 + 0.25 * random.nextDouble()});
+			return;
+		}
+		double far = Math.hypot(one.yaw, one.pitch);
+		if (far < 9) {
+			one.strokes.add(new double[] {t, one.lasts, one.yaw, one.pitch, 0.7 + 0.2 * random.nextDouble()});
+			return;
+		}
+		double lasts = one.lasts;
+		double yaw = one.yaw;
+		double pitch = one.pitch;
+		if (far > 105) {
+			double part = 0.56 + 0.12 * random.nextDouble();
+			double dips = (2.5 + 3 * random.nextDouble()) * (random.nextInt(4) == 0 ? -1 : 1);
+			double long_ = lasts * 0.5;
+			one.strokes.add(new double[] {t, long_, yaw * part, pitch * part * 0.6 + dips, 0.74});
+			t += long_ * (0.93 + 0.12 * random.nextDouble());
+			lasts *= 0.42;
+			yaw *= 1 - part;
+			pitch -= pitch * part * 0.6 + dips;
+		} else {
+			lasts *= 0.75;
+		}
+		double hits = (random.nextInt(3) == 0 ? 1.03 : 0.9) + 0.05 * random.nextDouble();
+		double up = 0.7 + 0.35 * random.nextDouble();
+		one.strokes.add(new double[] {t, lasts, yaw * hits, pitch * up, 0.72 + 0.12 * random.nextDouble()});
+		t += lasts * 0.86 + 0.02 + 0.05 * random.nextDouble();
+		one.strokes.add(new double[] {t, 0.15 + 0.1 * random.nextDouble(), yaw * (1 - hits), pitch * (1 - up), 0.85});
 	}
 
 	/** Decides how far the hand has to go for the moves that begin before that time. */
@@ -273,10 +353,8 @@ final class Gamer {
 				Vec3 eye = at.add(moves.scale(one.lasts * 20)).add(0, 1.62 + lift, 0);
 				one.yaw = Mth.wrapDegrees((goal == null ? one.angles[0] : Shot.yaw(eye, goal)) - y) + random.nextGaussian() * 0.5;
 				one.pitch = (goal == null ? one.angles[1] : Shot.pitch(eye, goal)) - p + random.nextGaussian() * 0.4;
-				double far = Math.hypot(one.yaw, one.pitch);
-				one.over = far < 8 ? 0 : 0.02 + 0.035 * random.nextDouble();
-				one.arc = Math.min(far, 120) * 0.035 * (random.nextBoolean() ? 1 : -0.6);
 			}
+			strokes(one);
 		}
 	}
 

@@ -16,7 +16,7 @@ final class Hud {
 	}
 
 	/** Armour, health and food in halves of a picture; experience from 0 to 1. */
-	static void draw(GuiGraphicsExtractor graphics, List<ItemStack> hotbar, int slot, int armour, int health, int food, double experience, boolean aims) {
+	static void draw(GuiGraphicsExtractor graphics, List<ItemStack> hotbar, int slot, int armour, int health, int food, double experience, int level, boolean aims) {
 		int middle = graphics.guiWidth() / 2;
 		int bottom = graphics.guiHeight();
 		graphics.nextStratum();
@@ -34,6 +34,16 @@ final class Hud {
 		}
 		draw(graphics, "experience_bar_background", middle - 91, bottom - 29, 182, 5);
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/experience_bar_progress"), 182, 5, 0, 0, middle - 91, bottom - 29, (int) (experience * 183), 5);
+		if (level > 0) {
+			String text = "" + level;
+			var font = Minecraft.getInstance().font;
+			int x = (graphics.guiWidth() - font.width(text)) / 2;
+			int y = bottom - 31 - 4;
+			for (int[] off : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+				graphics.text(font, text, x + off[0], y + off[1], 0xff000000, false);
+			}
+			graphics.text(font, text, x, y, 0xff80ff20, false);
+		}
 		for (int i = 0; i < 10; i++) {
 			int x = middle - 91 + i * 8;
 			if (armour > 0) {
