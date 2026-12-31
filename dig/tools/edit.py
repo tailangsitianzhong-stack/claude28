@@ -3,6 +3,7 @@
 <film pictures> come with notes.tsv: which picture belongs to which moment of the game, and every sound that the game played.
 <sounds>: files of the game, `/` in their names written as `__`; `edit.py list <film pictures>` tells which are needed.
 """
+import os
 import subprocess
 import sys
 import tempfile
@@ -200,9 +201,17 @@ def sound(folder, heard, keys, looks, at, music, start, out):
     once("item/mace/smash_ground_heavy", at["lands"], .5)
     x = np.tanh(x * 1.5 / .9) * .9
     x[round(at["flash"] * R):] = 0
-    once("item/mace/smash_ground_heavy", at["flash"], 1.0)
-    beat = at["flash"] + .62
-    for k, gap in enumerate((.72, .60, .5, 0)):
+    boom = file("boom").exists()
+    if boom:  # as the sensor hears him, and with the picture at the end; the rest makes room for it
+        clicks = next(float(np.interp(m, keys[:, 1], keys[:, 0])) for m, k, *_ in heard if "sculk_clicking" in k and "stop" not in k and m >= at["lands"])
+        x *= np.interp(t, [clicks - .01, clicks, clicks + .45, clicks + 1.1], [1, .4, .5, 1])[:, None]
+        once("boom", clicks, 1.0)
+        once("boom", at["flash"], 1.15)
+        print("boom", round(clicks, 2), round(at["flash"], 2))
+    else:
+        once("item/mace/smash_ground_heavy", at["flash"], 1.0)
+    beat = at["flash"] + (1.2 if boom else .62)
+    for k, gap in enumerate((.58, .5, 0) if boom else (.72, .60, .5, 0)):
         once(f"mob/warden/heartbeat_{k % 3 + 1}", beat, 1.35 + .2 * k, .92)
         beat += gap
     if music:
@@ -229,6 +238,9 @@ if __name__ == "__main__":
     print({k: round(v, 2) for k, v in at.items()}, "warden", round(there(marks["warden"]), 2), "long", round(at["dark"] + BLACK, 2), flush=True)
     d = Path(tempfile.mkdtemp())
     sound(sounds, heard, keys, (when, looks), at, music, start, d / "sound.wav")
+    if "KEEP" in os.environ:  # only the sound is new: the pictures come from the video before
+        sys.exit(subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", os.environ["KEEP"], "-i", str(d / "sound.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
+                                 "-movflags", "+faststart", out]).returncode)
     sign = mark(tex)
     jobs = []
     for f in range(0, round((at["dark"] + BLACK) * FPS), nth):
