@@ -4,10 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.function.DoubleConsumer;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
@@ -31,7 +28,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Steve cooks at a fire in a pale garden, and a creaking stands behind him: it cannot move, because somebody looks at it. */
-final class Garden {
+final class Garden extends Scene {
 	/** On the ground; everything lies to the west of the camera. */
 	private static final double GROUND = 112;
 	private static final Vec3 CAMERA = new Vec3(-3301.9, 113.52, 324.0);
@@ -42,18 +39,10 @@ final class Garden {
 	/** To the fire, and as far as his face is turned away from the camera. */
 	private static final float COOKS = -52;
 
-	private final Stage stage;
-	private final Takes takes;
-	private final Ears ears = new Ears();
 	private final Map<String, Integer> guests = new HashMap<>();
-	private Film film;
-	private Hand hand;
-	private double wantsYaw, wantsPitch;
-	private float body = Float.NaN;
 
 	Garden(Stage stage, Takes takes) {
-		this.stage = stage;
-		this.takes = takes;
+		super(stage, takes);
 	}
 
 	void run(String name) {
@@ -74,7 +63,7 @@ final class Garden {
 			case "poses" -> poses();
 			default -> throw new IllegalArgumentException(name);
 		}
-		stage.game(this::rests);
+		stage.game(Scene::rests);
 		film.end();
 		stage.say("ride @s dismount");
 		stage.game(() -> {
@@ -201,68 +190,6 @@ final class Garden {
 		seat.snapTo(SEAT.x, SEAT.y + 0.02, SEAT.z, 0, 0);
 		player.level().addFreshEntity(seat);
 		player.startRiding(seat, true, true);
-	}
-
-	// ---- Steve
-
-	private void look(double yaw, double pitch) {
-		wantsYaw = yaw;
-		wantsPitch = pitch;
-	}
-
-	/** Has turned there already. */
-	private void face(double yaw, double pitch) {
-		hand = new Hand(7, yaw, pitch);
-		look(yaw, pitch);
-	}
-
-	private void mouse(double t) {
-		LocalPlayer me = Minecraft.getInstance().player;
-		double[] to = hand.at(t, wantsYaw, wantsPitch);
-		me.setYRot((float) (to[0] + 0.5 * Math.sin(t * 2.1) + 0.3 * Math.sin(t * 5.3 + 1)));
-		me.setXRot((float) (to[1] + 0.5 * Math.sin(t * 1.7 + 2)));
-		me.yRotO = me.getYRot();
-		me.xRotO = me.getXRot();
-		me.yHeadRot = me.yHeadRotO = me.getYRot();
-		if (!Float.isNaN(body)) {
-			me.yBodyRot = me.yBodyRotO = body;
-		}
-	}
-
-	private static void swing() {
-		LocalPlayer me = Minecraft.getInstance().player;
-		me.swing(InteractionHand.MAIN_HAND, me.getMainHandItem().getAttackAnimation(), false);
-	}
-
-	private void rests() {
-		Options keys = Minecraft.getInstance().options;
-		for (KeyMapping key : List.of(keys.keyUp, keys.keyDown, keys.keyUse, keys.keyShift)) {
-			key.setDown(false);
-		}
-	}
-
-	private double stepped = -1;
-
-	/** True in the one tick in which this moment comes. */
-	private static boolean at(double t, double moment) {
-		return t >= moment - 1e-6 && t < moment + 0.05 - 1e-6;
-	}
-
-	private static double ease(double t, double from, double lasts) {
-		double p = Math.clamp((t - from) / lasts, 0, 1);
-		return p * p * p * (10 - 15 * p + 6 * p * p);
-	}
-
-	private void soon(Consumer<ServerPlayer> what) {
-		stage.soon(what);
-	}
-
-	/** Lets the game run while he does something in every tick. */
-	private void roll(double seconds, DoubleConsumer plays) {
-		film.roll(seconds, t -> {
-			ears.hear(film::note);
-			plays.accept(t);
-		});
 	}
 
 	// ---- the story

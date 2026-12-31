@@ -21,7 +21,7 @@ public final class Skins {
 	private static final Map<String, PlayerSkin> MADE = new ConcurrentHashMap<>();
 	/** Where Steve looks: -1 to 1, from the right side of his face to the left; NaN: as always. */
 	public static volatile float look = Float.NaN;
-	/** Who is not Steve. */
+	/** Who is not Steve: one of the dolls, or he himself. */
 	public static volatile UUID friend;
 
 	private Skins() {

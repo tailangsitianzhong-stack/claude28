@@ -6,7 +6,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
@@ -70,15 +69,17 @@ final class Script implements Runnable {
 		stage.ticks(20);
 	}
 
-	/** Finds pale gardens. */
+	/** Finds a kind of land: TWIST_BIOME. */
 	private void scout() {
 		for (String from : Twist.word("TWIST_WHERE", "0 0,3000 0,-3000 0,0 3000,0 -3000").split(",")) {
 			String[] at = from.split(" ");
-			stage.server(player -> {
-				var found = player.level().findClosestBiome3d(b -> b.is(Biomes.PALE_GARDEN), new BlockPos(Integer.parseInt(at[0]), 70, Integer.parseInt(at[1])), 4000, 32, 64);
-				System.out.println("[twist] where\t" + (found == null ? "nowhere" : found.getFirst().toShortString()));
-				return null;
-			});
+			for (String kind : Twist.word("TWIST_BIOME", "pale_garden").split(",")) {
+				stage.server(player -> {
+					var found = player.level().findClosestBiome3d(b -> b.is(net.minecraft.resources.Identifier.withDefaultNamespace(kind)), new BlockPos(Integer.parseInt(at[0]), 70, Integer.parseInt(at[1])), 4000, 32, 64);
+					System.out.println("[twist] where\t" + kind + "\t" + (found == null ? "nowhere" : found.getFirst().toShortString()));
+					return null;
+				});
+			}
 		}
 	}
 
@@ -105,7 +106,7 @@ final class Script implements Runnable {
 			for (int k = 0; k < 80; k++) {
 				StringBuilder row = new StringBuilder();
 				for (int i = 0; i < 80; i++) {
-					row.append(tree[i][k] ? 'T' : (char) ('a' + Math.clamp(high[i][k] - 90, 0, 25)));
+					row.append(tree[i][k] ? 'T' : (char) ('a' + Math.clamp(high[i][k] - Twist.number("TWIST_LOW", 90), 0, 25)));
 				}
 				System.out.println("[twist] " + row + " " + (z0 - 40 + k));
 			}

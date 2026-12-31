@@ -16,7 +16,13 @@ final class Takes {
 		for (String name : names) {
 			switch (name) {
 				case "look" -> look();
-				default -> new Garden(stage, this).run(name);
+				default -> {
+					if (name.startsWith("b_")) {
+						new Booth(stage, this).run(name);
+					} else {
+						new Garden(stage, this).run(name);
+					}
+				}
 			}
 		}
 	}
