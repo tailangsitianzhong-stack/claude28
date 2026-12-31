@@ -1,0 +1,12 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All rights reserved"
+
+[[mods]]
+modId = "twist"
+version = "0.1.0"
+displayName = "Twist"
+description = "Films two jokes."
+
+[[mixins]]
+config = "twist.mixins.json"

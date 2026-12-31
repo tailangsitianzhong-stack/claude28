@@ -1,0 +1,28 @@
+// Two little films with a twist, played in the real game and filmed picture by picture.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = '0.1.0'
+group = 'com.twist'
+
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+	version = project.neo_version
+	runs {
+		client {
+			client()
+			jvmArgument '-Xmx4G'
+			programArguments.addAll '--width', System.getenv('TWIST_WIDE') ?: '596', '--height', System.getenv('TWIST_HIGH') ?: '1080'
+		}
+	}
+	mods {
+		twist {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
