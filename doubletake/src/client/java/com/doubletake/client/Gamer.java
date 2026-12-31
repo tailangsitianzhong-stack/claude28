@@ -210,6 +210,14 @@ final class Gamer {
 		return this;
 	}
 
+	/** The same, until they look there. */
+	Gamer drag(double when, double lasts, Vec3 at) {
+		Flick one = new Flick(when, lasts, at, null);
+		one.plain = true;
+		flicks.add(one);
+		return this;
+	}
+
 	private final List<double[]> stills = new ArrayList<>();
 
 	/** The hand does not move at all. */

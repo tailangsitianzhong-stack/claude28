@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** All of it in one shot, through the eyes of the one who should not have done that. West of the edge it goes down ten blocks. */
 final class Play extends Scene {
-	static final float END = 16.85f;
+	static final float END = 17.15f;
 	private static final double Y = Terrain.GROUND;
 	private static final double LOW = 69;
 	private static final double Z = -6372.55;
@@ -31,7 +31,7 @@ final class Play extends Scene {
 	private static final float SWAPS = 6.85f;
 	static final float AWAY = 7.25f;
 	static final float CREEPS = 9.05f;
-	static final float TAP = 14.15f;
+	static final float TAP = 14.45f;
 	static final float LANDS = TAP + 1.05f;
 
 	/** Where it stands at last, an arm's length behind them. */
@@ -63,13 +63,11 @@ final class Play extends Scene {
 		// or not: there is no way past that, and it goes on farther up
 		gamer.look(SEES + 0.16, 0.36, NEAR + 0.1, Y + 2.35, Z + 0.1);
 		gamer.turn(AWAY, 0.46, 90 + 5, 8);
-		gamer.still(AWAY + 0.75, CREEPS);
-		// a little, and a little more
-		gamer.drag(CREEPS, 0.48, 9, -1).drag(CREEPS + 0.60, 0.43, 15, 1.5).drag(CREEPS + 0.91, 0.51, 21, -2);
-		gamer.drag(CREEPS + 1.56, 0.43, 17, -1).drag(CREEPS + 1.85, 0.51, 27, 2).drag(CREEPS + 2.19, 0.48, 28, -1);
-		gamer.still(CREEPS + 2.64, CREEPS + 3.12);
-		gamer.drag(CREEPS + 3.12, 0.43, 14, -3).drag(CREEPS + 3.44, 0.43, 20, -7);
-		gamer.look(CREEPS + 3.78, 0.45, NEAR, Y + 2.3, Z + 0.1);
+		gamer.still(AWAY + 0.75, CREEPS + 4.64);
+		// like a door that nobody has oiled for years: a bit, stop, a bit more, stop; the sound is made from just that
+		gamer.drag(CREEPS, 0.42, 17, -0.5).drag(CREEPS + 0.64, 0.42, 21, 0.5).drag(CREEPS + 1.28, 0.65, 38, -1).drag(CREEPS + 2.16, 0.6, 40, -0.5);
+		// something is there
+		gamer.drag(CREEPS + 3.26, 0.38, 16, -3).drag(CREEPS + 3.86, 0.78, new Vec3(NEAR, Y + 2.3, Z + 0.1));
 		gamer.push(TAP, -0.35, 0.36, 0.01);
 		// they see it go, and then the hand flies anywhere
 		gamer.look(TAP + 0.2, 0.3, EDGE + 1.5, Y + 2, Z).look(TAP + 0.62, 0.3, EDGE + 1.1, Y + 2.2, Z - 0.1).look(TAP + 0.98, 0.3, EDGE + 1, Y + 2, Z);
