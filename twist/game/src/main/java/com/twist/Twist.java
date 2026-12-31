@@ -11,6 +11,12 @@ public final class Twist {
 		if (System.getenv("TWIST") != null) {
 			new Stage(stage -> new Script(stage));
 			NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, Rays::draw);
+			NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, Cast::draw);
+			NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class, event -> {
+				if (event.getEntity().level().isClientSide() && Cast.plays(event.getEntity())) {
+					event.setCanceled(true);
+				}
+			});
 			// an upright picture: his hand comes in from the side
 			NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, event -> event.getPoseStack().translate(-0.27f, 0f, 0));
 		}
