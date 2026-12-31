@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** All of it in one shot, through the eyes of the one who should not have done that. West of the edge it goes down ten blocks. */
 final class Play extends Scene {
-	static final float END = 14.8f;
+	static final float END = 16.85f;
 	private static final double Y = Terrain.GROUND;
 	private static final double LOW = 69;
 	private static final double Z = -6372.55;
@@ -25,13 +25,13 @@ final class Play extends Scene {
 	static final float HIT = 2.05f;
 	/** The villager is down. */
 	static final float FALLS = HIT + 1.2f;
-	static final float LEAVES = HIT + 1.35f;
+	static final float LEAVES = HIT + 3.4f;
 	static final float SEES = LEAVES + 0.87f;
 	/** Nobody looks down there then. */
-	private static final float SWAPS = 4.8f;
-	static final float AWAY = 5.2f;
-	static final float CREEPS = 7;
-	static final float TAP = 12.1f;
+	private static final float SWAPS = 6.85f;
+	static final float AWAY = 7.25f;
+	static final float CREEPS = 9.05f;
+	static final float TAP = 14.15f;
 	static final float LANDS = TAP + 1.05f;
 
 	private static final Vec3 VICTIM = new Vec3(EDGE + 0.6, Y, Z + 0.15);
@@ -46,11 +46,18 @@ final class Play extends Scene {
 		gamer.look(0.3, 0.42, -10006, LOW + 1, Z + 2.5).look(0.82, 0.34, -10010, LOW + 1, Z - 1.5);
 		gamer.look(1.24, 0.34, VICTIM.x, Y + 1.55, VICTIM.z);
 		gamer.go(HIT - 0.24, HIT + 0.2, 1, 0).sprint(HIT - 0.2, HIT + 0.16).spam(HIT, HIT + 0.02, 4);
-		Way fall = new Way(-1, END, VICTIM.x, VICTIM.z, Y, 90).push(HIT + 0.05, -0.43, 0.38, 0.01);
-		gamer.look(HIT + 0.12, 0.26, fall.at(HIT + 0.4f).at().add(0, 0.9, 0)).look(HIT + 0.4, 0.38, fall.at(HIT + 0.88f).at().add(0, 0.6, 0)).look(HIT + 0.84, 0.34, fall.at(FALLS).at().add(0, 1, 0));
+		Way victim = falls(new Way(-1, END + 1, VICTIM.x, VICTIM.z, Y, 78));
+		gamer.look(HIT + 0.12, 0.26, victim.at(HIT + 0.4f).at().add(0, 0.9, 0)).look(HIT + 0.4, 0.38, victim.at(HIT + 0.88f).at().add(0, 0.6, 0)).look(HIT + 0.84, 0.34, victim.at(FALLS).at().add(0, 1, 0));
+		// down there they are, and up here somebody has the best of times: a step nearer, and up and down as fast as the finger goes
+		gamer.go(FALLS, FALLS + 0.05, 1, 0);
+		double[] ups = {0.15, 0.45, 0.75, 1.05, 1.35, 1.6, 1.85};
+		for (int i = 0; i < ups.length; i++) {
+			gamer.sneak(FALLS + ups[i], FALLS + ups[i] + 0.15);
+		}
+		gamer.turn(FALLS + 0.08, 0.34, 90, 51).turn(FALLS + 1.12, 0.3, 93, 54);
 		// done, and off to something else
 		gamer.turn(LEAVES, 0.54, 90 + 178, 9);
-		gamer.go(LEAVES + 0.42, SEES + 0.14, 1, 0);
+		gamer.go(LEAVES + 0.42, SEES + 0.19, 1, 0);
 		// or not
 		gamer.look(SEES + 0.12, 0.32, -9986.6, Y + 2.35, Z);
 		gamer.turn(AWAY, 0.46, 90 + 5, 8);
@@ -65,6 +72,11 @@ final class Play extends Scene {
 		// they see it go, and then the hand flies anywhere
 		gamer.look(TAP + 0.2, 0.3, EDGE + 1.5, Y + 2, Z).look(TAP + 0.62, 0.3, EDGE + 1.1, Y + 2.2, Z - 0.1).look(TAP + 0.98, 0.3, EDGE + 1, Y + 2, Z);
 		gamer.look(LANDS + 0.4, 0.42, -9999, LOW + 1.7, Z + 0.4);
+	}
+
+	/** Hit, down, and nowhere to run. */
+	private static Way falls(Way victim) {
+		return victim.push(HIT + 0.05, -0.43, 0.38, 0.01).go(FALLS + 0.35, -9997.6, Z - 1.3, 2.4).go(FALLS + 0.95, -9997.3, Z + 0.7, 2.4);
 	}
 
 	private Vec3 head(float t) {
@@ -121,9 +133,8 @@ final class Play extends Scene {
 
 	@Override
 	void play(List<Role> cast) {
-		Way victim = new Way(-1, END + 1, VICTIM.x, VICTIM.z, Y, 78).look(-1, 8, -10010, Y - 2, Z - 6).look(0.95, 8, this::head);
-		victim.push(HIT + 0.05, -0.43, 0.38, 0.01).go(FALLS + 0.3, -9998.5, Z - 2.5, 3.2);
-		cast.add(Mob.villager(victim, VillagerProfession.FARMER, SWAPS, HIT + 0.05, FALLS, FALLS + 0.9));
+		Way victim = falls(new Way(-1, END + 1, VICTIM.x, VICTIM.z, Y, 78).look(-1, 8, -10010, Y - 2, Z - 6).look(0.95, 8, this::head));
+		cast.add(Mob.villager(victim, VillagerProfession.FARMER, SWAPS, HIT + 0.05, FALLS, FALLS + 0.62, FALLS + 1.18, FALLS + 1.74));
 
 		// they wait down there, one here and one there, and then all want the same
 		double[][] all = {{-10000.5, -6370, 0}, {-10002, -6375.5, 13}, {-10004, -6372, 29}, {-10007, -6367.5, 47}, {-10008, -6376.5, 61}, {-10010.5, -6371, 83}, {-10013, -6378, 97}, {-10014, -6366, 111}, {-10017, -6373.5, 140}, {-10020, -6369, 160}, {-10019, -6380, 171}};
@@ -151,11 +162,11 @@ final class Play extends Scene {
 
 		// it does what it is there for, and it does not hurry
 		Way golem = new Way(-1, END + 1, -9980.5, -6374.5, Y, 80).look(-1, 9, t -> head(t).add(0, -0.7, 0));
-		golem.go(-0.5, -9983.9, -6373.8, 1.2).go(LEAVES - 0.25, -9986.7, Z + 0.1, 2.2).go(5.95, -9987.5, Z, 1.5).go(TAP + 0.45, EDGE + 0.9, Z, 2.4);
+		golem.go(-0.5, -9983.9, -6373.8, 1.2).go(LEAVES - 0.25, -9986.7, Z + 0.1, 2.2).go(AWAY + 0.75, -9987.5, Z, 1.5).go(TAP + 0.45, EDGE + 0.9, Z, 2.4);
 		cast.add(new Golem(golem, Play::lifts));
 
 		// and life goes on as ever
-		cast.add(Mob.villager(new Way(-1, END + 1, -9975, -6370.5, Y, 60).go(0, -9979.5, -6368.8, 1.3).look(3.5, 8, this::head), VillagerProfession.SHEPHERD, 99));
+		cast.add(Mob.villager(new Way(-1, END + 1, -9975, -6370.5, Y, 60).go(0, -9979.5, -6368.8, 1.3).look(LEAVES + 0.1, 8, this::head), VillagerProfession.SHEPHERD, 99));
 		cast.add(Mob.villager(new Way(-1, END + 1, -9972.5, -6361, Y, 120).go(1, -9976, -6360, 1.3), VillagerProfession.LIBRARIAN, 99));
 		cast.add(Mob.sheep(new Way(-1, END + 1, -9977, -6375, Y, 30).look(-1, 3, -9985, Y - 1, -6371).go(4, -9978.5, -6376.2, 0.8)));
 		cast.add(Mob.sheep(new Way(-1, END + 1, -9973.5, -6377, Y, 170).look(-1, 3, -9974, Y - 2, -6384)));

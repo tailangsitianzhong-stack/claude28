@@ -15,7 +15,7 @@ import wave
 import numpy as np
 
 SR = 48000
-LONG = 14.8
+LONG = 16.85
 ASSETS, OUT = sys.argv[1], sys.argv[2]
 rng = np.random.default_rng(4)
 
@@ -76,7 +76,7 @@ def snd(path, t, vol=1.0, pitch=1.0, pan=0.0, most=None, start=0.0):
 
 
 # the moments of Play.java
-HIT, FALLS, LEAVES, SEES, AWAY, CREEPS, TAP = 2.05, 3.25, 3.4, 4.27, 5.2, 7.0, 12.1
+HIT, FALLS, LEAVES, SEES, AWAY, CREEPS, TAP = 2.05, 3.25, 5.45, 6.32, 7.25, 9.05, 14.15
 LANDS = TAP + 1.05
 
 
@@ -97,7 +97,7 @@ def step(t, vol, pitch=1.0, pan=0.0):
 
 
 # they are down there, and have not seen anybody yet
-for t, v, p, pan, which in ((0.0, 0.8, 1.0, -0.3, 1), (0.75, 0.6, 0.92, 0.4, 2), (1.5, 0.55, 1.08, -0.5, 3), (2.4, 0.6, 0.97, 0.3, 1), (2.95, 0.7, 1.05, -0.2, 2), (3.4, 0.75, 0.95, 0.35, 3), (3.85, 0.75, 1.0, -0.3, 1)):
+for t, v, p, pan, which in ((0.0, 0.8, 1.0, -0.3, 1), (0.75, 0.6, 0.92, 0.4, 2), (1.5, 0.55, 1.08, -0.5, 3), (2.4, 0.6, 0.97, 0.3, 1), (2.95, 0.7, 1.05, -0.2, 2), (3.4, 0.75, 0.95, 0.35, 3), (3.95, 0.8, 1.0, -0.3, 1), (4.5, 0.75, 1.07, 0.2, 2), (5.0, 0.75, 0.95, 0.35, 3), (5.5, 0.75, 1.0, -0.3, 1), (5.95, 0.75, 1.06, 0.1, 2)):
     groan(t, v, p, pan, which)
 step(0.03, 0.4, 1.0, -0.1)
 snd("mob/villager/idle1", 1.0, 1.15, 1.0)
@@ -110,19 +110,22 @@ step(HIT + 0.13, 0.4, 1.0, -0.1)
 snd("damage/fallbig", FALLS, 0.6, 1.0)
 snd("dig/grass2", FALLS, 0.35)
 snd("mob/villager/hit3", FALLS + 0.02, 0.85, 1.0)
+snd("mob/villager/hit2", FALLS + 0.62, 0.8, 1.0)
+snd("mob/villager/hit4", FALLS + 1.18, 0.8, 1.0)
+snd("mob/villager/hit1", FALLS + 1.74, 0.75, 1.0)
 step(LEAVES + 0.5, 0.4, 1.0, 0.1)
 step(LEAVES + 0.85, 0.4, 1.0, -0.1)
 
 # nothing at all
 until(SEES + 0.14)
 # but what comes nearer behind
-snd("mob/irongolem/walk1", 6.15, 0.55, 0.9, 0.05)
-snd("mob/irongolem/walk3", 6.6, 0.75, 0.9, -0.05)
+snd("mob/irongolem/walk1", AWAY + 0.95, 0.55, 0.9, 0.05)
+snd("mob/irongolem/walk3", AWAY + 1.4, 0.75, 0.9, -0.05)
 # one hears only a little wind while they look again
-n = int((TAP - 7.0) * SR)
+n = int((TAP - CREEPS) * SR)
 hiss = np.convolve(rng.standard_normal(n + 400), np.ones(90) / 90, "same")[:n]
-hiss *= np.interp(np.arange(n) / SR, (0, 0.8, 4.2, TAP - 7.0), (0, 0.13, 0.13, 0.03))
-put(hiss, 7.0, 1.0)
+hiss *= np.interp(np.arange(n) / SR, (0, 0.8, 4.2, TAP - CREEPS), (0, 0.13, 0.13, 0.03))
+put(hiss, CREEPS, 1.0)
 
 # it is only a tap
 snd("mob/irongolem/hit2", TAP, 0.75, 1.5)
