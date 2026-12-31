@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
 /**
- * A town of today: a road along z with walks on both sides, two crossings, shops, houses and towers; above it, out of sight, a classroom and a room for
- * the press. All blocks of the game; cars and words are displays of the game.
+ * A town of today: a road along z with walks on both sides, two crossings, shops, houses and towers, and a square without cars where the road ends;
+ * above it, out of sight, a classroom and a hall. All blocks of the game; cars and words are displays of the game.
  */
 final class City {
 	/** How far above the town the two rooms are. */
@@ -75,9 +75,11 @@ final class City {
 	}
 
 	/** A block of any size, with its lowest corner there. */
+	private String tag = "";
+
 	private void piece(String block, double x, double y, double z, double wide, double high, double deep) {
-		things.add(String.format(Locale.ROOT, "summon minecraft:block_display %.3f %.3f %.3f {block_state:\"minecraft:%s\",transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],scale:[%.3ff,%.3ff,%.3ff],right_rotation:[0f,0f,0f,1f]}}",
-				x0 + 0.5 + x, y0 + y, z0 + 0.5 + z, block, wide, high, deep));
+		things.add(String.format(Locale.ROOT, "summon minecraft:block_display %.3f %.3f %.3f {%sblock_state:\"minecraft:%s\",transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],scale:[%.3ff,%.3ff,%.3ff],right_rotation:[0f,0f,0f,1f]}}",
+				x0 + 0.5 + x, y0 + y, z0 + 0.5 + z, tag, block, wide, high, deep));
 	}
 
 	/** Words in the air; yaw: whom they face. */
@@ -86,8 +88,13 @@ final class City {
 				x0 + 0.5 + x, y0 + y, z0 + 0.5 + z, what, colour, yaw, size, size, size));
 	}
 
+	/** The square: no road, no kerb. */
+	private static boolean square(int x, int z) {
+		return z >= 19 && z <= 47 && Math.abs(x) <= 23;
+	}
+
 	private static boolean road(int x, int z) {
-		return Math.abs(x) <= 4 || z >= -34 && z <= -26 || z >= 8 && z <= 16;
+		return Math.abs(x) <= 4 && z < 19 || z >= -34 && z <= -26 || z >= 8 && z <= 16;
 	}
 
 	private void ground() {
@@ -102,8 +109,10 @@ final class City {
 						what = Blocks.STONE;
 					} else if (!town) {
 						what = Blocks.GRASS_BLOCK;
+					} else if (square(x, z)) {
+						what = Math.floorMod(x, 6) == 0 || Math.floorMod(z - 33, 6) == 0 ? Blocks.SMOOTH_STONE : Math.floorMod(Math.floorDiv(x, 6) + Math.floorDiv(z - 33, 6), 2) == 0 ? Blocks.POLISHED_DIORITE : Blocks.POLISHED_ANDESITE;
 					} else if (road(x, z)) {
-						boolean across = Math.abs(x) <= 4 && (z == -36 || z == -24 || z == -37 || z == -23 || z == 6 || z == 5 || z == 18 || z == 19);
+						boolean across = Math.abs(x) <= 4 && (z == -36 || z == -24 || z == -37 || z == -23 || z == 6 || z == 5);
 						boolean middle = Math.abs(x) <= 4 && (z >= -34 && z <= -26 || z >= 8 && z <= 16);
 						boolean line = !middle && !across && (Math.abs(x) <= 4 ? x == 0 && Math.floorMod(z, 6) < 3 && z != 7 && z != 17 : (z == -30 || z == 12) && Math.floorMod(x, 6) < 3 && Math.abs(x) > 9);
 						what = across && Math.floorMod(x, 2) == 0 || line ? of("white_concrete") : of("gray_concrete");
@@ -117,6 +126,10 @@ final class City {
 		}
 		for (int side = -1; side <= 1; side += 2) { // stripes over the crossing street
 			for (int z = 8; z <= 16; z += 2) {
+				set(side * 6, -1, z, of("white_concrete"));
+				set(side * 7, -1, z, of("white_concrete"));
+			}
+			for (int z = -34; z <= -26; z += 2) {
 				set(side * 6, -1, z, of("white_concrete"));
 				set(side * 7, -1, z, of("white_concrete"));
 			}
@@ -149,23 +162,31 @@ final class City {
 			for (int i = 0; i < lots.length; i++, k++) {
 				Look look = LOOKS[(k * 3 + (side > 0 ? 2 : 0)) % LOOKS.length];
 				int high = (look.tower ? 22 : 12) + random.nextInt(4) * 4;
+				if (lots[i][0] > 20) { // around the square
+					house(side, 24, 40, lots[i][0], lots[i][1], 20 + random.nextInt(4) * 4, look, k, true);
+					continue;
+				}
 				house(side, 9, 22, lots[i][0], lots[i][1], high, look, k, true);
 				house(side, 25, 40, lots[i][0], lots[i][1], 28 + random.nextInt(6) * 4, LOOKS[new int[] {0, 4, 7, 2}[(k + i) % 4]], k, false); // towers behind them
 			}
 		}
 		for (int i = 0; i < 3; i++) { // and where the road ends
-			end(-13 + i * 9, -5 + i * 9, new int[] {38, 52, 32}[i], LOOKS[new int[] {4, 0, 7}[i]]);
+			end(-13 + i * 9, -5 + i * 9, -122, -113, true, new int[] {38, 52, 32}[i], LOOKS[new int[] {4, 0, 7}[i]]);
+		}
+		for (int i = 0; i < 5; i++) { // and behind the square
+			end(-22 + i * 9, -14 + i * 9, 48, 57, false, new int[] {24, 36, 20, 44, 28}[i], LOOKS[new int[] {1, 7, 3, 4, 6}[i]]);
 		}
 	}
 
-	private void end(int xa, int xb, int high, Look look) {
+	private void end(int xa, int xb, int za, int zb, boolean ahead, int high, Look look) {
+		int face = ahead ? zb : za, in = ahead ? -1 : 1;
 		for (int x = xa; x <= xb; x++) {
-			for (int z = -122; z <= -113; z++) {
-				boolean front = z == -113 || x == xa || x == xb;
+			for (int z = za; z <= zb; z++) {
+				boolean front = z == face || x == xa || x == xb;
 				for (int y = 0; y <= high; y++) {
 					if (front || y == high) {
-						set(x, y, z, y % 4 == 0 || y == high ? look.trim : (z == -113 ? x - xa : z + 122) % 4 == 0 ? look.wall : look.glass);
-					} else if (z == -114 || x == xa + 1 || x == xb - 1) {
+						set(x, y, z, y % 4 == 0 || y == high ? look.trim : (z == face ? x - xa : z - za) % 4 == 0 ? look.wall : look.glass);
+					} else if (z == face + in || x == xa + 1 || x == xb - 1) {
 						set(x, y, z, look.behind);
 					}
 				}
@@ -231,17 +252,17 @@ final class City {
 
 	private void street() {
 		for (int side = -1; side <= 1; side += 2) {
-			for (int z = -104; z <= 44; z += 12) {
-				if (z > -40 && z < -20 || z > 2 && z < 22) {
+			for (int z = -104; z <= 2; z += 12) {
+				if (z > -40 && z < -20) {
 					continue;
 				}
-				if (side > 0 && z == -20) { // here two of them stand
+				if (side > 0 && z >= -20) { // here some of them are filmed
 					continue;
 				}
 				tree(side * 5, z);
 				lamp(side, z + 6 > -40 && z + 6 < -20 || z + 6 > 2 && z + 6 < 22 ? z - 5 : z + 6);
 			}
-			for (int z : new int[] {-18, -46, -70}) { // benches
+			for (int z : new int[] {-46, -70}) { // benches
 				for (int i = 0; i < 2; i++) {
 					set(side * 6, 0, z + 1 + i, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, side > 0 ? Direction.WEST : Direction.EAST));
 				}
@@ -257,11 +278,27 @@ final class City {
 			car(x + 2, k % 2 == 0 ? -28.6 : -32.6, true, paints[(k + 3) % 8], k % 2 != 0);
 			k++;
 		}
-		for (int i = 0; i < 5; i++) { // and at the kerb
-			car(3.4, new double[] {-50, -57, -76, 26, 37}[i], false, paints[(i * 3 + 1) % 8], true);
-			car(-3.4, new double[] {-47, -64, -72, 30, 41}[i], false, paints[(i * 3 + 2) % 8], false);
+		for (int lane = -1; lane <= 1; lane += 2) { // and those that drive along the road
+			tag = String.format("Tags:[\"lane%s\"],teleport_duration:1,", lane > 0 ? "_up" : "_down");
+			for (int i = 0; i < 5; i++) {
+				car(lane * 2.1, lane > 0 ? new double[] {3, -13, -31, -52, -70}[i] : new double[] {-100, -84, -66, -51, -37}[i], false, paints[(i * 3 + lane + 1) % 8], lane < 0);
+			}
+		}
+		tag = "";
+		for (int[] at : GREEN) {
+			tree(at[0], at[1]);
+			for (int a = -1; a <= 1; a++) {
+				for (int b = -1; b <= 1; b++) {
+					if (a != 0 || b != 0) {
+						set(at[0] + a, 0, at[1] + b, half(Blocks.SMOOTH_QUARTZ_SLAB).setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+					}
+				}
+			}
 		}
 	}
+
+	/** The trees of the square; tools/town.py knows them too. */
+	private static final int[][] GREEN = {{-13, 23}, {13, 23}, {-18, 33}, {18, 33}, {-13, 43}, {13, 43}, {-4, 45}, {5, 45}};
 
 	private void tree(int x, int z) {
 		set(x, -1, z, Blocks.GRASS_BLOCK);
@@ -355,31 +392,36 @@ final class City {
 		}
 	}
 
-	/** A microphone on its stand. */
-	private void microphone(double x, double z) {
-		piece("black_concrete", x - .02, UP, z - .02, .04, 1.18, .04);
-		piece("black_concrete", x - .15, UP, z - .15, .3, .03, .3);
-		piece("gray_concrete", x - .06, UP + 1.18, z - .06, .12, .2, .12);
+	private void seat(double x, double y, double z) {
+		piece("red_wool", x - .47, y + .28, z - .3, .94, .22, .78);
+		piece("red_wool", x - .47, y + .28, z - .5, .94, .95, .2);
+		piece("gray_concrete", x - .57, y, z - .45, .1, .78, .85);
+		piece("gray_concrete", x + .47, y, z - .45, .1, .78, .85);
 	}
 
-	/** A wall of squares, lamps, and room for those who ask. */
+	/** A dark hall: rows of red seats, each higher than the one before it; light only in front. */
 	private void press() {
 		int y = UP, z = -40;
-		fill(-7, y - 1, z - 3, 7, y + 6, z + 9, Blocks.AIR);
-		fill(-7, y - 1, z - 3, 7, y - 1, z + 9, of("blue_concrete"));
-		fill(-7, y + 5, z - 3, 7, y + 5, z + 9, Blocks.GLASS);
-		fill(-7, y, z + 9, 7, y + 4, z + 9, of("gray_concrete"));
-		fill(-7, y, z - 3, -7, y + 4, z + 9, of("gray_concrete"));
-		fill(7, y, z - 3, 7, y + 4, z + 9, of("gray_concrete"));
-		for (int x = -7; x <= 7; x++) {
-			for (int h = 0; h < 5; h++) {
-				set(x, y + h, z - 2, Math.floorMod(x + h, 2) == 0 ? of("blue_concrete") : of("light_blue_concrete"));
+		fill(-9, y - 1, z - 10, 9, y + 8, z + 9, of("black_concrete"));
+		fill(-8, y, z - 9, 8, y + 7, z + 8, Blocks.AIR);
+		for (int i = 0; i < 9; i++) {
+			seat(-4.65 + 1.15 * i, y, z);
+		}
+		for (int row = 1; row <= 5; row++) {
+			double up = .5 * row, at = z - .1 - 1.4 * row;
+			piece("black_concrete", -8, y, at - .7, 16, up, 1.4);
+			for (int i = 0; i < 12; i++) {
+				seat(-6.4 + 1.15 * i + (row % 2) * .55, y + up, at);
 			}
 		}
-		microphone(-.12, z + .75);
-		microphone(.14, z + .8);
-		words("PRESS", 0, y + 2.95, z - 1.46, 0, 2.6, "#ffffff");
-		words("LIVE", -3, y + 2.95, z - 1.46, 0, 2.6, "#ffffff");
-		words("LIVE", 3, y + 2.95, z - 1.46, 0, 2.6, "#ffffff");
+		for (int x = -2; x <= 2; x += 2) {
+			set(x, y + 3, z + 2, Blocks.LIGHT);
+		}
+		double x = -.93, h = y + .66, d = z + 1.04; // the ball of gold in her lap
+		piece("black_concrete", x - .1, h, d - .1, .2, .08, .2);
+		h += .06;
+		piece("gold_block", x - .2, h + .07, d - .14, .4, .26, .28);
+		piece("gold_block", x - .14, h, d - .14, .28, .4, .28);
+		piece("gold_block", x - .14, h + .07, d - .2, .28, .26, .4);
 	}
 }

@@ -89,6 +89,10 @@ final class Rays {
 					end = from.add(way.scale(down));
 				}
 			}
+			if (folk.target(part) != null) {
+				end = folk.target(part);
+				seen = null;
+			}
 			looks.add(new Look(folk, seen, yaw, pitch, neck, from, way, end.subtract(from).length()));
 		}
 		for (Look look : looks) {
@@ -101,16 +105,20 @@ final class Rays {
 				}
 			}
 			double up = look.who.track.eyes(), faint = strong;
-			int colour = look.who.track.colour();
+			int colour = look.who.colour();
 			boolean always = look.who.track.leads();
 			double plain = always ? 1 : others;
+			if (plain == 0) {
+				continue;
+			}
+			Vec3 target = look.who.target(part);
 			for (int s = -1; s <= 1; s += 2) {
 				Vec3 a = point(look.neck, look.yaw, look.pitch, s * 1.5, up, 4.1);
-				Vec3 b = a.add(look.way.scale(reach));
+				Vec3 b = target == null ? a.add(look.way.scale(reach)) : target.add(a.subtract(look.from).scale(0.25));
 				bands.add(new Band(a, b, 0.12, colour, (int) (0x58 * plain), always));
 				bands.add(new Band(a, b, 0.026, colour, (int) (0xE8 * plain), always));
 				bands.add(new Band(a, b, 0.010, 0xFFFFFF, (int) (0xF0 * plain), always));
-				Vec3 dot = b.subtract(look.way.scale(0.03));
+				Vec3 dot = b.subtract(b.subtract(a).normalize().scale(0.03));
 				bands.add(new Band(dot, null, (meets ? 0.42 : 0.24) * faint, colour, (int) (0x90 * faint * plain), true));
 				bands.add(new Band(dot, null, (meets ? 0.13 : 0.055) * Math.sqrt(faint), 0xFFFFFF, (int) (0xF0 * plain), true));
 			}

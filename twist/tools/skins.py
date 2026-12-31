@@ -353,8 +353,17 @@ def front(im, slim):
 
 def main(folder, sheet=None):
     Path(folder).mkdir(parents=True, exist_ok=True)
-    ten().save(folder, "ten")
-    seven().save(folder, "seven")
+    for name, make in (("ten", ten), ("seven", seven)):
+        make().save(folder, name)
+        for way, white in (("r", (2, 6)), ("l", (1, 5))):  # the pupils to one side
+            s = make()
+            iris = s.face("head", "front")[4, 2].copy()
+            for x in (1, 2, 5, 6):
+                s.dot("head", "front", x, 4, "FFFFFF")
+                if x not in white:
+                    s.face("head", "front")[4, x] = iris
+            s.save(folder, f"{name}+{way}")
+    anyone(906, True, "dress", "17181D", "3A3B44", "long", "3A2417", "none", "D79B73").save(folder, "host")
     anyone(901, False, "suit", "5A5F69", "8C2F45", "short", "B9B4AC", "glasses", "E8B48F").save(folder, "teacher")
     anyone(902, True, "hoodie", "E8B820", "22252B", "bob", "1D1613", "glasses", "F3CDB0").save(folder, "clever")
     anyone(903, False, "hoodie", "2F6FD0", "F0EDE6", "fringe", "5C3A1E", "none", "E8B48F").save(folder, "boyfriend")

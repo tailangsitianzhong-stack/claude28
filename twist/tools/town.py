@@ -130,57 +130,64 @@ class Take:
         print(self.name, len(self.people), 'people')
 
 
-# what stands on the walks: x, z, how wide; like in City.street
-THINGS = [(s * 5, z, 1.0) for s in (-1, 1) for z in range(-104, 45, 12) if not (-40 < z < -20 or 2 < z < 22)]
-THINGS.remove((5, -20, 1.0))
-THINGS += [(s * 5, (z - 5 if -40 < z + 6 < -20 or 2 < z + 6 < 22 else z + 6), .7) for s in (-1, 1) for z in range(-104, 45, 12) if not (-40 < z < -20 or 2 < z < 22)]
-THINGS += [(s * 5, z, .7) for s in (-1, 1) for z in (6, 18, -24, -36)] + [(s * 6, z + i, 1.0) for s in (-1, 1) for z in (-18, -46, -70) for i in (1, 2)]
-THINGS += [(3.4, z + d, 1.6) for z in (-50, -57, -76, 26, 37) for d in (-1.4, 0, 1.4)] + [(-3.4, z + d, 1.6) for z in (-47, -64, -72, 30, 41) for d in (-1.4, 0, 1.4)]
+# what stands on the walks and on the square: x, z, how wide; like in City.street
+ROWS = [(s, z) for s in (-1, 1) for z in range(-104, 3, 12) if not (-40 < z < -20 or s > 0 and z >= -20)]
+THINGS = [(s * 5, z, 1.0) for s, z in ROWS] + [(s * 5, z - 5 if -40 < z + 6 < -20 or 2 < z + 6 < 22 else z + 6, .7) for s, z in ROWS]
+THINGS += [(s * 5, z, .7) for s in (-1, 1) for z in (6, 18, -24, -36)] + [(s * 6, z + i, 1.0) for s in (-1, 1) for z in (-46, -70) for i in (1, 2)]
+THINGS += [(x, z, 2.0) for x, z in ((-13, 23), (13, 23), (-18, 33), (18, 33), (-13, 43), (13, 43), (-4, 45), (5, 45))]
+KERB, WALL = 4.95, 8.15
 
 
-def clear(t, wide=8.3):
-    if np.abs(t[:, 0]).max() > wide:
+def clear(t, walk=True):
+    """Nobody goes through a thing, and nobody goes on the road."""
+    x = np.abs(t[:, 0])
+    if walk and (x.min() < KERB or x.max() > WALL):
         return False
     return all((np.hypot(t[:, 0] - x, t[:, 2] - z) > r).all() for x, z, r in THINGS)
 
 
-def crowd(take, rec, walks, many, z0, z1, ok, walking=.85, wide=8.3):
+def crowd(take, rec, walks, many, z0, z1, ok, walking=.85):
     rng, put = take.rng, 0
-    for _ in range(9000):
+    for _ in range(30000):
         if put == many:
             return
-        x, z = rng.uniform(-wide, wide), rng.uniform(z0, z1)
+        x, z = rng.uniform(KERB, WALL) * rng.choice([-1, 1]), rng.uniform(z0, z1)
         if rng.random() < walking:
             b = walks[rng.integers(len(walks))]
-            t = lay(b, (0 if rng.random() < .62 else 180) + rng.normal(0, 5) - heading(b[-1, 2] - b[0, 2], b[-1, 4] - b[0, 4]), x, z, rng.uniform(1, 9), BEFORE + 20)
+            t = lay(b, (0 if rng.random() < .62 else 180) + rng.normal(0, 2) - heading(b[-1, 2] - b[0, 2], b[-1, 4] - b[0, 4]), x, z, rng.uniform(1, 9), BEFORE + 20)
         else:
             goals = []
             for step in (0, rng.integers(BEFORE, BEFORE + 60)):
                 q = take.people[rng.integers(len(take.people))][4][min(step + 5, take.n - 1)]
                 goals.append((step, heading(q[0] - x, q[2] - z) if len(take.people) > 1 else rng.uniform(-180, 180), rng.uniform(-1, 6)))
             t = stands((x, 0, z), rec.looks(goals, take.n))
-        if clear(t, wide) and take.apart(t) and ok(t):
+        if clear(t) and take.apart(t) and ok(t):
             take.somebody(t)
             put += 1
     print('only', put, 'of', many, 'between', z0, z1)
+
+
+def aside(b):
+    """How far a walk strays from the straight line between its ends."""
+    p, q = b[:, [2, 4]] - b[0, [2, 4]], b[-1, [2, 4]] - b[0, [2, 4]]
+    return np.ptp((p[:, 0] * q[1] - p[:, 1] * q[0]) / np.hypot(*q))
 
 
 def opening(rec, skins, rng):
     take = Take('t_open', OPEN, skins, rng)
     walks = rec.walks(take.n)
     last = BEFORE + OPEN
-    b = min(walks, key=lambda b: abs(np.hypot(*(b[last, [2, 4]] - b[0, [2, 4]])) - 16.5) + .06 * np.abs(np.diff(b[:last, 0])).sum() + 9 * np.ptp(b[:last, 3]))
-    he = lay(b, -heading(b[last, 2] - b[0, 2], b[last, 4] - b[0, 4]), 0, -1, 5, last)
+    b = min(walks, key=lambda b: abs(np.hypot(*(b[last, [2, 4]] - b[0, [2, 4]])) - 16.5) + .06 * np.abs(np.diff(b[:last, 0])).sum() + 9 * np.ptp(b[:last, 3]) + 9 * aside(b[:last + 1]))
+    he = lay(b, -heading(b[last, 2] - b[0, 2], b[last, 4] - b[0, 4]), 6.4, -1, 5, last)
     take.add(*HERO, he, 'leads')
     a = slice(0, BEFORE + 34)
 
     def ok(t):  # nobody between him and the camera
-        return not ((np.abs(t[a, 0] - .5) < 1.5) & (t[a, 2] > he[a, 2]) & (t[a, 2] < he[a, 2] + 9)).any() and (np.hypot(t[:, 0] - he[:, 0], t[:, 2] - he[:, 2]) > 1.15).all()
+        return not ((t[a, 0] > 0) & (t[a, 2] > he[a, 2] - .5) & (t[a, 2] < he[a, 2] + 6)).any() and (np.hypot(t[:, 0] - he[:, 0], t[:, 2] - he[:, 2]) > 1.15).all()
     z = he[BEFORE, 2]
-    crowd(take, rec, walks, 24, z - 13, z + 2, ok)
-    crowd(take, rec, walks, 22, -46, z - 12, ok)
-    crowd(take, rec, walks, 12, z + 4, 6, ok, .7)
-    crowd(take, rec, walks, 10, 3, 16, ok, .7)
+    crowd(take, rec, walks, 34, z - 14, z + 3, ok)
+    crowd(take, rec, walks, 26, -46, z - 13, ok)
+    crowd(take, rec, walks, 16, z + 3, 8, ok, .7)
     crowd(take, rec, walks, 12, -84, -46, ok)
     return take
 
@@ -212,10 +219,10 @@ def date(rec, skins, rng):
     """His look goes after somebody else; hers comes to him."""
     take = Take('t_date', 56, skins, rng)
     n, b = take.n, BEFORE
-    him, her = (5.9, 0, -13), (6.8, 0, -13.05)
+    him, her = (6.8, 0, -13), (7.7, 0, -13.05)
     walks = rec.walks(n)
-    w = min(walks, key=lambda w: abs(np.hypot(*(w[-1, [2, 4]] - w[0, [2, 4]])) / n * 20 - 3.6) + .05 * np.abs(np.diff(w[:, 0])).sum() + 9 * np.ptp(w[:, 3]))
-    passer = lay(w, 180 - heading(w[-1, 2] - w[0, 2], w[-1, 4] - w[0, 4]), 4.5, -12.4, 4, b + 6)
+    w = min(walks, key=lambda w: abs(np.hypot(*(w[-1, [2, 4]] - w[0, [2, 4]])) / n * 20 - 3.6) + .05 * np.abs(np.diff(w[:, 0])).sum() + 9 * np.ptp(w[:, 3]) + 9 * aside(w))
+    passer = lay(w, 180 - heading(w[-1, 2] - w[0, 2], w[-1, 4] - w[0, 4]), 5.4, -12.4, 4, b + 6)
     first = b + 6
     looks = rec.looks([(0, 4, 5)], n, .3)
     to = np.array([aim(him, (passer[max(i - 2, 0), 0], 1.25, passer[max(i - 2, 0), 2])) for i in range(n)])
@@ -227,55 +234,83 @@ def date(rec, skins, rng):
     take.add('girlfriend_s', 'FF1010', 3.5, stands(her, rec.looks([(0, -6, 5), (b + 24, *aim(her, (him[0], 1.62, him[2])))], n, .25)), 'leads')
     take.add('passer_s', 'FF6AC8', 3.5, passer)
     def ok(t):
-        return not ((np.abs(t[:, 0] - 5.4) < 2.6) & (t[:, 2] > -19.5) & (t[:, 2] < -7)).any()
+        return not ((t[:, 0] > 0) & (t[:, 2] > -19.5) & (t[:, 2] < -7)).any()
     crowd(take, rec, walks, 22, -48, -19, ok, .6)
     return take
 
 
+TEN, SEVEN, HOST = (-.05, UP - .15, -40), (1.1, UP - .15, -39.85), (-1.35, UP - .15, -39.1)
+PRESS = 96  # steps of that take
+
+
+def gazes(at, goals, rec, n):
+    """goals: (step, point, 0 looks / 1 has found / 2 looks away). The eyes jump there at once, the head comes after them and not all of the way."""
+    point = np.array(goals[0][1], float)
+    way, how, heads = np.tile(point, (n, 1)), np.full(n, goals[0][2]), []
+    for i, (step, to, what) in enumerate(goals):
+        to = np.array(to, float)
+        yaw, pitch = aim(at, to)
+        heads.append((step + 1, wrap(yaw) * .74, pitch * .62))
+        if i:
+            for k, part in ((step + 1, .55), (step + 2, .95)):
+                way[k] = point + (to - point) * part
+            way[step + 3:] = to
+            how[step + 2:] = what
+        point = to
+    return np.concatenate([stands(at, rec.looks(heads, n, .15)), how[:, None], way], 1)
+
+
 def press(rec, skins, rng):
-    """The two are asked something, and each looks at the other."""
-    take = Take('t_press', 74, skins, rng)
+    """In a hall, side by side. She asks; what they look at is the ball of gold in her lap, and in the end each other."""
+    take = Take('t_press', PRESS, skins, rng)
     n, b = take.n, BEFORE
-    ten, seven = (-.74, UP, -40), (.74, UP, -40)
-    asks = [(-1.0, UP, -36.95), (1.02, UP, -36.9), (-1.95, UP, -37.6), (2.0, UP, -37.5)]
-    face = np.array([0, 1.62, 0])
-    take.add('ten', '30B8FF', 3.5, stands(ten, rec.looks([(0, *aim(ten, np.array(asks[1]) + face + [0, .1, 0])), (b + 12, *aim(ten, np.array(asks[0]) + face)), (b + 27, *aim(ten, np.array(seven) + face))], n, .22)), 'leads')
-    take.add('seven', 'FF1010', 3.5, stands(seven, rec.looks([(0, *aim(seven, np.array(asks[0]) + face)), (b + 36, *aim(seven, np.array(ten) + face))], n, .22)), 'leads')
-    for i, at in enumerate(asks):
-        who = (ten, seven)[i % 2]
-        goals = [(0, *aim(at, np.array(who) + face - [0, .25, 0]))]
-        take.somebody(stands(at, rec.looks(goals, n, .3)), 'asks')
+    face, ball = (-1.2, UP + 1.5, -38.86), (-.93, UP + .95, -38.76)
+    eyes = {'ten': (TEN[0] + .2, UP + 1.52, TEN[2] + .27), 'seven': (SEVEN[0] - .2, UP + 1.52, SEVEN[2] + .27)}
+    middle = np.mean(list(eyes.values()), 0)
+    take.add('ten', '30E0FF', 3.5, gazes(TEN, [(0, face, 0), (b + 9, ball, 1), (b + 21, (-1.0, UP + 3.4, -37.6), 2), (b + 34, face, 0), (b + 42, ball, 1), (b + 62, middle, 2)], rec, n), 'leads,sits,body0')
+    take.add('seven', '30E0FF', 3.5, gazes(SEVEN, [(0, face, 0), (b + 17, ball, 1), (b + 30, (1.75, UP + .35, -38.3), 2), (b + 45, ball, 1), (b + 66, middle, 2)], rec, n), 'leads,sits,body0')
+    a, c = aim(HOST, eyes['ten']), aim(HOST, eyes['seven'])
+    take.add('host_s', 'FF6AC8', 3.5, stands(HOST, rec.looks([(0, *a), (b + 14, *c), (b + 38, *a), (b + 68, *c)], n, .6)), 'sits,asks,body-72')
+    def sits(x, y, z):
+        take.somebody(stands((x, y - .15, z), rec.looks([(0, rng.normal(0, 9), rng.uniform(0, 6)), (int(rng.uniform(b, n - 15)), rng.normal(0, 16), rng.uniform(0, 6))], n, .5)), 'sits,body0')
+    for x in (-3.5, 2.25, 3.4):
+        sits(x, UP, -40)
+    for row in range(1, 6):
+        for i in range(12):
+            x = -6.4 + 1.15 * i + (row % 2) * .55
+            if abs(x) < 2.6 + .45 * row and rng.random() < .9:
+                sits(x, UP + .5 * row, -40.1 - 1.4 * row)
     return take
 
 
 def sheep(rec, skins, rng):
-    """Everybody turns to the sheep in the middle of the crossing."""
+    """Everybody turns to the sheep in the middle of the square."""
     take = Take('t_sheep', 108, skins, rng)
     n, b = take.n, BEFORE
-    c = np.array([0, 0, 12.])
+    c = np.array([0, 0, 33.])
     def looks_at_it(x, z, first=None, eyes=3.5):
-        spot = c + [rng.normal(0, .16), rng.uniform(.5, .8) if z < 12 else rng.uniform(.6, 1.1), rng.normal(0, .3)]
+        spot = c + [rng.normal(0, .16), rng.uniform(.5, .8) if z < 33 else rng.uniform(.6, 1.1), rng.normal(0, .3)]
         away = rng.uniform(60, 170) * rng.choice([-1, 1])
         yaw, pitch = aim((x, 0, z), spot, eyes)
-        near = np.hypot(x, z - 12)
+        near = np.hypot(x, z - 33)
         t = rec.looks([(0, yaw + away, rng.uniform(-3, 7)), (b + (first if first is not None else int(rng.uniform(5, 25))), yaw, pitch)], n, .5)
         t[b + 36:] += (np.array([yaw, pitch]) - t[b + 36:]) * (1 - min(1, 1.6 / near))  # then they hold it there
         t[b + 26:b + 36] += (np.array([yaw, pitch]) - t[b + 26:b + 36]) * (1 - min(1, 1.6 / near)) * np.linspace(0, 1, 10)[:, None]
         return stands((x, 0, z), t)
-    take.add(*HERO, looks_at_it(-.62, 7.9, 13, 4.5), '-')
-    take.add('ten', '30B8FF', 3.5, looks_at_it(.55, 7.0, 9))
-    take.add('seven', 'FF1010', 3.5, looks_at_it(1.35, 7.5, 16))
-    take.add('teacher', 'FF1010', 3.5, looks_at_it(-1.6, 6.7, 11))
-    take.add('boyfriend', '3E8BFF', 3.5, looks_at_it(-.35, 5.6, 7))
-    take.add('girlfriend_s', 'FF35D0', 3.5, looks_at_it(1.5, 5.6, 19))
+    take.add(*HERO, looks_at_it(-.62, 28.9, 13, 4.5), '-')
+    take.add('ten', '30B8FF', 3.5, looks_at_it(.55, 28, 9))
+    take.add('seven', 'FF1010', 3.5, looks_at_it(1.35, 28.5, 16))
+    take.add('teacher', 'FF1010', 3.5, looks_at_it(-1.6, 27.7, 11))
+    take.add('boyfriend', '3E8BFF', 3.5, looks_at_it(-.35, 26.6, 7))
+    take.add('girlfriend_s', 'FF35D0', 3.5, looks_at_it(1.5, 26.6, 19))
     put = 0
     for _ in range(9000):
-        x, z = rng.uniform(-9.3, 9.3), rng.uniform(-10, 27)
-        r = np.hypot(x, z - 12)
-        if r < 3.5 or r > 16 or abs(x) > 8.2 and not 4.5 < z < 19.5 or abs(x) < 1.9 and 7 < z < 12 or rng.random() > 1.3 - r / 16:
+        x, z = rng.uniform(-13, 13), rng.uniform(19.5, 47)
+        r = np.hypot(x, z - 33)
+        if r < 3.5 or r > 13.5 or abs(x) < 1.9 and 28 < z < 33 or rng.random() > 1.35 - r / 13:
             continue
         t = np.zeros((1, 6)); t[0, 0], t[0, 2] = x, z
-        if clear(t, 9.4) and take.apart(np.tile(t, (n, 1)), .95):
+        if clear(t, False) and take.apart(np.tile(t, (n, 1)), .95):
             take.somebody(looks_at_it(x, z))
             put += 1
             if put == 74:
@@ -297,7 +332,7 @@ def main(recordings, skins, folder, plan=None):
         for take in takes:
             im = np.full((900, 420, 3), 40, np.uint8)
             k, oz = (10, 620) if take.name in ('t_open', 't_date') else (24, 330) if take.name == 't_sheep' else (40, 300)
-            mz = {'t_press': -39, 't_sheep': 12}.get(take.name, 0)
+            mz = {'t_press': -39, 't_sheep': 33}.get(take.name, 0)
             for _, colour, _, _, t in take.people:
                 c = tuple(int(colour[i:i + 2], 16) for i in (4, 2, 0))
                 p = np.stack([210 + t[:, 0] * k, oz + (t[:, 2] - mz) * k], 1).astype(int)

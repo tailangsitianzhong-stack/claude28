@@ -39,7 +39,7 @@ public final class Skins {
 	static PlayerSkin named(String name) {
 		return MADE.computeIfAbsent("own/" + name, k -> {
 			try (var in = Files.newInputStream(Path.of(Twist.word("TWIST_SKINS", "skins"), name + ".png"))) {
-				return make(k, NativeImage.read(in), name.endsWith("_s") ? PlayerModelType.SLIM : PlayerModelType.WIDE);
+				return make(k.replace("+", "_to_"), NativeImage.read(in), name.endsWith("_s") ? PlayerModelType.SLIM : PlayerModelType.WIDE);
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}

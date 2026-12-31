@@ -4,9 +4,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,14 +42,14 @@ final class Town extends Scene {
 		for (String rule : List.of("spawn_mobs", "advance_time", "show_advancement_messages", "advance_weather", "random_tick_speed")) {
 			stage.say("gamerule minecraft:" + rule + (rule.equals("random_tick_speed") ? " 0" : " false"));
 		}
-		boolean inside = name.equals("t_test") || name.equals("t_press");
-		stage.say(String.format(Locale.ROOT, "tp @s %d %d %d", X, Y + (inside ? UP + 12 : 70), Z + (name.equals("t_press") ? -36 : inside ? 0 : -15)));
+		boolean inside = name.equals("t_test") || name.startsWith("t_press");
+		stage.say(String.format(Locale.ROOT, "tp @s %d %d %d", X, Y + (inside ? UP + 12 : 70), Z + (name.startsWith("t_press") ? -36 : inside ? 0 : -15)));
 		stage.ticks(20);
 		if (!stage.server(player -> player.level().getBlockState(MARK).is(Blocks.GOLD_BLOCK))) {
 			stage.ticks(60);
 			new City(stage, X, Y, Z).build();
 			stage.server(player -> player.level().setBlock(MARK, Blocks.GOLD_BLOCK.defaultBlockState(), 2));
-			stage.say("save-all flush");
+			stage.server(player -> player.level().getServer().saveEverything(true, true, true));
 		}
 		if (name.equals("t_build")) {
 			stage.ticks(40);
@@ -63,14 +67,19 @@ final class Town extends Scene {
 			}
 			case "t_date" -> {
 				long_[0] = 2.7;
-				yield t -> eye(5.2, 1.62, -8.4 - 0.13 * t, 5.58, 1.25, -13, 64);
+				yield t -> eye(6.1, 1.62, -8.4 - 0.13 * t, 6.48, 1.25, -13, 64);
 			}
-			case "t_press" -> {
-				long_[0] = 3.7;
-				yield t -> {
-					double in = ease(t, 1.5, 1.9);
-					return eye(0, UP + 2.75 - 0.85 * in, -34.3 - 1.2 * in, 0, UP + 1.0 + 0.4 * in, -40, 52 - 4 * in);
-				};
+			case "t_press" -> { // the same three times: all of them, and each of the two from near by
+				long_[0] = 4.8;
+				yield t -> eye(-0.25, UP + 1.75, -35.0, -0.25, UP + 1.08, -40, 36.5);
+			}
+			case "t_press_10" -> {
+				long_[0] = 4.8;
+				yield t -> eye(-0.05, UP + 1.62, -37.2, -0.05, UP + 1.42, -39.95, 21);
+			}
+			case "t_press_7" -> {
+				long_[0] = 4.8;
+				yield t -> eye(1.0, UP + 1.62, -37.2, 1.1, UP + 1.42, -39.95, 21);
 			}
 			case "t_sheep" -> {
 				long_[0] = 5.4;
@@ -81,7 +90,7 @@ final class Town extends Scene {
 		stage.game(() -> Eye.now = shot.at(0));
 		stage.ticks(20);
 		takes.land();
-		List<Folk.Track> tracks = Folk.Track.read(Path.of(Twist.word("TWIST_FOLK", "folk"), name + ".tsv"));
+		List<Folk.Track> tracks = Folk.Track.read(Path.of(Twist.word("TWIST_FOLK", "folk"), (name.startsWith("t_press") ? "t_press" : name) + ".tsv"));
 		stage.game(() -> {
 			Folk.now = 0;
 			var level = Minecraft.getInstance().level;
@@ -92,25 +101,30 @@ final class Town extends Scene {
 				folk.add(one);
 			}
 			if (name.equals("t_sheep")) {
-				woolly = new Woolly(X + 0.5, Y, Z + 0.5 + 12, 180);
+				woolly = new Woolly(X + 0.5, Y, Z + 0.5 + SQUARE, 180);
 				woolly.setId(899999);
 				level.addEntity(woolly);
 			}
 		});
-		Rays.strong = name.equals("t_sheep") ? 0.3 : 1;
-		Rays.others = name.equals("t_date") ? 0.35 : name.equals("t_press") ? 0.6 : 1;
+		Rays.strong = name.equals("t_sheep") ? 0.3 : name.equals("t_press") ? 0.4 : 1;
+		Rays.others = name.equals("t_date") ? 0.35 : name.equals("t_press") ? 0 : 1;
 		Rays.gone = name.equals("t_sheep") ? 0.5 : 1.8;
+		boolean drives = !name.equals("t_sheep"); // there they all stand
+		traffic(0, drives);
 		for (int i = 1; i <= BEFORE; i++) {
 			Folk.now = i;
+			traffic(i, drives);
 			stage.tick();
 		}
+		boolean near = name.startsWith("t_press_");
 		film = new Film(stage, name);
 		film.camera = (t, part) -> {
-			Rays.part = part;
+			Rays.part = near ? Float.NaN : part;
 			return shot.at(t);
 		};
 		roll(Twist.number("TWIST_LONG", 0) > 0 ? Twist.number("TWIST_LONG", 0) / 100.0 : long_[0], t -> {
 			Folk.now = BEFORE + 1 + (int) Math.round(t * 20);
+			traffic(Folk.now, drives);
 			if (woolly != null && at(t, 3.45)) {
 				woolly.handleEntityEvent((byte) 10); // eats
 			}
@@ -125,13 +139,28 @@ final class Town extends Scene {
 		});
 	}
 
+	private static final Map<UUID, Double> parked = new ConcurrentHashMap<>();
+
+	/** The cars on the road: nine metres a second, on the right. */
+	private void traffic(int step, boolean drives) {
+		stage.soon(player -> {
+			for (Entity e : player.level().getAllEntities()) {
+				boolean up = e.entityTags().contains("lane_up");
+				if (up || e.entityTags().contains("lane_down")) {
+					double z = parked.computeIfAbsent(e.getUUID(), k -> e.getZ());
+					e.setPos(e.getX(), e.getY(), z + (drives ? step * 0.45 * (up ? -1 : 1) : 0));
+				}
+			}
+		});
+	}
+
 	// ---- the camera
 
 	private static Eye eye(double x, double y, double z, double toX, double toY, double toZ, double lens) {
 		return Eye.look(new Vec3(X + 0.5 + x, Y + y, Z + 0.5 + z), new Vec3(X + 0.5 + toX, Y + toY, Z + 0.5 + toZ), 0, lens);
 	}
 
-	/** Goes back before him and then up, until the whole road is there. */
+	/** Goes back before him, along the kerb, and then up, until the whole road is there. */
 	private Eye street(double t) {
 		double up = ease(t, 0.75, 2.1);
 		double[] him = {0, 0, -14};
@@ -143,17 +172,19 @@ final class Town extends Scene {
 				him[k] = steps[i][k] + (steps[i + 1][k] - steps[i][k]) * (s - i);
 			}
 		}
-		return eye(0.9 * (1 - up) + 1.2 * up, 1.15 + 17.1 * up, him[2] + 2.9 + 10.2 * up, him[0] * (1 - up), 1.3 * (1 - up) + 1.5 * up, him[2] - 15 * up, 62 + 6 * up);
+		return eye(5.6 - 4.4 * ease(t, 0.75, 1.3), 1.25 + 17.0 * up, him[2] + 3.3 + 9.8 * up, (him[0] - 0.35) * (1 - up) + 1.4 * up, 1.3 * (1 - up) + 1.5 * up, him[2] - 15 * up, 62 + 6 * up);
 	}
 
+	/** Where the sheep is on the square. */
+	private static final int SQUARE = 33;
 	/** When one sees whom they all look at. */
 	private static final double SEEN = 1.95;
 
 	private Eye sheep(double t) {
 		if (t < SEEN - 1e-6) { // where it stands: they all turn to it
-			return eye(0, 1.3, 11.1 - 0.12 * t, 0, 2.0, 0, 70);
+			return eye(0, 1.3, SQUARE - 0.9 - 0.12 * t, 0, 2.0, SQUARE - 12, 70);
 		}
 		double up = ease(t, SEEN + 1.0, 2.5), near = 0.12 * (t - SEEN);
-		return eye(0.8 + 1.2 * up, 1.15 + 9.5 * up, 9.0 + near - 6.0 * up, 0.05 * (1 - up), 0.86, 11.5 + 1.3 * up, 50 + 14 * up);
+		return eye(0.8 + 1.2 * up, 1.15 + 9.5 * up, SQUARE - 3 + near - 6.0 * up, 0.05 * (1 - up), 0.86, SQUARE - 0.5 + 1.3 * up, 50 + 14 * up);
 	}
 }

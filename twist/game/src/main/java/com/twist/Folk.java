@@ -9,16 +9,18 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.ClientMannequin;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Somebody in the town. Goes and looks as a real player once did: tools/town.py has cut that out of recordings. */
 public final class Folk extends ClientMannequin {
-	/** eyes: pixels of the skin above the neck; more: leads, sits, holds a microphone; steps: x, y, z, yaw, pitch, crouches. */
+	/** eyes: pixels of the skin above the neck; more: leads, sits, holds a microphone; steps: x, y, z, yaw, pitch, crouches; and if the eyes go another way than the head: how (0 looks, 1 has found, 2 looks away) and the point they are at. */
 	record Track(String skin, int colour, double eyes, List<String> more, double[][] steps) {
 		/** One of those whom it is about. */
 		boolean leads() {
@@ -45,8 +47,10 @@ public final class Folk extends ClientMannequin {
 
 	/** Which step of the recordings it is. */
 	static volatile int now;
+	private static final int[] HOW = {0xFFD21A, 0xFF2438, 0x30E0FF};
 	final Track track;
 	private final double x0, y0, z0;
+	private final float body;
 
 	Folk(Track track, double x0, double y0, double z0) {
 		super(Minecraft.getInstance().level, Minecraft.getInstance().playerSkinRenderCache());
@@ -59,6 +63,7 @@ public final class Folk extends ClientMannequin {
 			setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.END_ROD));
 		}
 		double[] s = track.steps[0];
+		body = track.more.stream().filter(m -> m.startsWith("body")).map(m -> Float.parseFloat(m.substring(4))).findFirst().orElse((float) s[3]);
 		snapTo(x0 + s[0], y0 + s[1], z0 + s[2], (float) s[3], (float) s[4]);
 		yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = (float) s[3];
 	}
@@ -84,6 +89,24 @@ public final class Folk extends ClientMannequin {
 		setYRot((float) to[3]);
 		xRotO = (float) from[4];
 		setXRot((float) to[4]);
+		if (sits()) { // the seat does not turn
+			yBodyRot = yBodyRotO = body;
+		}
+	}
+
+	/** What the eyes are at, if that is not simply ahead. */
+	@Nullable Vec3 target(float part) {
+		double[] from = track.steps[Math.clamp(now - 1, 0, track.steps.length - 1)], to = track.steps[Math.clamp(now, 0, track.steps.length - 1)];
+		return to.length < 10 ? null : new Vec3(x0 + Mth.lerp(part, from[7], to[7]), y0 + Mth.lerp(part, from[8], to[8]), z0 + Mth.lerp(part, from[9], to[9]));
+	}
+
+	int colour() {
+		double[] to = track.steps[Math.clamp(now, 0, track.steps.length - 1)];
+		return to.length < 10 ? track.colour : HOW[(int) to[6]];
+	}
+
+	public boolean asks() {
+		return track.more.contains("asks");
 	}
 
 	public boolean sits() {
@@ -92,7 +115,12 @@ public final class Folk extends ClientMannequin {
 
 	@Override
 	public PlayerSkin getSkin() {
-		return Skins.named(track.skin);
+		Vec3 to = target(1);
+		if (to == null) {
+			return Skins.named(track.skin);
+		}
+		double aside = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-(to.x - getX()), to.z - getZ())) - yHeadRot);
+		return Skins.named(track.skin + (aside > 9 ? "+r" : aside < -9 ? "+l" : ""));
 	}
 
 	@Override

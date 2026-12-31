@@ -4,7 +4,7 @@ Short films with a turn at the end, filmed in the real game (NeoForge 26.3, JDK 
 
 1. **The one watching is you**: Steve puts a camera straight and cooks at a fire, a creaking comes nearer whenever the camera looks aside. It only stands still while it is seen, and he has known all along who sees it.
 2. **The machine**, all through the eyes of a friend: by day he looks in at Steve's window and sees dispensers put diamond armour on him at once when he steps on a plate. By night, while Steve sleeps upstairs, he creeps in and steps on it himself, and a pumpkin falls on his head. He turns round, and Steve stands on the stairs.
-3. **In this town**: a town of today where one can see everybody's looks as rays. So nobody can cheat on a test, boyfriends are never safe, two rivals give themselves away in an interview, and what everybody looks at the most is a sheep.
+3. **In this town**: a town of today where one can see everybody's looks as rays. So nobody can cheat on a test, boyfriends are never safe, two rivals give themselves away in an interview (a machine follows their eyes: what they want is the ball of gold), and what everybody looks at the most is a sheep.
 
 ## How it is made
 
@@ -16,9 +16,9 @@ Short films with a turn at the end, filmed in the real game (NeoForge 26.3, JDK 
   is what the friend wears. Its redstone really works. `Human.java` is the mouse and the keys of both of them.
 - `tools/edit.py` (first film) and `tools/edit2.py` (second) `<film> <textures> <sounds> <music> <out.mp4>`: cut the takes to the beat of the music. `list <film>` tells which sounds of the game it needs.
 
-The third film (`Town.java`, takes `t_build` once, then `t_open, t_test, t_date, t_press, t_sheep`) builds its town in `City.java`: shops, houses, towers, cars, a classroom, a room for the press. Its people (`Folk.java`) go and look as real players did:
+The third film (`Town.java`, takes `t_build` once, then `t_open, t_test, t_date, t_press, t_sheep`) builds its town in `City.java`: shops, houses, towers, cars that drive, a square, a classroom, a hall. People keep to the walks and the square. `t_press` is filmed three times, 1080 x 870: all of them, then `t_press_10` and `t_press_7`, each of the two from near by. Its people (`Folk.java`) go and look as real players did:
 `tools/town.py <recordings> <skins> <folder>` cuts their ways and the throws of their view out of recordings and lays them so that nobody walks into another; `TWIST_FOLK=<folder>` plays them.
 `tools/skins.py <folder>` draws the people, everyone different; `TWIST_SKINS=<folder>` dresses them.
-`Rays.java` draws the rays in the world itself, so walls and bodies stop them. `tools/town_edit.py <folder of the takes> <out.mp4>` puts it together, grades it and writes the words.
+`Rays.java` draws the rays in the world itself, so walls and bodies stop them. `tools/town_edit.py <folder of the takes> <folder of town.py> <out.mp4>` puts it together, grades it and writes the words.
 
 Steve's pupils are moved in a skin which is made from the game's own while it runs. Nothing of the game, its sounds, or the music is kept here.
