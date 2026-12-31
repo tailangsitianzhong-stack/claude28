@@ -242,14 +242,15 @@ def sound(folder, heard, keys, looks, at, music, start, out):
         x *= np.interp(t, [says - .05, says, says + .6, says + .85], [1, .6, .6, 1])[:, None]
         once("diamond", says, 1.7)
     boom = file("boom").exists()
-    if boom:  # as the ground is gone, and with the picture at the end; the rest makes room for it
-        x *= np.interp(t, [at["falls"] - .01, at["falls"], at["falls"] + .45, at["falls"] + 1.1], [1, .4, .5, 1])[:, None]
-        once("boom", at["falls"], 1.0)
+    if boom:  # as he sees how deep it is, and with the picture at the end; the rest makes room for it
+        first = at["falls"] + .45
+        x *= np.interp(t, [first - .01, first, first + .45, first + .7], [1, .4, .5, 1])[:, None]
+        once("boom", first, 1.0)
         if OLD:
             x *= np.interp(t, [at["old"] - .01, at["old"], at["old"] + SHOWN - .1, at["old"] + SHOWN + .1], [1, .12, .12, 1])[:, None]
             once("boom", at["old"], 1.15)
         once("boom", at["flash"], 1.15)
-        print("boom", round(at["falls"], 2), round(at["flash"], 2))
+        print("boom", round(first, 2), round(at["flash"], 2))
     else:
         once("item/mace/smash_ground_heavy", at["flash"], 1.0)
     beat = at["flash"] + (1.2 if boom else .62)
