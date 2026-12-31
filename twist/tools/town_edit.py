@@ -9,15 +9,15 @@ from PIL import Image, ImageDraw, ImageFont
 FPS, W, H = 60, 1080, 1920
 BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
-TAKES = [("t_open", 3.1), ("t_test", 2.7), ("t_date", 2.7), ("t_press", 4.7), ("t_sheep", 5.4)]
+TAKES = [("t_open", 3.1), ("t_test", 2.7), ("t_date", 2.7), ("t_press", 4.2), ("t_sheep", 5.4)]
 ASKED = 8.5  # the interview begins
-SEEN = 13.2 + 1.95  # the sheep comes into the picture
+SEEN = 12.7 + 1.95  # the sheep comes into the picture
 # when, what, how high; nothing is written over a face
 WORDS = [(0, "In this town", 1000), (.78, "you can see", 1000), (1.32, "where", 860), (1.6, "everyone", 860), (2.05, "is looking", 860), (2.95, "", 0),
          (3.1, "So nobody", 1420), (3.62, "can cheat", 1420), (4.12, "on a test", 1420), (5.6, "", 0),
          (5.8, "Boyfriends", 1440), (6.45, "are never", 1440), (6.9, "safe", 1440), (8.3, "", 0),
-         (8.6, "And in interviews", 1062), (9.55, "everyone knows", 1062), (10.3, "what you're", 1062), (10.75, "really looking at", 1062), (12.4, "", 0),
-         (13.2, "But the one", 1440), (13.7, "everyone looks at", 1440), (14.4, "the most", 1440), (SEEN, "is the town's", 330), (SEEN + .6, "SHEEP", 330), (SEEN + 1.7, "", 0)]
+         (8.6, "And in interviews", 1062), (9.55, "everyone knows", 1062), (10.3, "what you're", 1062), (10.75, "really looking at", 1062), (12.35, "", 0),
+         (12.7, "But the one", 1440), (13.2, "everyone looks at", 1440), (13.9, "the most", 1440), (SEEN, "is the town's", 330), (SEEN + .6, "SHEEP", 330), (SEEN + 1.7, "", 0)]
 
 
 def text(words, size, edge):

@@ -162,7 +162,7 @@ final class Town extends Scene {
 
 	/** Goes back before him, along the kerb, and then up, until the whole road is there. */
 	private Eye street(double t) {
-		double up = ease(t, 0.75, 2.1);
+		double up = ease(t, 0.75, 2.1), away = ease(t, 1.1, 2.0); // he stays in the picture
 		double[] him = {0, 0, -14};
 		if (!folk.isEmpty()) {
 			double[][] steps = folk.getFirst().track.steps();
@@ -172,7 +172,7 @@ final class Town extends Scene {
 				him[k] = steps[i][k] + (steps[i + 1][k] - steps[i][k]) * (s - i);
 			}
 		}
-		return eye(5.6 - 4.4 * ease(t, 0.75, 1.3), 1.25 + 17.0 * up, him[2] + 3.3 + 9.8 * up, (him[0] - 0.35) * (1 - up) + 1.4 * up, 1.3 * (1 - up) + 1.5 * up, him[2] - 15 * up, 62 + 6 * up);
+		return eye(5.6 - 4.0 * ease(t, 0.75, 1.9), 1.25 + 17.0 * up, him[2] + 3.3 + 9.8 * up, (him[0] - 0.35) * (1 - away) + 1.9 * away, 1.3 * (1 - up) + 1.5 * up, him[2] - 15 * up, 62 + 6 * up);
 	}
 
 	/** Where the sheep is on the square. */
