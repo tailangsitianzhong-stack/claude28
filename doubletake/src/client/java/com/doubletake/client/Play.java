@@ -26,13 +26,16 @@ final class Play extends Scene {
 	/** The villager is down. */
 	static final float FALLS = HIT + 1.2f;
 	static final float LEAVES = HIT + 3.4f;
-	static final float SEES = LEAVES + 0.87f;
+	static final float SEES = LEAVES + 0.6f;
 	/** Nobody looks down there then. */
 	private static final float SWAPS = 6.85f;
 	static final float AWAY = 7.25f;
 	static final float CREEPS = 9.05f;
 	static final float TAP = 14.15f;
 	static final float LANDS = TAP + 1.05f;
+
+	/** Where it stands at last, an arm's length behind them. */
+	private static final double NEAR = EDGE + 1.7;
 
 	private static final Vec3 VICTIM = new Vec3(EDGE + 0.6, Y, Z + 0.15);
 	private final Gamer gamer;
@@ -57,9 +60,8 @@ final class Play extends Scene {
 		gamer.turn(FALLS + 0.08, 0.34, 90, 51).turn(FALLS + 1.12, 0.3, 93, 54);
 		// done, and off to something else
 		gamer.turn(LEAVES, 0.54, 90 + 178, 9);
-		gamer.go(LEAVES + 0.42, SEES + 0.19, 1, 0);
-		// or not
-		gamer.look(SEES + 0.12, 0.32, -9986.6, Y + 2.35, Z);
+		// or not: there is no way past that, and it goes on farther up
+		gamer.look(SEES + 0.16, 0.36, NEAR + 0.1, Y + 2.35, Z + 0.1);
 		gamer.turn(AWAY, 0.46, 90 + 5, 8);
 		gamer.still(AWAY + 0.75, CREEPS);
 		// a little, and a little more
@@ -67,8 +69,8 @@ final class Play extends Scene {
 		gamer.drag(CREEPS + 1.56, 0.43, 17, -1).drag(CREEPS + 1.85, 0.51, 27, 2).drag(CREEPS + 2.19, 0.48, 28, -1);
 		gamer.still(CREEPS + 2.64, CREEPS + 3.12);
 		gamer.drag(CREEPS + 3.12, 0.43, 14, -3).drag(CREEPS + 3.44, 0.43, 20, -7);
-		gamer.look(CREEPS + 3.78, 0.45, -9987.5, Y + 2.3, Z);
-		gamer.push(TAP, -0.58, 0.36, 0.015);
+		gamer.look(CREEPS + 3.78, 0.45, NEAR, Y + 2.3, Z + 0.1);
+		gamer.push(TAP, -0.35, 0.36, 0.01);
 		// they see it go, and then the hand flies anywhere
 		gamer.look(TAP + 0.2, 0.3, EDGE + 1.5, Y + 2, Z).look(TAP + 0.62, 0.3, EDGE + 1.1, Y + 2.2, Z - 0.1).look(TAP + 0.98, 0.3, EDGE + 1, Y + 2, Z);
 		gamer.look(LANDS + 0.4, 0.42, -9999, LOW + 1.7, Z + 0.4);
@@ -162,7 +164,7 @@ final class Play extends Scene {
 
 		// it does what it is there for, and it does not hurry
 		Way golem = new Way(-1, END + 1, -9980.5, -6374.5, Y, 80).look(-1, 9, t -> head(t).add(0, -0.7, 0));
-		golem.go(-0.5, -9983.9, -6373.8, 1.2).go(LEAVES - 0.25, -9986.7, Z + 0.1, 2.2).go(AWAY + 0.75, -9987.5, Z, 1.5).go(TAP + 0.45, EDGE + 0.9, Z, 2.4);
+		golem.go(-0.5, -9983.9, -6373.8, 1.2).go(HIT + 0.2, -9987, Z + 0.1, 2.9).go(HIT + 1.3, NEAR + 0.15, Z + 0.1, 2.6).go(AWAY + 1.15, NEAR, Z + 0.1, 1.5).go(TAP + 0.45, EDGE + 0.9, Z, 2.4);
 		cast.add(new Golem(golem, Play::lifts));
 
 		// and life goes on as ever

@@ -76,7 +76,7 @@ def snd(path, t, vol=1.0, pitch=1.0, pan=0.0, most=None, start=0.0):
 
 
 # the moments of Play.java
-HIT, FALLS, LEAVES, SEES, AWAY, CREEPS, TAP = 2.05, 3.25, 5.45, 6.32, 7.25, 9.05, 14.15
+HIT, FALLS, LEAVES, SEES, AWAY, CREEPS, TAP = 2.05, 3.25, 5.45, 6.05, 7.25, 9.05, 14.15
 LANDS = TAP + 1.05
 
 
@@ -113,14 +113,11 @@ snd("mob/villager/hit3", FALLS + 0.02, 0.85, 1.0)
 snd("mob/villager/hit2", FALLS + 0.62, 0.8, 1.0)
 snd("mob/villager/hit4", FALLS + 1.18, 0.8, 1.0)
 snd("mob/villager/hit1", FALLS + 1.74, 0.75, 1.0)
-step(LEAVES + 0.5, 0.4, 1.0, 0.1)
-step(LEAVES + 0.85, 0.4, 1.0, -0.1)
 
 # nothing at all
 until(SEES + 0.14)
 # but what comes nearer behind
-snd("mob/irongolem/walk1", AWAY + 0.95, 0.55, 0.9, 0.05)
-snd("mob/irongolem/walk3", AWAY + 1.4, 0.75, 0.9, -0.05)
+snd("mob/irongolem/walk3", AWAY + 1.2, 0.8, 0.9, 0.0)
 # one hears only a little wind while they look again
 n = int((TAP - CREEPS) * SR)
 hiss = np.convolve(rng.standard_normal(n + 400), np.ones(90) / 90, "same")[:n]
