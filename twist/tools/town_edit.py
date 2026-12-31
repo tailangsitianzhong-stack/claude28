@@ -43,7 +43,7 @@ def put(im, t, y, scale=1.0, strong=1.0):
 
 
 def graded(file, light=1.0):
-    im = cv2.LUT(cv2.imread(str(file)), CURVE).astype(np.float32) * light
+    im = cv2.LUT(cv2.imread(str(file)), CURVE).astype(np.float32) * np.array(light, np.float32)
     grey = im.mean(2, keepdims=True)
     return np.clip(grey + (im - grey) * 1.1, 0, 255)
 
@@ -56,6 +56,7 @@ SAYS = ["TRACKING", "TARGET LOCKED", "LOOKING AWAY"]
 TOP, HIGH = 250, 870  # where the hall is in the picture
 CAMERA = np.array([-.25, 171.75, -35.0]), np.array([-.25, 171.08, -40.0]), 36.5  # like in Town.java
 BEFORE = 15
+LAMPS = 1.42, 1.13, 1.04  # the lamps of the game are yellow
 
 
 def eyes(folder):
@@ -107,7 +108,7 @@ def label(im, words, x, y, size, colour, font=BOLD, right=False):
 def interview(folder, plan, k):
     im = np.empty((H, W, 3), np.float32)
     im[:] = INK
-    hall = graded(Path(folder) / "t_press" / f"{k:05d}.png", 1.1)
+    hall = graded(Path(folder) / "t_press" / f"{k:05d}.png", LAMPS)
     y = np.arange(HIGH)[:, None, None] / HIGH
     dark = np.interp(y, [0, .1, .34, .86, 1], [0, .5, 1, 1, 0]).astype(np.float32)  # the hall fades into the black
     im[TOP:TOP + HIGH] = hall * dark + im[TOP:TOP + HIGH] * (1 - dark)
@@ -141,7 +142,7 @@ def interview(folder, plan, k):
         c = RED if met else HUES[h]
         label(im, name, x0 + 4, 1170, 44, (245, 245, 245))
         label(im, f"LOCKS {locks[who]:02d}", x1 - 2, 1172, 28, c, MONO, True)
-        near = graded(Path(folder) / ("t_press_10" if who == "ten" else "t_press_7") / f"{k:05d}.png", 1.15)[30:30 + 794, 15:15 + 1050]
+        near = graded(Path(folder) / ("t_press_10" if who == "ten" else "t_press_7") / f"{k:05d}.png", LAMPS)[30:30 + 794, 15:15 + 1050]
         near = cv2.resize(near, (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
         if h == 1 or met:
             near = near * np.array([.72, .72, 1], np.float32) + np.array([18, 10, 62], np.float32)
