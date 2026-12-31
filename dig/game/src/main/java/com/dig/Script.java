@@ -43,7 +43,7 @@ final class Script implements Runnable {
 			options.enableVsync().set(false);
 			options.bobView().set(true);
 			options.gamma().set(1.0);
-			options.darknessEffectScale().set(Dig.number("DIG_DARK", 45) / 100.0);
+			options.darknessEffectScale().set(Dig.number("DIG_DARK", 85) / 100.0);
 		});
 		world(Dig.word("DIG_WORLD", "dig"));
 		System.out.println("[dig] in the world");

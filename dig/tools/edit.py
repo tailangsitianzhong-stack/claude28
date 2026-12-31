@@ -38,11 +38,10 @@ def notes(folder):
 
 
 def plan(marks):
-    """Moments of the film against moments of the game: as in life, only the warden comes quickly."""
-    w, r = marks["warden"], marks["roar"]
+    """Moments of the film against moments of the game: as fast as in life, until he roars."""
+    r = marks["roar"]
     keys = [(0, 0)]
-    # speeds for which every picture of the film is one of the video, or every second one is
-    for to, speed in ((w + .6, 1), (r - .3, 2), (r + 1.62, 1)):
+    for to, speed in ((r + 1.6, 1),):
         keys.append((keys[-1][0] + (to - keys[-1][1]) / speed, to))
     return np.array(keys)
 
@@ -80,10 +79,12 @@ def shake(t, strong):
     return strong * np.array([np.sin(t * 71) + .6 * np.sin(t * 113 + 1), np.sin(t * 83 + 2) + .6 * np.sin(t * 127 + 4)]) * .6
 
 
-def game(a, t, lands, roars, flash):
+def game(a, t, falls, lands, roars, flash):
     a = a.astype(np.float32) / 255
-    a = np.power(a, .70)  # a telephone in daylight has to show it
-    a = a + .34 * a * (1 - a) * (2 * a - .9) * 2
+    deep = float(np.clip((t - falls) / .5, 0, 1))  # there are torches above; the city stays as dark as it is
+    seen = float(np.clip((t - roars + 1.5) / .8, 0, 1))  # and yet one has to see who roars
+    a = np.power(a, .70 + .04 * deep - .15 * seen)
+    a = a + (.34 - .20 * deep) * a * (1 - a) * (2 * a - .9) * 2
     a *= np.array([1.07, 1.0, .965], np.float32)  # blue, green, red
     g = a.mean(-1, keepdims=True)
     a = g + (a - g) * 1.16
@@ -121,7 +122,7 @@ def picture(job):
     a = cv2.imread(str(meme if t >= at["flash"] else path))
     if a is None:
         raise RuntimeError(f"no picture {meme if t >= at['flash'] else path}")
-    a = still(a, t - at["flash"]) if t >= at["flash"] else game(a, t, at["lands"], at["roars"], at["flash"])
+    a = still(a, t - at["flash"]) if t >= at["flash"] else game(a, t, at["falls"], at["lands"], at["roars"], at["flash"])
     sign_on(a, sign)
     since = t - at["flash"]
     if since > -.05:

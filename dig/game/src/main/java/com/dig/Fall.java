@@ -92,19 +92,14 @@ final class Fall {
 			// they hear him when the film wants it
 			level.setBlock(SHRIEKER, Blocks.SCULK_SHRIEKER.defaultBlockState().setValue(SculkShriekerBlock.SHRIEKING, true), 2);
 			level.setBlock(SENSOR, Blocks.SCULK_SENSOR.defaultBlockState().setValue(SculkSensorBlock.PHASE, SculkSensorPhase.COOLDOWN), 2);
-			// light that is not seen itself
-			int glow = Dig.number("DIG_GLOW", 13);
-			for (BlockPos pos : List.of(ORE.offset(-2, 1, 0), ORE.offset(-2, 2, 0), ORE.offset(-4, 2, 0), END.offset(1, 3, 0), END.offset(4, 3, 0))) {
+			// the torches of his tunnel are a little stronger than they are; below there is only what the city has: candles and the blue fire
+			for (BlockPos pos : List.of(ORE.offset(-2, 1, 0), ORE.offset(-2, 2, 0), ORE.offset(-4, 2, 0))) {
 				level.setBlock(pos, Blocks.LIGHT.defaultBlockState(), 2);
 			}
-			for (int x = -6; x <= 28; x += 5) {
-				for (int z = -15; z <= 15; z += 5) {
-					for (int y = 4; y <= 18; y += 7) {
-						BlockPos pos = END.offset(x, y, z);
-						if (level.getBlockState(pos).isAir()) {
-							level.setBlock(pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, glow), 2);
-						}
-					}
+			int faint = Dig.number("DIG_FAINT", 5); // so that a telephone shows the way before him at all
+			if (faint > 0) {
+				for (BlockPos pos : List.of(END.offset(1, 3, 0), END.offset(5, 3, 0))) {
+					level.setBlock(pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, faint), 2);
 				}
 			}
 			return null;
@@ -251,6 +246,7 @@ final class Fall {
 				hit = t;
 				film.per = 3;
 				film.note("lands");
+				me.tickCount = 800 - 47; // the darkness comes and goes every four seconds: blackest as the warden climbs out, and he can be seen as he roars
 			}
 		} else {
 			after(t - hit, me);
@@ -290,7 +286,7 @@ final class Fall {
 		}
 		Warden warden = Minecraft.getInstance().level.getEntitiesOfClass(Warden.class, me.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
 		if (warden != null) {
-			warden.emergeAnimationState.fastForward(1, 1);
+			warden.emergeAnimationState.fastForward(2, 1);
 			if (since > 3.0) {
 				Vec3 way = warden.getEyePosition().add(0, -0.5, 0).subtract(me.getEyePosition());
 				look(Math.toDegrees(Math.atan2(-way.x, way.z)), -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
@@ -320,13 +316,13 @@ final class Fall {
 				comes.finalizeSpawn(player.level(), player.level().getCurrentDifficultyAt(comes.blockPosition()), EntitySpawnReason.TRIGGERED, null);
 				player.level().addFreshEntity(comes);
 			});
-		} else if (once(since, 1.6 + 3.3, 4)) {
+		} else if (once(since, 1.6 + 2.2, 4)) {
 			film.note("roar");
 			later(player -> player.level().getEntitiesOfClass(Warden.class, player.getBoundingBox().inflate(30)).forEach(w -> {
 				w.setNoAi(true);
 				w.setPose(Pose.ROARING);
 			}));
-		} else if (once(since, 1.6 + 3.3 + 1.0, 5)) {
+		} else if (once(since, 1.6 + 2.2 + 1.0, 5)) {
 			later(player -> player.level().playSound(null, WARDEN.x, WARDEN.y + 2, WARDEN.z, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 3, 1));
 		}
 	}
