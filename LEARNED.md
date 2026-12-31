@@ -48,3 +48,73 @@ Eleven edits, measured picture by picture. Seven of Minecraft (1.2 to 6.6 millio
 - **One thing is being collected or gets stronger** from beat to beat; one waits for the last one.
 
 NO SIGNAL FUNK after the break: a kick on every beat, and in each bar of four the hardest clap a quarter beat before the fourth (beat 2.75). A blow belongs there too.
+
+## Minecraft skits and memes on TikTok (looked at on 31 December 2026)
+
+Figures of 609 clips read from public topic pages (493 of them marked as Minecraft; 120 of those with a million views or more). Fifteen skits measured, first, middle and last pictures of 48 short hits (35 s at most) looked at. The pages show what did well already, so this says what hits look like, not what makes a hit.
+
+| | the hits | my film `twist/` (second one, turned down) |
+|---|---|---|
+| One line that tells the situation, there from the first picture | about 31 of 48 | none |
+| Hearts, food and hotbar on the screen in first person | nearly every one | taken away |
+| Picture | the wide picture of the game with black above and below, or a mild crop | cut to a tall strip, so everything stands too near |
+| Where the friend is | in the middle of the first picture, or within 2.5 s | comes at 2.4 s; then only small, asleep behind a window, until 12 s |
+| View: movement in the fastest tenth of the time (part of the width in 1/20 s) | 2.6 to 5 % in four that walk about | 1.4 % |
+| Length of the skits | mostly 9 to 22 s | 16 s |
+
+### How they are built
+
+- **"POV: You find out bro betrayed you because of a small mistake"** (2.7 M, 18 s). Runs after the friend into the house (0 to 2.4) - looks at the chests - opens two of them, the friend's helmet lies in the second (6.0, held 1.2 s) - turns round, the friend stands there (8.4) - close picture of his face, 2.4 s, hardly anything moves - memories cut every 0.2 to 1.3 s - back in the room, the same quiet picture, 2.2 s. The proof is an object everyone can read. Nobody explains anything.
+- **"POV: You betray each other"** (9.9 M, 21 s). One take of 17 s: looks over the edge, the friend jumps down, he jumps after him, lands in the hole, looks up, the friend stands over him. Then four quiet pictures from outside in evening light.
+- **"Bro has had enough"** (19.6 M, 15 s). Walks into a villager's house, takes things from the chest, turns round: the villager stands right behind. Then he is chased out. The view jerks round and does not come to rest.
+- **Pig farm** (32.4 M, 29 s, no words). One thing that goes on far too long, to "We Are the Champions"; ends on the death screen.
+- **"Your friends finally convince you to fight the Wither"** (35 M, 5 s). The camera never moves. Three run through the portal, a bang, one comes back.
+- **"I came. I saw. I left."** (4.5 M, 9 s). Three words, three pictures. What he saw is never explained.
+- **"just a normal video keep scrolling"** (4.4 M, shared by 6.9 in 100). The line says the opposite of what is coming.
+
+What they share: **everyone has lived through it.** The line names a feeling (losing one's things, a friend who gets bored, coming home at the last moment), the film only shows it. Mine had a machine that has to be understood first.
+
+Sound: 40 of the 54 short hits were put up with a sound of their own, not with a track picked from the app; game sounds stay audible in it. Loudness of the skits -7 to -28 LUFS, so loud is not what makes them work (the edits are another matter).
+
+### Memes of the year
+
+- Patrick Jane ("he knows everything"): most watched of all that I listed (50.5 M). Somebody is seen through, cut on the drop, then dark, nearly colourless pictures of him, one every 0.7 to 0.9 s. In Minecraft made as a scene from the series: corridor, letter on the door, face on the wall (1.6 M and 0.3 M). Still going at the end of December.
+- "I am an architect" with bad houses: June and July 2026, over.
+- "Minecraft core": a row of short clips of others. Many views, but not one's own work.
+
+### Rules of the trade
+
+- A smash cut needs a set-up and a punch line every time; which picture it falls on decides whether it works (StudioBinder, PremiumBeat).
+- Hitchcock: whenever possible the audience has to know more than the figure. Surprise lasts 15 s, suspense 15 min. Only when the twist itself is the point is it kept back.
+- Show the thing that matters in a picture of its own before it is needed.
+- One idea: if it needs a second sentence, it is too complicated. Three to seven words (vidIQ; advice, no proof).
+- Cut without music and effects first; when it does not work bare, effects do not help.
+- No guide gave a number for how long to hold a face. Measured in the two betrayal clips: 2.2 to 2.9 s.
+
+## How people move in Minecraft
+
+Recordings of 90 players (OpenAI's VPT data, 20 steps a second), beside the two rolls of film 2.
+
+| | people | mine |
+|---|---|---|
+| Standing: share of steps in which the view does not move | 48 % | 90 % and 59 % |
+| Pause between two walks | 0.35 s in the middle, 1.2 s in the longest tenth | |
+| Where they look while walking | 16 degrees down (half of them 9 to 26) | 1 up to 6 down |
+| Walking: view in the fastest tenth of the steps | from 7 degrees a step | from 3 and 9 |
+| A quick turn of 70 degrees and more (942) | half of the way done in 0.2 s, all but 5 % within 0.4 s | |
+| Going past the goal and back | not in half of them; a quarter by more than 4 %, a tenth by more than 19 % | |
+| Sideways key while going forward | 21 % of the time | |
+| Jump key while going forward | 14 % of the time | |
+
+- **People are quick and then do nothing.** In the finished film mine crept: an even, soft, slow turn looks like a machine.
+- They look at the ground in front of them, not at the horizon.
+- They go on walking while they turn. They do not stop, turn, and start again.
+- Small shaking added on top does not make it human. The best source is a real person: take the view from a recording, or have somebody play it.
+
+## Before the next film
+
+1. Can the situation be told in seven words that everyone who plays has lived through?
+2. Name one clip with a million views that is built the same way, and lay the plan beside it.
+3. The game picture as a player sees it: hotbar, hearts, wide picture.
+4. Movement out of a real recording, not out of a formula.
+5. Look at it as a film in real speed before it is sent, or say that this could not be done.
