@@ -99,27 +99,37 @@ def question():
     return c, a
 
 
-CROSS = ["##.....##", "###...###", ".###.###.", "..#####..", "...###...", "..#####..", ".###.###.", "###...###", "##.....##"]
-TICK = [".........##", "........###", ".......###.", "......###..", "##...###...", "###.###....", ".#####.....", "..###......", "...#......."]
+# strokes from point to point, round at their ends, seen from the middle of the sign
+SIGNS = {"cross": ([[(-250, -250), (250, 250)], [(250, -250), (-250, 250)]], 128, (255, 34, 40)),
+         "tick": ([[(-270, 20), (-85, 205), (285, -205)]], 122, (44, 226, 84))}
 
 
 @lru_cache(None)
 def sign(which):
-    shape, colour, dot = (CROSS, (255, 30, 34), 78) if which == "cross" else (TICK, (60, 255, 80), 60)
-    m = np.array([[c == "#" for c in r] for r in shape], np.float32)
-    m = np.repeat(np.repeat(m, dot, 0), dot, 1)
-    m, rim = grown(m, 18)
-    h, w = m.shape
-    y, x = (H - h) // 2 + 60, (W - w) // 2
-    c, a = np.zeros((H, W, 3), np.float32), np.zeros((H, W), np.float32)
-    shade = np.linspace(1.12, .82, h, dtype=np.float32)[:, None, None]
-    c[y:y + h, x:x + w] = np.clip(m[..., None] * np.array(colour, np.float32) * shade + (rim - m)[..., None] * 14, 0, 255)
-    a[y:y + h, x:x + w] = rim
-    g = cv2.GaussianBlur(cv2.resize(np.pad(m, 0), (w // 8, h // 8), interpolation=cv2.INTER_AREA), (0, 0), 1)
-    f = np.zeros((H // 8, W // 8), np.float32)
-    f[y // 8:y // 8 + g.shape[0], x // 8:x // 8 + g.shape[1]] = g
-    f = cv2.resize(cv2.GaussianBlur(f, (0, 0), 9) + .6 * cv2.GaussianBlur(f, (0, 0), 24), (W, H))
-    return c, a, f, np.array(colour, np.float32)
+    """Smooth: drawn four times too large and made small."""
+    ways, thick, colour = SIGNS[which]
+    big = 4
+    size = 1000
+
+    def strokes(wide):
+        m = np.zeros((size * big, size * big), np.uint8)
+        for way in ways:
+            for p, q in zip(way, way[1:]):
+                cv2.line(m, *(tuple(round((v + size / 2) * big) for v in e) for e in (p, q)), 255, round(wide * big), cv2.LINE_AA)
+        return cv2.resize(m, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+
+    def lay(m):
+        f = np.zeros((H, W), np.float32)
+        y, x = (H - size) // 2 + 60, (W - size) // 2
+        f[y:y + size, x:x + size] = m
+        return f
+
+    m, rim = lay(strokes(thick)), lay(strokes(thick + 34))
+    shade = np.clip(1.1 - .3 * (np.arange(H, dtype=np.float32) - H / 2 + 260) / 640, .8, 1.1)[:, None, None]
+    c = np.clip(np.array(colour, np.float32) * shade, 0, 255) * m[..., None] + 255 * (1 - m[..., None])
+    small = cv2.resize(m, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
+    f = cv2.resize(cv2.GaussianBlur(small, (0, 0), 9) + .6 * cv2.GaussianBlur(small, (0, 0), 24), (W, H))
+    return c, rim, f, np.array(colour, np.float32)
 
 
 def stamp(im, which, q):
