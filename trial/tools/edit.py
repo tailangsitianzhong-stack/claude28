@@ -141,6 +141,8 @@ def drawing(name, part):
 def cut(job):
     source, to = job
     a = cv2.imread(str(source), cv2.IMREAD_UNCHANGED).astype(np.float32) / 255
+    if "breeze" in str(source):  # where its glowing brows are seen exactly from the side they come out black
+        a[(a[..., :3].max(-1) < .06) & (a[..., 3] > .5), :3] = 1
     a[..., :3] = np.clip(a[..., :3] * 1.06, 0, 1) * a[..., 3:]
     a = a.astype(np.float32)
     np.save(to, (rimmed(a, 7, (1, 1, 1)) * 255 + .5).clip(0, 255).astype(np.uint8))
@@ -324,7 +326,7 @@ def panel(k, b):
     begins = ONE + 2 * k if k < 5 else LAST
     n = int(np.floor(b + 1e-6)) - begins
     ago = beaten(b)
-    colour = light if n % 2 == 0 else other
+    colour = light if n < 0 or n % 2 == 0 else other
     a = move(room(where, colour), 1.06 + .05 * np.exp(-ago * 8) + .012 * (b - begins))
     dot = min(34, int(1000 / letters(says, 1).shape[1]))
     big = letters(says, dot)
@@ -372,13 +374,14 @@ def slide(b):
             break
         u = (s + .055) / .055
         at = k - 1 + (.5 * u ** 2.2 if s < 0 else 1 - .5 * np.exp(-s * 30) * np.cos(s * 19))
-    out = (b - END) * BEAT + .06  # and away at the very end
+    out = ((b - END) * BEAT + .13) / .13  # at the very end the beginning comes in again: it loops
     if out > 0:
-        at += .55 * (out / .06) ** 2
+        out = min(out, 1)
+        at += out * out * (3 - 2 * out)
     return at
 
 
-def solos(b):
+def solos(b, first_picture):
     at = slide(b)
     speed = (slide(b + .5 / FPS / BEAT) - slide(b - .5 / FPS / BEAT)) * W
     first = int(np.floor(at + 1e-9))
@@ -387,11 +390,12 @@ def solos(b):
     for k, x in ((first, -off), (first + 1, W - off)):
         if x >= W or x <= -W:
             continue
-        p = crowd(min(b, ONE - .001)) if k < 0 else panel(min(k, 5), b) if k < 6 else np.zeros_like(a)
+        p = crowd(min(b, ONE - .001)) if k < 0 else panel(k, b) if k < 6 else first_picture()
         x0, x1 = max(x, 0), min(x + W, W)
         a[:, x0:x1] = p[:, x0 - x:x1 - x]
     a = smear(a, speed * .9)
-    bar(a, b)
+    if at < 5.3:
+        bar(a, b)
     since = (b - LAST) * BEAT
     if since > -.02:  # the second break
         since = max(since, 0)
@@ -410,7 +414,7 @@ def picture(job):
     elif slide(b) <= -1:
         a = crowd(b)
     else:
-        a = solos(b)
+        a = solos(b, lambda: opening(0, when, marks))
     a = np.ascontiguousarray(a, np.float32)
     sign_on(a)
     return (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1].tobytes()

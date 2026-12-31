@@ -2,7 +2,7 @@
 
 Somebody digs straight down, falls into a trial chamber, walks a little and a spawner wakes. His eyes grow, a flash on the drop of the music, and the
 monsters pass in two rows, all shaking their heads in time; then one after the other, large, with a quick slide between them, and the breeze on
-the second drop. 12.6 seconds, upright, 60 pictures a second.
+the second drop. At the end the first picture slides in again, so it loops. 12.6 seconds, upright, 60 pictures a second.
 
 - `game/` – a mod for NeoForge that plays the first scene in the real game (a real trial chamber, seed 1) and films it picture by picture through his eyes.
   It also writes down every sound that the game plays (`notes.tsv`). `TRIAL=scout` finds chambers, `TRIAL=look` takes pictures of rooms,
