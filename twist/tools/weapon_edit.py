@@ -27,7 +27,7 @@ SHOTS = [
     dict(take="axe", long=4, tint=((255, 176, 110), .22), light=1.25, out=(1, 0), blows=[(2, 1)], cross=3),
     dict(take="sword", long=3, tint=((255, 160, 100), .22), light=1.25, out=(-1, 0), blows=[(1, 1)], cross=2),
     dict(take="spear", long=3, tint=((255, 150, 96), .24), light=1.25, out=(0, 1), blows=[(1, 1.2)], cross=2),
-    dict(take="nsword", long=2, tint=((255, 130, 90), .28), light=1.3, out=(0, -1), blows=[(1, 1.3)], cross=1.5),
+    dict(take="nsword", long=2, tint=((255, 130, 90), .28), light=1.3, out=(0, -1), blows=[(1, 1.3)], cross=1.3),
     dict(take="up", long=2.5, tint=((255, 190, 110), .25), light=1.2, out=(0, 1), blows=[(.4, .8)]),
     dict(take="mace", long=2.5, tint=((255, 196, 100), .30), light=1.25, blows=[], dark=(1.55, 2.45)),
     dict(take="drop", long=9, tint=(GOLD, .10), light=1.1, out=(1, 0), blows=[(7, 1.6)], glow=.55),
@@ -288,9 +288,11 @@ def shot(c, s, before, n):
         p = (c["at"] + s - NAMED["drop"]) / (DROP - NAMED["drop"])
         y = a.astype(np.float32)
         m = cv2.resize(lamp[1], (W, H))[..., None]
+        grass = (y[..., 1] > y[..., 0] + 6) & (y[..., 1] > y[..., 2] + 14) & (np.arange(H)[:, None] > H / 2)  # its lower edge is in the ground
+        m = m * (1 - cv2.dilate(cv2.morphologyEx(grass.astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)), np.ones((13, 13), np.uint8))[..., None].astype(np.float32))
         near = cv2.resize(cv2.GaussianBlur(lamp[1], (0, 0), 34), (W, H))[..., None]
         breath = 1 + .12 * math.sin(p * 21)
-        y = y * m * (.03 + .42 * p ** 2.2) + y * (1 - m) * near * (.05 + .30 * p) * breath + np.array(GOLD, np.float32) * near * (1 - m) * .16 * (.3 + p) * breath
+        y = y * m * (.06 + .39 * p ** 1.7) + y * (1 - m) * near * (.05 + .30 * p) * breath + np.array(GOLD, np.float32) * near * (1 - m) * .16 * (.3 + p) * breath
         y *= min(1, p / .12)
         z = 1 + .05 * p
         y = warp(y, matrix((z, 0, 0, 0)))
