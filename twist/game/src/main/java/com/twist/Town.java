@@ -111,7 +111,7 @@ final class Town extends Scene {
 		};
 		roll(Twist.number("TWIST_LONG", 0) > 0 ? Twist.number("TWIST_LONG", 0) / 100.0 : long_[0], t -> {
 			Folk.now = BEFORE + 1 + (int) Math.round(t * 20);
-			if (woolly != null && at(t, 2.6)) {
+			if (woolly != null && at(t, 3.45)) {
 				woolly.handleEntityEvent((byte) 10); // eats
 			}
 		});
