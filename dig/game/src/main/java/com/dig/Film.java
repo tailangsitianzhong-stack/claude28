@@ -82,9 +82,9 @@ final class Film {
 				float part = i / (float) per;
 				int k = many++;
 				double at = t + part / 20;
-				notes.add(String.format(Locale.ROOT, "%d\tpicture\t%.4f", k, at));
 				if (k % EVERY != 0) {
 					stage.game(() -> mouse.accept(at));
+					seen(k, at);
 					continue;
 				}
 				Path file = folder.resolve(String.format(Locale.ROOT, "%05d.png", k));
@@ -100,11 +100,17 @@ final class Film {
 						throw new UncheckedIOException(e);
 					}
 				}));
+				seen(k, at);
 				while (writing.size() > 8) {
 					writing.removeFirst().join();
 				}
 			}
 		}
+	}
+
+	/** When each picture is, and where he looks in it. */
+	private void seen(int k, double at) {
+		notes.add(String.format(Locale.ROOT, "%d\tpicture\t%.4f\t%.1f", k, at, Minecraft.getInstance().player.getYRot()));
 	}
 
 	/** One picture of what is there now. */

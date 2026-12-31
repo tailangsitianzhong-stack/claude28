@@ -23,18 +23,19 @@ MORE = ["item/elytra/elytra_loop", "item/mace/smash_ground_heavy", "mob/warden/h
 
 
 def notes(folder):
-    when, heard, marks = [], [], {}
+    when, looks, heard, marks = [], [], [], {}
     for line in (Path(folder) / "notes.tsv").read_text().splitlines():
         k, what, *rest = line.split("\t")
         if what == "picture":
             when.append(float(rest[0]))
+            looks.append(float(rest[1]))
         elif what == "sound":
             if int(k) > 0 and float(rest[2]) > .01 and "fire.ambient" not in rest[0]:
                 heard.append((int(k), rest[1].removeprefix("minecraft:"), float(rest[2]), float(rest[3]), float(rest[4])))
         elif not rest:
             marks[what] = int(k)
     when = np.array(when)
-    return when, [(when[min(k, len(when) - 1)], *more) for k, *more in heard], {k: when[v] for k, v in marks.items()}
+    return when, np.array(looks), [(when[min(k, len(when) - 1)], *more) for k, *more in heard], {k: when[v] for k, v in marks.items()}
 
 
 def plan(marks):
@@ -134,7 +135,7 @@ def read(path, start=0.0, high=1.0):
     return np.frombuffer(a, np.float32).reshape(-1, 2).copy()
 
 
-def sound(folder, heard, keys, at, music, start, out):
+def sound(folder, heard, keys, looks, at, music, start, out):
     long = at["dark"] + BLACK
     n = round(long * R)
     t = np.arange(n) / R
@@ -153,15 +154,34 @@ def sound(folder, heard, keys, at, music, start, out):
             a[len(a) - f:] *= np.linspace(1, 0, f)[:, None]
         x[max(0, b):max(0, b) + len(a)] += a
 
+    def around(k, when, loud, high, until):
+        """The warden stands behind him, at 90 degrees: dull as long as he looks away, and clear as he turns round."""
+        a = read(file(k), 0, high)[:round((until - when) * R)].mean(1) * loud
+        f = np.fft.rfft(a)
+        hz = np.fft.rfftfreq(len(a), 1 / R)
+        dull = np.fft.irfft(f / (1 + (hz / 900) ** 2), len(a)) * 1.25
+        b = round(when * R)
+        moments = np.interp(t[b:b + len(a)], keys[:, 0], keys[:, 1])
+        off = np.radians(90 - np.interp(moments, *looks))
+        behind = (1 - np.cos(off)) / 2
+        a = a[:len(off)] * (1 - behind) + dull[:len(off)] * behind
+        right = np.sin(off) * .75
+        if "emerge" in k:  # he is out, and the roar has the stage for itself
+            a = a * np.interp(t[b:b + len(a)], [at["roars"] - .5, at["roars"]], [1, .15])
+        a[-300:] *= np.linspace(1, 0, 300)
+        x[b:b + len(a)] += np.stack([a * np.sqrt(1 - np.maximum(right, 0)), a * np.sqrt(1 + np.minimum(right, 0))], 1)
+
     for moment, k, loud, high, side in heard:
         when = float(np.interp(moment, keys[:, 1], keys[:, 0]))
         if when >= at["flash"] or moment >= keys[-1, 1]:
             continue
         more = 1.0
         if "warden/roar" in k:
-            more = 1.7
+            more = 1.8
         elif "warden/emerge" in k:
-            more = 1.25
+            more = .95
+        elif "agitated" in k:
+            more = .9
         elif "pop" in k or "orb" in k:
             more = .8
         elif "step" in k and loud < .3:
@@ -170,7 +190,10 @@ def sound(folder, heard, keys, at, music, start, out):
             more = 1.5
         elif "shriek" in k:
             more = 1.15
-        once(k, when, loud * more, high, side * .8, at["flash"])
+        if "mob/warden" in k:
+            around(k, when, loud * more, high, at["flash"])
+        else:
+            once(k, when, loud * more, high, side * .8, at["flash"])
     # the air as he falls
     a = np.resize(read(file("item/elytra/elytra_loop"), 1.0), (n, 2))
     x += a * np.interp(t, [at["falls"], at["falls"] + .5, at["lands"] - .1, at["lands"], at["lands"] + .02], [0, .5, 2.6, 2.8, 0])[:, None]
@@ -191,13 +214,13 @@ def sound(folder, heard, keys, at, music, start, out):
 
 if __name__ == "__main__":
     if sys.argv[1] == "list":
-        print("\n".join(sorted({k for _, k, *_ in notes(sys.argv[2])[1]} | set(MORE))))
+        print("\n".join(sorted({k for _, k, *_ in notes(sys.argv[2])[2]} | set(MORE))))
         sys.exit()
     film, meme, tex, sounds, out = sys.argv[1:6]
     nth = int(sys.argv[6]) if len(sys.argv) > 6 else 1
     music, start = (sys.argv[7], float(sys.argv[8]) if len(sys.argv) > 8 else 0) if len(sys.argv) > 7 else (None, 0)
     cv2.setNumThreads(1)
-    when, heard, marks = notes(film)
+    when, looks, heard, marks = notes(film)
     keys = plan(marks)
     there = lambda moment: float(np.interp(moment, keys[:, 1], keys[:, 0]))
     roar = next((m for m, k, *_ in heard if "warden/roar" in k), marks["roar"] + 1)
@@ -205,7 +228,7 @@ if __name__ == "__main__":
     at["dark"] = at["flash"] + STILL
     print({k: round(v, 2) for k, v in at.items()}, "warden", round(there(marks["warden"]), 2), "long", round(at["dark"] + BLACK, 2), flush=True)
     d = Path(tempfile.mkdtemp())
-    sound(sounds, heard, keys, at, music, start, d / "sound.wav")
+    sound(sounds, heard, keys, (when, looks), at, music, start, d / "sound.wav")
     sign = mark(tex)
     jobs = []
     for f in range(0, round((at["dark"] + BLACK) * FPS), nth):
