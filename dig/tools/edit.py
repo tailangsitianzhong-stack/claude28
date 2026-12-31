@@ -38,11 +38,11 @@ def notes(folder):
 
 
 def plan(marks):
-    """Moments of the film against moments of the game: he falls slowly, and the warden comes quickly."""
-    f, l, w, r = marks["falls"], marks["lands"], marks["warden"], marks["roar"]
+    """Moments of the film against moments of the game: as in life, only the warden comes quickly."""
+    w, r = marks["warden"], marks["roar"]
     keys = [(0, 0)]
     # speeds for which every picture of the film is one of the video, or every second one is
-    for to, speed in ((f + .15, 1), (l - .3, .5), (w + .6, 1), (r - .3, 2), (r + 1.62, 1)):
+    for to, speed in ((w + .6, 1), (r - .3, 2), (r + 1.62, 1)):
         keys.append((keys[-1][0] + (to - keys[-1][1]) / speed, to))
     return np.array(keys)
 
