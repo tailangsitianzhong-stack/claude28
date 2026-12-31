@@ -281,13 +281,13 @@ def crowd(b):
         run = (t * 330 * (1 if k % 2 else -1) + k * 777) % big.shape[1]
         for x in (run - big.shape[1], run, run + big.shape[1]):
             words(a, big, x, y, (1, 1, 1), .50 if k % 2 else .32)
-    way = 470 * t
+    way = 1000 * t + 60 * (np.floor(b + 1e-6) - LINE - np.exp(-ago * 12))  # a push on every beat
     wide = {"spider": 740, "breeze": 560}
-    for row, (y, scale) in enumerate(((610, .66), (1310, .80))):
+    for row, (y, scale) in enumerate(((575, .74), (1235, .84))):
         spots, x = [], 0
         for k in range(6):
             name = MOBS[(k + 3 * row) % 6][0]
-            w = wide.get(name, 480) * scale / .66
+            w = wide.get(name, 480) * scale / .70
             spots.append((name, x + w / 2))
             x += w
         for name, at in sorted(spots, key=lambda s: s[0] != "spider"):
@@ -298,7 +298,8 @@ def crowd(b):
                     lift = 14 * np.exp(-ago * 10)
                     put(a, c, u, y - lift, scale / SIZE, at=(c.shape[1] / 2, 560 * SIZE + 7))
         if row == 0:  # those in front stand out from those behind
-            a[1010:1500] *= np.interp(np.arange(490), [0, 250, 490], [1, .72, .72])[:, None, None].astype(np.float32)
+            a[960:1450] *= np.interp(np.arange(490), [0, 250, 490], [1, .72, .72])[:, None, None].astype(np.float32)
+    a = smear(a, 9)
     since = t
     if since < .25:
         a = move(a, 1 + .22 * np.exp(-since * 12), off=shake(t, 12 * np.exp(-since * 9)))
@@ -439,10 +440,10 @@ def sound(folder, music, heard, marks, out):
     cutaway = FACE * BEAT
     for when, k, loud, high, side in heard:
         if when < cutaway:
-            more = 1.9 if "trial_spawner" in k else 1.5 if "break" in k else 1.6
+            more = 1.5 if "trial_spawner" in k else .85 if "break" in k else 1.1
             once(k, when, loud * more, high, side * .7, cutaway + .1)
     a = np.resize(read(file("item/elytra/elytra_loop")), (n, 2))
-    x += a * np.interp(t, [marks["falls"], marks["falls"] + .4, marks["lands"] - .05, marks["lands"]], [0, .8, 1.8, 0])[:, None]
+    x += a * np.interp(t, [marks["falls"], marks["falls"] + .4, marks["lands"] - .05, marks["lands"]], [0, .6, 1.3, 0])[:, None]
     once("mob/chicken/plop", (FACE + 1) * BEAT, 1.5, .8)
     for k, (name, *_) in enumerate(MOBS):
         begins = (ONE + 2 * k if k < 5 else LAST) * BEAT
@@ -450,7 +451,7 @@ def sound(folder, music, heard, marks, out):
         once(VOICES[name], begins + .06, .55, until=begins + (2 if k < 5 else 5) * BEAT)
     m = read(music, START)[:n]
     drop = LINE * BEAT
-    m = m * np.interp(t, [0, .05, FACE * BEAT, drop - .01, drop], [0, .30, .36, .36, .56])[:, None]
+    m = m * np.interp(t, [0, .05, FACE * BEAT, drop - .01, drop], [0, .19, .24, .27, .60])[:, None]
     x[:len(m)] += m
     x[-900:] *= np.linspace(1, 0, 900)[:, None]
     x = np.tanh(x / .92) * .86
