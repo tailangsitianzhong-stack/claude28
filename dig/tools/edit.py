@@ -18,8 +18,8 @@ from night import night
 
 FPS, R = 60, 48000
 W, H, MARK = 1080, 1920, "@Minefoot"
-STILL = 2.75  # how long the last picture stays
-BLACK = .15
+STILL = 1.5  # how long the last picture stays
+BLACK = 0  # none: the last picture runs straight into the first one
 OLD = os.environ.get("OLD")  # the old picture that the last one is made after: it flashes up for a moment after the shrieker
 SHOWN = .85
 MORE = ["item/elytra/elytra_loop", "item/mace/smash_ground_heavy", "mob/warden/heartbeat_1", "mob/warden/heartbeat_2", "mob/warden/heartbeat_3"]
@@ -45,10 +45,10 @@ def plan(marks):
     """Moments of the film against moments of the game: as fast as in life, until he roars."""
     r = marks["roar"]
     keys = [(0, 0)]
-    if OLD:  # the game stands still behind it
+    if OLD:  # what is left out behind it nobody can see: he has less long to wait in the dark
         cut = round((marks["warden"] - .07) * FPS) / FPS
-        keys += [(cut, cut), (cut + SHOWN, cut)]
-    for to, speed in ((r + 2.75, 1),):
+        keys += [(cut, cut), (cut + SHOWN - 1e-4, cut), (cut + SHOWN, marks["warden"] + 1.1)]
+    for to, speed in ((r - 1.7, 1), (r - 1.0, 1.5), (r + 2.75, 1)) if OLD else ((r + 2.75, 1),):
         keys.append((keys[-1][0] + (to - keys[-1][1]) / speed, to))
     return np.array(keys)
 
@@ -193,7 +193,7 @@ def sound(folder, heard, keys, looks, at, music, start, out):
 
     def around(k, when, loud, high, until):
         """The warden stands behind him, at 90 degrees: dull as long as he looks away, and clear as he turns round."""
-        a = read(file(k), 0, high)[:round((until - when) * R)].mean(1) * loud
+        a = read(file(k), .6 if OLD and "emerge" in k else 0, high)[:round((until - when) * R)].mean(1) * loud
         f = np.fft.rfft(a)
         hz = np.fft.rfftfreq(len(a), 1 / R)
         dull = np.fft.irfft(f / (1 + (hz / 900) ** 2), len(a)) * 1.25
@@ -253,13 +253,14 @@ def sound(folder, heard, keys, looks, at, music, start, out):
         print("boom", round(first, 2), round(at["flash"], 2))
     else:
         once("item/mace/smash_ground_heavy", at["flash"], 1.0)
-    beat = at["flash"] + (1.2 if boom else .62)
-    for k, gap in enumerate((.58, .5, 0) if boom else (.72, .60, .5, 0)):
+    beat = at["flash"] + (1.1 if boom else .5)
+    for k, gap in enumerate((0,) if boom else (.55, 0)):
         once(f"mob/warden/heartbeat_{k % 3 + 1}", beat, 1.35 + .2 * k, .92)
         beat += gap
     if music:
         m = read(music, start)[:n]
         x[:len(m)] = x[:len(m)] * .6 + m * .8
+    x[-480:] *= np.linspace(1, 0, 480)[:, None]
     x = np.tanh(x / .95) * .95
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-c:a", "pcm_s16le", str(out)], input=x.astype(np.float32).tobytes(), check=True)
 
