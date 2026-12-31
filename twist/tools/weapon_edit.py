@@ -1,6 +1,6 @@
-"""weapon_edit.py <takes> <textures> <assets> <music> <boom> <get out> <picture> <out.mp4> [nth picture] [from second] [to second]
+"""weapon_edit.py <takes> <textures> <assets> <music> <boom> <get out> <out.mp4> [nth picture] [from second] [to second]
 
-"Strongest weapon?": four weapons and a cross for each, the mace nearly, then the chart, and whoever looks at it is dead: <picture> is there for a moment, then it falls.
+"Strongest weapon?": four weapons and a cross for each, the mace nearly, then the chart, and whoever looks at it is a screaming picture for a moment, then dead.
 Every take of Weapon.java is as long as its shot here, with a quarter of a second before and after it. A second film without the music is written beside it (…_nomusic.mp4).
 <assets>: the game's own assets (indexes, objects), only read for its sounds.
 """
@@ -22,7 +22,7 @@ B = .29125  # half a beat
 DROP, BREAKS = 24 * B, 9.535  # when it breaks loose: in the film, in the track
 MORE = 15  # pictures before a shot in its take
 GOLD, GREEN, PINK, VIOLET, CYAN, MAGENTA = (255, 196, 84), (96, 255, 96), (255, 120, 176), (178, 96, 255), (40, 205, 235), (226, 84, 255)
-# take (skip: half beats of it that are not seen), how many half beats, colour and how much of it, light, where it flies out to; how much light comes from the chart; blows (half beats, how hard)
+# take, how many half beats, colour and how much of it, light, where it flies out to; how much light comes from the chart; blows (half beats, how hard)
 SHOTS = [
     dict(take="axe", long=4, tint=((255, 176, 110), .22), light=1.25, out=(1, 0), blows=[(2, 1)], cross=3),
     dict(take="sword", long=3, tint=((255, 160, 100), .22), light=1.25, out=(-1, 0), blows=[(1, 1)], cross=2),
@@ -31,28 +31,22 @@ SHOTS = [
     dict(take="up", long=2.5, tint=((255, 190, 110), .25), light=1.2, out=(0, 1), blows=[(.4, .8)]),
     dict(take="mace", long=2.5, tint=((255, 196, 100), .30), light=1.25, blows=[], dark=(1.55, 2.45)),
     dict(take="drop", long=9, tint=(GOLD, .10), light=1.1, out=(1, 0), blows=[(7, 1.6)], glow=.55),
-    dict(take="golem", long=1, tint=(GOLD, .34), light=1.3, blows=[], glow=.5),
-    dict(take="seen", name="seen1", long=1, blows=[]),
-    dict(take="golem", name="golem2", skip=.93, long=2, tint=(GOLD, .34), light=1.3, out=(-1, 0), blows=[(0, 1)], glow=.5, tick=.5),
-    dict(take="zombie1", long=1, tint=(GREEN, .42), light=1.7, blows=[(0, .4)], glow=.5),
-    dict(take="seen", name="seen2", long=1, blows=[]),
-    dict(take="zombie2", skip=.35, long=2, tint=(GREEN, .40), light=1.6, out=(1, 0), blows=[(.1, 1)], glow=.55),
+    dict(take="golem", long=4, tint=(GOLD, .34), light=1.3, out=(-1, 0), blows=[(1, .7), (2, 1)], glow=.5, tick=2.5),
+    dict(take="zombie1", long=1, tint=(GREEN, .42), light=1.7, out=(0, 1), blows=[(0, .4)], glow=.5),
+    dict(take="zombie2", long=1, tint=(GREEN, .40), light=1.6, blows=[(0, .4)], glow=.55),
+    dict(take="zombie3", long=3, tint=(GREEN, .34), light=1.6, out=(1, 0), blows=[(0, .8), (1, 1)], glow=.5),
     dict(take="creeper1", long=1.5, tint=(PINK, .30), light=1.1, out=(0, -1), blows=[(.5, .5)], glow=.5),
-    dict(take="creeper2", long=1.5, tint=(PINK, .22), light=1.05, blows=[(.25, 1)], glow=.6),
-    dict(take="seen", name="seen3", long=1, blows=[]),
-    dict(take="creeper3", skip=.25, long=2, tint=(PINK, .32), light=1.1, out=(1, 0), blows=[(.1, 1)], glow=.6),
+    dict(take="creeper2", long=1, tint=(PINK, .22), light=1.05, blows=[(.25, 1)], glow=.6),
+    dict(take="creeper3", long=2.5, tint=(PINK, .32), light=1.1, out=(1, 0), blows=[(0, .8), (1, 1)], glow=.6),
     dict(take="ender1", long=1, tint=(VIOLET, .50), light=1.7, out=(0, 1), blows=[(0, .4)], glow=.65),
     dict(take="ender2", long=2, tint=(VIOLET, .46), light=1.7, blows=[(.42, 1)], glow=.65),
-    dict(take="seen", name="seen4", long=1, blows=[]),
-    dict(take="ender3", skip=.25, long=2, tint=(VIOLET, .46), light=1.7, blows=[(.1, 1.1)], glow=.7),
+    dict(take="ender3", long=3, tint=(VIOLET, .40), light=1.7, blows=[(0, .8), (1, 1.1)], glow=.6),
     dict(take="warden1", long=2, tint=(CYAN, .55), light=1.9, blows=[], glow=.35, still=1),
     dict(take="warden2", long=2, tint=(CYAN, .55), light=1.9, blows=[], glow=.35, still=1),
-    dict(take="seen", name="seen5", long=2, blows=[], still=1),
-    dict(take="warden3", long=2, tint=(CYAN, .50), light=1.9, out=(0, 1), blows=[(0, 2)], glow=.9),
+    dict(take="warden3", long=4, tint=(CYAN, .46), light=1.9, out=(0, 1), blows=[(0, .8), (2, 2)], glow=.6),
     dict(take="dragon1", long=2, tint=(MAGENTA, .40), light=1.6, out=(0, -1), blows=[(0, .6)], glow=.8),
     dict(take="dragon2", long=2, tint=(MAGENTA, .40), light=1.6, blows=[(0, .5)], glow=.8),
-    dict(take="seen", name="seen6", long=2, blows=[]),
-    dict(take="dragon3", long=4, tint=(MAGENTA, .36), light=1.5, blows=[(0, 1.2), (1, .6), (2, .8), (3, 1)], glow=1.0),
+    dict(take="dragon3", long=6, tint=(MAGENTA, .36), light=1.5, blows=[(0, .8), (2, 1.2), (3, .6), (4, .8), (5, 1)], glow=1.0),
     dict(take="look", long=4.5, tint=(GOLD, .10), light=1.35, blows=[(3, 1)], glow=.4),
     dict(take="dead", long=4, tint=None, light=1.0, blows=[(0, .5)], plain=1),
 ]
@@ -61,7 +55,7 @@ for s in SHOTS:
     s["at"] = at * B
     at += s["long"]
 END = at * B
-NAMED = {s.get("name", s["take"]): s["at"] for s in SHOTS}
+NAMED = {s["take"]: s["at"] for s in SHOTS}
 OUT, IN, SEEN = .085, .20, 28
 
 
@@ -281,35 +275,12 @@ def red(im, u):
     return im * (1 - u) + r * u
 
 
-@lru_cache(1)
-def face():
-    """The picture of whoever has seen the chart; its edges go into the dark."""
-    a = cv2.imread(str(SCREAM))[..., ::-1].astype(np.float32)
-    h, w = a.shape[:2]
-    y, x = np.mgrid[:h, :w].astype(np.float32)
-    rim = np.clip(np.minimum(np.minimum(x, w - 1 - x) / (.05 * w), np.minimum(y, h - 1 - y) / (.10 * h)), 0, 1)
-    return a * (rim * rim * (3 - 2 * rim))[..., None]
-
-
-def seen(s, long):
-    """It is suddenly there, comes nearer and shakes."""
-    a = face()
-    h, w = a.shape[:2]
-    z = W / w * (1.02 + .35 * math.exp(-s / .035) + .13 * s / long)
-    k = 7 + 16 * math.exp(-s / .06)
-    x, y = W / 2 + k * math.sin(s * 151), H * .47 + k * math.sin(s * 173 + 1)
-    x = cv2.warpAffine(a, np.array([[z, 0, x - z * w / 2], [0, z, y - z * h / 2]], np.float32), (W, H), flags=cv2.INTER_CUBIC)
-    return split(x + (255 - x) * .7 * max(0, 1 - s / .05), 14 * math.exp(-s / .06))
-
-
 def shot(c, s, before, n):
     take = c["take"]
     left = c["long"] * B - s
-    k = MORE + round((s + c.get("skip", 0) * B) * FPS)
+    k = MORE + round(s * FPS)
     if c.get("out") and left < OUT:  # it runs away faster and faster
         k += round(9 * (1 - left / OUT) ** 2)
-    if take == "seen":
-        return seen(s, c["long"] * B)
     a = frame(take, k)
     v = view(c, s, before)
     if c.get("plain"):
@@ -361,7 +332,7 @@ def picture(n):
     c, before = SHOTS[i], SHOTS[i - 1] if i else None
     s = t - c["at"]
     im = shot(c, s, before, n)
-    name = c.get("name", c["take"])
+    name = c["take"]
     if "cross" in c:
         q = s - c["cross"] * B
         if q >= 0:
@@ -385,13 +356,13 @@ def picture(n):
         if q < 2 * B:
             im = lines(im, n, .85 * (1 - smooth((q - .30) / .28)))
         im = im + (255 - im) * max(0, 1 - q / .30) ** 1.4
-    for name_, long in (("zombie2", .13), ("creeper3", .13), ("ender3", .13), ("warden3", .22), ("golem2", .13)):  # whoever dies: a flash in its colour
-        c2 = next(x for x in SHOTS if x.get("name", x["take"]) == name_)
-        q = t - c2["at"] - c2["blows"][0][0] * B
+    for name_, long in (("zombie3", .13), ("creeper3", .13), ("ender3", .13), ("warden3", .22), ("golem", .13)):  # whoever dies: a flash in its colour
+        c2 = next(x for x in SHOTS if x["take"] == name_)
+        q = t - c2["at"] - c2["blows"][1][0] * B
         if 0 <= q < long * 2:
             colour = np.array(c2["tint"][0], np.float32) * .6 + 102
             im = im + (colour - im).clip(0) * .62 * max(0, 1 - q / long) ** 1.3
-    if name in ("zombie1", "creeper1", "ender1", "dragon2") or name == "warden3" and s < 1.2 * B:
+    if name in ("zombie1", "creeper1", "ender1", "dragon2") or name == "warden3" and 2 * B <= s < 3.2 * B:
         im = lines(im, n, .30 if name != "warden3" else .7, np.array(c["tint"][0], np.float32) * .5 + 127)
     q = t - NAMED["look"]  # the dragon bursts
     if -.42 < q < .5:
@@ -456,29 +427,28 @@ def sound(music, boom, last, wav):
     lay(game("item/mace/smash_air1"), g("mace", .2), .30, until=.62)
     lay(game("random/explode1"), DROP, .55)
     lay(thud, DROP, .5, until=1.0)
-    lay(game("mob/irongolem/death"), g("golem2"), .6)
+    lay(game("mob/irongolem/death"), g("golem", 2), .6)
     lay(game("mob/zombie/say1"), g("zombie1"), .40, 1.1, until=.5)
-    lay(game("mob/zombie/death"), g("zombie2", .05), .55, 1.1)
+    lay(game("mob/zombie/death"), g("zombie3", 1), .55, 1.1)
     lay(game("random/fuse"), g("creeper1"), .5, until=1.5 * B + .05)
-    lay(game("mob/creeper/death"), g("creeper3", .05), .6)
+    lay(game("mob/creeper/death"), g("creeper3", 1), .6)
     lay(game("mob/endermen/scream2"), g("ender2", .35), .5, 1.1, until=.55)
-    lay(game("mob/endermen/death"), g("ender3", .05), .6)
-    for c in SHOTS:
-        if c["take"] == "seen":
-            lay(thud, c["at"], .55, until=c["long"] * B + .1)
+    lay(game("mob/endermen/death"), g("ender3", 1), .6)
+    for take, a, long in (("golem", 1, 1), ("zombie3", 0, 1), ("creeper3", 0, 1), ("ender3", 0, 1), ("warden3", 0, 2), ("dragon3", 0, 2)):  # now it is the picture
+        lay(thud, g(take, a), .55, until=long * B + .1)
     for j in range(6):
         lay(game(f"mob/warden/heartbeat_{j % 4 + 1}"), g("warden1", j), .34)
     lay(game("mob/warden/sniff_1"), g("warden1", 1.2), .36, 1.15)
     lay(game("mob/warden/sniff_3"), g("warden2", .4), .36, 1.25, until=1.4 * B)
-    lay(thud, g("warden3"), .8)
-    lay(game("mob/warden/sonic_boom2"), g("warden3"), .45)
-    lay(game("mob/warden/death_1"), g("warden3", .1), .6)
+    lay(thud, g("warden3", 2), .8)
+    lay(game("mob/warden/sonic_boom2"), g("warden3", 2), .45)
+    lay(game("mob/warden/death_1"), g("warden3", 2.1), .6)
     lay(game("mob/enderdragon/growl2"), g("dragon1"), .55)
     for j in range(4):
         lay(game(f"mob/enderdragon/wings{j + 1}"), g("dragon1", j + .2), .35)
     for j, (b, l) in enumerate(((.2, .3), (1, .35), (1.8, .4), (2.5, .45), (3.1, .5), (3.5, .5))):
-        lay(game(f"random/explode{j % 4 + 1}"), g("dragon3", b), l)
-    lay(game("mob/enderdragon/end"), g("dragon3"), .55, until=4 * B + .35)
+        lay(game(f"random/explode{j % 4 + 1}"), g("dragon3", 2 + b), l)
+    lay(game("mob/enderdragon/end"), g("dragon3", 2), .55, until=4 * B + .35)
     lay(game("damage/hit2"), g("look", 3), .6)
     lay(thud, g("look", 3), .5, until=.45)
     end = read(last)
@@ -498,7 +468,7 @@ def sound(music, boom, last, wav):
         f = np.fft.rfftfreq(len(a), 1 / R)
         dull = np.fft.irfft(np.fft.rfft(a, axis=0) * (1 / (1 + (f / 170) ** 4))[:, None], len(a), axis=0).astype(np.float32)
         t = np.arange(len(a)) / R
-        k = np.interp(t, [g("warden1") - .02, g("warden1") + .06, g("warden3") - .02, g("warden3")], [0, 1, 1, 0])[:, None].astype(np.float32)
+        k = np.interp(t, [g("warden1") - .02, g("warden1") + .06, g("warden3", 2) - .02, g("warden3", 2)], [0, 1, 1, 0])[:, None].astype(np.float32)
         a = a * (1 - k) + dull * .38 * k
         a *= np.interp(t, [0, .004, g("look", 3) - .02, g("look", 3) + .03], [0, 1, 1, 0])[:, None]
         under = np.abs(over).max(1)  # it makes a little room for what happens
@@ -516,10 +486,10 @@ def sound(music, boom, last, wav):
 
 
 def main():
-    global TAKES, TEX, ASSETS, LAST, SCREAM
-    TAKES, TEX, ASSETS, music, boom, last, SCREAM, out = (Path(a) for a in sys.argv[1:9])
-    nth = int(sys.argv[9]) if len(sys.argv) > 9 else 1
-    t0, t1 = (float(v) for v in sys.argv[10:12]) if len(sys.argv) > 11 else (0, END)
+    global TAKES, TEX, ASSETS, LAST
+    TAKES, TEX, ASSETS, music, boom, last, out = (Path(a) for a in sys.argv[1:8])
+    nth = int(sys.argv[8]) if len(sys.argv) > 8 else 1
+    t0, t1 = (float(v) for v in sys.argv[9:11]) if len(sys.argv) > 10 else (0, END)
     LAST = {c["take"]: int(sorted((TAKES / f"w_{c['take']}").glob("0*.png"))[-1].stem) for c in SHOTS if (TAKES / f"w_{c['take']}").exists()}
     cv2.setNumThreads(1)
     d = Path(tempfile.mkdtemp())

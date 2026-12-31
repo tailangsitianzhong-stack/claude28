@@ -78,7 +78,7 @@ final class Weapon extends Scene {
 
 	void run(String name) {
 		Land land = land(switch (name) {
-			case "w_zombie1", "w_zombie2" -> "ZOMBIE";
+			case "w_zombie1", "w_zombie2", "w_zombie3" -> "ZOMBIE";
 			case "w_creeper1", "w_creeper2", "w_creeper3" -> "CREEPER";
 			case "w_ender1", "w_ender2", "w_ender3" -> "ENDER";
 			case "w_warden1", "w_warden2", "w_warden3" -> "WARDEN";
@@ -242,6 +242,19 @@ final class Weapon extends Scene {
 	private static Cast.Chart held(double[] him, double lift, double wide, double glow, double turned, double pitch) {
 		double a = arm(lift), y = 1.29 - 0.70 * Math.cos(a) - 0.10 + 0.62 * Math.max(0, lift) - 0.35 * Math.max(0, -lift), z = 0.70 * Math.sin(a) + 0.08, w = Math.toRadians(him[3]);
 		return new Cast.Chart(new Vec3(him[0] - Math.sin(w) * z, him[1] + y, him[2] + Math.cos(w) * z), him[3] + turned, pitch, 0, wide, glow, GOLD);
+	}
+
+	/** From one moment to another it is not itself but the picture. */
+	private static double[] turned(double t, double from, double until, double[] at, double side, double high, double wide) {
+		if (t < from || t >= until) {
+			if (t >= until || t < from && t > from - 0.2) {
+				Cast.picture = null;
+			}
+			return at;
+		}
+		double q = t - from, k = 0.02 * wide;
+		Cast.picture = new Cast.Picture(Cast.ground.at(at[0] + side + k * Math.sin(q * 151), at[1] + high + k * Math.sin(q * 173 + 1), at[2]), wide * (1 + 0.45 * Math.exp(-q / 0.035) + 0.22 * q), 1.5 * Math.sin(q * 97));
+		return at(at[0], at[1] - 60, at[2], at[3]);
 	}
 
 	// ---- what flies about
@@ -427,8 +440,8 @@ final class Weapon extends Scene {
 				yield new Shot(9 * H, t -> t < drop ? mix(see(0, 1.5, 2.7, 0, 1.1, 0, 0, 58), see(0, 1.5, 2.2, 0, 1.02, 0, 0, 54), ease(t, -1, drop + 2)) : mix(see(0.06, 1.5, 2.9, 0, 1.1, 0, -5, 66), see(0, 1.62, 2.1, 0, 1.12, 0, 1, 55), out(t, drop, 0.22)), t -> held(stands, lift.apply(t), 1.15, t < drop ? 0.35 : 1, 0, 0), t -> {});
 			}
 			case "w_golem" -> {
-				double looks = 0.10, dies = 0.27;
-				mob(EntityTypes.IRON_GOLEM, t -> at(t > looks && t < dies ? 0.03 * Math.sin(t * 190) : 0, 0, 2.6, 180), (double t, IronGolemRenderState s) -> {
+				double looks = 0.10, dies = 2 * H;
+				mob(EntityTypes.IRON_GOLEM, t -> turned(t, H, dies, at(t > looks && t < dies ? 0.03 * Math.sin(t * 190) : 0, 0, 2.6, 180), -0.35, 2.15, 2.6), (double t, IronGolemRenderState s) -> {
 					s.crackiness = Crackiness.Level.HIGH;
 					s.xRot = (float) (-6 + 26 * out(t, looks - 0.05, 0.1) - 40 * out(t, dies, 0.1));
 					falls(s, t, dies, 1.45);
@@ -436,11 +449,11 @@ final class Weapon extends Scene {
 				});
 				double[] stands = at(0, 0, -0.6, 0);
 				hero(null, t -> stands, (t, s) -> holds(s, 0.1));
-				yield new Shot(3 * H, t -> mix(see(-2.0, 2.2, -2.9, 0.1, 1.45, 2.6, -4, 62), see(-1.8, 1.9, -2.4, -0.25, 1.1, 2.6, 2, 58), ease(t, -0.1, 1.0)), t -> held(stands, 0.1, 1.15, 0.5, 0, 0), t -> {
+				yield new Shot(4 * H, t -> mix(see(-2.0, 2.2, -2.9, 0.1, 1.45, 2.6, -4, 62), see(-1.8, 1.9, -2.4, -0.25, 1.1, 2.6, 2, 58), ease(t, dies - 0.3, 0.9)), t -> held(stands, 0.1, 1.15, 0.5, 0, 0), t -> {
 					if (at(t, dies)) {
 						spray(iron(), 60, 0, 1.6, 2.4, 1.4, 0.25);
 					}
-					if (at(t, 0.7)) {
+					if (at(t, dies + 0.43)) {
 						spray(ParticleTypes.POOF, 40, 0.9, 0.7, 2.6, 1.6, 0.06);
 					}
 				});
@@ -456,7 +469,7 @@ final class Weapon extends Scene {
 				yield new Shot(1.5 * H, t -> see(0.35, 1.15, 0.7, runs.at(t)[0] * 0.5, 1.5, 3, 5 - 8 * t, 60), none, t -> {});
 			}
 			case "w_zombie2" -> {
-				double looks = 0.05, dies = 0.13;
+				double looks = 0.05, dies = 9;
 				mob(EntityTypes.ZOMBIE, t -> at(0.25 + (t > looks && t < dies ? 0.03 * Math.sin(t * 190) : 0), 0, 1.75 + 0.35 * out(t, dies, 0.25), 180), (double t, ZombieRenderState s) -> {
 					s.isAggressive = t < dies;
 					s.xRot = (float) (12 - 40 * out(t, dies, 0.12));
@@ -468,9 +481,27 @@ final class Weapon extends Scene {
 					holds(s, -0.1 + 0.1 * out(t, -0.12, 0.16));
 					light(s, 9, 8);
 				});
-				yield new Shot(1.5 * H, t -> mix(see(-0.75, 1.75, 3.7, 0.05, 1.15, 0, 4, 60), see(-0.4, 1.65, 2.7, 0.02, 1.1, 0, 0, 56), ease(t, -0.15, 0.7)), t -> held(stands, -0.1 + 0.1 * out(t, -0.12, 0.16), 1.2, 0.8, 0, 0), t -> {
+				yield new Shot(H, t -> mix(see(-0.75, 1.75, 3.7, 0.05, 1.15, 0, 4, 60), see(-0.4, 1.65, 2.7, 0.02, 1.1, 0, 0, 56), ease(t, -0.15, 0.7)), t -> held(stands, -0.1 + 0.1 * out(t, -0.12, 0.16), 1.2, 0.8, 0, 0), t -> {
 					if (at(t, 0.4)) {
 						spray(ParticleTypes.POOF, 24, 0.9, 0.4, 2.0, 1.0, 0.05);
+					}
+				});
+			}
+			case "w_zombie3" -> {
+				double dies = H;
+				mob(EntityTypes.ZOMBIE, t -> turned(t, -1, dies, at(0, 0, 2.2, 180), -0.45, 1.75, 2.0), (double t, ZombieRenderState s) -> {
+					s.xRot = (float) (-28 * out(t, dies, 0.12));
+					falls(s, t, dies, 1.7);
+					light(s, 13, 6);
+				});
+				double[] stands = at(0, 0, -0.6, 0);
+				hero(null, t -> stands, (t, s) -> {
+					holds(s, 0.05);
+					light(s, 10, 8);
+				});
+				yield new Shot(3 * H, t -> mix(see(-1.9, 1.9, -2.5, 0.0, 1.15, 2.2, 4, 60), see(-1.75, 1.7, -2.1, -0.2, 0.85, 2.2, -1, 58), ease(t, dies - 0.3, 0.8)), t -> held(stands, 0.05, 1.15, 0.8, 0, 0), t -> {
+					if (at(t, dies + 0.4)) {
+						spray(ParticleTypes.POOF, 26, 0.8, 0.4, 2.2, 1.0, 0.05);
 					}
 				});
 			}
@@ -495,8 +526,8 @@ final class Weapon extends Scene {
 				yield new Shot(H, t -> mix(see(-0.25, 1.2, 2.9, 0, 1.05, 0, 9, 66), see(0, 1.55, 2.15, 0, 1.1, 0, -1, 55), out(t, -0.04, 0.22)), t -> held(stands, lift.apply(t), 1.15, 0.8, 0, 0), t -> {});
 			}
 			case "w_creeper3" -> {
-				double dies = 0.10;
-				mob(EntityTypes.CREEPER, t -> at(t < dies ? 0.04 * Math.sin(t * 200) : 0, 0, 2.6, 180), (double t, CreeperRenderState s) -> {
+				double dies = H;
+				mob(EntityTypes.CREEPER, t -> turned(t, -1, dies, at(0, 0, 2.6, 180), 0.45, 1.15, 1.9), (double t, CreeperRenderState s) -> {
 					s.swelling = (float) (0.95 * (1 - out(t, dies - 0.08, 0.12)));
 					s.xRot = (float) (-25 * out(t, dies, 0.1));
 					falls(s, t, dies, 1.9);
@@ -507,8 +538,8 @@ final class Weapon extends Scene {
 					holds(s, 0.2);
 					light(s, 12, 15);
 				});
-				yield new Shot(1.5 * H, t -> mix(see(-2.6, 0.5, 0.0, 0.1, 0.85, 2.05, -6, 66), see(-2.3, 0.7, 0.35, 0.1, 0.7, 2.05, 0, 62), ease(t, -0.15, 0.7)), t -> held(stands, 0.2, 1.15, 1.2, 0, 0), t -> {
-					if (at(t, 0.35)) {
+				yield new Shot(2.5 * H, t -> mix(see(-2.6, 0.5, 0.0, 0.1, 0.85, 2.05, -6, 66), see(-2.3, 0.7, 0.35, 0.1, 0.7, 2.05, 0, 62), ease(t, dies - 0.25, 0.7)), t -> held(stands, 0.2, 1.15, 1.2, 0, 0), t -> {
+					if (at(t, dies + 0.27)) {
 						spray(ParticleTypes.POOF, 26, 0.8, 0.4, 2.6, 1.0, 0.06);
 					}
 				});
@@ -537,23 +568,23 @@ final class Weapon extends Scene {
 				yield new Shot(1.3 * H, t -> t < snap ? see(0.35, 2.5, 0.7, 0, 2.62, 3, -4, 44) : mix(see(0.3, 2.5, 0.7, 0, 2.62, 3, -4, 44), see(0.0, 2.45, 1.3, 0, 2.66, 3, 3, 47), out(t, snap, 0.12)), none, t -> spray(ParticleTypes.PORTAL, 3, 0, 1.9, 2.9, 1.2, 0.3));
 			}
 			case "w_ender3" -> {
-				double dies = 0.10;
-				mob(EntityTypes.ENDERMAN, t -> at(0.1, 0, 2.2, 180), (double t, EndermanRenderState s) -> {
+				double dies = H;
+				mob(EntityTypes.ENDERMAN, t -> turned(t, -1, dies, at(0, 0, 2.6, 180), -0.40, 2.35, 2.4), (double t, EndermanRenderState s) -> {
 					s.isCreepy = t < dies + 0.1;
 					s.xRot = (float) (-30 * out(t, dies, 0.1));
-					falls(s, t, dies, 1.8);
-					light(s, 11, 0);
+					falls(s, t, dies, 1.6);
+					light(s, 13, 0);
 				});
 				double[] stands = at(0, 0, -0.6, 0);
 				hero(null, t -> stands, (t, s) -> {
-					holds(s, 0.0);
-					light(s, 10, 0);
+					holds(s, 0.1);
+					light(s, 9, 0);
 				});
-				yield new Shot(1.7 * H, t -> mix(see(-0.35, 0.9, 4.2, 0.08, 1.3, 0, -6, 66), see(-0.2, 1.6, 2.8, 0.02, 1.12, 0, 0, 57), ease(t, -0.15, 0.75)), t -> held(stands, 0.0, 1.2, 0.8, 0, 0), t -> {
-					spray(ParticleTypes.PORTAL, 5, 0.1, 1.4, 2.2, 1.4, 0.4);
-					if (at(t, 0.4)) {
-						spray(ParticleTypes.POOF, 26, 1.2, 0.4, 2.2, 1.6, 0.06);
-						spray(ParticleTypes.REVERSE_PORTAL, 50, 1.2, 0.5, 2.2, 1.5, 0.15);
+				yield new Shot(3 * H, t -> mix(see(-2.0, 1.9, -2.9, 0.0, 1.75, 2.6, -4, 62), see(-1.8, 1.7, -2.4, -0.2, 1.15, 2.6, 1, 60), ease(t, dies - 0.3, 0.8)), t -> held(stands, 0.1, 1.15, 0.8, 0, 0), t -> {
+					spray(ParticleTypes.PORTAL, 5, 0, 1.4, 2.6, 1.4, 0.4);
+					if (at(t, dies + 0.35)) {
+						spray(ParticleTypes.POOF, 26, 1.2, 0.4, 2.6, 1.6, 0.06);
+						spray(ParticleTypes.REVERSE_PORTAL, 50, 1.2, 0.5, 2.6, 1.5, 0.15);
 					}
 				});
 			}
@@ -596,9 +627,9 @@ final class Weapon extends Scene {
 			case "w_warden2" -> 2 * H;
 			default -> 4 * H;
 		};
-		double dies = 0.04;
 		boolean end = name.equals("w_warden3");
-		mob(EntityTypes.WARDEN, t -> at(0, 0, name.equals("w_warden2") ? 1.55 : 2.2, 180), (double t, WardenRenderState s) -> {
+		double dies = end ? 2 * H : 99;
+		mob(EntityTypes.WARDEN, t -> turned(t, end ? -1 : 99, dies, at(0, 0, name.equals("w_warden2") ? 1.55 : 2.2, 180), -0.25, 1.75, 2.5), (double t, WardenRenderState s) -> {
 			double a = from + t;
 			s.tendrilAnimation = (float) Math.max(0, Math.sin(a * 11));
 			s.heartAnimation = (float) Math.pow(Math.max(0, Math.cos(a * 2 * Math.PI / (2 * H))), 3);
@@ -620,14 +651,14 @@ final class Weapon extends Scene {
 		DoubleFunction<double[]> eye = switch (name) {
 			case "w_warden1" -> t -> mix(see(-2.0, 1.5, -3.0, 0.1, 1.55, 2.2, -3, 66), see(-1.8, 1.45, -2.5, 0.1, 1.6, 2.2, -1, 62), ease(t, -0.2, 1));
 			case "w_warden2" -> t -> mix(see(3.8, 1.65, 1.15, 0, 1.7, 0.75, 3, 60), see(3.1, 1.75, 1.2, 0, 1.8, 0.75, 1, 57), ease(t, -0.2, 1));
-			default -> t -> mix(see(-2.5, 0.5, -1.6, 0.0, 1.5, 1.8, -9, 74), see(-2.7, 0.8, -2.0, -0.2, 0.95, 1.9, -2, 68), ease(t, 0, 0.6));
+			default -> t -> mix(see(-2.5, 0.5, -1.6, 0.0, 1.5, 1.8, -9, 74), see(-2.7, 0.8, -2.0, -0.2, 0.95, 1.9, -2, 68), ease(t, dies, 0.6));
 		};
-		return new Shot(2 * H, eye, t -> held(stands, lift + (name.equals("w_warden1") ? -0.5 + 0.5 * out(t, 0, 0.25) : 0), 1.2, end ? 0.9 : 0.4, 0, 0), t -> {
-			if (end && at(t, 0.05)) {
+		return new Shot((end ? 4 : 2) * H, eye, t -> held(stands, lift + (name.equals("w_warden1") ? -0.5 + 0.5 * out(t, 0, 0.25) : 0), 1.2, end ? 0.9 : 0.4, 0, 0), t -> {
+			if (end && at(t, dies + 0.02)) {
 				spray(ParticleTypes.SCULK_SOUL, 26, 0, 1.6, 2.0, 1.6, 0.08);
 				one(ParticleTypes.SONIC_BOOM, 0, 1.6, 1.4);
 			}
-			if (end && at(t, 0.5)) {
+			if (end && at(t, dies + 0.46)) {
 				spray(ParticleTypes.POOF, 40, 1.2, 0.6, 2.0, 1.8, 0.07);
 			}
 		});
@@ -636,24 +667,24 @@ final class Weapon extends Scene {
 	private Shot dragon(String name) {
 		double[] stands = at(0, 0, 0, 0);
 		int k = name.charAt(name.length() - 1) - '1';
-		double from = 2 * H * k; // one flight through the three shots
+		double from = 2 * H * k, still = k == 2 ? 2 * H : 0; // one flight through the three shots; it is the picture for a while
 		Cast.Path_ flies = t -> {
-			double a = from + t, p = Math.clamp((a + 0.3) / (4 * H + 0.3), 0, 1), far = 1 - Math.pow(p, 0.9);
+			double a = from + Math.max(k == 2 ? 0 : -9, t - still), p = Math.clamp((a + 0.3) / (4 * H + 0.3), 0, 1), far = 1 - Math.pow(p, 0.9);
 			double rises = Math.max(0, a - 4 * H);
 			return at(6 * Math.sin(far * 3.2), 8.2 + 14 * Math.pow(far, 1.4) + 1.1 * rises, 15 + 27 * far + 0.8 * rises, 0);
 		};
-		mob(EntityTypes.ENDER_DRAGON, flies, (double t, EnderDragonRenderState s) -> {
-			double a = from + t;
+		mob(EntityTypes.ENDER_DRAGON, t -> k == 2 ? turned(t, -1, still, flies.at(t), -0.5, 4.2, 10.5) : flies.at(t), (double t0, EnderDragonRenderState s) -> {
+			double t = k == 2 ? Math.max(0, t0 - still) : t0, a = from + t;
 			s.flapTime = (float) (a * (k == 2 ? 2.2 : 1.5));
 			s.partialTicks = 0;
 			s.hasRedOverlay = k == 2 && t < 0.2;
 			s.deathTime = k == 2 && t > 0.05 ? (float) Math.min(199, 28 + 172 * Math.pow((t - 0.05) / (4 * H - 0.05), 1.1)) : 0;
-			double[] me = flies.at(t);
+			double[] me = flies.at(t0);
 			Cast.behind = new Cast.Glow(Cast.ground.at(me[0] * 1.35, me[1] * 1.35, me[2] * 1.4), 13, 0xA030E0, 0.62);
 			for (int i = 63; i >= 0; i--) {
-				double b = t - i / 20.0;
+				double b = t0 - i / 20.0;
 				double[] p = flies.at(b), q = flies.at(b + 0.05);
-				double yaw = Math.toDegrees(Math.atan2(q[0] - p[0], -(q[2] - p[2]) + 1e-6)) * (from + b < 4 * H ? 0.9 : 0);
+				double yaw = Math.toDegrees(Math.atan2(q[0] - p[0], -(q[2] - p[2]) + 1e-6)) * (from + b - still < 4 * H ? 0.9 : 0);
 				s.flightHistory.record(p[1] * 0.35, (float) (Cast.ground.turn() + yaw));
 			}
 			light(s, 13, 15);
@@ -670,10 +701,10 @@ final class Weapon extends Scene {
 				double[] d = flies.at(t);
 				return see(0.85, 1.9, 0.9, d[0], d[1] + 0.6, d[2] - 3, -6 + 8 * t, 60 - 4 * t);
 			};
-			default -> t -> mix(see(-0.7, 0.6, -3.2, 0, 6.4, 12, -5, 74), see(-0.4, 0.7, -4.0, 0, 7.0, 12, 2, 80), ease(t, 0, 1.3));
+			default -> t -> mix(see(-0.7, 0.6, -3.2, 0, 6.4, 12, -5, 74), see(-0.4, 0.7, -4.0, 0, 7.0, 12, 2, 80), ease(t, still, 1.3));
 		};
-		return new Shot((k == 2 ? 4 : 2) * H, eye, t -> held(stands, lift, 1.25, 0.6 + (k == 2 ? 0.6 * ease(t, 0, 1) : 0), 0, -12), t -> {
-			if (k == 2 && t > 0.6 && Math.round(t * 20) % 2 == 0) {
+		return new Shot((k == 2 ? 6 : 2) * H, eye, t -> held(stands, lift, 1.25, 0.6 + (k == 2 ? 0.6 * ease(t, still, 1) : 0), 0, -12), t -> {
+			if (k == 2 && t > still + 0.6 && Math.round(t * 20) % 2 == 0) {
 				double[] d = flies.at(t);
 				spray(ParticleTypes.EXPLOSION_EMITTER, 1, d[0], d[1] + 1.5, d[2] - 1, 9, 0);
 			}
