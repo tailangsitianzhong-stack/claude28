@@ -1,4 +1,4 @@
-"""town_edit.py <folder of the take> <out.mp4>: "In this town": grades the pictures and writes the words on them, each when it is said."""
+"""town_edit.py <folder of the takes> <out.mp4>: "In this town": puts the takes together, grades them and writes the words on them, each when it is said."""
 import subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -8,7 +8,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 FPS, W, H = 60, 1080, 1920
 BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
-WORDS = [(0, "In this town"), (.78, "you can see"), (1.32, "where"), (1.6, "everyone"), (2.05, "is looking"), (2.95, "")]
+TAKES = [("t_open", 3.1), ("t_test", 2.7), ("t_date", 2.7), ("t_press", 3.7), ("t_sheep", 5.4)]
+SEEN = 12.2 + 1.95  # the sheep comes into the picture
+# when, what, how high; nothing is written over a face
+WORDS = [(0, "In this town", 1000), (.78, "you can see", 1000), (1.32, "where", 860), (1.6, "everyone", 860), (2.05, "is looking", 860), (2.95, "", 0),
+         (3.1, "So nobody", 1420), (3.62, "can cheat", 1420), (4.12, "on a test", 1420), (5.6, "", 0),
+         (5.8, "Boyfriends", 1440), (6.45, "are never", 1440), (6.9, "safe", 1440), (8.3, "", 0),
+         (8.5, "And in interviews", 540), (9.45, "everyone knows", 540), (10.2, "who you're", 540), (10.6, "really looking at", 540), (12.0, "", 0),
+         (12.2, "But the one", 1440), (12.7, "everyone looks at", 1440), (13.4, "the most", 1440), (SEEN, "is the town's", 330), (SEEN + .6, "SHEEP", 330), (SEEN + 1.7, "", 0)]
 
 
 def text(words, size, edge):
@@ -19,7 +26,7 @@ def text(words, size, edge):
     return np.array(im).astype(np.float32)
 
 
-SAID = {w: text(w, 104, 12) for _, w in WORDS if w}
+SAID = {w: text(w, 170 if w == "SHEEP" else 104, 15 if w == "SHEEP" else 12) for _, w, _ in WORDS if w}
 MARK = text("@Minefoot", 40, 3)
 CURVE = np.interp(np.arange(256), [0, 40, 110, 175, 215, 255], [0, 36, 124, 208, 242, 255]).astype(np.uint8)
 
@@ -39,16 +46,25 @@ def picture(job):
     grey = im.mean(2, keepdims=True)
     im = np.clip(grey + (im - grey) * 1.1, 0, 255)
     t = k / FPS
-    since, word = [w for w in WORDS if w[0] <= t + 1e-6][-1]
+    p = (t - SEEN) * FPS
+    if -1e-3 <= p < 9:  # it jumps at one
+        z = 1 + .16 * (1 - p / 9) ** 2
+        im = cv2.warpAffine(im, np.float32([[z, 0, (1 - z) * W / 2], [0, z, (1 - z) * H * .47]]), (W, H), flags=cv2.INTER_LINEAR)
+        im += (255 - im) * max(0, .55 * (1 - p / 4))
+    since, word, y = [w for w in WORDS if w[0] <= t + 1e-6][-1]
     if word:
         n = round((t - since) * FPS)
-        put(im, SAID[word], 1000 if t < 1.32 else 860, 1 if k == n else np.interp(n, [0, 3, 6], [.8, 1.1, 1]))
-    put(im, MARK, 1500, 1, .8)
+        put(im, SAID[word], y, 1 if t < .5 else np.interp(n, [0, 3, 6], [.8, 1.1, 1]))
+    put(im, MARK, 1600, 1, .8)
     return im.astype(np.uint8).tobytes()
 
 
 if __name__ == "__main__":
-    files = sorted(Path(sys.argv[1]).glob("[0-9]*.png"))
+    files = []
+    for name, long_ in TAKES:
+        own = sorted((Path(sys.argv[1]) / name).glob("[0-9]*.png"))[:round(long_ * FPS)]
+        assert len(own) == round(long_ * FPS), (name, len(own))
+        files += own
     cv2.setNumThreads(1)
     out = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "17", "-preset", "medium",
                             "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", sys.argv[2]], stdin=subprocess.PIPE)

@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
@@ -22,6 +21,16 @@ final class Rays {
 
 	private record Band(Vec3 from, Vec3 to, double wide, int middle, int edge, boolean always) {
 	}
+
+	private record Look(Folk who, LivingEntity seen, double yaw, double pitch, Vec3 neck, Vec3 from, Vec3 way, double reach) {
+	}
+
+	/** How strongly it glows where they end. */
+	static volatile double strong = 1;
+	/** How strong the rays are of those whom it is not about. */
+	static volatile double others = 1;
+	/** How near to the lens a ray is gone. */
+	static volatile double gone = 1.8;
 
 	private Rays() {
 	}
@@ -44,42 +53,66 @@ final class Rays {
 		Vec3 eye = event.getLevelRenderState().cameraRenderState.pos;
 		List<LivingEntity> all = new ArrayList<>();
 		for (Entity e : game.level.entitiesForRendering()) {
-			if (e instanceof Folk || e instanceof Villager) {
+			if (e instanceof Folk || e instanceof Woolly) {
 				all.add((LivingEntity) e);
 			}
 		}
 		List<Band> bands = new ArrayList<>();
+		List<Look> looks = new ArrayList<>();
 		for (LivingEntity e : all) {
-			boolean folk = e instanceof Folk;
+			if (!(e instanceof Folk folk)) {
+				continue;
+			}
 			double yaw = Mth.rotLerp(part, e.yHeadRotO, e.yHeadRot);
 			double pitch = Mth.lerp(part, e.xRotO, e.getXRot());
 			Vec3 neck = e.getPosition(part).add(0, 24 * 0.9375 / 16, 0);
-			double up = folk ? ((Folk) e).track.eyes() : 5.5;
+			double up = folk.track.eyes();
 			double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
 			Vec3 way = new Vec3(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
 			Vec3 from = point(neck, yaw, pitch, 0, up, 4.1);
 			Vec3 end = game.level.clip(new ClipContext(from, from.add(way.scale(FAR)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, e)).getLocation();
+			LivingEntity seen = null;
 			for (LivingEntity other : all) {
 				if (other != e) {
 					Vec3 shift = other.getPosition(part).subtract(other.position());
-					var hit = other.getBoundingBox().move(shift).inflate(-0.04, 0, -0.04).clip(from, end);
+					var box = other instanceof Folk f && f.sits() ? other.getBoundingBox().inflate(-0.04, 0, -0.04) : other.getBoundingBox().inflate(-0.04, 0, -0.04);
+					var hit = box.move(shift).clip(from, end);
 					if (hit.isPresent()) {
 						end = hit.get();
+						seen = other;
 					}
 				}
 			}
-			double long_ = end.subtract(from).length();
-			int colour = folk ? ((Folk) e).track.colour() : 0x35FF5A;
+			if (folk.sits() && way.y < 0) { // the desks are only pictures: the look ends on the paper all the same
+				double down = (folk.getY() + 1.13 - from.y) / way.y;
+				if (down > 0 && down < end.distanceTo(from)) {
+					end = from.add(way.scale(down));
+				}
+			}
+			looks.add(new Look(folk, seen, yaw, pitch, neck, from, way, end.subtract(from).length()));
+		}
+		for (Look look : looks) {
+			double reach = look.reach;
+			boolean meets = false;
+			for (Look other : looks) {
+				if (look.seen == other.who && other.seen == look.who && look.who.track.leads() && other.who.track.leads()) { // two looks meet halfway
+					reach = look.from.distanceTo(other.from) / 2;
+					meets = true;
+				}
+			}
+			double up = look.who.track.eyes(), faint = strong;
+			int colour = look.who.track.colour();
+			boolean always = look.who.track.leads();
+			double plain = always ? 1 : others;
 			for (int s = -1; s <= 1; s += 2) {
-				Vec3 a = point(neck, yaw, pitch, s * 1.5, up, 4.1);
-				Vec3 b = a.add(way.scale(long_));
-				boolean always = folk && ((Folk) e).track.leads();
-				bands.add(new Band(a, b, 0.12, colour, 0x58, always));
-				bands.add(new Band(a, b, 0.026, colour, 0xE8, always));
-				bands.add(new Band(a, b, 0.010, 0xFFFFFF, 0xF0, always));
-				Vec3 dot = b.subtract(way.scale(0.03));
-				bands.add(new Band(dot, null, 0.24, colour, 0x90, true));
-				bands.add(new Band(dot, null, 0.055, 0xFFFFFF, 0xF0, true));
+				Vec3 a = point(look.neck, look.yaw, look.pitch, s * 1.5, up, 4.1);
+				Vec3 b = a.add(look.way.scale(reach));
+				bands.add(new Band(a, b, 0.12, colour, (int) (0x58 * plain), always));
+				bands.add(new Band(a, b, 0.026, colour, (int) (0xE8 * plain), always));
+				bands.add(new Band(a, b, 0.010, 0xFFFFFF, (int) (0xF0 * plain), always));
+				Vec3 dot = b.subtract(look.way.scale(0.03));
+				bands.add(new Band(dot, null, (meets ? 0.42 : 0.24) * faint, colour, (int) (0x90 * faint * plain), true));
+				bands.add(new Band(dot, null, (meets ? 0.13 : 0.055) * Math.sqrt(faint), 0xFFFFFF, (int) (0xF0 * plain), true));
 			}
 		}
 		PoseStack pose = event.getPoseStack();
@@ -104,14 +137,14 @@ final class Rays {
 			return;
 		}
 		Vec3 way = b.to.subtract(b.from);
-		boolean soft = b.edge < 0x80;
+		boolean soft = b.wide > 0.1;
 		int steps = Math.max(1, (int) Math.ceil(way.length() / 0.8)); // it turns to the camera along its way
 		int[] in_ = new int[steps + 1], rim_ = new int[steps + 1];
 		Vec3[] side = new Vec3[steps + 1], middle = new Vec3[steps + 1];
 		for (int i = 0; i <= steps; i++) {
 			middle[i] = from.add(way.scale(i / (double) steps));
 			side[i] = way.cross(middle[i]).normalize().scale(Math.max(b.wide, middle[i].length() * 0.0012 * b.wide / 0.026)); // and never gets thinner than one can see
-			double there = b.always ? 1 : Math.clamp((middle[i].length() - 1.8) / 2.2, 0, 1); // right before the lens it would hide everything
+			double there = b.always ? 1 : Math.clamp((middle[i].length() - gone) / (gone + 0.4), 0, 1); // right before the lens it would hide everything
 			in_[i] = (int) (b.edge * there) << 24 | b.middle;
 			rim_[i] = soft ? rim : in_[i];
 		}

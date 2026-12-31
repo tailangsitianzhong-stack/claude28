@@ -1,40 +1,29 @@
 package com.twist;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.JigsawBlock;
-import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * "In this town": a street out of the game's own village houses, full of people whose looks one can see.
- * x across the street, z along it; he comes towards +z.
- */
+/** "In this town": people whose looks one can see. x is across the road, z along it. What they do is in the files that tools/town.py writes. */
 final class Town extends Scene {
 	private static final int X = Twist.number("TWIST_X", 232), Y = Twist.number("TWIST_Y", 72), Z = Twist.number("TWIST_Z", 941);
 	/** Steps of the recordings before the first picture. */
 	private static final int BEFORE = 15;
+	private static final int UP = City.UP;
+	/** Tells that the town stands already. */
+	private static final BlockPos MARK = new BlockPos(X, Y - 3, Z);
 	private final List<Folk> folk = new ArrayList<>();
+	private Woolly woolly;
+
+	private interface Shot {
+		Eye at(double t);
+	}
 
 	Town(Stage stage, Takes takes) {
 		super(stage, takes);
@@ -49,26 +38,68 @@ final class Town extends Scene {
 		for (String rule : List.of("spawn_mobs", "advance_time", "show_advancement_messages", "advance_weather", "random_tick_speed")) {
 			stage.say("gamerule minecraft:" + rule + (rule.equals("random_tick_speed") ? " 0" : " false"));
 		}
-		stage.say(String.format(Locale.ROOT, "tp @s %d %d %d", X, Y + 40, Z - 15));
+		boolean inside = name.equals("t_test") || name.equals("t_press");
+		stage.say(String.format(Locale.ROOT, "tp @s %d %d %d", X, Y + (inside ? UP + 12 : 70), Z + (name.equals("t_press") ? -36 : inside ? 0 : -15)));
 		stage.ticks(20);
-		stage.server(player -> {
-			build(player.level());
-			return null;
-		});
-		villagers();
-		stage.game(() -> Eye.now = street(0));
+		if (!stage.server(player -> player.level().getBlockState(MARK).is(Blocks.GOLD_BLOCK))) {
+			stage.ticks(60);
+			new City(stage, X, Y, Z).build();
+			stage.server(player -> player.level().setBlock(MARK, Blocks.GOLD_BLOCK.defaultBlockState(), 2));
+			stage.say("save-all flush");
+		}
+		if (name.equals("t_build")) {
+			stage.ticks(40);
+			return;
+		}
+		double[] long_ = {0};
+		Shot shot = switch (name) {
+			case "t_open" -> {
+				long_[0] = 3.1;
+				yield this::street;
+			}
+			case "t_test" -> {
+				long_[0] = 2.7;
+				yield t -> eye(0.98, UP + 2.2, 4.75 - 0.13 * t, 0.98, UP + 1.25, 0, 64);
+			}
+			case "t_date" -> {
+				long_[0] = 2.7;
+				yield t -> eye(5.2, 1.62, -8.4 - 0.13 * t, 5.58, 1.25, -13, 64);
+			}
+			case "t_press" -> {
+				long_[0] = 3.7;
+				yield t -> {
+					double in = ease(t, 1.5, 1.9);
+					return eye(0, UP + 2.75 - 0.85 * in, -34.3 - 1.2 * in, 0, UP + 1.0 + 0.4 * in, -40, 52 - 4 * in);
+				};
+			}
+			case "t_sheep" -> {
+				long_[0] = 5.4;
+				yield this::sheep;
+			}
+			default -> throw new IllegalArgumentException(name);
+		};
+		stage.game(() -> Eye.now = shot.at(0));
 		stage.ticks(20);
 		takes.land();
-		List<Folk.Track> tracks = Folk.Track.read(Path.of(Twist.word("TWIST_FOLK", "folk.tsv")));
+		List<Folk.Track> tracks = Folk.Track.read(Path.of(Twist.word("TWIST_FOLK", "folk"), name + ".tsv"));
 		stage.game(() -> {
 			Folk.now = 0;
+			var level = Minecraft.getInstance().level;
 			for (Folk.Track track : tracks) {
 				Folk one = new Folk(track, X + 0.5, Y, Z + 0.5);
 				one.setId(900000 + folk.size());
-				Minecraft.getInstance().level.addEntity(one);
+				level.addEntity(one);
 				folk.add(one);
 			}
+			if (name.equals("t_sheep")) {
+				woolly = new Woolly(X + 0.5, Y, Z + 0.5 + 12, 180);
+				woolly.setId(899999);
+				level.addEntity(woolly);
+			}
 		});
+		Rays.strong = name.equals("t_sheep") ? 0.3 : 1;
+		Rays.others = name.equals("t_date") ? 0.35 : name.equals("t_press") ? 0.6 : 1;
+		Rays.gone = name.equals("t_sheep") ? 0.5 : 1.8;
 		for (int i = 1; i <= BEFORE; i++) {
 			Folk.now = i;
 			stage.tick();
@@ -76,146 +107,53 @@ final class Town extends Scene {
 		film = new Film(stage, name);
 		film.camera = (t, part) -> {
 			Rays.part = part;
-			return t < CUT - 1e-6 ? street(t) : close(t);
+			return shot.at(t);
 		};
-		roll(Twist.number("TWIST_LONG", 520) / 100.0, t -> Folk.now = BEFORE + 1 + (int) Math.round(t * 20));
+		roll(Twist.number("TWIST_LONG", 0) > 0 ? Twist.number("TWIST_LONG", 0) / 100.0 : long_[0], t -> {
+			Folk.now = BEFORE + 1 + (int) Math.round(t * 20);
+			if (woolly != null && at(t, 2.6)) {
+				woolly.handleEntityEvent((byte) 10); // eats
+			}
+		});
 		film.end();
 		Rays.part = Float.NaN;
+		stage.game(() -> {
+			folk.forEach(Folk::discard);
+			if (woolly != null) {
+				woolly.discard();
+			}
+		});
 	}
 
 	// ---- the camera
 
-	/** When it is cut to his face. */
-	private static final double CUT = Twist.number("TWIST_CUT", 310) / 100.0;
-
-	private Folk.Track he() {
-		return folk.getFirst().track;
+	private static Eye eye(double x, double y, double z, double toX, double toY, double toZ, double lens) {
+		return Eye.look(new Vec3(X + 0.5 + x, Y + y, Z + 0.5 + z), new Vec3(X + 0.5 + toX, Y + toY, Z + 0.5 + toZ), 0, lens);
 	}
 
-	private Vec3 him(double t) {
-		if (folk.isEmpty()) {
-			return new Vec3(X + 0.5, Y, Z + 0.5);
-		}
-		double s = BEFORE + t * 20;
-		double[][] steps = he().steps();
-		int i = Math.clamp((int) s, 0, steps.length - 2);
-		double p = s - i;
-		return new Vec3(X + 0.5 + steps[i][0] + (steps[i + 1][0] - steps[i][0]) * p, Y, Z + 0.5 + steps[i][2] + (steps[i + 1][2] - steps[i][2]) * p);
-	}
-
-	/** Goes back before him and then up, until the whole street is there. */
+	/** Goes back before him and then up, until the whole road is there. */
 	private Eye street(double t) {
 		double up = ease(t, 0.75, 2.1);
-		Vec3 him = him(Math.min(t, CUT - 0.05));
-		Vec3 at = new Vec3(X + 0.5 + 0.9 * (1 - up) + 1.5 * up, Y + 1.15 + 17.1 * up, him.z + 2.9 + 10.2 * up);
-		Vec3 to = new Vec3(X + 0.5 + (him.x - X - 0.5) * (1 - up), Y + 1.3 * (1 - up) + 0.5 * up, him.z - 13 * up);
-		return Eye.look(at, to, 0, 62 + 6 * up);
+		double[] him = {0, 0, -14};
+		if (!folk.isEmpty()) {
+			double[][] steps = folk.getFirst().track.steps();
+			double s = BEFORE + t * 20;
+			int i = Math.clamp((int) s, 0, steps.length - 2);
+			for (int k = 0; k < 3; k++) {
+				him[k] = steps[i][k] + (steps[i + 1][k] - steps[i][k]) * (s - i);
+			}
+		}
+		return eye(0.9 * (1 - up) + 1.2 * up, 1.15 + 17.1 * up, him[2] + 2.9 + 10.2 * up, him[0] * (1 - up), 1.3 * (1 - up) + 1.5 * up, him[2] - 15 * up, 62 + 6 * up);
 	}
 
-	/** His face. */
-	private Eye close(double t) {
-		Vec3 him = him(t);
-		double p = (t - CUT) / 2, side = Math.toRadians(33), far = 2.45 - 0.35 * p;
-		return Eye.look(him.add(Math.sin(side) * far, 1.5, Math.cos(side) * far), him.add(0.12, 1.52, 0), 0, 44);
-	}
+	/** When one sees whom they all look at. */
+	private static final double SEEN = 1.95;
 
-	// ---- the town
-
-	private void villagers() {
-		Random random = new Random(4);
-		for (int i = 0; i < 7; i++) {
-			double x = (random.nextBoolean() ? 1 : -1) * (3.5 + random.nextDouble());
-			stage.say(String.format(Locale.ROOT, "summon minecraft:villager %.1f %d %.1f {VillagerData:{profession:\"minecraft:%s\",level:2,type:\"minecraft:plains\"},Rotation:[%df,0f]}", X + 0.5 + x, Y, Z - 6 - i * 5.5, new String[] {"farmer", "librarian", "cleric", "butcher", "armorer", "fletcher", "mason"}[i], random.nextInt(360)));
+	private Eye sheep(double t) {
+		if (t < SEEN - 1e-6) { // where it stands: they all turn to it
+			return eye(0, 1.3, 11.1 - 0.12 * t, 0, 2.0, 0, 70);
 		}
-	}
-
-	private static void build(ServerLevel level) {
-		int quiet = 2 | 16;
-		var pos = new BlockPos.MutableBlockPos();
-		for (int x = -54; x <= 54; x++) {
-			for (int z = -82; z <= 40; z++) {
-				int off = Math.max(Math.max(Math.abs(x) - 38, 0), Math.max(-66 - z, z - 24)); // how far outside the town: there it slopes to the land around
-				boolean street = off <= 0 && (Math.abs(x) <= 2 || Math.abs(x) == 3 && Math.floorMod(x * 31 + z * z * 7 + z * 13, 10) > 3 || Math.abs(Math.abs(x) - 24) <= 2 || z >= -34 && z <= -31 || z >= 2 && z <= 5);
-				int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, X + x, Z + z) - 1;
-				while (!level.getBlockState(pos.set(X + x, ground, Z + z)).is(BlockTags.DIRT) && !level.getBlockState(pos).is(Blocks.GRASS_BLOCK) && ground > Y - 20) {
-					ground--;
-				}
-				int top = Math.clamp(ground, Y - 1 - Math.max(off, 0), Y - 1 + Math.max(off, 0));
-				if (off > 0 && top == ground) {
-					continue;
-				}
-				for (int y = Math.min(ground, top) - 2; y < Y + 34; y++) {
-					pos.set(X + x, y, Z + z);
-					var what = y > top ? Blocks.AIR : y < top ? Blocks.DIRT : street ? Blocks.DIRT_PATH : Blocks.GRASS_BLOCK;
-					if (!level.getBlockState(pos).is(what)) {
-						level.setBlock(pos, what.defaultBlockState(), quiet);
-					}
-				}
-			}
-		}
-		row(level, -5, Direction.EAST, -65, -35, "plains_library_1", "plains_small_house_3", "plains_big_house_1", "plains_small_house_6", "plains_medium_house_1");
-		row(level, -5, Direction.EAST, -30, 1, "plains_medium_house_2", "plains_small_house_1", "plains_butcher_shop_1");
-		row(level, -5, Direction.EAST, 7, 24, "plains_small_house_5", "plains_tool_smith_1", "plains_small_house_2");
-		row(level, 5, Direction.WEST, -65, -35, "plains_small_house_7", "plains_medium_house_1", "plains_small_house_8", "plains_tannery_1", "plains_small_house_4");
-		row(level, 5, Direction.WEST, -30, 1, "plains_fletcher_house_1", "plains_small_house_2", "plains_big_house_1");
-		row(level, 5, Direction.WEST, 7, 24, "plains_cartographer_1", "plains_small_house_4");
-		row(level, -27, Direction.EAST, -64, 24, "plains_temple_3", "plains_small_house_2", "plains_medium_house_1", "plains_library_2", "plains_small_house_1", "plains_weaponsmith_1", "plains_small_house_4", "plains_medium_house_2", "plains_small_house_8", "plains_big_house_1");
-		row(level, 27, Direction.WEST, -64, 24, "plains_medium_house_2", "plains_small_house_1", "plains_temple_4", "plains_small_house_3", "plains_armorer_house_1", "plains_small_house_6", "plains_library_1", "plains_small_house_5", "plains_medium_house_1");
-		Random random = new Random(7);
-		for (int i = 0; i < 1500; i++) { // what grows beside the ways
-			BlockPos at = new BlockPos(X + random.nextInt(77) - 38, Y, Z - 66 + random.nextInt(91));
-			if (level.getBlockState(at).isAir() && level.getBlockState(at.below()).is(Blocks.GRASS_BLOCK)) {
-				level.setBlock(at, new Block[] {Blocks.SHORT_GRASS, Blocks.SHORT_GRASS, Blocks.SHORT_GRASS, Blocks.DANDELION, Blocks.POPPY, Blocks.OXEYE_DAISY}[random.nextInt(6)].defaultBlockState(), 2);
-			}
-		}
-		for (int z = -72; z < 20; z += 13) { // lamps
-			for (int x : new int[] {-4, 4}) {
-				BlockPos foot = new BlockPos(X + x, Y, Z + z + (x > 0 ? 6 : 0));
-				if (level.getBlockState(foot).isAir()) {
-					for (int y = 0; y < 3; y++) {
-						level.setBlock(foot.above(y), Blocks.OAK_FENCE.defaultBlockState(), 2);
-					}
-					level.setBlock(foot.above(3), Blocks.LANTERN.defaultBlockState(), 2);
-				}
-			}
-		}
-	}
-
-	/** Village houses side by side between two places of a street, their doors to it. */
-	private static void row(ServerLevel level, int x, Direction to, int from, int until, String... names) {
-		int z = from;
-		for (String name : names) {
-			var template = level.getServer().getStructureTemplateManager().getOrCreate(Identifier.withDefaultNamespace("village/plains/houses/" + name));
-			BlockPos best = null;
-			Rotation turn = Rotation.NONE;
-			for (Rotation r : Rotation.values()) {
-				for (var jigsaw : template.getJigsaws(BlockPos.ZERO, r)) {
-					if (jigsaw.name() != null && jigsaw.name().getPath().equals("building_entrance") && JigsawBlock.getFrontFacing(jigsaw.state()) == to) {
-						best = jigsaw.pos();
-						turn = r;
-					}
-				}
-			}
-			if (best == null) {
-				System.out.println("[twist] no door: " + name);
-				continue;
-			}
-			BoundingBox box = template.getBoundingBox(BlockPos.ZERO, turn, BlockPos.ZERO, Mirror.NONE);
-			if (z + box.getZSpan() > until) {
-				System.out.println("[twist] no room: " + name);
-				continue;
-			}
-			BlockPos at = new BlockPos(X + x - best.getX(), Y - 1 - best.getY(), Z + z - box.minZ());
-			z += box.getZSpan() + 1;
-			var settings = new StructurePlaceSettings().setRotation(turn).setIgnoreEntities(true);
-			template.placeInWorld(level, at, at, settings, RandomSource.create(z), 2);
-			for (var jigsaw : template.filterBlocks(at, settings, Blocks.JIGSAW)) {
-				try {
-					level.setBlock(jigsaw.pos(), BlockStateParser.parseForBlock(level.holderLookup(Registries.BLOCK), jigsaw.nbt().getStringOr("final_state", "minecraft:air"), false).blockState().rotate(turn), 2);
-				} catch (CommandSyntaxException e) {
-					throw new IllegalStateException(e);
-				}
-			}
-		}
+		double up = ease(t, SEEN + 1.0, 2.5), near = 0.12 * (t - SEEN);
+		return eye(0.8 + 1.2 * up, 1.15 + 9.5 * up, 9.0 + near - 6.0 * up, 0.05 * (1 - up), 0.86, 11.5 + 1.3 * up, 50 + 14 * up);
 	}
 }

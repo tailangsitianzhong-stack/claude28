@@ -35,14 +35,11 @@ public final class Skins {
 		return MADE.computeIfAbsent("steve" + step, k -> make(k, steve(step)));
 	}
 
-	/** One of those that come with the game, or "friend". */
+	/** From the folder TWIST_SKINS; those that end in _s have thin arms. */
 	static PlayerSkin named(String name) {
-		return MADE.computeIfAbsent(name, k -> {
-			if (name.equals("friend")) {
-				return make(k, friend());
-			}
-			try (var in = Minecraft.getInstance().getResourceManager().open(Identifier.withDefaultNamespace("textures/entity/player/wide/" + name + ".png"))) {
-				return make("wide_" + name, NativeImage.read(in));
+		return MADE.computeIfAbsent("own/" + name, k -> {
+			try (var in = Files.newInputStream(Path.of(Twist.word("TWIST_SKINS", "skins"), name + ".png"))) {
+				return make(k, NativeImage.read(in), name.endsWith("_s") ? PlayerModelType.SLIM : PlayerModelType.WIDE);
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
@@ -50,9 +47,13 @@ public final class Skins {
 	}
 
 	private static PlayerSkin make(String name, NativeImage image) {
+		return make(name, image, PlayerModelType.WIDE);
+	}
+
+	private static PlayerSkin make(String name, NativeImage image, PlayerModelType type) {
 		Identifier id = Identifier.fromNamespaceAndPath("twist", "skins/" + name);
 		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> name, image));
-		return PlayerSkin.insecure(new ClientAsset.ResourceTexture(id, id), null, null, PlayerModelType.WIDE);
+		return PlayerSkin.insecure(new ClientAsset.ResourceTexture(id, id), null, null, type);
 	}
 
 	/** The game's own Steve, eight times as fine, so that the pupils can glide from one point to the next. */
