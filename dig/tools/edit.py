@@ -201,6 +201,10 @@ def sound(folder, heard, keys, looks, at, music, start, out):
     once("item/mace/smash_ground_heavy", at["lands"], .5)
     x = np.tanh(x * 1.5 / .9) * .9
     x[round(at["flash"] * R):] = 0
+    if file("diamond").exists():  # he sees them, and a moment later he says so
+        says = at["diamonds"] + .15
+        x *= np.interp(t, [says - .05, says, says + .6, says + .85], [1, .6, .6, 1])[:, None]
+        once("diamond", says, 1.7)
     boom = file("boom").exists()
     if boom:  # as the sensor hears him, and with the picture at the end; the rest makes room for it
         clicks = next(float(np.interp(m, keys[:, 1], keys[:, 0])) for m, k, *_ in heard if "sculk_clicking" in k and "stop" not in k and m >= at["lands"])
@@ -233,7 +237,7 @@ if __name__ == "__main__":
     keys = plan(marks)
     there = lambda moment: float(np.interp(moment, keys[:, 1], keys[:, 0]))
     roar = next((m for m, k, *_ in heard if "warden/roar" in k), marks["roar"] + 1)
-    at = dict(falls=there(marks["falls"]), lands=there(marks["lands"]), roars=there(roar), flash=round(keys[-1, 0] * FPS) / FPS)
+    at = dict(diamonds=there(marks["diamonds"]), falls=there(marks["falls"]), lands=there(marks["lands"]), roars=there(roar), flash=round(keys[-1, 0] * FPS) / FPS)
     at["dark"] = at["flash"] + STILL
     print({k: round(v, 2) for k, v in at.items()}, "warden", round(there(marks["warden"]), 2), "long", round(at["dark"] + BLACK, 2), flush=True)
     d = Path(tempfile.mkdtemp())
