@@ -3,9 +3,9 @@
 The sound of "Double Take": the game's own noises at the moments of the film, with no tune under them (Play.java). The noises are read from
 the game's asset folder while this runs and are not kept here.
 
-  tools/film/doubletake_audio.py <asset folder with indexes/ and objects/> <out.wav> <lines.txt of the filming>
+  tools/film/doubletake_audio.py <asset folder with indexes/ and objects/> <out.wav> <lines.txt of the filming> <73622.mp3 or 784964.mp3>
 
-The creaking while they turn is made here, from how fast the head goes round in the pictures (lines.txt).
+The creaking while they turn is a real hinge, stretched to how fast the head goes round in the pictures (lines.txt).
 """
 import json
 import math
@@ -128,53 +128,46 @@ put(hiss, CREEPS, 1.0)
 
 
 
-def creaks(path, start, end):
-    """
-    A dry hinge: it sticks, slips, sticks again. Each slip is a knock that the iron and the wood answer with their own tones; the faster it
-    turns, the closer the knocks, until they are a voice that goes up and down with the turning. Where nothing turns, nothing sounds.
-    """
-    rows = [json.loads(line.split(" ", 1)[1]) for line in open(path) if line.strip()]
-    t = np.array([r["t"] for r in rows])
-    yaw = np.unwrap(np.radians([r["yaw"] for r in rows]))
+# real hinges, both given to everybody (CC0) at freesound.org: "Squeeky Door @ 44,100" by daytripper (73622) and "Squeaky Door" by
+# apintofmild (784964). From when to when each of the six pulls takes its creak out of them. They are read here and not kept here.
+HINGES = {
+    "73622": ((0.12, 0.66), (0.66, 1.2), (4.95, 5.8), (1.2, 2.0), (6.4, 6.95), (0.3, 1.35)),
+    "784964": ((16.62, 17.12), (13.02, 13.5), (4.85, 5.56), (2.4, 3.1), (13.5, 13.93), (4.95, 5.9)),
+}
+
+
+def creaks(lines, hinge, pieces, start, end):
+    """The hinge goes as the head goes: a creak for each pull, higher and louder the faster it turns, and nothing while it stands still."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", hinge, "-af", "highpass=f=380:p=2,highpass=f=380:p=2", "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    raw = np.frombuffer(raw, np.float32).astype(np.float64)
+    rows = [json.loads(line.split(" ", 1)[1]) for line in open(lines) if line.strip()]
+    t, one = np.unique([r["t"] for r in rows], return_index=True)
+    yaw = np.degrees(np.unwrap(np.radians([r["yaw"] for r in rows])))[one]
     at = np.arange(int(start * SR), int(end * SR)) / SR
-    t, one = np.unique(t, return_index=True)
-    fast = np.abs(np.gradient(np.degrees(yaw[one]), t))
-    speed = np.interp(at, t, fast)
-    # hard to get going, and easier once it moves
-    gains = np.interp(at, t, np.gradient(fast, t)) > 0
-    n = len(at)
-    out = np.zeros(n + SR)
-    dice = np.random.default_rng(11)
-    tones = ((310, 0.5, 0.012), (640, 0.8, 0.010), (1130, 0.75, 0.008), (1720, 0.9, 0.0065), (2480, 1.0, 0.005), (3150, 0.7, 0.004), (4300, 0.35, 0.003))
-    long_ = np.arange(int(0.05 * SR)) / SR
-    i, strong = 0.0, 1.0
-    while i < n - 1:
-        v = speed[int(i)]
-        if v < 4:
-            i += SR * 0.002
-            continue
-        now = at[int(i)]
-        rate = (20 + 2.9 * v * (1.12 if gains[int(i)] else 0.8)) * (1 + 0.09 * math.sin(now * 47) + 0.07 * math.sin(now * 83 + 1) + 0.05 * math.sin(now * 19))
-        if dice.random() < 0.06:
-            i += SR / rate * 0.8
-            continue
-        strong = 0.6 if strong == 1.0 else 1.0
-        loud = min(1, (v / 60) ** 0.6) * strong * (0.45 + 0.9 * dice.random())
-        higher = 0.98 + 0.0004 * v
-        knock = sum(a * np.exp(-long_ / d) * np.sin(2 * math.pi * f * higher * (1 + 0.02 * dice.standard_normal()) * long_) for f, a, d in tones)
-        knock += 0.5 * dice.standard_normal(len(long_)) * np.exp(-long_ / 0.0012)
-        k = int(i)
-        out[k:k + len(knock)] += loud * knock * (70 / max(70, rate)) ** 0.35
-        i += SR / rate * (1 + 0.07 * dice.standard_normal())
-    # it hangs in a wall, and there is a room around it
-    for late, much in ((0.011, 0.25), (0.019, 0.17), (0.031, 0.1), (0.047, 0.06)):
-        k = int(late * SR)
-        out[k:] += much * out[:-k]
-    return out / np.abs(out).max()
+    speed = np.interp(at, t, np.abs(np.gradient(yaw, t)))
+    out = np.zeros(len(at))
+    turns = np.flatnonzero(np.diff(np.concatenate([[0], speed > 5, [0]])))
+    turns = [(a, b) for a, b in zip(turns[::2], turns[1::2]) if b - a > 0.15 * SR]
+    assert len(turns) == len(pieces), turns
+    for (a, b), (first, last) in zip(turns, pieces):
+        v = speed[a:b]
+        # mostly by the clock: a hinge has its own way up and down, and by the angle alone it would whistle
+        far = 0.87 * np.linspace(0, 1, b - a) + 0.13 * np.cumsum(v) / v.sum()
+        x = np.interp((first + (last - first) * far) * SR, np.arange(len(raw)), raw)
+        # the recording has its own ups and downs; most of them go
+        power = np.sqrt(np.convolve(x ** 2, np.ones(4800) / 4800, "same")) + 1e-6
+        x = x * (np.median(power) / power) ** 0.7 * (v / v.max()) ** 0.35
+        n = int(0.012 * SR)
+        x[:n] *= np.linspace(0, 1, n)
+        x[-n:] *= np.linspace(1, 0, n)
+        out[a:b] = x / np.sqrt((x ** 2).mean())
+        print("creak %.2f-%.2f s, %.2f times as fast" % (at[a], at[b - 1], (last - first) * SR / (b - a)))
+    return out
 
 
-if len(sys.argv) > 3:
-    put(creaks(sys.argv[3], CREEPS - 0.05, CREEPS + 4.8), CREEPS - 0.05, 0.6)
+if len(sys.argv) > 4:
+    put(creaks(sys.argv[3], sys.argv[4], HINGES[os.path.basename(sys.argv[4]).split(".")[0]], CREEPS - 0.1, CREEPS + 4.8), CREEPS - 0.1, 0.062)
 
 # it is only a tap
 snd("mob/irongolem/hit2", TAP, 0.75, 1.5)
