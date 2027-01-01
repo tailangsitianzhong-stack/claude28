@@ -96,7 +96,7 @@ final class Chess extends Scene {
 		Hero hero = lead == null ? null : new Hero(lead);
 		double[] at = switch (name) {
 			case "c_open", "c_bang" -> new double[] {8, 6, -13};
-			case "c_cafe", "c_bob", "c_blast" -> new double[] {8, 7.5, 8};
+			case "c_cafe", "c_bob", "c_blast", "c_alien" -> new double[] {8, 7.5, 8};
 			case "c_board" -> new double[] {-15, 2, 28};
 			default -> new double[] {0, 6, 29};
 		};
@@ -110,6 +110,7 @@ final class Chess extends Scene {
 				case "c_cafe" -> cafe(hero, long_);
 				case "c_bob" -> bob(long_);
 				case "c_blast" -> blast(hero, long_);
+				case "c_alien" -> alien(hero, long_);
 				case "c_house" -> house(hero, long_);
 				case "c_fly" -> fly(long_);
 				case "c_board" -> board(long_);
@@ -507,6 +508,72 @@ final class Chess extends Scene {
 			return new Bits.Place(Cast.ground.at(x, Math.max(.27, y), z), new Quaternionf().rotateY((float) Math.toRadians(-90 - 20 * Math.max(0, 1 - a))).rotateZ((float) (-(z - CZ) / .27)), 1);
 		});
 		return t -> held(eye(.3 - .1 * t, 1.55, 13.0 + .4 * t, 7.1, 1.75, 6.9 + 1.1 * ease(t, .9, 1), 0, 62), t, .05, 1.25);
+	}
+
+	// ---- the green one
+
+	/** He is seen, the lane again, and the bang: on the beats of his song, like in tools/chess_edit.py. */
+	private static final double SEEN = 1.45, WIDE = 4.56, GREEN = 4.99;
+	private static final double AX = .6, AY = 2.3, AZ = 24, TURNED = 17; // degrees: so the sky is behind him, and not the tower
+
+	/** He does not move at all: he is pushed past, as in the clip. */
+	private static double[] glides(double t) {
+		double[] a = beside(.17 - .36 * (t - SEEN) / (WIDE - SEEN), 0);
+		return new double[] {a[0], AY, a[1], 180 - TURNED};
+	}
+
+	/** So far to the left and so far behind him, for whoever stands before him. */
+	private static double[] beside(double left, double behind) {
+		double a = Math.toRadians(TURNED), c = Math.cos(a), s = Math.sin(a);
+		return new double[] {AX + left * c + behind * s, AZ - left * s + behind * c};
+	}
+
+	private Shot alien(Hero hero, double[] long_) {
+		long_[0] = 5.9;
+		hero(hero, FREE);
+		person(t -> "alien", Chess::glides, t -> new double[] {180 - TURNED, 2}, (t, m) -> {
+			for (var p : List.of(m.rightArm, m.leftArm, m.rightLeg, m.leftLeg)) {
+				p.xRot = p.yRot = p.zRot = 0;
+			}
+			m.rightArm.zRot = .05f;
+			m.leftArm.zRot = -.05f;
+		}, t -> gone(t, GREEN), false);
+		Quaternionf facing = new Quaternionf().rotateY((float) Math.toRadians(TURNED));
+		Bits.add(Bits.feelers(), t -> {
+			double[] a = glides(t);
+			return t >= GREEN ? null : new Bits.Place(Cast.ground.at(a[0], a[1] + 1.87, a[2]), facing, 1);
+		});
+		Bits.add(Bits.small(), t -> { // the small one goes the same way, nearer and faster
+			double[] a = beside(.60 - 1.05 * (t - SEEN) / (WIDE - SEEN), -.75);
+			return t >= GREEN ? null : new Bits.Place(Cast.ground.at(a[0], AY + .87, a[1]), facing, 1);
+		});
+		Bits.add(Bits.saucer(), t -> {
+			double[] a = beside(1.35 - 2.3 * (t - SEEN) / (WIDE - SEEN), 2.4);
+			return t >= GREEN ? null : new Bits.Place(Cast.ground.at(a[0], AY + 3.35 + .05 * Math.sin(t * 2), a[1]), new Quaternionf().rotateZ((float) (.3 - .1 * Math.sin(t * 1.3))).rotateY((float) (t * 2)), 1);
+		});
+		Bits.add(Bits.brilliant(), t -> { // still rolling
+			double z = hero.at(0)[2] - 1.5 + 4.1 * t;
+			return t >= SEEN ? null : new Bits.Place(Cast.ground.at(4.75 + .1 * Math.sin(t * 3), .27, z), new Quaternionf().rotateY((float) Math.toRadians(-90)).rotateZ((float) (-z / .27)), 1);
+		});
+		event(GREEN, () -> boom(AX, AY + .9, AZ, .5, 1, 0, 0, Vec3.ZERO, 3));
+		Random random = new Random(31);
+		int[] colours = {0x58B35C, 0x6CC46A, 0x1D1D22, 0x1D1D22, 0xB9C0C8, 0x8E96A0, 0x8C9A62, 0xE08A3C};
+		for (int i = 0; i < 90; i++) { // what is left of the three
+			double s = .04 + .1 * random.nextDouble(), way = random.nextDouble() * 2 * Math.PI, far = 1 + 4 * random.nextDouble();
+			Bits.add(List.of(Bits.box(0, 0, 0, s, s, s, colours[random.nextInt(colours.length)])),
+					thrown(new Vec3(AX + .3 * random.nextGaussian(), AY + .3 + 1.4 * random.nextDouble(), AZ), new Vec3(Math.cos(way) * far, 1 + 5 * random.nextDouble(), Math.sin(way) * far - 1), GREEN, 700, random, .02, 1));
+		}
+		return t -> {
+			double[] h = hero.at(t);
+			if (t < SEEN) {
+				return held(eye(2.5, 1.0, h[2] + 3.5, h[0] - .15, 1.35, h[2] + .1, 0, 60), t, 99, 0);
+			}
+			if (t < WIDE) {
+				double[] a = beside(0, -2.15);
+				return held(eye(a[0], AY + 1.0, a[1], AX, AY + 1.55, AZ, 0, 46), t, 99, 0);
+			}
+			return held(eye(6.9, 1.15, h[2] - 3.3, 1.3, 2.5, h[2] + 6.2, 0, 62), t, GREEN, 1.1);
+		};
 	}
 
 	// ---- the house with the loud one upstairs

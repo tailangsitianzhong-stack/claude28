@@ -25,9 +25,9 @@ def clear(t, wide=WIDE):
     return all((np.hypot(t[:, 0] - x, t[:, 2] - z) > r).all() for x, z, r in THINGS)
 
 
-def walks_on(rec, n, x, z, going, seed):
-    """Somebody who walks along z; going: how fast in each step, 0 to 1. Row BEFORE of it is at x, z."""
-    walks = rec.walks(n + 3)
+def walks_on(rec, n, x, z, going, seed, known=None):
+    """Somebody who walks along z; going: how fast in each step, 0 to 1. Row BEFORE of it is at x, z. known: so many steps of a walk are enough, he stands later."""
+    walks = rec.walks(known or n + 3)
     b = sorted(walks, key=lambda b: 9 * np.ptp(b[:, 3]) + 3 * aside(b) + .02 * np.abs(np.diff(b[:, 0])).sum() + 8 * abs(np.hypot(*(b[-1, [2, 4]] - b[0, [2, 4]])) / len(b) - FAST))[seed]
     w = lay(b, -heading(b[-1, 2] - b[0, 2], b[-1, 4] - b[0, 4]), 0, 0, 4)
     far = np.concatenate([[0], np.cumsum(going)])[:n] * min(1, CALM / np.hypot(np.diff(w[:, 0]), np.diff(w[:, 2])).mean())
@@ -191,6 +191,12 @@ def main(recordings, skins, folder, plan=None):
     walks = rec.walks(t.n)
     crowd(t, walks, rec, 9, -7, 7, 2, 21, lambda p: p[:, 2].max() < 23, .6)
     keepers(t, rec, (3,))
+
+    t = take('c_alien', 5.9, 48)
+    he = looking(rec, walks_on(rec, t.n, 5.5, 15.2, stops(t.n, (B + 22, 0)), 1, 60), [(B + 13, (.6, 4.0, 24))], shapes[1:], still)
+    t.add(*HERO, he, 'leads')
+    walks = rec.walks(t.n)
+    crowd(t, walks, rec, 7, -7, 4, -14, 6, lambda p: far(he)(p) and not ((p[:, 2] > 8) | (p[:, 0] > 3.5)).any(), .5)
 
     for t in takes:
         t.write(folder)

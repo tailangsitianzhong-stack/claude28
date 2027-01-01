@@ -381,6 +381,33 @@ def streamer():
     return s
 
 
+def alien():
+    """The green one in the clip with the song: brown hair combed up, a black hood, and he smiles and smiles. His feelers are drawn by Bits.java."""
+    s = Skin(4)
+    tone, hair = "5FBE63", "5B402C"
+    s.body(tone)
+    for leg in ("rleg", "lleg"):
+        s.paint(leg, "26272E", (0, 10))
+        s.paint(leg, "E8E8E8", (10, 12))
+    for part in ("body", "rarm", "larm"):
+        s.paint(part, "1D1D22", (0, 12 if part == "body" else 10), grain=.05)
+    s.paint("coat", "24242A", (0, 2), ALL)  # the hood lies on his shoulders
+    for x in (3, 4):
+        s.dot("body", "front", x, 0, tone, .9)
+    for y in range(1, 5):
+        for x in (2, 5):
+            s.dot("body", "front", x, y, "B9B9BE")
+    faces(s, tone, "3E5A52", "3C4A2A", smile=False)
+    for x, y, k in ((1, 5, .84), (6, 5, .84), (2, 6, .55), (3, 6, .5), (4, 6, .5), (5, 6, .55), (1, 6, .8), (6, 6, .8), (3, 7, .9), (4, 7, .9)):
+        s.dot("head", "front", x, y, tone, k)
+    s.dot("head", "front", 1, 5, tone, .6)  # the corners go up
+    s.dot("head", "front", 6, 5, tone, .6)
+    locks(s, "crop", hair)
+    for x, y in ((0, 1), (1, 1), (6, 1), (7, 1), (0, 2), (7, 2)):
+        s.dot("head", "front", x, y, hair, s.r.uniform(.85, 1.1))
+    return s
+
+
 def caster():
     s = Skin(3)
     tone, hair = "C98E62", "5A2A14"
@@ -401,7 +428,7 @@ def caster():
 
 def main(folder, sheet=None):
     Path(folder).mkdir(parents=True, exist_ok=True)
-    for name, make in (("larper", larper), ("streamer", streamer), ("caster", caster)):
+    for name, make in (("larper", larper), ("streamer", streamer), ("caster", caster), ("alien", alien)):
         make().save(folder, name)
     for i in range(48):
         person(i).save(folder, f"t{i:02d}")

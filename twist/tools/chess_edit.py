@@ -1,6 +1,6 @@
 """chess_edit.py <folder of the takes> <the edit, from genius/tools with GENIUS=suit> <folder of chess_voice.py> <folder of the sounds> <serif.ttf> <assets> <out.mp4>: "if you larp at chess, you explode": puts it together.
 
-<folder of the sounds>: edit.wav (music of the edit), cafe.wav (what is played in the café), rook.wav (the shout from upstairs).
+<folder of the sounds>: edit.wav (music of the edit), cafe.wav (what is played in the café), alien.wav (the song of the green one), rook.wav (the shout from upstairs).
 <assets>: the game's own assets (indexes, objects), only read for its sounds."""
 import json, subprocess, sys
 from functools import lru_cache
@@ -14,15 +14,16 @@ FPS, W, H, R = 60, 1080, 1920, 48000
 BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 FILM, EDIT, VOICE, HEARD, SERIF, ASSETS, OUT = *map(Path, sys.argv[1:7]), sys.argv[7]
 # take, from which second of it, how long
-TAKES = [("c_open", 0, 2.45), ("edit", 0, 6.1), ("c_bang", 0, 1.6), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.3), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.27)]
+TAKES = [("c_open", 0, 2.45), ("edit", 0, 6.1), ("c_bang", 0, 1.6), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.3), ("c_alien", 0, 5.8), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.27)]
 START, _t = {}, 0
 for _n, _f, _l in TAKES:
     START[_n] = _t
     _t += _l
 LONG = _t
-BANG, GLASS, ROOK, END = START["c_bang"] + .6, START["c_blast"] + .05, START["c_house"] + 3.0, START["c_board"] + 2.05
+BANG, GLASS, GREEN, ROOK, END = START["c_bang"] + .6, START["c_blast"] + .05, START["c_alien"] + 4.99, START["c_house"] + 3.0, START["c_board"] + 2.05
 TOLD, WORD, SHOT = BANG + .26, START["c_board"] + 1.42, START["c_board"] + 1.05  # "you explode"; "I hate"; when it becomes the photograph
 SHOUT = ROOK - 2.06  # "he sacrifices the rook": it ends with the house
+SEEN, LEAD, SONG = START["c_alien"] + 1.45, 16.0, 10.593  # the green one is seen; in alien.wav: what is heard until then, and from then on: one goes on where the other stops
 BEAT = 8.4  # in cafe.wav: here begins a turn of his head; before it there is another song's end
 WORDS = [(.12, "In this town", 1430), (.49, "if you larp", 1430), (.97, "at chess...", 1430), (1.9, "", 0), (TOLD, "you explode", 1430), (TOLD + .74, "", 0)]
 
@@ -47,7 +48,7 @@ def curve(lift):
     return np.clip((y + .10 * np.sin(2 * np.pi * y) * -.5) * 255, 0, 255).astype(np.uint8)
 
 
-LIFT = {t: curve(l) for t, l in dict(c_open=.26, c_bang=.26, c_cafe=.24, c_bob=.34, c_blast=.20, c_house=.30, c_fly=.16, c_board=.24).items()}
+LIFT = {t: curve(l) for t, l in dict(c_open=.26, c_bang=.26, c_cafe=.24, c_bob=.34, c_blast=.20, c_alien=.24, c_house=.30, c_fly=.16, c_board=.24).items()}
 LAMPS = {"c_bob": (1.16, 1.03, .98), "c_cafe": (1.04, 1.0, 1.0)}  # the lamps in there are yellow
 PLAIN = curve(.0)
 
@@ -85,7 +86,7 @@ def picture(job):
         im = cv2.LUT(raw, LIFT[take]).astype(np.float32) * np.float32(LAMPS.get(take, (1, 1, 1)))
         grey = im.mean(2, keepdims=True)
         im = np.clip(grey + (im - grey) * 1.12, 0, 255)
-    light = max(flash(t, BANG, .75), flash(t, GLASS, .6), flash(t, ROOK, .8), flash(t, END, 1, .06), flash(t, SHOT, .85, .16) if t < END else 0)
+    light = max(flash(t, BANG, .75), flash(t, GLASS, .6), flash(t, GREEN, .6), flash(t, ROOK, .8), flash(t, END, 1, .06), flash(t, SHOT, .85, .16) if t < END else 0)
     if take == "c_bang":  # out of the edit: its colours come back
         p = np.clip((t - START["c_bang"]) / .35, 0, 1)
         grey = im.mean(2, keepdims=True)
@@ -135,7 +136,7 @@ def sound(wav):
             at = int(w[0]) / FPS - first
             if 0 <= at < long_ and float(w[4]) > .01:
                 lay(game(w[3].split(":")[1]), START[take] + at, float(w[4]) * (3.2 if "step" in w[2] else .8), float(w[5]), float(w[6]))
-    for k, (at, loud) in enumerate([(BANG, .85), (GLASS, .9), (ROOK, 1.05), (END, 1.15)]):
+    for k, (at, loud) in enumerate([(BANG, .85), (GLASS, .9), (GREEN, .95), (ROOK, 1.05), (END, 1.15)]):
         for n, much, fast in ((k % 4, 1, .9), ((k + 2) % 4, .7, .66)):  # one hit, and quiet again
             b = game("random/explode%d" % (n + 1))
             lay(b * np.exp(-np.maximum(0, np.arange(len(b)) / R * (1 / fast) - .12) / .13)[:, None], at, loud * much, fast)
@@ -149,6 +150,10 @@ def sound(wav):
     inside = np.interp(s, [1.95, 2.95], [0, 1])[:, None] ** 1.6
     near = np.interp(s, [0, .5, 1.9, 2.95], [0, .30, .62, .5])[:, None]
     lay(a[:n] * inside * CAFE + b[:n] * (1 - inside) * near * CAFE * 1.7, START["c_cafe"], 1, until=GLASS)
+    # the song of the green one: from behind the houses, and then all of it
+    a = read(HEARD / "alien.wav", "atrim=start=%.3f:duration=1.46,asetpts=N/SR/TB,lowpass=480,lowpass=900" % LEAD)
+    lay(a * np.interp(np.arange(len(a)) / R, [0, .25, 1.4], [0, .45, 1])[:, None], START["c_alien"], SPACE * 1.5, until=SEEN)
+    lay(read(HEARD / "alien.wav", "atrim=start=%.3f:duration=4,asetpts=N/SR/TB" % SONG), SEEN, SPACE, until=GREEN)
     lay(read(HEARD / "rook.wav", "highpass=90"), SHOUT, SHOUTS, side=.15, until=ROOK + .05)
     for name, at in (("town", .12), ("explode", TOLD), ("hate", WORD)):
         lay(read(VOICE / f"{name}.wav"), at, 1.0, until=END if name == "hate" else None)
@@ -156,7 +161,7 @@ def sound(wav):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "alimiter=limit=.84:attack=2:release=60:level=false:latency=1", "-c:a", "pcm_s24le", wav], input=(x * .96).tobytes(), check=True)
 
 
-EDIT_UP, CAFE, SHOUTS, FEET = 1.0, .27, 1.7, .5
+EDIT_UP, CAFE, SPACE, SHOUTS = 1.0, .27, .49, 1.7
 
 if __name__ == "__main__":
     wav = OUT + ".wav"

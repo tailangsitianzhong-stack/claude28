@@ -215,6 +215,73 @@ final class Bits {
 		return plate(BRILLIANT, .036, .1, c -> c == 'd' ? 0x0E9FA0 : c == 'w' ? 0xFFFFFF : 0x1BC4BE, false);
 	}
 
+	/** On the head of the green one: two thin stalks, outwards, with a ball on each, and his hair, combed up. 0, 0, 0: the top of his head. */
+	static List<Box> feelers() {
+		List<Box> all = new ArrayList<>();
+		for (int side = -1; side <= 1; side += 2) {
+			for (int i = 0; i < 9; i++) {
+				all.add(box(side * (.12 + .021 * i), -.03 + .034 * i, 0, .024, .04, .024, i % 2 == 0 ? 0xA98A58 : 0x9A7C4C));
+			}
+			all.add(box(side * .315, .27, 0, .062, .062, .062, 0xE08A3C));
+		}
+		Random random = new Random(5);
+		double[] up = {.03, .07, .10, .12, .115, .09, .06, .025};
+		for (int x = 0; x < 8; x++) {
+			for (int z = 0; z < 8; z++) { // highest over the brow
+				double high = up[x] * (1 - .085 * z) + .02 * random.nextDouble();
+				all.add(box((x - 3.5) * .062, 0, (z - 3.5) * .062, .062, high, .062, grain(random, 0x5B402C, .09)));
+			}
+		}
+		return all;
+	}
+
+	private static final String[] SMALL = { // seen from before: a great head, black eyes, hardly a neck
+			"...ggggggg...",
+			"..ggggggggg..",
+			".ggghhhhgggg.",
+			".gghhhhhhggg.",
+			".ggggggggggg.",
+			".kkgggggggkk.",
+			".kkkkgggkkkk.",
+			"..kkkkgkkkk..",
+			"..gkkkgkkkg..",
+			"...ggggggg...",
+			"....gsgsg....",
+			"....ggggg....",
+			".....mmm.....",
+			".....ggg.....",
+			".....ggg.....",
+			"....ggggg....",
+			"..ggggggggg..",
+			".ggggggggggg.",
+			".gg.ggggg.gg.",
+			".gg.ggggg.gg.",
+			".gg.ggggg.gg.",
+			".gg.ggggg.gg."};
+
+	static List<Box> small() {
+		return plate(SMALL, .0285, .2, c -> c == 'k' ? 0x0B0D0A : c == 'h' ? 0xA9B87A : c == 's' ? 0x5E6B3E : c == 'm' ? 0x4A5530 : 0x8C9A62, false);
+	}
+
+	/** Of silver, with a dome of glass and lamps around it. */
+	static List<Box> saucer() {
+		List<Box> all = new ArrayList<>();
+		double[][] steps = {{-.10, .34, .05}, {-.05, .62, .05}, {0, .84, .05}, {.05, .58, .05}, {.10, .32, .06}, {.16, .22, .06}};
+		int[] colours = {0x7C858F, 0x98A1AB, 0xC4CBD3, 0xAAB3BC, 0x8FD3DC, 0xB4E6EC};
+		for (int k = 0; k < steps.length; k++) { // three boxes across each other are round enough
+			double w = steps[k][1];
+			for (double[] q : new double[][] {{1, .42}, {.92, .7}, {.7, .92}, {.42, 1}}) {
+				all.add(box(0, steps[k][0], 0, w * q[0], steps[k][2], w * q[1], colours[k]));
+			}
+		}
+		for (int i = 0; i < 8; i++) {
+			double a = i * Math.PI / 4;
+			Box b = box(Math.cos(a) * .4, .015, Math.sin(a) * .4, .05, .03, .05, i % 2 == 0 ? 0x7CFF8A : 0xFFF2A0);
+			all.add(new Box(b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1(), b.colour(), true));
+		}
+		return all;
+	}
+
 	/** Of paper, brown, with a lid. */
 	static List<Box> cup() {
 		List<Box> all = new ArrayList<>();
