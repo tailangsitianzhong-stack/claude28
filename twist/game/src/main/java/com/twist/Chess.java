@@ -386,15 +386,15 @@ final class Chess extends Scene {
 	private Shot open(Hero hero, double[] long_) {
 		long_[0] = 3.3;
 		hero(hero, FREE);
-		suited(t -> 0.0, 2, -7, 2.45);
+		suited(t -> 0.0, 2, -7, 1.7);
 		men(99);
 		return t -> {
 			double[] h = hero.at(t);
-			double go = ease(t, 1.15, 1.45), near = ease(t, 2.3, 1.1);
+			double go = ease(t, .72, 1.1), near = ease(t, 1.5, .95);
 			double[] with = {4.9, 1.45, h[2] + 3.5, h[0] - .15, 1.28, h[2], 0, 62};
 			double[] to = {mix(8.9, 9.6, near), mix(2.0, 1.9, near), TZ, TX + 1.1, mix(1.12, 1.34, near), TZ, 0, mix(50, 27, near)};
 			double[] e = mix(with, to, go);
-			e[3] = mix(with[3], to[3], ease(t, 1.0, 1.15));
+			e[3] = mix(with[3], to[3], ease(t, .6, .9));
 			return held(eye(e), t, 99, 0);
 		};
 	}
@@ -451,14 +451,6 @@ final class Chess extends Scene {
 			Bits.add(k == 0 ? Bits.knight() : Bits.brilliant(), t -> {
 				double a = 2 * Math.PI * (t + from) / TURN + off;
 				return t >= until ? null : new Bits.Place(Cast.ground.at(CX + 1.1 - .58 * Math.cos(a), 1.5 + .05 * Math.sin(a * 2), CZ + .66 * Math.sin(a)), towards(90, -14 + 10 * Math.sin(a)), 1);
-			});
-		}
-		Bits.add(List.of(Bits.box(0, 0, 0, .3, 2.1, .1, 0x45453F)), t -> t >= until ? null : new Bits.Place(Cast.ground.at(CX + 2.3, .55, CZ - 1.02), towards(90, 0), 1)); // who is better: the bar at the side
-		for (int k = 0; k < 40; k++) {
-			int i = k;
-			Bits.add(List.of(Bits.box(0, .03 + .051 * i, .0, .24, .051, .13, 0xFBFBF7)), t -> {
-				double s = (t + from) / TURN, white = .62 + .2 * Math.sin(Math.floor(s) * 2.4) + (.2 * Math.sin(Math.floor(s + 1) * 2.4) - .2 * Math.sin(Math.floor(s) * 2.4)) * ease(s - Math.floor(s), .55, .45);
-				return t >= until || i > white * 40 ? null : new Bits.Place(Cast.ground.at(CX + 2.3, .55, CZ - 1.02), towards(90, 0), 1);
 			});
 		}
 	}
@@ -525,14 +517,14 @@ final class Chess extends Scene {
 	private static final double LZ = (Burg.LOUD[0] + Burg.LOUD[1]) / 2.0;
 
 	private static void loud(double until) {
-		person(t -> "caster", t -> new double[] {Burg.FRONT - .1, 4.5 + Math.max(0, .26 * Math.sin(t * 9.5)) * ease(t, .7, .3), LZ, 90}, t -> new double[] {90 + 16 * Math.sin(t * 6.1), 10 + 8 * Math.sin(t * 9.1)}, (t, m) -> {
+		person(t -> "caster", t -> new double[] {Burg.FRONT + .1, 4.2, LZ, -90}, t -> new double[] {-90 + 10 * Math.sin(t * 6.1), -4 + 5 * Math.sin(t * 9.1)}, (t, m) -> { // his back to the lane: nobody sees who it is
 			float wild = (float) ease(t, .75, .25);
-			m.rightArm.xRot = Mth.lerp(wild, -.3f, -2.75f + .35f * (float) Math.sin(t * 19));
-			m.leftArm.xRot = Mth.lerp(wild, -.3f, -2.75f + .35f * (float) Math.sin(t * 19 + 1.1));
-			m.rightArm.zRot = -.25f * wild;
-			m.leftArm.zRot = .25f * wild;
+			m.rightArm.xRot = Mth.lerp(wild, -.3f, -2.85f + .25f * (float) Math.sin(t * 19));
+			m.leftArm.xRot = Mth.lerp(wild, -.3f, -2.85f + .25f * (float) Math.sin(t * 19 + 1.1));
+			m.rightArm.zRot = -.2f * wild;
+			m.leftArm.zRot = .2f * wild;
 		}, t -> t >= until ? -1.0 : 0.0, false);
-		Bits.add(man('r'), t -> t >= until ? null : new Bits.Place(Cast.ground.at(Burg.FRONT - .35, 6.6 + Math.max(0, .26 * Math.sin(t * 9.5)) * ease(t, .7, .3) + .04 * Math.sin(t * 19), LZ + .38), new Quaternionf().rotateZ((float) (.2 * Math.sin(t * 19))), 2.4 * ease(t, .8, .2)));
+		Bits.add(man('r'), t -> t >= until ? null : new Bits.Place(Cast.ground.at(Burg.FRONT + .1, 6.2 + .05 * Math.sin(t * 19), LZ + .3), new Quaternionf().rotateZ((float) (.2 * Math.sin(t * 19))), 2.2 * ease(t, .8, .2)));
 	}
 
 	/** When the house goes off, in the shot before it. */
@@ -561,9 +553,7 @@ final class Chess extends Scene {
 			double[] p = h.at(Math.min(t, ROOK));
 			double up = ease(t, 1.3, .7);
 			double[] low = {1.9, .8, p[2] + 4.3, p[0] - .1, 1.15, p[2] + .3, 0, 62}, high = {.2, .95, p[2] + 4.7, 7.3, 3.95, p[2] + .5, 0, 60};
-			double[] loud = {1.5, 3.7, LZ + 2.3, 8.8, 5.8, LZ + .1, 0, 37}; // up to him, and away from him when he goes off
-			double to = ease(t, 1.95, .55) * (1 - ease(t, ROOK - .02, .09));
-			return held(eye(mix(mix(low, high, up), loud, to)), t, ROOK, 1.3);
+			return held(eye(mix(low, high, up)), t, ROOK, 1.3);
 		};
 	}
 
@@ -613,7 +603,7 @@ final class Chess extends Scene {
 	// ---- before the blackboard
 
 	/** When he sits as in the photograph, and when he goes off in the middle of the word. */
-	static final double POSE = 1.0, END = Twist.number("TWIST_END", 245) / 100.0;
+	static final double POSE = 1.0, END = Twist.number("TWIST_END", 205) / 100.0;
 
 	private Shot board(double[] long_) {
 		long_[0] = END + .5;
@@ -624,7 +614,7 @@ final class Chess extends Scene {
 			return new double[] {mix(-10.5, wall - .1 + .1 * down, in), mix(mix(1.5, 1.35, in), -.56, down) + (t > sits ? .05 * Math.exp(-(t - sits) * 14) * Math.sin((t - sits) * 40) : 0), WZ + .55, mix(-90, -150, ease(t, slide, .45))};
 		}, t -> {
 			double p = ease(t, slide + .1, .5);
-			return new double[] {mix(-90, -147, p), mix(mix(-10, 24, ease(t, slide, .2)), -5, ease(t, sits, .3)) + 3.5 * Math.sin((t - 1.3) * 11) * ease(t, 1.25, .1) * (1 - ease(t, 2.1, .2))};
+			return new double[] {mix(-90, -147, p), mix(mix(-10, 24, ease(t, slide, .2)), -5, ease(t, sits, .3)) + 3.5 * Math.sin((t - 1.3) * 11) * ease(t, 1.25, .1) * (1 - ease(t, 1.85, .15))};
 		}, (t, m) -> {
 			float p = (float) ease(t, slide, .48), splat = 1 - p, in = (float) Math.clamp(t / hit, 0, 1);
 			m.rightArm.xRot = Mth.lerp(p, -.2f, .16f); // it hangs down to the cup

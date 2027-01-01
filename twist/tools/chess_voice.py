@@ -1,14 +1,13 @@
-"""chess_voice.py <folder of the voice> <out folder>: "if you larp at chess": the one who tells it, and the last word of the one with the white skin, who does not get to its end.
-
-Needs what didi_voice.py needs."""
+"""chess_voice.py <folder of the voice> <out folder>: "if you larp at chess": all of it in the voice of "In this town" (town_voice.py), just as fast. The last word does not get to its end."""
 import subprocess, sys
 from pathlib import Path
 import numpy as np
 import soundfile as sf
 from kokoro_onnx import Kokoro
-from didi_voice import R, melody
 
-TELLS, IS = 1.36, 1.30  # how much faster they are played
+R = 48000
+
+FASTER = 1.36  # as in town_voice.py
 
 
 def said(k, style, words, speed):
@@ -28,12 +27,12 @@ if __name__ == "__main__":
     out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     lines = {}
-    a, rate = said(k, "am_adam", "In this town, if you larp at chess,", .74)
-    lines["town"] = at(a, rate, TELLS)
-    a, rate = said(k, "am_adam", "you explode.", .74)
-    lines["explode"] = at(a, rate, TELLS)
-    a, rate = said(k, .6 * k.get_voice_style("am_adam") + .4 * k.get_voice_style("am_fenrir"), "I hate larping.", .64)
-    a = at(melody(a, rate, 1.25, [(0, 2), (.35, 3), (.6, 0), (1, -2)]), rate, IS)
+    a, rate = said(k, "am_adam", "In this town, if you larp at chess,", .93)
+    lines["town"] = at(a, rate, FASTER)
+    a, rate = said(k, "am_adam", "you explode.", 1.0)
+    lines["explode"] = at(a, rate, FASTER)
+    a, rate = said(k, "am_adam", "I hate larping.", 1.0)
+    a = at(a, rate, FASTER)
     loud = np.sqrt(np.convolve(a ** 2, np.ones(960) / 960, "same"))  # the lips close for the p: there it ends
     i0, i1 = int(.5 * len(a)), int(.9 * len(a))
     i = i0 + int(np.argmin(loud[i0:i1]))

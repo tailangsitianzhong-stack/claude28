@@ -14,17 +14,17 @@ FPS, W, H, R = 60, 1080, 1920, 48000
 BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 FILM, EDIT, VOICE, HEARD, SERIF, ASSETS, OUT = *map(Path, sys.argv[1:7]), sys.argv[7]
 # take, from which second of it, how long
-TAKES = [("c_open", 0, 2.95), ("edit", 0, 6.1), ("c_bang", 0, 2.45), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.9), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.9)]
+TAKES = [("c_open", 0, 2.45), ("edit", 0, 6.1), ("c_bang", 0, 2.05), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.9), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.5)]
 START, _t = {}, 0
 for _n, _f, _l in TAKES:
     START[_n] = _t
     _t += _l
 LONG = _t
-BANG, GLASS, ROOK, END = START["c_bang"] + 1.05, START["c_blast"] + .05, START["c_house"] + 3.0, START["c_board"] + 2.45
-TOLD, WORD, SHOT = BANG + .32, START["c_board"] + 1.5, START["c_board"] + 1.12  # "you explode"; "I hate"; when it becomes the photograph
+BANG, GLASS, ROOK, END = START["c_bang"] + 1.05, START["c_blast"] + .05, START["c_house"] + 3.0, START["c_board"] + 2.05
+TOLD, WORD, SHOT = BANG + .28, START["c_board"] + 1.42, START["c_board"] + 1.05  # "you explode"; "I hate"; when it becomes the photograph
 SHOUT = ROOK - 2.06  # "he sacrifices the rook": it ends with the house
 BEAT = 8.4  # in cafe.wav: here begins a turn of his head; before it there is another song's end
-WORDS = [(.12, "In this town", 1430), (.72, "if you larp", 1430), (1.33, "at chess...", 1430), (2.3, "", 0), (TOLD, "you explode", 1430), (TOLD + .98, "", 0)]
+WORDS = [(.12, "In this town", 1430), (.49, "if you larp", 1430), (.97, "at chess...", 1430), (1.9, "", 0), (TOLD, "you explode", 1430), (TOLD + .74, "", 0)]
 
 
 def text(words, size, edge, font=BOLD):
@@ -139,7 +139,7 @@ def sound(wav):
     for k, (at, loud) in enumerate([(BANG, .85), (GLASS, .9), (ROOK, 1.05), (END, 1.15)]):
         lay(game("random/explode%d" % (k % 4 + 1)), at, loud, .82)
         lay(game("random/explode%d" % ((k + 2) % 4 + 1)), at, loud * .6, .6)
-    for take, first, last in (("c_open", .1, 1.7), ("c_cafe", .15, 2.0), ("c_blast", 1.5, 1.9), ("c_house", .1, 1.2)):  # his feet
+    for take, first, last in (("c_open", .1, 1.3), ("c_cafe", .15, 2.0), ("c_blast", 1.5, 1.9), ("c_house", .1, 1.2)):  # his feet
         for k, a in enumerate(np.arange(first, last, .44)):
             lay(game("step/stone%d" % (k * 5 % 6 + 1)), START[take] + a, FEET, 1 + .06 * (k % 3 - 1), side=.1 * (-1) ** k)
     lay(game("random/fuse"), START["c_bang"] - .55, .7, until=START["c_bang"] + .25)

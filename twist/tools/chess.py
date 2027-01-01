@@ -133,7 +133,7 @@ def main(recordings, skins, folder, plan=None):
     MAN, CAFE, UP = (13.1, 1.45, -13), (15.1, 1.4, 8), (8.9, 5.5, 29.5)
 
     t = take('c_open', 3.3, 41)
-    he = looking(rec, walks_on(rec, t.n, 5.75, -23.5, np.ones(t.n), 0), [(B + 18, MAN)], shapes, still)
+    he = looking(rec, walks_on(rec, t.n, 5.75, -23.5, np.ones(t.n), 0), [(B + 10, MAN)], shapes, still)
     t.add(*HERO, he, 'leads')
     walks = rec.walks(t.n)
     a = slice(0, B + 40)

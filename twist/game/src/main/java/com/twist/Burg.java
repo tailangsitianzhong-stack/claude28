@@ -426,14 +426,11 @@ final class Burg {
 	private void room(int side, int za, int zb) {
 		fill(at(side, 0), 4, za + 1, at(side, 9), 6, zb - 1, "air");
 		fill(at(side, -1), 3, za + 1, at(side, 9), 3, zb - 1, "stripped_spruce_log[axis=x]");
-		fill(at(side, 6), 4, za + 1, at(side, 6), 6, zb - 1, "red_terracotta");
+		fill(at(side, 6), 4, za + 1, at(side, 6), 6, zb - 1, "spruce_planks");
 		for (int z = za + 1; z < zb; z++) {
 			if (z % 3 == 0) {
 				set(at(side, 5), 4, z, "bookshelf");
 			}
-		}
-		for (int i = 0; i < 64; i++) { // on the wall
-			piece((i / 8 + i) % 2 == 0 ? "white_concrete" : "green_terracotta", side * (FRONT + 5.44), 4.75 + .2 * (i / 8), (za + zb) / 2.0 - .8 + .2 * (i % 8), .03, .2, .2);
 		}
 		set(at(side, 1), 6, za + 1, "lantern[hanging=true]");
 		set(at(side, 1), 6, zb - 1, "lantern[hanging=true]");
@@ -452,12 +449,12 @@ final class Burg {
 			for (int a = 0; a <= deep; a++) {
 				int x = at(1, a);
 				boolean rim = a == 0 || a == deep || z == za || z == zb;
-				set(x, -1, z, (a + z & 1) == 0 ? "white_concrete" : "lime_terracotta");
+				set(x, -1, z, "spruce_planks");
 				for (int y = 0; y < 5; y++) {
 					boolean post = a == 0 ? (z - za) % 4 == 0 : (z == za || z == zb) && a % 4 == 1;
 					String what = "air";
 					if (a == deep) {
-						what = (y + z & 1) == 0 ? "white_concrete" : "lime_concrete_powder";
+						what = "smooth_sandstone";
 					} else if (rim) {
 						what = post ? "black_concrete" : a == 0 && z - za > 8 && z - za < 12 && z - za != 9 && y < 3 ? "air" : "glass";
 					}
