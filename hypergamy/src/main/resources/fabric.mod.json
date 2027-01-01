@@ -3,7 +3,7 @@
 	"id": "hypergamy",
 	"version": "${version}",
 	"name": "Hypergamy",
-	"description": "Every mob is black and white.",
+	"description": "Every mob is black and white, with a skull for a face. Skull after Twemoji (CC-BY 4.0).",
 	"authors": ["Minefoot"],
 	"license": "All-Rights-Reserved",
 	"environment": "client",

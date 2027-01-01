@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.hypergamy.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["BlockModelRenderStateMixin", "CarriedBlockLayerMixin", "EntityRenderDispatcherMixin", "ItemStackRenderStateMixin", "ParrotOnShoulderLayerMixin", "ShaderManagerMixin", "SubmitNodeCollectionMixin"],
+	"client": ["BlockModelRenderStateMixin", "CarriedBlockLayerMixin", "EntityRenderDispatcherMixin", "EnderDragonRendererMixin", "ItemStackRenderStateMixin", "LivingEntityRendererMixin", "ModelPartAccessor", "ParrotOnShoulderLayerMixin", "ShaderManagerMixin", "SubmitNodeCollectionMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

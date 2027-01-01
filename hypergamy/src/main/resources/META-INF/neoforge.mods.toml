@@ -5,7 +5,7 @@ modId = "hypergamy"
 version = "${version}"
 displayName = "Hypergamy"
 authors = "Minefoot"
-description = "Every mob is black and white."
+description = "Every mob is black and white, with a skull for a face. Skull after Twemoji (CC-BY 4.0)."
 
 [[mixins]]
 config = "hypergamy.mixins.json"
