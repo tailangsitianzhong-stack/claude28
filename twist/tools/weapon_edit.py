@@ -489,7 +489,7 @@ def sound(music, boom, last, wav):
         x += a.astype(np.float32)
     x = (x + over)[:n] * (1.28 if music else 1.15)
     x[-200:] *= np.linspace(1, 0, 200)[:, None]
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "alimiter=limit=.74:attack=2:release=60:level=false:latency=1", "-c:a", "pcm_s24le", str(wav)], input=x.astype(np.float32).tobytes(), check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "alimiter=limit=.72:attack=2:release=60:level=false:latency=1", "-c:a", "pcm_s24le", str(wav)], input=x.astype(np.float32).tobytes(), check=True)
 
 
 def main():
@@ -515,7 +515,7 @@ def main():
             w.wait()
     for wav, file in (("with", out), ("without", out.with_name(out.stem + "_nomusic.mp4"))):
         new = d / f"{wav}.mp4"
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(d / "p.mp4"), "-ss", str(t0), "-t", str(t1 - t0), "-i", str(d / f"{wav}.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(new)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(d / "p.mp4"), "-ss", str(t0), "-t", str(t1 - t0), "-i", str(d / f"{wav}.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-aac_coder", "fast", "-b:a", "320k", "-movflags", "+faststart", str(new)], check=True)
         file.write_bytes(new.read_bytes())
     print("%.2f s; it breaks loose at %.3f s" % (END, DROP))
 
