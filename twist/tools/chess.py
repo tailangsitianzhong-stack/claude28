@@ -95,7 +95,7 @@ def crowd(take, walks, rec, many, x0, x1, z0, z1, ok, walking=.8):
     print('only', put, 'of', many, 'between', z0, z1)
 
 
-def sits(take, rec, x, z, body, to=None, y=-.15):
+def sits(take, rec, x, z, body, to=None, y=-.086):
     look = (body, 12) if to is None else aim((x, y, z), to)
     take.somebody(stands((x, y, z), rec.looks([(0, *look), (int(take.rng.integers(BEFORE, take.n - 6)), look[0] + take.rng.normal(0, 12), look[1] + take.rng.normal(0, 5))], take.n, .5)), f'sits,body{body}')
 
@@ -103,8 +103,8 @@ def sits(take, rec, x, z, body, to=None, y=-.15):
 def green(take, rec):
     """They play at the other tables."""
     for x, z in TABLES[1:]:
-        sits(take, rec, x + 1.13, z, 90, (x, .95, z), -.2)
-        sits(take, rec, x - 1.13, z, -90, (x, .95, z), -.2)
+        sits(take, rec, x + 1.13, z, 90, (x, .95, z))
+        sits(take, rec, x - 1.13, z, -90, (x, .95, z))
 
 
 def keepers(take, rec, among):
@@ -144,13 +144,13 @@ def main(recordings, skins, folder, plan=None):
     crowd(t, walks, rec, 15, -7, 7, -52, -26, ok, .8)
     crowd(t, walks, rec, 8, -4.3, 4, -26, -6, ok, .7)
 
-    t = take('c_bang', 2.9, 42)
-    going = stops(t.n, (0, 0), (B + 42, 1))
+    t = take('c_bang', 1.7, 42)
+    going = stops(t.n, (0, 0), (B + 99, 1))
     going[0] = 0
     he = walks_on(rec, t.n, 6.1, -11.1, going, 1)
-    kick = np.clip((np.arange(t.n) - B - 21) / 3, 0, 1)
+    kick = np.clip((np.arange(t.n) - B - 12) / 3, 0, 1)
     he[:, 0] -= .45 * kick * (2 - kick)
-    he = looking(rec, he, [(0, MAN), (B + 22, (13, 3.2, -14.5)), (B + 41, None)], [np.ones(11)] + shapes, still)
+    he = looking(rec, he, [(0, MAN), (B + 13, (13, 3.2, -14.5))], [np.ones(11)] + shapes, still)
     t.add(*HERO, he, 'leads')
     walks = rec.walks(t.n)
     green(t, rec)
@@ -162,13 +162,13 @@ def main(recordings, skins, folder, plan=None):
     walks = rec.walks(t.n)
     guests = [(12, 4, 90), (10, 4, -90), (20, 4, 90), (12, 11, 90)]
     for x, z, b in guests:
-        sits(t, rec, x + (.05 if b > 0 else -.05), z, b)
+        sits(t, rec, x + (-.13 if b > 0 else .13), z, b)
     no = lambda p: far(he)(p) and not ((p[:, 0] > -3.5) & (p[:, 2] > -9) & (p[:, 2] < 10)).any()
     crowd(t, walks, rec, 6, -4, 7, 10, 24, no, .8)
 
     t = take('c_bob', 2.6, 44)
     for x, z, b in guests[2:3]:
-        sits(t, rec, x + .05, z, b)
+        sits(t, rec, x - .13, z, b)
 
     t = take('c_blast', 1.9, 45)
     at = takes[2].people[0][4][B + 59]

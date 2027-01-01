@@ -14,14 +14,14 @@ FPS, W, H, R = 60, 1080, 1920, 48000
 BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 FILM, EDIT, VOICE, HEARD, SERIF, ASSETS, OUT = *map(Path, sys.argv[1:7]), sys.argv[7]
 # take, from which second of it, how long
-TAKES = [("c_open", 0, 2.45), ("edit", 0, 6.1), ("c_bang", 0, 2.05), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.9), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.5)]
+TAKES = [("c_open", 0, 2.45), ("edit", 0, 6.1), ("c_bang", 0, 1.6), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.3), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.35)]
 START, _t = {}, 0
 for _n, _f, _l in TAKES:
     START[_n] = _t
     _t += _l
 LONG = _t
-BANG, GLASS, ROOK, END = START["c_bang"] + 1.05, START["c_blast"] + .05, START["c_house"] + 3.0, START["c_board"] + 2.05
-TOLD, WORD, SHOT = BANG + .28, START["c_board"] + 1.42, START["c_board"] + 1.05  # "you explode"; "I hate"; when it becomes the photograph
+BANG, GLASS, ROOK, END = START["c_bang"] + .6, START["c_blast"] + .05, START["c_house"] + 3.0, START["c_board"] + 2.05
+TOLD, WORD, SHOT = BANG + .26, START["c_board"] + 1.42, START["c_board"] + 1.05  # "you explode"; "I hate"; when it becomes the photograph
 SHOUT = ROOK - 2.06  # "he sacrifices the rook": it ends with the house
 BEAT = 8.4  # in cafe.wav: here begins a turn of his head; before it there is another song's end
 WORDS = [(.12, "In this town", 1430), (.49, "if you larp", 1430), (.97, "at chess...", 1430), (1.9, "", 0), (TOLD, "you explode", 1430), (TOLD + .74, "", 0)]
@@ -61,7 +61,7 @@ def put(im, t, y, scale=1.0, strong=1.0):
     im[y0:y0 + h, x0:x0 + w] = im[y0:y0 + h, x0:x0 + w] * (1 - a) + t[..., 2::-1] * a
 
 
-def flash(t, at, strong, long_=.10):
+def flash(t, at, strong, long_=.05):
     return strong * max(0, 1 - (t - at) / long_) if t >= at - 1e-4 else 0
 
 
@@ -85,7 +85,7 @@ def picture(job):
         im = cv2.LUT(raw, LIFT[take]).astype(np.float32) * np.float32(LAMPS.get(take, (1, 1, 1)))
         grey = im.mean(2, keepdims=True)
         im = np.clip(grey + (im - grey) * 1.12, 0, 255)
-    light = max(flash(t, BANG, .75), flash(t, GLASS, .6), flash(t, ROOK, .8), flash(t, END, 1, .14), flash(t, SHOT, .85, .16) if t < END else 0)
+    light = max(flash(t, BANG, .75), flash(t, GLASS, .6), flash(t, ROOK, .8), flash(t, END, 1, .06), flash(t, SHOT, .85, .16) if t < END else 0)
     if take == "c_bang":  # out of the edit: its colours come back
         p = np.clip((t - START["c_bang"]) / .35, 0, 1)
         grey = im.mean(2, keepdims=True)
@@ -134,15 +134,11 @@ def sound(wav):
                 continue
             at = int(w[0]) / FPS - first
             if 0 <= at < long_ and float(w[4]) > .01:
-                stops = {"c_bang": BANG, "c_bob": GLASS, "c_board": END}.get(take) if "primed" in w[2] else None
-                lay(game(w[3].split(":")[1]), START[take] + at, float(w[4]) * (3.2 if "step" in w[2] else .8), float(w[5]), float(w[6]), stops)
+                lay(game(w[3].split(":")[1]), START[take] + at, float(w[4]) * (3.2 if "step" in w[2] else .8), float(w[5]), float(w[6]))
     for k, (at, loud) in enumerate([(BANG, .85), (GLASS, .9), (ROOK, 1.05), (END, 1.15)]):
-        lay(game("random/explode%d" % (k % 4 + 1)), at, loud, .82)
-        lay(game("random/explode%d" % ((k + 2) % 4 + 1)), at, loud * .6, .6)
-    for take, first, last in (("c_open", .1, 1.3), ("c_cafe", .15, 2.0), ("c_blast", 1.5, 1.9), ("c_house", .1, 1.2)):  # his feet
-        for k, a in enumerate(np.arange(first, last, .44)):
-            lay(game("step/stone%d" % (k * 5 % 6 + 1)), START[take] + a, FEET, 1 + .06 * (k % 3 - 1), side=.1 * (-1) ** k)
-    lay(game("random/fuse"), START["c_bang"] - .55, .7, until=START["c_bang"] + .25)
+        for n, much, fast in ((k % 4, 1, .9), ((k + 2) % 4, .7, .66)):  # one hit, and quiet again
+            b = game("random/explode%d" % (n + 1))
+            lay(b * np.exp(-np.maximum(0, np.arange(len(b)) / R * (1 / fast) - .12) / .13)[:, None], at, loud * much, fast)
     # the edit, with its own music
     lay(read(HEARD / "edit.wav", "volume=%.1fdB" % EDIT_UP), START["edit"], 1, until=START["edit"] + 6.1)
     # what comes out of the café: through the glass, and then not

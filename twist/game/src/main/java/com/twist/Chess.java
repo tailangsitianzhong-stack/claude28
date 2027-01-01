@@ -136,7 +136,11 @@ final class Chess extends Scene {
 		film = new Film(stage, name);
 		film.camera = (t, part) -> {
 			Cast.at(t);
-			return shot.at(t);
+			if (Twist.word("TWIST_VIEW", "").isEmpty()) {
+				return shot.at(t);
+			}
+			String[] v = Twist.word("TWIST_VIEW", "").split(" "); // to check how somebody sits: from there, to there, lens
+			return eye(Double.parseDouble(v[0]), Double.parseDouble(v[1]), Double.parseDouble(v[2]), Double.parseDouble(v[3]), Double.parseDouble(v[4]), Double.parseDouble(v[5]), 0, Double.parseDouble(v[6]));
 		};
 		roll(Twist.number("TWIST_LONG", 0) > 0 ? Twist.number("TWIST_LONG", 0) / 100.0 : long_[0], t -> {
 			Folk.now = BEFORE + 1 + (int) Math.round(t * 20);
@@ -228,31 +232,26 @@ final class Chess extends Scene {
 		void of(double t, HumanoidModel<?> m);
 	}
 
-	/** head: yaw and pitch of the world; white: 0 to 1, how near he is to going off. */
-	private static void person(DoubleFunction<String> skin, Cast.Path_ path, DoubleFunction<double[]> head, Limbs limbs, DoubleFunction<Double> fuse, boolean sits) {
+	/** head: yaw and pitch of the world; there: below 0 when he is not there any more. */
+	private static void person(DoubleFunction<String> skin, Cast.Path_ path, DoubleFunction<double[]> head, Limbs limbs, DoubleFunction<Double> there, boolean sits) {
 		Cast.Someone one = new Cast.Someone(skin);
 		Cast.<AvatarRenderState>add(one, path, (t, s) -> {
 			double[] h = head.apply(t);
 			s.yRot = (float) Mth.wrapDegrees(h[0] - s.bodyRot);
 			s.xRot = (float) h[1];
 			s.isPassenger = sits;
-			double f = fuse.apply(t);
-			if (f < 0) {
+			if (there.apply(t) < 0) {
 				s.isInvisible = true;
 				s.scale = 0.001f;
 				s.shadowRadius = 0;
 				return;
 			}
-			if (f > 0) { // like a creeper: white and not, quicker and quicker, and bigger
-				Cast.white(s, ((int) (f * f * 9 + f * 3)) % 2 == 1 ? 0.55 : 0);
-				s.scale = (float) (1 + 0.16 * f * f * f + 0.012 * Math.sin(f * 80));
-			}
 			Cast.shape(s, m -> limbs.of(t, m));
 		});
 	}
 
-	private static double fuse(double t, double from, double bang) {
-		return t >= bang ? -1 : Math.clamp((t - from) / (bang - from), 0, 1);
+	private static double gone(double t, double bang) {
+		return t >= bang ? -1 : 0;
 	}
 
 	private static void hero(Hero hero, Limbs limbs) {
@@ -335,17 +334,17 @@ final class Chess extends Scene {
 	// ---- the man in the suit, on the green
 
 	private static final double TX = Burg.TABLES[0][0], TZ = Burg.TABLES[0][1];
-	private static final double SIT = -0.2;
+	private static final double SIT = -0.086; // the seats are half a block high: so he sits on one, not in it
 
-	private static void suited(DoubleFunction<Double> fuse, double seed, double looks, double when) {
+	private static void suited(DoubleFunction<Double> there, double seed, double looks, double when) {
 		person(t -> "larper", t -> new double[] {TX + 1.13, SIT, TZ, 90}, t -> new double[] {90 + 3 * sway(t, seed), mix(16, looks, ease(t, when, .28)) + 1.5 * sway(t, seed + 2)}, (t, m) -> {
-			m.rightArm.xRot = -1.17f + 0.02f * (float) sway(t, 4); // his hands at the edge of the table
+			m.rightArm.xRot = -1.38f + 0.02f * (float) sway(t, 4); // his hands at the edge of the table
 			m.rightArm.yRot = -0.42f;
 			m.rightArm.zRot = 0;
-			m.leftArm.xRot = -1.17f;
+			m.leftArm.xRot = -1.38f;
 			m.leftArm.yRot = 0.42f;
 			m.leftArm.zRot = 0;
-		}, fuse, true);
+		}, there, true);
 	}
 
 	/** What stands on his board: column, row, kind, white. */
@@ -392,7 +391,7 @@ final class Chess extends Scene {
 			double[] h = hero.at(t);
 			double go = ease(t, .72, 1.1), near = ease(t, 1.5, .95);
 			double[] with = {4.9, 1.45, h[2] + 3.5, h[0] - .15, 1.28, h[2], 0, 62};
-			double[] to = {mix(8.9, 9.6, near), mix(2.0, 1.9, near), TZ, TX + 1.1, mix(1.12, 1.34, near), TZ, 0, mix(50, 27, near)};
+			double[] to = {mix(8.9, 9.6, near), mix(2.0, 1.9, near), TZ, TX + 1.1, mix(1.2, 1.44, near), TZ, 0, mix(50, 27, near)};
 			double[] e = mix(with, to, go);
 			e[3] = mix(with[3], to[3], ease(t, .6, .9));
 			return held(eye(e), t, 99, 0);
@@ -400,16 +399,15 @@ final class Chess extends Scene {
 	}
 
 	private Shot bang(Hero hero, double[] long_) {
-		double bang = 1.05;
-		long_[0] = 2.9;
+		double bang = .6;
+		long_[0] = 1.7;
 		hero(hero, FREE);
-		suited(t -> fuse(t, .25, bang), 2, -7, -1);
+		suited(t -> gone(t, bang), 2, -7, -1);
 		men(bang);
-		event(.2, () -> sound(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.CREEPER_PRIMED), TX + 1, 1, TZ, 1.4f, 1));
 		event(bang, () -> boom(TX + .9, .9, TZ, 2.1, -1, .34, .55, new Vec3(-.25, .2, 0), 2.6f));
 		return t -> {
-			double back = ease(t, 0, .62);
-			double[] near = {TX - .45, 1.64, TZ, TX + 1.0, 1.42, TZ, 0, 27}, far = {2.9, 1.75, -10.9, TX - .2, 1.35, TZ + .25, 0, 54};
+			double back = ease(t, 0, .5);
+			double[] near = {TX - .45, 1.72, TZ, TX + 1.0, 1.53, TZ, 0, 27}, far = {2.9, 1.75, -10.9, TX - .2, 1.35, TZ + .25, 0, 54};
 			return held(eye(mix(near, far, back)), t, bang, 1);
 		};
 	}
@@ -420,8 +418,8 @@ final class Chess extends Scene {
 	/** One turn of the knight around his head, as long as two beats of the music; tools/chess_edit.py cuts to it. */
 	static final double TURN = Twist.number("TWIST_TURN", 665) / 1000.0;
 
-	private static void bobs(DoubleFunction<Double> fuse, double from) {
-		person(t -> "streamer", t -> new double[] {CX + 1.15 + .02 * Math.sin(2 * Math.PI * (t + from) / TURN), SIT + .012 * Math.cos(4 * Math.PI * (t + from) / TURN), CZ, 90},
+	private static void bobs(DoubleFunction<Double> there, double from) {
+		person(t -> "streamer", t -> new double[] {CX + .87 + .02 * Math.sin(2 * Math.PI * (t + from) / TURN), SIT + .012 * Math.cos(4 * Math.PI * (t + from) / TURN), CZ, 90},
 				t -> new double[] {90 + 7 * Math.sin(2 * Math.PI * (t + from) / TURN + .6), 2 + 5 * Math.cos(4 * Math.PI * (t + from) / TURN)}, (t, m) -> {
 					double a = 2 * Math.PI * (t + from) / TURN;
 					float lean = (float) (.13 * Math.sin(a));
@@ -433,11 +431,11 @@ final class Chess extends Scene {
 					}
 					m.body.x = (float) Math.sin(lean) * up;
 					m.head.y += (float) (.5 * Math.cos(2 * a));
-					m.rightArm.xRot = m.leftArm.xRot = -1.02f;
+					m.rightArm.xRot = m.leftArm.xRot = -1.5f;
 					m.rightArm.yRot = -.36f;
 					m.leftArm.yRot = .36f;
 					m.rightArm.zRot = m.leftArm.zRot = 0;
-				}, fuse, true);
+				}, there, true);
 	}
 
 	private static Quaternionf towards(double yaw, double tilt) {
@@ -450,7 +448,7 @@ final class Chess extends Scene {
 			double off = k * Math.PI;
 			Bits.add(k == 0 ? Bits.knight() : Bits.brilliant(), t -> {
 				double a = 2 * Math.PI * (t + from) / TURN + off;
-				return t >= until ? null : new Bits.Place(Cast.ground.at(CX + 1.1 - .58 * Math.cos(a), 1.5 + .05 * Math.sin(a * 2), CZ + .66 * Math.sin(a)), towards(90, -14 + 10 * Math.sin(a)), 1);
+				return t >= until ? null : new Bits.Place(Cast.ground.at(CX + .82 - .58 * Math.cos(a), 1.61 + .05 * Math.sin(a * 2), CZ + .66 * Math.sin(a)), towards(90, -14 + 10 * Math.sin(a)), 1);
 			});
 		}
 	}
@@ -466,26 +464,25 @@ final class Chess extends Scene {
 		return t -> {
 			double[] h = hero.at(t);
 			double near = ease(t, 1.75, 1.25);
-			double[] with = {.9, 1.45, h[2] - .2, 8, 1.5, h[2] + .5, 0, 56}, to = {7.55, 1.62, 7.0, CX + 1, 1.33, CZ - .08, 0, 44};
+			double[] with = {.9, 1.45, h[2] - .2, 8, 1.5, h[2] + .5, 0, 56}, to = {7.55, 1.62, 7.0, CX + .8, 1.42, CZ - .08, 0, 44};
 			return held(eye(mix(with, to, near)), t, 99, 0);
 		};
 	}
 
 	private Shot bob(double[] long_) {
 		long_[0] = BOB;
-		bobs(t -> fuse(t, BOB - .75, BOB + .1), WALK);
+		bobs(t -> 0.0, WALK);
 		circling(WALK, 99);
-		event(BOB - .8, () -> sound(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.CREEPER_PRIMED), CX + 1, 1, CZ, 1.4f, 1));
 		return t -> {
 			double p = ease(t, 0, BOB);
-			return held(eye(CX - mix(1.9, 1.55, p), 1.45, CZ, CX + 1.1, 1.38, CZ - .06, 0, mix(56, 52, p)), t, 99, 0);
+			return held(eye(CX - mix(2.15, 1.8, p), 1.56, CZ, CX + .82, 1.48, CZ - .06, 0, mix(56, 52, p)), t, 99, 0);
 		};
 	}
 
 	private Shot blast(Hero hero, double[] long_) {
 		long_[0] = 1.9;
 		hero(hero, (t, m) -> {
-			float up = (float) (ease(t, .1, .22) * (1 - ease(t, 1.0, .4))); // an arm before his face
+			float up = (float) (ease(t, .1, .22) * (1 - ease(t, .8, .35))); // an arm before his face
 			m.leftArm.xRot = Mth.lerp(up, m.leftArm.xRot, -1.9f);
 			m.leftArm.yRot = Mth.lerp(up, m.leftArm.yRot, .5f);
 		});
@@ -633,14 +630,13 @@ final class Chess extends Scene {
 			m.body.xRot = lean;
 			for (var q : List.of(m.head, m.leftArm, m.rightArm, m.body)) {
 				q.y += 12 * (1 - Mth.cos(lean));
-				q.z += -12 * Mth.sin(lean) * -1;
+				q.z -= 12 * Mth.sin(lean); // the whole of him above the hips goes back, and the hips stay on the legs
 			}
 			m.head.zRot = .1f * p;
 			m.root().xRot = (1 - in) * -1.2f;
-		}, t -> fuse(t, END - .55, END), false);
+		}, t -> gone(t, END), false);
 		event(.13, () -> sound(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.PLAYER_BIG_FALL), -21, 1, WZ, 1.4f, .8f));
 		event(END, () -> boom(Burg.WALL + .6, .6, WZ, 3.1, 0, .5, .5, new Vec3(.5, .2, 0), 3));
-		event(END - .6, () -> sound(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.CREEPER_PRIMED), -21, 1, WZ, 1.2f, 1));
 		Bits.add(Bits.cup(), t -> { // flew in with him, and stands, of all things
 			double a = t - .12, x = Burg.WALL + .92, z = WZ + 1.02;
 			if (a < 0 || t >= END) {
