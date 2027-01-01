@@ -13,7 +13,7 @@ FPS, W, H, R = 60, 1080, 1920, 48000
 BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 FILM, VOICE, ASSETS, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
 # take, from which second of it, how long
-TAKES = [("d_rage", 0, 1.95), ("d_all", 0, 3.95), ("d_crowd", 0, 1.75), ("d_gift", 0, 2.95), ("d_street", .1, 4.55), ("d_near", .35, 3.1)]
+TAKES = [("d_rage", 0, 1.95), ("d_all", 0, 3.95), ("d_crowd", 0, 1.75), ("d_gift", 0, 3.3), ("d_street", .15, 4.55), ("d_near", .4, 3.55)]
 START, _t = {}, 0
 for _n, _f, _l in TAKES:
     START[_n] = _t
@@ -72,20 +72,6 @@ def game(name):
     return read(ASSETS / "objects" / h[:2] / h)
 
 
-def clicks(seed, first, to):
-    """The same ones as in Diddy.java: the random numbers of Java."""
-    s, t, all_ = (seed ^ 0x5DEECE66D) & (1 << 48) - 1, first, []
-
-    def bits(n):
-        nonlocal s
-        s = (s * 0x5DEECE66D + 0xB) & (1 << 48) - 1
-        return s >> 48 - n
-    while t < to:
-        all_.append(t)
-        t += .165 + .035 * ((bits(26) << 27) + bits(27)) / (1 << 53)
-    return all_
-
-
 def sound(wav):
     x = np.zeros((round(LONG * R), 2), np.float32)
 
@@ -97,30 +83,14 @@ def sound(wav):
         a = a[:len(x) - i] * loud * np.array([1 - .6 * max(0, side), 1 + .6 * min(0, side)], np.float32)
         x[i:i + len(a)] += a
 
-    for take, seed, first in (("d_rage", 1, .05), ("d_crowd", 4, .1)):
-        for i, t in enumerate(clicks(seed, first, dict((n, l) for n, _, l in TAKES)[take] - .1)):
-            lay(game(f"entity/player/attack/weak{1 + i % 4}"), START[take] + t, .42 if take == "d_rage" else .25, .95 + .03 * (i % 3))
-    lay(game("mob/cow/say3"), A + .35, .5)
-    lay(game("mob/pig/say2"), A + 1.25, .55, 1, .3)
-    lay(game("mob/villager/idle1"), A + 2.1, .5)
-    lay(game("mob/irongolem/walk2"), A + 2.55, .8)
-    lay(game("mob/irongolem/walk3"), A + 3.0, .9)
-    lay(game("mob/sheep/say1"), C + .9, .22, 1, -.3)
-    G, N = START["d_gift"], START["d_near"] - .35
-    for i, t in enumerate((.1, .42, .76)):
-        lay(game(f"mob/irongolem/walk{1 + i}"), G + t, 2.4, 1, -.4)
-    lay(game("mob/villager/idle2"), G + 1.0, 1.9, 1, .3)
-    lay(game("mob/villager/yes3"), G + 1.75, 2.2, 1, .3)
-    for i in range(8):
-        lay(game(f"step/grass{1 + i % 6}"), N + .75 + .33 * i, .5 + .12 * i)
-    lay(game("mob/villager/idle1"), N + .45, 1.3)
-    lay(game("mob/villager/haggle1"), N + 1.45, 1.8)
-    lay(game("mob/villager/yes1"), N + 2.75, 1.7, .88)
-    for take, first, long_ in TAKES:  # what he does himself
+    for take, first, long_ in TAKES:  # what was heard there, by how near it was
         for line in (FILM / take / "notes.tsv").read_text().splitlines():
             w = line.split("\t")
-            if w[1] == "sound" and (w[7] == "PLAYERS" or "door" in w[2]) and 0 < int(w[0]) / FPS - first < long_:
-                lay(game(w[3].split(":")[1]), START[take] + int(w[0]) / FPS - first, float(w[4]) * (9 if w[7] == "PLAYERS" else 2.2), float(w[5]), float(w[6]))
+            if w[1] != "sound" or "trial_spawner" in w[2]:
+                continue
+            at = int(w[0]) / FPS - first
+            if int(w[0]) > 0 and 0 <= at < long_ and float(w[4]) > .01:
+                lay(game(w[3].split(":")[1]), START[take] + at, float(w[4]) * (5 if "step" in w[2] and "golem" not in w[2] else .8 if take in ("d_rage", "d_all", "d_crowd") else 2.4), float(w[5]), float(w[6]))
     for name, at in SAID:
         lay(read(VOICE / f"{name}.wav"), at, 1.0)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "alimiter=limit=.84:attack=2:release=60:level=false:latency=1", "-c:a", "pcm_s24le", wav], input=(x * 1.25).tobytes(), check=True)
