@@ -1,0 +1,19 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All rights reserved"
+
+[[mods]]
+modId = "oilfilm"
+version = "0.1.0"
+displayName = "Oil film"
+description = "Films the Baby Oil mod."
+
+[[dependencies.oilfilm]]
+modId = "babyoil"
+type = "required"
+versionRange = "[0.1,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[mixins]]
+config = "oilfilm.mixins.json"

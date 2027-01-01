@@ -19,3 +19,7 @@ Grey and skull are those of `../hypergamy` (which stays as it is: `../twist` bui
 - `tools/bottle.py` takes another bottle, made by `../twist/tools/oil.py`; `OIL=<folder> ./gradlew build` builds with it. Such a picture is not kept here.
 - `xvfb-run -a ./gradlew runClientGameTest` plays all of it and takes pictures; `PARTS=night,golem` only these, `PARTS=real` in a real village.
 - The skull is after Twemoji (CC-BY 4.0).
+
+## Films
+
+`film/` plays the mod in the real game and films it picture by picture (NeoForge). `FILM=places` looks for even ground in the next village, `FILM=backs_out FILM_SKIN=<skin.png> FILM_OUT=<folder> FILM_WIDE=1080 FILM_HIGH=1920 ./gradlew runClient` films "the iron golem backs out": the boss comes out of the floor, he builds an iron golem in a hurry, punches it twice so that it fights, looks at the boss, and when he looks round again it is four blocks of iron and a pumpkin. `BABYOIL=<jar>` is the mod it films; `FILM_HAND=<number>` is another hand on the mouse (5 is the one in the film). `film/edit.py <take> <assets> <out.mp4> <from> <to>` brightens it and adds the sounds of the game that were heard, without music.

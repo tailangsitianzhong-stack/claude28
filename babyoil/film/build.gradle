@@ -1,0 +1,38 @@
+// Plays and films the mod next door in the real game, picture by picture.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = '0.1.0'
+group = 'com.oilfilm'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+def mod = file(System.getenv('BABYOIL') ?: '../build/libs/babyoil-0.1.0+26.1.2.jar')
+
+neoForge {
+	version = project.neo_version
+	runs {
+		client {
+			client()
+			jvmArgument '-Xmx4G'
+			programArguments.addAll '--width', System.getenv('FILM_WIDE') ?: '360', '--height', System.getenv('FILM_HIGH') ?: '640'
+		}
+	}
+	mods {
+		oilfilm {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	compileOnly files(mod)
+}
+
+def brings = tasks.register('brings', Sync) {
+	from mod
+	into 'run/mods'
+}
+tasks.named('compileJava') { dependsOn brings }
