@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "hypergamy-test",
+	"version": "1.0.0",
+	"name": "Hypergamy test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["com.hypergamy.test.Everybody"]
+	},
+	"depends": {
+		"hypergamy": "*"
+	}
+}

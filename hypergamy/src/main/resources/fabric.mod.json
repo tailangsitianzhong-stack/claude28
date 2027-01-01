@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "hypergamy",
+	"version": "${version}",
+	"name": "Hypergamy",
+	"description": "Every mob is black and white.",
+	"authors": ["Minefoot"],
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"mixins": ["hypergamy.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "~26.1.2"
+	}
+}

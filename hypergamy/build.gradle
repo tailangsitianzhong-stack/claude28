@@ -1,0 +1,40 @@
+// One jar for both Fabric and NeoForge: only mixins, nothing of either loader is used.
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = "${project.mod_version}+${project.minecraft_version}"
+group = 'com.hypergamy'
+
+base {
+	archivesName = 'hypergamy'
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "hypergamy-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	// only for the test: the mod itself does not need it
+	gametestImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching(["fabric.mod.json", "META-INF/neoforge.mods.toml"]) {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}

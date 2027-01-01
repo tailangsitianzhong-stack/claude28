@@ -1,0 +1,18 @@
+license = "All-Rights-Reserved"
+
+[[mods]]
+modId = "hypergamy"
+version = "${version}"
+displayName = "Hypergamy"
+authors = "Minefoot"
+description = "Every mob is black and white."
+
+[[mixins]]
+config = "hypergamy.mixins.json"
+
+[[dependencies.hypergamy]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1.2,26.2)"
+ordering = "NONE"
+side = "CLIENT"
