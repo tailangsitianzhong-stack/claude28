@@ -68,13 +68,7 @@ public final class Cast {
 	record Glow(Vec3 at, double wide, int colour, double strong) {
 	}
 
-	/** A picture that stands in the world and turns to whoever looks: its middle and how wide it is. */
-	record Picture(Vec3 at, double wide) {
-	}
-
 	static volatile @Nullable Glow behind;
-	static volatile @Nullable Picture picture;
-	private static final double LOW = 1179.0 / 1568;
 	static final double HIGH = 1321.0 / 1197;
 	private static final int[] FINE = {1197, 900, 680, 510, 380, 285, 215};
 	private static final RenderType GLOW = RenderType.create("twist_glow", RenderSetup.builder(RenderPipelines.DEBUG_QUADS).createRenderSetup());
@@ -124,23 +118,11 @@ public final class Cast {
 		Minecraft.getInstance().level.addEntity(entity);
 	}
 
-	/** All but the one with the white skin go; he too, if it is his turn. */
-	static void leave(boolean him) {
-		ALL.values().removeIf(a -> {
-			if (a.entity instanceof Hero && !him) {
-				return false;
-			}
-			a.entity.discard();
-			return true;
-		});
-	}
-
 	static void clear() {
 		ALL.values().forEach(a -> a.entity.discard());
 		ALL.clear();
 		chart = null;
 		behind = null;
-		picture = null;
 		on = false;
 	}
 
@@ -260,17 +242,6 @@ public final class Cast {
 						}
 					}
 				}
-			});
-		}
-		Picture s = picture;
-		if (on && s != null && Eye.now != null) {
-			Vec3 m = s.at.subtract(event.getLevelRenderState().cameraRenderState.pos), way = m.normalize(), right = way.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(way);
-			Vec3 x = right.scale(s.wide / 2), y = up.scale(s.wide * LOW / 2);
-			event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), sheet("scream"), (at, to) -> {
-				put(at, to, m.subtract(x).add(y), 0, 0, 0xFFFFFFFF);
-				put(at, to, m.subtract(x).subtract(y), 0, 1, 0xFFFFFFFF);
-				put(at, to, m.add(x).subtract(y), 1, 1, 0xFFFFFFFF);
-				put(at, to, m.add(x).add(y), 1, 0, 0xFFFFFFFF);
 			});
 		}
 		Chart c = chart;
