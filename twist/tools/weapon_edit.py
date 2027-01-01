@@ -3,7 +3,9 @@
 "Strongest weapon?": four weapons and a cross for each, the mace nearly, then the chart, and whoever looks at it is a screaming picture for a moment, then dead.
 Every take of Weapon.java is as long as its shot here, with a quarter of a second before and after it. A second film without the music is written beside it (…_nomusic.mp4).
 <assets>: the game's own assets (indexes, objects), only read for its sounds.
+TWIST_FONT: the font of the title (TikTok Sans SemiBold, open: npm @fontsource/tiktok-sans).
 """
+import os
 import json
 import math
 import subprocess
@@ -80,18 +82,15 @@ def letters(words, dot):
 
 @lru_cache(None)
 def question():
-    """Colour, and how much covers."""
-    big = 2
-    m, rim = (Image.new("L", (W * big, H * big)) for _ in range(2))
-    for words, size, y in (("STRONGEST", 140, 316), ("WEAPON?", 168, 458)):
-        font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Black.otf", size * big)
-        for im, wide in ((m, 0), (rim, 14 * big)):
-            ImageDraw.Draw(im).text((W * big // 2, y * big), words, 255, font, "mm", stroke_width=wide, stroke_fill=255)
-    m, rim = (np.asarray(im.resize((W, H), Image.BOX), np.float32) / 255 for im in (m, rim))
-    low = np.zeros_like(rim)
-    low[8:] = rim[:-8]
-    colour = np.where(np.arange(H)[:, None, None] < 384, np.array((255, 255, 255), np.float32), np.array((255, 210, 40), np.float32))
-    return m[..., None] * colour, np.maximum(rim, low)
+    """As if typed in the app itself: small letters in a white box. Colour, and how much covers."""
+    big, words, y, high, side = 4, "strongest weapon?", 330, 64, 34
+    font = ImageFont.truetype(os.environ["TWIST_FONT"], 84 * big)
+    m, box = (Image.new("L", (W * big, 2 * y * big)) for _ in range(2))
+    half = font.getlength(words) / 2 + side * big
+    ImageDraw.Draw(box).rounded_rectangle((W * big / 2 - half, (y - high) * big, W * big / 2 + half, (y + high) * big), 26 * big, fill=255)
+    ImageDraw.Draw(m).text((W * big // 2, y * big), words, 255, font, "mm")
+    m, box = (np.pad(np.asarray(im.resize((W, 2 * y), Image.BOX), np.float32) / 255, ((0, H - 2 * y), (0, 0))) for im in (m, box))
+    return 255 * (1 - m[..., None]), box[..., None]
 
 
 # strokes from point to point, round at their ends, seen from the middle of the sign
@@ -354,11 +353,7 @@ def picture(n):
         im = stamp(im * .86, "tick", s - c["tick"] * B)
     if t < 12 * B:
         col, a = question()
-        z = 1.0 + .06 * sum(math.exp(-(t - x["at"] - x["blows"][0][0] * B) / .08) for x in SHOTS[:4] if t >= x["at"] + x["blows"][0][0] * B)
-        z *= 1 + .10 * math.exp(-t / .07)
-        m = np.array([[z, 0, W / 2 * (1 - z)], [0, z, 400 * (1 - z)]], np.float32)
-        a = cv2.warpAffine(a, m, (W, H))[..., None]
-        im = im * (1 - a) + cv2.warpAffine(col, m, (W, H)) * a
+        im = im * (1 - a) + col * a
     if "dark" in c:  # just before it hits, everything stops and goes out
         d0, d1 = (d * B for d in c["dark"])
         im = im * (1 - smooth((s - d0) / (d1 - d0))) ** 1.5
