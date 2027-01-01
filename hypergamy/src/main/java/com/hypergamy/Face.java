@@ -40,7 +40,7 @@ public final class Face {
 	private static final float HORNS = 1.1f;
 	private static final float BRIM = 2.1f;
 	/** Parts of a head that stick out of it. */
-	private static final Pattern NOT_FACE = Pattern.compile(".*(ear|horn|antenna|hat|tendril|mane|spike|tail|gill|whisker|feather|tusk|mushroom|coral|fin|stinger|inner|bridle|saddle|rein|wing|leg).*");
+	private static final Pattern NOT_FACE = Pattern.compile(".*(neck|ear|horn|antenna|hat|tendril|mane|spike|tail|gill|whisker|feather|tusk|mushroom|coral|fin|stinger|inner|bridle|saddle|rein|wing|leg).*");
 	/** Without a head of its own: the part that has the face. */
 	private static final String[] OTHERS = {"cube", "segment0", "body"};
 	private static final Pattern SIDE_EYES = Pattern.compile(".*(\\.animal\\.(?!golem|ghast)|Hoglin|Ravager|Dragon|Spider|Shulker|ZombieNautilus).*");
@@ -102,7 +102,7 @@ public final class Face {
 			}
 		}
 		float nx = way.x, nz = way.z, wide = (right - left) / 2, deep = (rear - front) / 2, high = (bottom - top) / 2;
-		float across = wide * Math.abs(nz) + deep * Math.abs(nx), out = (wide + (turns ? HORNS : 0)) * Math.abs(nx) + deep * Math.abs(nz) + GAP + more;
+		float across = (float) Math.hypot(wide * nz, deep * nx), out = (wide + (turns ? HORNS : 0)) * Math.abs(nx) + deep * Math.abs(nz) + GAP + more;
 		float half = (Math.max(across, high) * 0.6f + Math.min(across, high) * 0.4f) * BIGGER;
 		float x = (left + right) / 2 + nx * out, y = (top + bottom) / 2 + half * 0.06f, z = (front + rear) / 2 + nz * out;
 		collector.submitCustomGeometry(pose, RenderTypes.entityCutout(SKULL), (at, buffer) -> {
