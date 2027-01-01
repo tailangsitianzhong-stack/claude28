@@ -1,0 +1,33 @@
+{
+  "textures": {
+    "oil": "babyoil:block/oil",
+    "particle": "babyoil:block/oil"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        2,
+        0.4,
+        2
+      ],
+      "to": [
+        14,
+        0.4,
+        14
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#oil"
+        }
+      }
+    }
+  ]
+}

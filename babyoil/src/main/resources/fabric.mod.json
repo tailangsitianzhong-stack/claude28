@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "babyoil",
+	"version": "${version}",
+	"name": "Baby Oil",
+	"description": "Something spreads from mob to mob: black and white, with a skull for a face. And there is oil everywhere. Skull after Twemoji (CC-BY 4.0).",
+	"authors": ["Minefoot"],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.babyoil.OnFabric"]
+	},
+	"mixins": ["babyoil.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"fabric-api": "*",
+		"minecraft": "~26.1.2"
+	},
+	"breaks": {
+		"hypergamy": "<0.3.0"
+	}
+}

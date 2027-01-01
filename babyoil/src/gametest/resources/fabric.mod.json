@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "babyoil-test",
+	"version": "1.0.0",
+	"name": "Baby Oil test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["com.babyoil.test.Story"]
+	},
+	"depends": {
+		"babyoil": "*"
+	}
+}

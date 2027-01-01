@@ -1,0 +1,10 @@
+{
+	"required": true,
+	"package": "com.babyoil.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": ["AbstractVillagerMixin", "CommandsMixin", "CreativeModeTabMixin", "DefaultAttributesMixin", "EntityMixin", "LivingEntityMixin", "MobMixin", "PlayerMixin", "ServerLevelMixin"],
+	"client": ["client.AvatarRendererMixin", "client.BlockModelRenderStateMixin", "client.CarriedBlockLayerMixin", "client.ClientPacketListenerMixin", "client.EntityRenderDispatcherMixin", "client.EntityRendererMixin", "client.EntityRenderersMixin", "client.EntityRenderStateMixin", "client.EnderDragonRendererMixin", "client.IronGolemFlowerLayerMixin", "client.IronGolemRendererMixin", "client.ItemStackRenderStateMixin", "client.LivingEntityRendererMixin", "client.ModelPartAccessor", "client.ShaderManagerMixin", "client.SubmitNodeCollectionMixin", "client.WeatherEffectRendererMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

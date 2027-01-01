@@ -1,0 +1,11 @@
+{
+	"block.babyoil.baby_oil": "Baby Oil",
+	"block.babyoil.puddle": "Oil",
+	"block.babyoil.pool": "Oil",
+	"item.babyoil.soap": "Soap",
+	"item.babyoil.oil_golem_spawn_egg": "Oil Golem Spawn Egg",
+	"entity.babyoil.oil_golem": "Oil Golem",
+	"entity.babyoil.thrown_oil": "Baby Oil",
+	"entity.babyoil.thrown_soap": "Soap",
+	"commands.babyoil.nobody": "There is nobody or no room near you"
+}

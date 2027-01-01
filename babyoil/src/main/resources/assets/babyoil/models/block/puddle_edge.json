@@ -1,0 +1,81 @@
+{
+  "textures": {
+    "oil": "babyoil:block/oil",
+    "particle": "babyoil:block/oil"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        3,
+        0.4,
+        1
+      ],
+      "to": [
+        8,
+        0.4,
+        2
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            1,
+            8,
+            2
+          ],
+          "texture": "#oil"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0.4,
+        0.5
+      ],
+      "to": [
+        7,
+        0.4,
+        1
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            0.5,
+            7,
+            1
+          ],
+          "texture": "#oil"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        0.4,
+        1
+      ],
+      "to": [
+        13,
+        0.4,
+        2
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            10,
+            1,
+            13,
+            2
+          ],
+          "texture": "#oil"
+        }
+      }
+    }
+  ]
+}

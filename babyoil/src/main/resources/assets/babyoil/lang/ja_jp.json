@@ -1,0 +1,11 @@
+{
+	"block.babyoil.baby_oil": "ベビーオイル",
+	"block.babyoil.puddle": "オイル",
+	"block.babyoil.pool": "オイル",
+	"item.babyoil.soap": "石けん",
+	"item.babyoil.oil_golem_spawn_egg": "オイルゴーレムのスポーンエッグ",
+	"entity.babyoil.oil_golem": "オイルゴーレム",
+	"entity.babyoil.thrown_oil": "ベビーオイル",
+	"entity.babyoil.thrown_soap": "石けん",
+	"commands.babyoil.nobody": "近くに対象または場所がありません"
+}

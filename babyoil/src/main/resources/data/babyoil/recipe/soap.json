@@ -1,0 +1,6 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": ["babyoil:baby_oil", "babyoil:baby_oil", ["minecraft:coal", "minecraft:charcoal"], "#minecraft:small_flowers"],
+	"result": {"count": 4, "id": "babyoil:soap"}
+}

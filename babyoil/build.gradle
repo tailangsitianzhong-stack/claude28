@@ -1,0 +1,55 @@
+// One jar for both Fabric and NeoForge: OnFabric and OnNeoForge only hand over what there is to register, all the rest is mixins.
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = "${project.mod_version}+${project.minecraft_version}"
+group = 'com.babyoil'
+
+base {
+	archivesName = 'babyoil'
+}
+
+repositories {
+	maven {
+		url = 'https://maven.neoforged.net/releases'
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "babyoil-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// only to read: OnNeoForge.java
+	compileOnly("net.neoforged:neoforge:${project.neo_version}:universal") { transitive = false }
+	compileOnly("net.neoforged.fancymodloader:loader:11.0.15") { transitive = false }
+	compileOnly("net.neoforged:bus:8.0.5") { transitive = false }
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching(["fabric.mod.json", "META-INF/neoforge.mods.toml"]) {
+		expand "version": version
+	}
+	// OIL=<folder>: another bottle than the drawn one (tools/bottle.py)
+	def other = System.getenv('OIL')
+	if (other) {
+		duplicatesStrategy = DuplicatesStrategy.INCLUDE
+		from(other)
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
