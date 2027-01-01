@@ -23,30 +23,30 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The boss comes out of the floor. He builds an iron golem as fast as he can, gives it two punches so that it goes and fights, looks at the boss, and when
- * he looks round again the golem is four blocks of iron and a pumpkin.
+ * The boss comes out of the floor. He builds an iron golem as fast as he can, punches twice towards the boss so that it knows whom to fight, and when he
+ * looks round again the golem is four blocks of iron and a pumpkin.
  * He has nothing but a mouse and keys; he clicks when what he wants is under the cross.
  */
 final class BacksOut {
 	private static final int X = 649, Y = 64, Z = 811;
 	/** The middle of the four blocks. Its arms go along z: so the golem, which always looks south at first, looks at the boss. */
 	private static final BlockPos FOOT = new BlockPos(X + 3, Y, Z + 1), BODY = FOOT.above(), HEAD = BODY.above();
-	private static final Vec3 BOSS = new Vec3(X - 0.5, Y, Z + 13.5);
+	private static final Vec3 BOSS = new Vec3(X - 0.5, Y, Z + 17.5);
 
-	/** Something to click on, with what in his hand, and from where. */
-	private record Step(int slot, BlockPos on, Direction side, Vec3 look, double z, boolean jumps) {
+	/** Something to click on, with what in his hand. */
+	private record Step(int slot, BlockPos on, Direction side, Vec3 look, boolean jumps) {
 	}
 
 	private static final Step[] STEPS = {
-		new Step(0, FOOT.below(), Direction.UP, new Vec3(X + 3.4, Y, Z + 1.5), Z - 0.5, false),
-		new Step(0, FOOT, Direction.UP, new Vec3(X + 3.35, Y + 1, Z + 1.5), Z - 0.5, false),
-		new Step(0, BODY, Direction.NORTH, new Vec3(X + 3.35, Y + 1.5, Z + 1), Z - 0.5, false),
-		new Step(0, BODY, Direction.SOUTH, new Vec3(X + 3.35, Y + 1.5, Z + 2), Z + 2.7, false),
-		new Step(1, BODY, Direction.UP, new Vec3(X + 3.5, Y + 2, Z + 1.5), Z + 2.7, true)
+		new Step(0, FOOT.below(), Direction.UP, new Vec3(X + 3.4, Y, Z + 1.5), false),
+		new Step(0, FOOT, Direction.UP, new Vec3(X + 3.35, Y + 1, Z + 1.5), false),
+		new Step(0, BODY, Direction.NORTH, new Vec3(X + 3.35, Y + 1.5, Z + 1), false),
+		new Step(0, BODY, Direction.SOUTH, new Vec3(X + 3.35, Y + 1.5, Z + 2), true),
+		new Step(1, BODY, Direction.UP, new Vec3(X + 3.5, Y + 2, Z + 1.5), true)
 	};
 
 	private final Stage stage;
@@ -54,7 +54,9 @@ final class BacksOut {
 	private Film film;
 	private Human me;
 	private int step, punches;
-	private double next, made = 99, punched = 99, away = 99, back = 99;
+	/** While he builds: where the mouse came from, and since when it goes to the next block. */
+	private double fromYaw, fromPitch, since = -1;
+	private double next, made = 99, punched = 99, back = 99;
 	private IronGolem golem;
 	private OilGolem boss;
 
@@ -69,7 +71,7 @@ final class BacksOut {
 		stage.say("weather clear");
 		stage.say("time set " + Main.word("FILM_TIME", "3000"));
 		stage.say("gamemode creative");
-		stage.say(String.format(Locale.ROOT, "tp @s %d %d %.1f 0 -4", X, Y, Z - 0.5));
+		stage.say(String.format(Locale.ROOT, "tp @s %d %d %.1f 0 -4", X, Y, Z + 0.1));
 		stage.ticks(40);
 		stage.server(player -> {
 			ServerLevel level = player.level();
@@ -89,6 +91,7 @@ final class BacksOut {
 		stage.say("clear @s");
 		stage.say("item replace entity @s hotbar.0 with iron_block 4");
 		stage.say("item replace entity @s hotbar.1 with carved_pumpkin 1");
+		stage.say("attribute @s minecraft:movement_speed base set 0.2"); // he is in a hurry
 		me = new Human(Main.number("FILM_HAND", 3), 0, -4);
 		film = new Film(stage, "backs_out");
 		film.mouse = this::hand;
@@ -111,7 +114,7 @@ final class BacksOut {
 			boss.setYHeadRot(180);
 			boss.setYBodyRot(180);
 			boss.setPersistenceRequired();
-			boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.2);
+			boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.14);
 			try { // it only walks: nothing that it throws shall hit the golem or him
 				var rest = OilGolem.class.getDeclaredField("rest");
 				rest.setAccessible(true);
@@ -121,10 +124,10 @@ final class BacksOut {
 			}
 			player.level().addFreshEntity(boss);
 		});
-		while (film.now() < Math.min(14, back + 2.2)) {
+		while (film.now() < Math.min(14, back + 1.9)) {
 			film.roll(0.05, this::plays);
 		}
-		System.out.printf(Locale.ROOT, "[film] made %.2f punched %.2f away %.2f back %.2f%n", made, punched, away, back);
+		System.out.printf(Locale.ROOT, "[film] made %.2f punched %.2f back %.2f%n", made, punched, back);
 		film.end();
 	}
 
@@ -135,6 +138,11 @@ final class BacksOut {
 	private void hand(double t) {
 		LocalPlayer who = he();
 		double[] to = me.at(t);
+		if (since >= 0 && step < STEPS.length) { // he has done this a thousand times: straight from one to the next
+			double p = Math.clamp((t - since) / (step == 0 ? 0.2 : 0.12), 0, 1), part = p * p * (3 - 2 * p);
+			double[] way = way(STEPS[step].look);
+			to = new double[] {fromYaw + Mth.wrapDegrees(way[0] - fromYaw) * part, fromPitch + (way[1] - fromPitch) * part};
+		}
 		who.setYRot((float) to[0]);
 		who.setXRot((float) to[1]);
 		who.yRotO = who.getYRot();
@@ -142,16 +150,18 @@ final class BacksOut {
 		who.yHeadRot = who.yHeadRotO = who.getYRot();
 	}
 
-	private void sees(Vec3 what) {
-		sees(he().getEyePosition(), what);
+	private static double[] way(Vec3 what) {
+		Vec3 from = he().getEyePosition();
+		return new double[] {Math.toDegrees(Math.atan2(-(what.x - from.x), what.z - from.z)), -Math.toDegrees(Math.atan2(what.y - from.y, Math.hypot(what.x - from.x, what.z - from.z)))};
 	}
 
-	private void sees(Vec3 from, Vec3 what) {
-		me.look(Math.toDegrees(Math.atan2(-(what.x - from.x), what.z - from.z)), -Math.toDegrees(Math.atan2(what.y - from.y, Math.hypot(what.x - from.x, what.z - from.z))));
+	private void sees(Vec3 what) {
+		double[] way = way(what);
+		me.look(way[0], way[1]);
 	}
 
 	private void walks(double x, double z) {
-		if (Math.hypot(he().getX() - x, he().getZ() - z) > 0.35 && me.left() == 0) {
+		if (Math.hypot(he().getX() - x, he().getZ() - z) > 0.7 && me.left() == 0) {
 			me.go(new double[] {he().getX(), he().getZ()}, new double[] {x, z});
 		}
 	}
@@ -165,75 +175,74 @@ final class BacksOut {
 		Options keys = Minecraft.getInstance().options;
 		Minecraft.getInstance().getToastManager().clear();
 		boolean jump = false;
-		if (t < 0.95) { // what is that?
+		if (t < 0.85) { // what is that?
 			sees(BOSS.add(0, 0.9 + 1.5 * t, 0));
 		} else if (step < STEPS.length) {
 			jump = builds(t);
-		} else if (made == 99) {
-			if (golem != null) {
+		} else if (golem == null || t < made + 0.65) { // there it is
+			if (golem != null && made == 99) {
 				made = t;
-				next = t + 0.42;
+				stage.soon(player -> player.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.1));
 			}
-		} else if (punches < 2) {
-			sees(Vec3.atBottomCenterOf(FOOT).add(-0.5, 1.75, 0));
-			walks(X + 0.8, Z + 2.2);
-			if (t >= next && Minecraft.getInstance().hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof IronGolem) {
+			sees(Vec3.atBottomCenterOf(FOOT).add(-0.5, 1.7, 0));
+			walks(X - 1.5, Z + 2);
+		} else if (back == 99) { // that one!
+			Entity seen = Minecraft.getInstance().level.getEntity(boss.getId());
+			sees(seen.position().add(0.4, 2.7, 0));
+			walks(X - 2.2, Z + 1.8);
+			Vec3 way = seen.position().subtract(he().position());
+			double off = Math.abs(Mth.wrapDegrees(he().getYRot() - Math.toDegrees(Math.atan2(-way.x, way.z))));
+			if (punches < 2 && off < 5 && t >= next) {
 				click(keys.keyAttack);
 				film.note("punch");
-				next = t + 0.5;
+				next = t + 0.55; // who hits nothing has to wait for half a second
 				if (++punches == 2) {
 					punched = t;
 				}
 			}
-		} else if (t < punched + 0.45) {
-			sees(Vec3.atBottomCenterOf(FOOT).add(-0.5, 1.9, 0));
-		} else if (back == 99) {
-			Entity seen = Minecraft.getInstance().level.getEntity(boss.getId());
-			sees(seen.position().add(0.7, 2.9, 0));
-			walks(X - 1.8, Z + 1.7); // better not too near
-			if (away == 99 && Math.abs(Mth.wrapDegrees(he().getYRot() + 90)) > 55) {
-				away = t;
-			}
-			if (away != 99 && t >= away + 0.85) {
+			if (punches == 2 && t >= punched + 0.2) {
 				stage.soon(player -> backsOut(player.level()));
-				film.note("backs out");
-				back = t + 0.3;
+				back = t + 0.25;
 			}
 		} else if (t >= back) {
+			me.go(); // he stands still
+			me.closely = true;
 			sees(Vec3.atCenterOf(BODY).add(-0.5, 0.05, 0));
 		}
 		LocalPlayer who = he();
 		me.keys(who.getX(), who.getZ(), who.getYRot(), Math.hypot(who.getX() - who.xo, who.getZ() - who.zo));
 		keys.keyUp.setDown(me.forward);
 		keys.keyLeft.setDown(me.strafe < 0);
-		keys.keyRight.setDown(me.strafe > 0);
+		keys.keyRight.setDown(me.strafe > 0 || since >= 0 && step == 3 && who.getZ() < Z + 2.1); // round to the other side
 		keys.keyJump.setDown(jump);
 		stage.soon(player -> lives(player.level()));
 	}
 
-	/** True when he has to jump to see where it goes. */
+	/** True when he jumps: only from up there he sees where the head goes. */
 	private boolean builds(double t) {
+		if (since < 0) {
+			from(t);
+		}
 		Step now = STEPS[step];
 		he().getInventory().setSelectedSlot(now.slot);
-		me.closely = true;
-		Vec3 eye = he().getEyePosition();
-		sees(now.jumps ? new Vec3(eye.x, Y + 2.8, eye.z) : eye, now.look); // he looks already where it will be when he is up there
-		if (now.side == Direction.SOUTH && eye.z < Z + 2.1) { // on his way round he keeps his eyes on it
-			sees(new Vec3(X + 3, Y + 1.3, Z + 1.5));
-		}
-		walks(X + 0.2, now.z);
-		boolean high = !now.jumps || eye.y > Y + 2.45 && he().getDeltaMovement().y > -0.1;
-		if (t >= next && high && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(now.on) && hit.getDirection() == now.side) {
+		if (t >= next && he().pick(4.5, 1, false) instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(now.on) && hit.getDirection() == now.side) {
 			click(Minecraft.getInstance().options.keyUse);
 			next = t + 0.1;
-			if (++step < STEPS.length && STEPS[step].slot != now.slot) {
-				next += 0.05;
+			from(t);
+			if (++step == STEPS.length) {
+				me = new Human(Main.number("FILM_HAND", 3), he().getYRot(), he().getXRot());
 			}
 		}
-		return now.jumps && t >= next - 0.15 && he().onGround();
+		return now.jumps && he().getZ() > Z + 1 && he().onGround();
 	}
 
-	/** What the golem has in mind: it looks at him, and after the punches at the one it ought to fight. */
+	private void from(double t) {
+		since = t;
+		fromYaw = he().getYRot();
+		fromPitch = he().getXRot();
+	}
+
+	/** What the golem has in mind: it looks at him. */
 	private void lives(ServerLevel level) {
 		if (golem == null) {
 			for (IronGolem one : level.getEntitiesOfClass(IronGolem.class, new net.minecraft.world.phys.AABB(FOOT).inflate(1.5))) {
@@ -242,11 +251,7 @@ final class BacksOut {
 				golem = one;
 			}
 		} else if (golem.isAlive()) {
-			if (punched == 99) {
-				golem.getLookControl().setLookAt(level.players().getFirst(), 30, 30);
-			} else if (boss != null) {
-				golem.getLookControl().setLookAt(boss.getX(), boss.getY() + 4, boss.getZ(), 9, 20);
-			}
+			golem.getLookControl().setLookAt(level.players().getFirst(), 30, 30);
 		}
 	}
 
