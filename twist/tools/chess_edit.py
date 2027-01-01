@@ -1,6 +1,6 @@
 """chess_edit.py <folder of the takes> <the edit, from genius/tools with GENIUS=suit> <folder of chess_voice.py> <folder of the sounds> <serif.ttf> <assets> <out.mp4>: "if you larp at chess, you explode": puts it together.
 
-<folder of the sounds>: edit.wav (music of the edit), cafe.wav (what is played in the café), alien.wav (the song of the green one), rook.wav (the shout from upstairs).
+<folder of the sounds>: edit.wav (music of the edit), cafe.wav (what is played in the café), alien.wav (the song of the green one), town.wav (the quiet music wherever nobody else plays any), rook.wav (the shout from upstairs).
 <assets>: the game's own assets (indexes, objects), only read for its sounds."""
 import json, subprocess, sys
 from functools import lru_cache
@@ -148,12 +148,23 @@ def sound(wav):
     n = round((GLASS - START["c_cafe"]) * R)
     s = np.arange(n) / R
     inside = np.interp(s, [1.95, 2.95], [0, 1])[:, None] ** 1.6
-    near = np.interp(s, [0, .5, 1.9, 2.95], [0, .30, .62, .5])[:, None]
+    near = np.interp(s, [.2, .9, 1.9, 2.95], [0, .34, .62, .5])[:, None]
     lay(a[:n] * inside * CAFE + b[:n] * (1 - inside) * near * CAFE * 1.7, START["c_cafe"], 1, until=GLASS)
     # the song of the green one: from behind the houses, and then all of it
     a = read(HEARD / "alien.wav", "atrim=start=%.3f:duration=1.46,asetpts=N/SR/TB,lowpass=480,lowpass=900" % LEAD)
     lay(a * np.interp(np.arange(len(a)) / R, [0, .25, 1.4], [0, .45, 1])[:, None], START["c_alien"], SPACE * 1.5, until=SEEN)
     lay(read(HEARD / "alien.wav", "atrim=start=%.3f:duration=4,asetpts=N/SR/TB" % SONG), SEEN, SPACE, until=GREEN)
+    # the town's own music: it stops for each of them, and after each bang it goes on where it was
+    a, done = read(HEARD / "town.wav", "atrim=duration=40"), 0
+    said = [(.12, 1.45), (TOLD, TOLD + .68), (WORD, END)]
+    for t0, t1, comes, goes in ((0, START["edit"], .02, .05), (START["c_bang"], START["c_cafe"] + 1.0, .12, .8), (GLASS + .06, START["c_alien"] + .9, .25, .75), (GREEN + .06, SHOUT + .1, .25, .3), (ROOK + .06, END, .25, .01)):
+        n = round((t1 - t0) * R)
+        t = t0 + np.arange(n) / R
+        loud = np.clip((t - t0) / comes, 0, 1) * np.clip((t1 - t) / goes, 0, 1)
+        for b, e in said:
+            loud = loud * (1 - .42 * np.clip(np.minimum((t - b) / .08 + 1, (e - t) / .15 + 1), 0, 1))
+        lay(a[done:done + n] * loud[:, None], t0, TOWN)
+        done += n
     lay(read(HEARD / "rook.wav", "highpass=90"), SHOUT, SHOUTS, side=.15, until=ROOK + .05)
     for name, at in (("town", .12), ("explode", TOLD), ("hate", WORD)):
         lay(read(VOICE / f"{name}.wav"), at, 1.0, until=END if name == "hate" else None)
@@ -161,7 +172,7 @@ def sound(wav):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "alimiter=limit=.84:attack=2:release=60:level=false:latency=1", "-c:a", "pcm_s24le", wav], input=(x * .96).tobytes(), check=True)
 
 
-EDIT_UP, CAFE, SPACE, SHOUTS = 1.0, .27, .49, 1.7
+EDIT_UP, CAFE, SPACE, SHOUTS, TOWN = 1.0, .27, .49, 1.7, .95
 
 if __name__ == "__main__":
     wav = OUT + ".wav"
