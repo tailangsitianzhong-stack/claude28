@@ -4,6 +4,7 @@ Black and white, cut to the music, he himself cut out of paper with a white edge
 the frames in which it bangs, the pieces of paper, the words. A square in the middle of a tall black picture.
 """
 import math
+import os
 import subprocess
 import sys
 from functools import lru_cache
@@ -17,7 +18,8 @@ from PIL import Image, ImageDraw, ImageFont
 TAKES, TEX, MUSIC, OUT = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
 NTH = int(sys.argv[5]) if len(sys.argv) > 5 else 1
 N = int(sys.argv[6]) if len(sys.argv) > 6 else 1080
-END = 18.97
+SUIT = os.environ.get("GENIUS") == "suit"  # the man in the suit, and only as far as his eyes
+END = 6.10 if SUIT else 18.97
 MARK = "@Minefoot"
 START = dict(study=0.12, earth=2.44, hold=3.75, face=5.06, board=5.06, worry=6.12, fall=7.28, tumble=7.28, point=9.45, giant=10.42, bow=11.93, think=14.25, reach=15.35)
 GOLD = (232, 184, 62)
@@ -567,10 +569,10 @@ def face(t):
     show = (.80 * ease(u, .12, .30, 2) * (.85 + .15 * math.sin(u * 60)))
     lit = d[..., None]
     im = im * (1 - show * on[..., None]) + show * on[..., None] * np.clip(im * (.42 + .95 * lit) + .10 * lit, 0, 1)
-    for s, x, y, px, a in (("VILLAGER GAMBIT", .70, .70, 4, 6), ("HRMM DEFENSE", .22, .62, 4, 6)):
+    for s, x, y, px, a in (("QUEEN'S GAMBIT" if SUIT else "VILLAGER GAMBIT", .68, .39 if SUIT else .70, 4, 6), ("SICILIAN DEFENSE" if SUIT else "HRMM DEFENSE", .40 if SUIT else .22, .735 if SUIT else .62, 4, 6)):
         w = words(s, max(1, round(px * N / 1080)))
         g = warp(w, move(1, x + .10 * (u - .5) * (1 if x < .5 else -1), y, a - 6 * u, size=w.shape[::-1]))
-        im = im + g[..., None] * .42 * ease(u, .2, .35)
+        im = im * (1 - .9 * g[..., None] * ease(u, .2, .35)) if SUIT else im + g[..., None] * .42 * ease(u, .2, .35)
     men = curve(take("board", t), .02, .50)  # the men stand between him and us, much too near to be sharp
     men[..., :3] = men[..., :3].mean(2, keepdims=True)
     men = warp(men, move(1.55 + .1 * u, .5, 1.13 - .06 * u, -4 + 5 * u))
@@ -580,7 +582,7 @@ def face(t):
     im = im * np.array([1.0, .975, .90], np.float32)
     im = vignette(dust(im, t, 7, 20), 1.0)
     im = shaken(im, t, 5.06, (.03, .15), calm=.13, turn=6, zoom=.06, long=.5)
-    gone = ease(t, 6.02, 6.16, 2.0)
+    gone = 0 if SUIT else ease(t, 6.02, 6.16, 2.0)
     if gone > 0:
         im = cv2.warpAffine(im, move(1, .5 - .75 * gone, .5)[:2], (N, N))
         im = smeared(im, .20 * bell(t, 6.0, 6.2), 0)
@@ -805,7 +807,7 @@ def square(t):
         im = earth(t)
     elif n < 291:
         im = hold(t)
-    elif t < 6.12:
+    elif t < 6.12 or SUIT:
         im = face(t)
     elif n < 423:
         im = worry(t)
@@ -844,8 +846,9 @@ if __name__ == "__main__":
     music = [] if MUSIC == "none" else ["-i", MUSIC]
     sound = [] if MUSIC == "none" else ["-map", "0:v", "-map", "1:a", "-af", f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={END - .12}:d=0.12", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-t", str(END)]
     w = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{N}x{N * 16 // 9}", "-r", str(60 / NTH), "-i", "-", *music, *sound, "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-    collage()  # once for all
-    chalk()
+    if not SUIT:
+        collage()  # once for all
+        chalk()
     with Pool(4) as p:
         for a in p.imap(picture, todo, 4):
             w.stdin.write(a)

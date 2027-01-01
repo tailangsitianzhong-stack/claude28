@@ -568,3 +568,67 @@ def steve(tex, name="steve", plain=False):
         eyes(who, 1.0, -4, 3.5, 1.0, speckle(flesh * 0.95, 6, 3, 0.03, 13), (82, 61, 137))
     who.tall_head = 8
     return who
+
+def suited(tex, name="genius"):
+    """Somebody else in the same pictures: a player with a head of the usual size, hair combed back, black suit, red tie."""
+    flesh, dark = np.array([226, 176, 142.0]), np.array([58, 36, 24.0])
+    cloth, light = np.array([46, 50, 62.0]), np.array([66, 71, 86.0])
+    f, s, h = 16, 8, 24
+    coat, lapel, shirt = speckle(cloth, 2 * (f + s), h, 0.10, 45), speckle(light, 2 * (f + s), h, 0.07, 46), speckle((238, 238, 242), 2 * (f + s), h, 0.02, 47)
+    for y in range(h):
+        open_ = (1 - y / 13) * 3.8
+        for x in range(f):
+            far = abs(x + 0.5 - f / 2)
+            if y < 13 and far < open_:
+                coat[y, x] = shirt[y, x]
+            elif y < 14 and far < open_ + 2.0 - (1.0 if y in (4, 5) else 0):
+                coat[y, x] = lapel[y, x] * (0.78 if far < open_ + 0.6 else 1)
+    coat[14:, f // 2] *= 0.7
+    for y in (15, 19):
+        coat[y, f // 2 - 1] = (14, 14, 18)
+    coat[6, 11:14] = coat[5, 12] = (196, 30, 44)  # the handkerchief goes with the tie
+    for x in (1, 2, 3, 4, 11, 12, 13, 14):
+        coat[18, x] *= 0.66
+    coat[-2:] *= 0.7
+    sleeve = speckle(cloth, 32, 24, 0.10, 48)
+    sleeve[17] *= 0.8
+    sleeve[18] = speckle((238, 238, 240), 32, 1, 0.02, 43)
+    sleeve[19:] = speckle(flesh, 32, 5, 0.04, 42)
+    legs = speckle(cloth * 0.88, 32, 24, 0.10, 49)
+    legs[20:] = speckle((22, 20, 22), 32, 4, 0.15, 41)
+    tie = speckle((178, 26, 40), 10, 16, 0.06, 40)
+    wool, trousers = paint(name + " sleeve", sleeve, 0.85, 0.15), paint(name + " trousers", legs, 0.85, 0.15)
+    who = Person(name, dict(body=paint(name + " coat", coat, 0.85, 0.15), body_sides=(f, s, f, s), arm=(wool, wool), leg=(trousers, trousers), tie=paint(name + " tie", tie, 0.5, 0.4)), 4.2)
+    face = speckle(flesh, 32, 8, 0.025, 50)  # front, his left, back, his right
+    hair = speckle(dark, 32, 8, 0.16, 51)
+    hair *= np.random.default_rng(52).uniform(.82, 1.2, (1, 32, 1))  # combed
+    face[0] = hair[0]
+    face[1, [0, 7]] = hair[1, [0, 7]]
+    face[:6, 16:24] = hair[:6, 16:24]
+    face[6, 17:23] = hair[6, 17:23]
+    for a in (8, 24):
+        front = range(a, a + 8) if a == 8 else range(a + 7, a - 1, -1)
+        for k, x in enumerate(front):  # k: how far back
+            face[:3 if k < 2 else 4 if k < 4 else 6, x] = hair[:3 if k < 2 else 4 if k < 4 else 6, x]
+        face[3:5, a + (4 if a == 8 else 3)] *= .86  # an ear
+    face[5, 3:5] *= .84
+    face[6, 3:5] *= .66
+    face[6, 5] *= .80
+    face[7, 1:7] *= .95
+    face[3:, [0, 7]] *= .93
+    p, front = 1.0, -4.0
+    who.head.append((box(name + " skull", paint(name + " face", face, 0.7, 0.2), 8, 8, 8, (8, 8, 8, 8)), place()))
+    top = np.repeat(speckle(dark, 8, 1, 0.12, 53), 8, 0) * np.random.default_rng(54).uniform(.9, 1.1, (8, 8, 1))
+    lock = paint(name + " hair", np.tile(hair[:3], (1, 1, 1)), 0.6, 0.45)
+    who.head.append((box(name + " hair", lock, 8.7, 8.3, 1.5, (8, 8, 8, 8)), place(0, 0.25, 7.25)))
+    who.head.append((box(name + " quiff", lock, 7.4, 1.3, 1.3, edge=0.05), place(0.3, front + 0.1, 7.9, rot(X, -14))))
+    for k, sign in ((0, 1), (1, -1)):
+        who.head.append((box(f"{name} side hair {k}", lock, 0.45, 5.6, 2.9), place(sign * 4.13, 1.2, 4.9)))
+    who.head.append((card(name + " hair top", paint(name + " hair top", top, 0.6, 0.45), 8.5, 8.0), place(0, 0.3, 8.77, rot(X, -90))))
+    eyes(who, p, front, 3.4, 1.35, speckle(flesh * 0.93, 6, 3, 0.02, 55), (70, 104, 128))
+    brow = paint(name + " brow", speckle(dark * .8, 6, 3, 0.18, 56), 0.9, 0.1)
+    for k, sign in ((0, 1), (1, -1)):
+        o = box(f"{name} brow {k}", brow, 2.4, 0.5, 0.66, edge=0.03)
+        who.head.append((o, lambda q, s=sign: place(s * 2.0, front - 0.12, 4.72 + q["brow"][0], rot(Y, -s * q["brow"][1])) @ place(0, 0, -0.31)))
+    who.tall_head = 8
+    return who

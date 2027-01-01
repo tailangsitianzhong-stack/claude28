@@ -14,8 +14,9 @@ public final class Twist {
 			new Stage(stage -> new Script(stage));
 			NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, Rays::draw);
 			NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, Cast::draw);
+			NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, Bits::draw);
 			NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class, event -> {
-				if (event.getEntity().level().isClientSide() && Cast.plays(event.getEntity())) {
+				if (event.getEntity().level().isClientSide() && Cast.acts(event.getEntity())) {
 					event.setCanceled(true);
 				}
 			});

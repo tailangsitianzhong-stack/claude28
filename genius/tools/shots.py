@@ -1,5 +1,6 @@
 """shots.py <textures> <folder> <shot> [every nth picture] [size] [samples] [part/parts]: what he does, 60 pictures a second."""
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -16,6 +17,9 @@ STEP = int(sys.argv[4]) if len(sys.argv) > 4 else 6
 SIZE = int(sys.argv[5]) if len(sys.argv) > 5 else 360
 SAMPLES = int(sys.argv[6]) if len(sys.argv) > 6 else 4
 PART, PARTS = map(int, sys.argv[7].split("/")) if len(sys.argv) > 7 else (0, 1)
+SUIT = os.environ.get("GENIUS") == "suit"  # the same pictures, but with a player in a suit: for the edit within "In this town"
+who = rig.suited if SUIT else rig.genius
+LESS = .80 if SUIT else 1  # his head is smaller
 
 
 def ease(t, a, b, p=3.0):
@@ -69,7 +73,7 @@ class Study:
     def __init__(self):
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1, clear=False)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         props.study(TEX)
         props.board((0, -29, 17.6), 0.62, turned=True)
         stage.world(0.03)
@@ -85,11 +89,14 @@ class Study:
         near, eye_only, inside = n >= 40, n >= 76, n >= 113
         frown = 1.0 if near else 0.3
         self.fill.data.energy = 19000 if eye_only else 13000 + 6000 * gather(n, 62, 76) if near else 2500
+        if SUIT and near:  # his skin is lighter
+            self.fill.data.energy *= .5
         rest = lambda k: {"hand": (k * 4.4, -7.6, -8.4), "elbow": (k * 1.0, .8, -.2)}
         self.v.lay(dict(at=(0, 0, 4.6), chest=(s[0], 4, s[1]), head=(s[2], 1, -1.5 + s[3]), arms=(rest(1), rest(-1)), look=(0.0, -0.1),
                         lids=(.17 if eye_only and not inside else .10, .05), brow=(-.04 * frown, 6 * frown), bang=1 if inside else 0))
         for k in (0, 1):
-            bpy.data.objects[f"genius pane {k}"].hide_render = near
+            if not SUIT:
+                bpy.data.objects[f"genius pane {k}"].hide_render = near
         self.v.bang_much.default_value = .24 * ease(n, 116, 130, 1.6)
         eye = np.array(bpy.data.objects["genius iris 0"].matrix_world.translation)
         way = self.v.head_way @ np.array([0, -1, 0])
@@ -105,6 +112,7 @@ class Study:
         else:
             f = gather(n, 27, 40)
             x, y, wide = .545 - .25 * f, .47 - .09 * f, 50 * (1 - .05 * min(1, (n - 13) / 14)) * .37 ** f
+        wide *= LESS
         to = eye + np.array([(.5 - x) * wide, 0, (y - .5) * wide])
         flat = min(1, max(0, (math.log(40) - math.log(wide)) / (math.log(40) - math.log(3))))
         look = np.array([0, -1, 0]) * (1 - flat) + way * flat
@@ -134,23 +142,23 @@ class Hold:
     def __init__(self):
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         self.v.upper, self.v.lower = 7.0, 9.4  # arms that go round the world
         self.e = props.world(9.6)
         stage.world(0.0)
         stage.lamp((-34, -44, 14), (0, -10, 18), 11000, 4)
         stage.lamp((-34, -18, 30), (0, -5, 28), 9000, 4)
         stage.lamp((30, -40, 2), (4, -10, 10), 16000, 5)
-        stage.camera((0, -110, 24), (0, -4, 24.0), 41)
+        stage.camera((0, -110, 21), (0, -4, 21.0), 37) if SUIT else stage.camera((0, -110, 24), (0, -4, 24.0), 41)
 
     def at(self, t):
         f = out(t, 0, .5, .8)
         a, bob = .9 * math.sin(t * 3.1), .35 * math.sin(t * 2.6)
-        high = (-3.4 + a, -11.0, 2.2 - 1.6 * f + bob)
+        high = (-3.4 + a, -11.0, (-1.2 if SUIT else 2.2) - 1.6 * f + bob)
         low = (3.6 - a, -9.6, -15.2 + bob)
         self.v.lay(dict(chest=(3 * math.sin(t * 2), 4, -2), head=(-9 + 6 * t, 9 - 4 * f, 5), look=(0, -.8), lids=(.22, .05), brow=(-.05, 9),
                         arms=({"hand": low, "elbow": (1, .5, -.2)}, {"hand": high, "elbow": (-1, .2, -.3)})))
-        self.e.location = (0, -11.4, 17.0 + bob)
+        self.e.location = (0, -11.4, (14.6 if SUIT else 17.0) + bob)
         self.e.rotation_euler = (math.radians(12), math.radians(14), math.radians(-40 - 70 * t))
 
 
@@ -161,13 +169,14 @@ class Face:
     def __init__(self):
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         stage.world(0.05)
         stage.lamp((-34, -44, 38), (0, -5, 30), 30000, 7)
         stage.lamp((44, 8, 36), (0, 0, 30), 24000, 6)
         for k in (0, 1):
-            bpy.data.objects[f"genius pane {k}"].hide_render = True
-        stage.camera((0, -62, 26.6), (0, 0, 28.4), 15.4)
+            if not SUIT:
+                bpy.data.objects[f"genius pane {k}"].hide_render = True
+        stage.camera((0, -62, 26.6), (0, 0, 28.0), 12.2) if SUIT else stage.camera((0, -62, 26.6), (0, 0, 28.4), 15.4)
 
     def at(self, t):
         f = out(t, .02, .5, .4)
@@ -199,7 +208,7 @@ class Worry:
     def __init__(self):
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         light()
         stage.camera((0, -110, 27), (0, 0, 26.5), 46)
 
@@ -227,7 +236,7 @@ class Fall:
     def __init__(self):
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         light()
         stage.lamp((40, -56, 20), (0, 0, 0), 30000, 9)
         stage.camera((0, -120, 0), (0, 0, 0), 60)
@@ -278,7 +287,7 @@ class Point:
     def __init__(self):
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         self.v.upper, self.v.lower = 5.0, 6.8
         light()
         stage.lamp((34, -50, 38), (0, 0, 28), 34000, 8)
@@ -324,7 +333,7 @@ class Bow:
     def __init__(self):
         rig.MONO = True
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         light()
         stage.camera((0, -140, 21), (0, 0, 20.0), 50)
 
@@ -366,7 +375,7 @@ class Reach:
     def __init__(self):
         rig.MONO = False
         stage.fresh(SIZE, SIZE, SAMPLES, 1)
-        self.v = rig.genius(TEX)
+        self.v = who(TEX)
         self.v.upper, self.v.lower = 5.6, 8.0
         self.man = props.man("queen", props.men_paint()[0], "queen")
         stage.world(0.05)

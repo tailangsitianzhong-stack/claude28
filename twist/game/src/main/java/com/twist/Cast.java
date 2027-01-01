@@ -78,6 +78,10 @@ public final class Cast {
 	static volatile boolean on;
 	/** The town's own things are seen too: its cars and the words over its shops. */
 	static volatile boolean town;
+	/** Everybody else and everything that flies is seen too. */
+	static volatile boolean life;
+	/** How white somebody is, like a creeper before it goes off. */
+	private static final Map<Object, Float> WHITE = Collections.synchronizedMap(new WeakHashMap<>());
 	static volatile Ground ground;
 	static volatile double now;
 	static volatile @Nullable Chart chart;
@@ -150,7 +154,7 @@ public final class Cast {
 		ALL.clear();
 		chart = null;
 		behind = null;
-		on = town = false;
+		on = town = life = false;
 	}
 
 	private static void move(Entity e, double[] p) {
@@ -168,7 +172,20 @@ public final class Cast {
 	}
 
 	public static boolean plays(Entity e) {
-		return ALL.containsKey(e.getId()) || town && e instanceof net.minecraft.world.entity.Display;
+		return ALL.containsKey(e.getId()) || life || town && e instanceof net.minecraft.world.entity.Display;
+	}
+
+	/** Only those whose every move is given. */
+	static boolean acts(Entity e) {
+		return ALL.containsKey(e.getId()) || on && !life && plays(e);
+	}
+
+	static void white(Object state, double much) {
+		WHITE.put(state, (float) much);
+	}
+
+	public static float white(Object state) {
+		return WHITE.getOrDefault(state, 0f);
 	}
 
 	public static boolean on() {

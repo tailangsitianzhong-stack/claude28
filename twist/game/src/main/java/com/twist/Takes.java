@@ -27,6 +27,8 @@ final class Takes {
 						new Diddy(stage, this).run(name);
 					} else if (name.startsWith("t_")) {
 						new Town(stage, this).run(name);
+					} else if (name.startsWith("c_")) {
+						new Chess(stage, this).run(name);
 					} else if (name.startsWith("h_")) {
 						new House(stage, this).run(name);
 					} else {

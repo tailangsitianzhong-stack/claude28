@@ -51,7 +51,7 @@ final class Script implements Runnable {
 				game.createWorldOpenFlows().openWorld(name, () -> System.out.println("[twist] FAILED to open the world"));
 			} else {
 				game.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(Twist.number("TWIST_SEED", 1), true, false), WorldPresets::createNormalWorldDimensions, game.gui.screen());
+						new WorldOptions(Twist.number("TWIST_SEED", 1), Twist.number("TWIST_FLAT", 0) == 0, false), registries -> Twist.number("TWIST_FLAT", 0) == 1 ? registries.lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions() : WorldPresets.createNormalWorldDimensions(registries), game.gui.screen());
 			}
 		});
 		Object pressed = null;

@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.twist.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["CameraMixin", "CreakingMixin", "MannequinMixin", "PlayerMixin", "ReachMixin", "SitMixin",
+	"client": ["CameraMixin", "CreakingMixin", "MannequinMixin", "PlayerMixin", "ReachMixin", "SitMixin", "WhiteMixin",
     "AskMixin", "SmokeMixin", "DispatcherMixin", "ShapeMixin", "GreyShaderMixin", "GolemGiftMixin", "GolemArmMixin"],
 	"injectors": {"defaultRequire": 1}
 }
