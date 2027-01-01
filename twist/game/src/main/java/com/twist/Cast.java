@@ -76,6 +76,8 @@ public final class Cast {
 	private static final Map<Integer, Actor> ALL = new ConcurrentHashMap<>();
 	private static final Map<Object, Consumer<HumanoidModel<?>>> SHAPES = Collections.synchronizedMap(new WeakHashMap<>());
 	static volatile boolean on;
+	/** The town's own things are seen too: its cars and the words over its shops. */
+	static volatile boolean town;
 	static volatile Ground ground;
 	static volatile double now;
 	static volatile @Nullable Chart chart;
@@ -92,6 +94,31 @@ public final class Cast {
 		@Override
 		public PlayerSkin getSkin() {
 			return Skins.named("friend");
+		}
+
+		@Override
+		public @Nullable Component belowNameDisplay() {
+			return null;
+		}
+
+		@Override
+		public boolean shouldShowName() {
+			return false;
+		}
+	}
+
+	/** Anybody; the skin may change while one looks. */
+	static final class Someone extends ClientMannequin {
+		private final java.util.function.DoubleFunction<String> skin;
+
+		Someone(java.util.function.DoubleFunction<String> skin) {
+			super(Minecraft.getInstance().level, Minecraft.getInstance().playerSkinRenderCache());
+			this.skin = skin;
+		}
+
+		@Override
+		public PlayerSkin getSkin() {
+			return Skins.named(skin.apply(now));
 		}
 
 		@Override
@@ -123,7 +150,7 @@ public final class Cast {
 		ALL.clear();
 		chart = null;
 		behind = null;
-		on = false;
+		on = town = false;
 	}
 
 	private static void move(Entity e, double[] p) {
@@ -141,7 +168,7 @@ public final class Cast {
 	}
 
 	public static boolean plays(Entity e) {
-		return ALL.containsKey(e.getId());
+		return ALL.containsKey(e.getId()) || town && e instanceof net.minecraft.world.entity.Display;
 	}
 
 	public static boolean on() {
@@ -163,8 +190,8 @@ public final class Cast {
 			s.deathTime = 0;
 			s.hasRedOverlay = false;
 			double pos = 0, speed = 0, step = 1 / 40.0; // legs go as fast as he does
-			double[] was = a.path.at(-1);
-			for (double q = -1; q < t; q += step) {
+			double[] was = a.path.at(Math.max(-1, t - 3));
+			for (double q = Math.max(-1, t - 3); q < t; q += step) {
 				double[] is = a.path.at(q);
 				double v = Math.hypot(is[0] - was[0], is[2] - was[2]) / step / 20;
 				speed += (Math.min(v * 4, 1) - speed) * (1 - Math.pow(0.6, step * 20));
