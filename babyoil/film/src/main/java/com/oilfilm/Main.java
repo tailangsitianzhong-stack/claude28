@@ -43,6 +43,8 @@ public final class Main {
 			world(stage, "oilfilm");
 			if (word("FILM", "").equals("places")) {
 				new Places(stage).run();
+			} else if (word("FILM", "").equals("group")) {
+				new Group(stage).run();
 			} else {
 				new BacksOut(stage).run();
 			}
