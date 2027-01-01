@@ -79,7 +79,7 @@ final class Weapon extends Scene {
 	void run(String name) {
 		Land land = land(switch (name) {
 			case "w_zombie1", "w_zombie2" -> "ZOMBIE";
-			case "w_creeper1", "w_creeper2", "w_creeper3" -> "CREEPER";
+			case "w_creeper1", "w_creeper2", "w_creeper3", "w_kids" -> "CREEPER";
 			case "w_ender1", "w_ender2", "w_ender3" -> "ENDER";
 			case "w_warden1", "w_warden2", "w_warden3" -> "WARDEN";
 			case "w_dragon1", "w_dragon2", "w_dragon3", "w_look", "w_dead" -> "END";
@@ -472,6 +472,34 @@ final class Weapon extends Scene {
 					if (at(t, 0.4)) {
 						spray(ParticleTypes.POOF, 24, 0.9, 0.4, 2.0, 1.0, 0.05);
 					}
+				});
+			}
+			case "w_kids" -> { // a picture as sweet as can be: whoever is small in this world looks into it
+				String[] who = {"pig", "sheep", "cow", "chicken", "rabbit", "villager", "fox", "sheep2"};
+				double[][] stands = {{0.0, 2.9, 176}, {0.98, 3.3, 190}, {-0.98, 3.4, 166}, {0.66, 1.9, 192}, {-0.62, 1.95, 168}, {0.62, 4.4, 184}, {-0.55, 4.7, 174}, {1.5, 4.9, 190}};
+				for (int i = 0; i < who.length; i++) {
+					double[] at = stands[i];
+					var one = (net.minecraft.world.entity.AgeableMob) switch (who[i]) {
+						case "pig" -> EntityTypes.PIG.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+						case "cow" -> EntityTypes.COW.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+						case "chicken" -> EntityTypes.CHICKEN.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+						case "rabbit" -> EntityTypes.RABBIT.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+						case "villager" -> EntityTypes.VILLAGER.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+						case "fox" -> EntityTypes.FOX.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+						default -> EntityTypes.SHEEP.create(Minecraft.getInstance().level, EntitySpawnReason.COMMAND);
+					};
+					if (one instanceof net.minecraft.world.entity.animal.sheep.Sheep sheep) {
+						sheep.setColor(who[i].equals("sheep") ? net.minecraft.world.item.DyeColor.PINK : net.minecraft.world.item.DyeColor.WHITE);
+					}
+					one.setBaby(i != 0);
+					int k = i;
+					Cast.<LivingEntityRenderState>add(one, t -> at(at[0], 0, at[1], at[2]), (t, s) -> {
+						s.yRot = (float) (180 - at[2]) * 0.6f;
+						s.xRot = k == 0 ? -4 : -12;
+						light(s, 0, 15);
+					});
+				}
+				yield new Shot(0.5, t -> see(0, 1.12, -1.35, 0, 1.22, 3, 0, 58), none, t -> {
 				});
 			}
 			case "w_creeper1" -> {
