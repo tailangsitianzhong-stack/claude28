@@ -14,7 +14,7 @@ FPS, W, H, R = 60, 1080, 1920, 48000
 BOLD = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 FILM, EDIT, VOICE, HEARD, SERIF, ASSETS, OUT = *map(Path, sys.argv[1:7]), sys.argv[7]
 # take, from which second of it, how long
-TAKES = [("c_open", 0, 2.45), ("edit", 0, 6.1), ("c_bang", 0, 1.6), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.3), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.35)]
+TAKES = [("c_open", 0, 2.45), ("edit", 0, 6.1), ("c_bang", 0, 1.6), ("c_cafe", 0, 3.0), ("c_bob", 0, 2.6), ("c_blast", 0, 1.3), ("c_house", 0, 3.13), ("c_fly", .1, .85), ("c_board", 0, 2.27)]
 START, _t = {}, 0
 for _n, _f, _l in TAKES:
     START[_n] = _t
