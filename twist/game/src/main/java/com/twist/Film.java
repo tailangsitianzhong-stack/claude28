@@ -157,7 +157,7 @@ final class Film {
 	private static CompletableFuture<NativeImage> picture(DeltaTracker moment) {
 		Minecraft game = Minecraft.getInstance();
 		draw(moment);
-		for (int i = 0; i < 12 && !game.levelRenderer.hasRenderedAllSections(); i++) { // what has just come into the picture
+		for (int i = 0; i < 100 && !game.levelRenderer.hasRenderedAllSections(); i++) { // what has just come into the picture
 			LockSupport.parkNanos(8_000_000);
 			draw(moment);
 		}

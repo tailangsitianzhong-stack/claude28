@@ -23,6 +23,8 @@ final class Takes {
 						new Weapon(stage, this).run(name);
 					} else if (name.startsWith("k_")) {
 						new Karen(stage, this).run(name);
+					} else if (name.startsWith("d_")) {
+						new Diddy(stage, this).run(name);
 					} else if (name.startsWith("t_")) {
 						new Town(stage, this).run(name);
 					} else if (name.startsWith("h_")) {

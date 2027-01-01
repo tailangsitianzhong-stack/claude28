@@ -26,3 +26,27 @@ neoForge {
 	}
 }
 
+
+// "All of them": its mobs look as the Hypergamy mod makes them. That one is for 26.1.2; only what this film needs is taken over, and only for its takes (d_...).
+def skulls = (System.getenv('TWIST') ?: '').startsWith('d_')
+def theirs = tasks.register('theirs', Sync) {
+	from("${System.getenv('HYPERGAMY') ?: '../../hypergamy'}/src/main/java") {
+		include '**/Grey.java', '**/Face.java', '**/ModelPartAccessor.java', '**/LivingEntityRendererMixin.java', '**/EntityRenderDispatcherMixin.java', '**/ItemStackRenderStateMixin.java', '**/BlockModelRenderStateMixin.java', '**/SubmitNodeCollectionMixin.java'
+	}
+	into layout.buildDirectory.dir('theirs')
+}
+sourceSets.main.java.srcDir(theirs)
+processResources {
+	inputs.property('skulls', skulls)
+	from("${System.getenv('HYPERGAMY') ?: '../../hypergamy'}/src/main/resources") {
+		include 'assets/**'
+	}
+	if (System.getenv('TWIST_OIL')) {
+		from(System.getenv('TWIST_OIL'))
+	}
+	if (skulls) {
+		filesMatching('META-INF/neoforge.mods.toml') {
+			filter { line -> line.startsWith('config = "twist') ? line + '\n\n[[mixins]]\nconfig = "diddy.mixins.json"' : line }
+		}
+	}
+}

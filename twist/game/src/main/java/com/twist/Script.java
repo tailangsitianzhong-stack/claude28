@@ -26,6 +26,7 @@ final class Script implements Runnable {
 			options.renderDistance().set(Twist.number("TWIST_FAR", 8));
 			options.simulationDistance().set(6);
 			options.enableVsync().set(false);
+			options.chunkSectionFadeInTime().set(0.0); // the land is there, or it is not
 			options.bobView().set(true);
 			options.gamma().set(1.0);
 			options.darknessEffectScale().set(Twist.number("TWIST_DARK", 75) / 100.0);
