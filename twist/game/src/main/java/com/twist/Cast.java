@@ -68,8 +68,8 @@ public final class Cast {
 	record Glow(Vec3 at, double wide, int colour, double strong) {
 	}
 
-	/** A picture that stands in the world and turns to whoever looks: its middle, how wide, how far it leans. */
-	record Picture(Vec3 at, double wide, double leans) {
+	/** A picture that stands in the world and turns to whoever looks: its middle and how wide it is. */
+	record Picture(Vec3 at, double wide) {
 	}
 
 	static volatile @Nullable Glow behind;
@@ -122,6 +122,17 @@ public final class Cast {
 		ALL.put(entity.getId(), new Actor(entity, path, (Plays<EntityRenderState>) (Plays<?>) plays));
 		move(entity, path.at(now));
 		Minecraft.getInstance().level.addEntity(entity);
+	}
+
+	/** All but the one with the white skin go; he too, if it is his turn. */
+	static void leave(boolean him) {
+		ALL.values().removeIf(a -> {
+			if (a.entity instanceof Hero && !him) {
+				return false;
+			}
+			a.entity.discard();
+			return true;
+		});
 	}
 
 	static void clear() {
@@ -254,8 +265,7 @@ public final class Cast {
 		Picture s = picture;
 		if (on && s != null && Eye.now != null) {
 			Vec3 m = s.at.subtract(event.getLevelRenderState().cameraRenderState.pos), way = m.normalize(), right = way.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(way);
-			double a = Math.toRadians(s.leans);
-			Vec3 x = right.scale(Math.cos(a)).add(up.scale(Math.sin(a))).scale(s.wide / 2), y = up.scale(Math.cos(a)).add(right.scale(-Math.sin(a))).scale(s.wide * LOW / 2);
+			Vec3 x = right.scale(s.wide / 2), y = up.scale(s.wide * LOW / 2);
 			event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), sheet("scream"), (at, to) -> {
 				put(at, to, m.subtract(x).add(y), 0, 0, 0xFFFFFFFF);
 				put(at, to, m.subtract(x).subtract(y), 0, 1, 0xFFFFFFFF);
