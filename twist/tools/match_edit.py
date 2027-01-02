@@ -1,6 +1,6 @@
 """match_edit.py <folder of the takes> <assets> <voice.wav> <out.mp4> [draft]: "one against one": cuts the takes, mixes the sounds of the game.
 
-<assets>: the game's own assets (indexes, objects), only read for its sounds. No music: that is added later. With MORE=4 (as they were filmed) the pictures of the fast takes are averaged, four for each one of the film."""
+<assets>: the game's own assets (indexes, objects), only read for its sounds. Music only if there is a MUSIC=<wav>: what comes before its drop at the beginning, and the drop with the light at the end. With MORE=4 (as they were filmed) the pictures of the fast takes are averaged, four for each one of the film."""
 import json, os, subprocess, sys
 from functools import lru_cache
 from multiprocessing import Pool
@@ -380,6 +380,32 @@ def sound(wav):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "acompressor=threshold=-16dB:ratio=2.5:attack=3:release=90:makeup=2.2,alimiter=limit=.78:attack=2:release=80:level=false:latency=1", "-c:a", "pcm_s24le", wav], input=x.tobytes(), check=True)
 
 
+# of the song, in seconds: where the last line before the drop begins, and the drop
+LINE, DROP = 3.3, 5.055
+
+
+def song(wav, file):
+    """Puts it under the sounds, which are quieter as long as it plays."""
+    read = lambda f: np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "2", "-ar", str(R), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).copy()
+    x, s = read(wav), read(file)
+    light = len(x) / R - (TOTAL - START["both"]) / FPS
+    under, music = np.ones(len(x), np.float32), np.zeros_like(x)
+    for when, a, b, quiet in ((0, 0, DROP - .03, .75), (light - DROP + LINE, LINE, DROP + len(x) / R - light, .6)):
+        i, part = round(when * R), s[round(a * R):round(b * R)].copy()
+        part = part[:len(x) - i]
+        n = round(.02 * R)
+        if a:
+            part[:n] *= np.linspace(0, 1, n)[:, None]
+        part[-3 * n:] *= np.linspace(1, 0, 3 * n)[:, None]
+        music[i:i + len(part)] = part
+        under[i:i + len(part)] = quiet
+    under[round(light * R):] = .4
+    soft = round(.06 * R)
+    under = np.convolve(np.pad(under, soft, "edge"), np.ones(soft) / soft, "same")[soft:-soft]
+    x = x * under[:, None] + music * .85
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "alimiter=limit=.84:attack=2:release=60:level=false:latency=1", "-c:a", "pcm_s24le", wav], input=x.astype(np.float32).tobytes(), check=True)
+
+
 def small(n):
     return cv2.resize(picture(n), (270, 480), interpolation=cv2.INTER_AREA).tobytes()
 
@@ -393,6 +419,8 @@ if __name__ == "__main__":
     print(MANY)
     wav = OUT + ".wav"
     sound(wav)
+    if "MUSIC" in os.environ:
+        song(wav, os.environ["MUSIC"])
     cv2.setNumThreads(1)
     out = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "270x480" if DRAFT else f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "17", "-preset", "medium",
                             "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
