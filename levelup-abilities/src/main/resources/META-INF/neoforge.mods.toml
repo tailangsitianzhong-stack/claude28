@@ -1,0 +1,21 @@
+license="All Rights Reserved"
+
+[[mods]]
+modId="levelupabilities"
+version="${mod_version}"
+displayName="Level Up Abilities"
+description='''経験値レベルが上がるたびに、3つの能力から1つを選べるMOD'''
+
+[[dependencies.levelupabilities]]
+modId="neoforge"
+type="required"
+versionRange="[26.1.2,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.levelupabilities]]
+modId="minecraft"
+type="required"
+versionRange="[26.1.2]"
+ordering="NONE"
+side="BOTH"
