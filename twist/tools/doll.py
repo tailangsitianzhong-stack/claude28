@@ -233,7 +233,9 @@ class Mover:
             m = rot('z', k * v[1]) @ rot('x', v[0]) @ rot('y', k * v[2])
             return m @ (np.array([k, -4, 0]) + rot('x', v[3]) @ np.array([0, -5, 0]))
         for i in at_:
-            last = least_squares(lambda v: np.concatenate([(hand(v) - d[i]) * 20, (v - [45, 5, 0, 30]) * [.01, .05, .05, .02]]), last, bounds=([-60, -40, -50, 0], [150, 70, 50, 140])).x
+            tries = [least_squares(lambda v: np.concatenate([(hand(v) - d[i]) * 20, (v - [45, 5, 0, 30]) * [.01, .05, .05, .02]]), x0, bounds=([-60, -40, -50, 0], [150, 110, 50, 140]))
+                     for x0 in ([last] if found else [last, [60, 60, 0, 30], [10, 90, 0, 20], [110, 20, 0, 60]])]
+            last = min(tries, key=lambda r: r.cost).x
             found.append(last)
         for j, a in enumerate((s + 'a', s + 'ao', s + 'at', s + 'e')):
             self.c[a] = self.c[a] * (1 - part) + np.interp(np.arange(len(self.t)), at_, np.array(found)[:, j]) * part

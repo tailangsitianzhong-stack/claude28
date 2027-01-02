@@ -555,36 +555,74 @@ def meet():
 
 @take
 def shake():
-    """It begins as "meet" does, but he only holds out his hand. They shake hands, look round, and both have the same face."""
-    k = Take('f_shake', 3.5, blur=True)
-    t, GIVE, CLASP, TURN = k.t, 1.0, 1.52, 2.2
-    he = Mover(t, [(0, 0, -5.0), (.14, 0, -5.95), (.26, .02, -6.3), (.6, .03, -6.18), (1.02, .03, -6.02), (1.3, .03, -6.02), (1.55, .03, -6.12), (3.5, .03, -6.12)], [(0, 180), (1.3, 180), (TURN, 184), (TURN + .2, 200), (3.5, 200)], seed=43)
-    he.act(0, (0, dict(headp=6, heady=164)), (.1, dict(headp=4, heady=178)), (.3, dict(headp=-3, heady=180)), (1.12, dict(headp=-4, heady=180)), (1.26, dict(headp=24, heady=178)), (1.5, dict(headp=22, heady=178)), (1.66, dict(headp=-2, heady=180)),
-           (TURN - .03, dict(headp=-2, heady=180)), (TURN + .13, dict(headp=3, heady=266)), (3.5, dict(headp=2, heady=268)))
+    """It begins as "meet" does, but he only holds out his hand. They shake hands, and it gets dark ("both" goes on)."""
+    k = Take('f_shake', 2.7, blur=True)
+    t, GIVE, CLASP = k.t, 1.0, 1.52
+    he = Mover(t, [(0, 0, -5.0), (.14, 0, -5.95), (.26, .02, -6.3), (.6, .03, -6.18), (1.02, .03, -6.02), (1.3, .03, -6.02), (1.55, .03, -6.12), (3.5, .03, -6.12)], [(0, 180), (1.3, 180), (2.2, 184), (3.5, 184)], seed=43)
+    he.act(0, (0, dict(headp=6, heady=164)), (.1, dict(headp=4, heady=178)), (.3, dict(headp=-3, heady=180)), (1.12, dict(headp=-4, heady=180)), (1.26, dict(headp=24, heady=178)), (1.5, dict(headp=22, heady=178)), (1.66, dict(headp=-2, heady=180)), (3.5, dict(headp=-2, heady=180)))
     he.act(.1, (0, dict(lean=6, ra=10, la=10)), (.13, dict(lean=-14, ra=52, la=48, rao=40, lao=42, re=40, le=40, ll=34, lk=24)), (.34, dict(lean=-5, ra=-14, la=-10, rao=22, lao=22, re=26, le=24, ll=6, lk=12)), (.92, dict(lean=-9, ra=-20, la=-16, rao=18, lao=20, re=30, le=28)),
            (1.25, dict(lean=-4, la=-8, lao=14, le=22, ll=4, lk=8)), (1.45, dict(lean=6, la=-4, lao=8, le=16)), (3.4, dict(lean=4, la=-3, lao=7, le=15, ll=3, lk=6)))
-    he.act(TURN - .03, (0, dict(chest=0)), (.18, dict(chest=-20)), (1.3, dict(chest=-21)))
     he.c['side'] += np.sin(t * 74) * smooth(t, .3, .5) * (1 - smooth(t, 1.2, 1.5)) * 1.1
-    it = Mover(t, [(0, .03, -7.55), (GIVE - .08, .03, -7.55), (GIVE + .1, .03, -7.24), (3.5, .03, -7.22)], [(0, 0), (TURN, -3), (TURN + .2, -18), (3.5, -18)], seed=44)
-    it.act(0, (0, dict(headp=6, heady=0, ra=-2, la=-2, rao=10, lao=10, lean=4)), (.55, dict(headp=7, heady=0)), (.72, dict(headp=5, heady=9)), (GIVE - .1, dict(headp=5, heady=9)), (GIVE + .15, dict(headp=6, heady=2, lean=8)), (TURN - .03, dict(headp=5, heady=0, lean=6)),
-           (TURN + .13, dict(headp=3, heady=-84)), (3.5, dict(headp=2, heady=-86, lean=4)))
-    it.act(TURN - .03, (0, dict(chest=0)), (.18, dict(chest=16)), (1.3, dict(chest=17)))
+    it = Mover(t, [(0, .03, -7.55), (GIVE - .08, .03, -7.55), (GIVE + .1, .03, -7.24), (3.5, .03, -7.22)], [(0, 0), (2.2, -3), (3.5, -3)], seed=44)
+    it.act(0, (0, dict(headp=6, heady=0, ra=-2, la=-2, rao=10, lao=10, lean=4)), (.55, dict(headp=7, heady=0)), (.72, dict(headp=5, heady=9)), (GIVE - .1, dict(headp=5, heady=9)), (GIVE + .15, dict(headp=6, heady=2, lean=8)), (3.5, dict(headp=5, heady=0, lean=6)))
     pump = .085 * np.sin(2 * np.pi * 2.3 * (t - CLASP - .06)) * smooth(t, CLASP + .04, CLASP + .16)
     y, z = 1.0 + pump, -6.68
     it.reach('r', put(.03 - .1, y, z + .1), smooth(t, GIVE - .03, GIVE + .12))
     he.reach('r', put(.03 + .1 + .25 * (1 - smooth(t, 1.3, CLASP)), y, z - .1), smooth(t, 1.27, CLASP))
     a = smooth(t, 1.0, 1.78)
     mix = lambda u, v: u * (1 - a) + v * a
-    near = smooth(t, TURN, 3.5)
-    k.camera((mix(keys(t, (0, 1.5), (.3, 1.35), (1.02, 1.2), (1.5, 1.2)), 4.15 - .5 * near) + .9 * a * (1 - a), mix(keys(t, (0, 1.6), (1.02, 1.72), (1.5, 1.72)), 1.5), mix(keys(t, (0, -3.0), (.3, -4.1), (1.02, -4.6), (1.5, -4.6)), -6.45 - .2 * near)),
-             (mix(keys(t, (0, -.1), (1.02, -.28), (1.5, -.28)), 0), mix(keys(t, (0, 1.3), (1.02, 1.5), (1.5, 1.45)), 1.22 + .18 * near), mix(-7.5, -6.66)), lens=mix(keys(t, (0, 62), (.3, 56), (1.02, 47), (1.3, 52)), 47.), roll=keys(t, (0, 0), (1.02, -3), (1.5, 0), (TURN, 0), (3.5, 3)), held=1.3, shakes=((.14, .5), (TURN + .05, 1.6)))
+    k.camera((mix(keys(t, (0, 1.5), (.3, 1.35), (1.02, 1.2), (1.5, 1.2)), 4.15) + .9 * a * (1 - a), mix(keys(t, (0, 1.6), (1.02, 1.72), (1.5, 1.72)), 1.5), mix(keys(t, (0, -3.0), (.3, -4.1), (1.02, -4.6), (1.5, -4.6)), -6.45)),
+             (mix(keys(t, (0, -.1), (1.02, -.28), (1.5, -.28)), 0), mix(keys(t, (0, 1.3), (1.02, 1.5), (1.5, 1.45)), 1.22), mix(-7.5, -6.66)), lens=mix(keys(t, (0, 62), (.3, 56), (1.02, 47), (1.3, 52)), 47.), roll=keys(t, (0, 0), (1.02, -3), (1.5, 0), (3.5, 0)), held=1.3, shakes=((.14, .5),))
     k.net(-20, hole=(-.9, 1.75, 1.15))
     k.doll(he, WHITE)
-    k.mask(he, t >= TURN)
     k.doll(it, SEVEN, DARK)
     k.mask(it)
     k.dust(.12, 0, -6.2, 24, .25, .1)
     return k
+
+
+def fine(k, mover, colour, size=1., tilt=0., y=90.):
+    """The left hand says that everything is fine: a ring of thumb and first finger, the other three up. y: where it is turned to."""
+    w = 1.15
+    parts = [((-1.9, 0, -.95, 2.5, 4.2, .95), 0, (0, 0))]  # the palm; then what each is, how it is turned, and about which point
+    parts += [((-w / 2, 0, -w / 2, w / 2, long, w / 2), a, (x, 3.7)) for x, long, a in ((-.35, 5.9, 5), (1.0, 5.6, -5), (2.15, 4.6, -17))]
+    c, r = np.array([-3.05, 4.3]), 1.75
+    for j in range(8):
+        a = np.radians(45 * j)
+        parts.append(((-w / 2, -.9, -w / 2, w / 2, .9, w / 2), 45 * j, tuple(c + r * np.array([np.cos(a), np.sin(a)]))))
+    p, m = mover.out['larm']
+    j, s, o = mover.LOW['larm']
+    wrist = mover.world(p + at(m, o) + at(m @ rot('x', s * mover.c[j]), [0, -5.6, 0]))
+    whole = np.repeat((rot('y', 180 - y) @ rot('z', tilt))[None], k.n, 0)
+    for n, (box, turned, (x, y_)) in enumerate(parts):  # bright, as the sign one knows; the fingers a little lighter than the palm, the ring a little darker
+        shade = [1., 1.06, .98, 1.06][n] if n < 4 else .9 + .05 * (n % 2)
+        own = sum(min(255, round((colour >> b & 255) * shade)) << b for b in (16, 8, 0))
+        k.thing([(*(np.array(box) * PX * size), own, 1)], wrist + at(whole, np.array([x, y_, 0]) * PX * size), whole @ rot('z', turned), 1.)
+
+
+@take
+def both():
+    """And when it is light again both look at us, with the same face and the same sign. The camera stands still: the edit shakes it."""
+    k = Take('f_both', 3.4)
+    t = k.t
+    he = Mover(t, [(0, .03, -6.2)], [(0, 192), (3.4, 192)], seed=43)
+    he.act(0, (0, dict(headp=3, heady=270, lean=3, chest=-4, ll=3, lk=6)))
+    it = Mover(t, [(0, .03, -7.4)], [(0, -26), (3.4, -26)], seed=44)
+    it.act(0, (0, dict(headp=3, heady=-90, lean=4, chest=14)))
+    y, z = 1.0 + .05 * np.sin(2 * np.pi * 2.3 * t) * (1 - smooth(t, .5, 2.6)), -6.63
+    up = .02 * np.sin(2 * np.pi * 2 * t) * (1 - smooth(t, .5, 2.8))
+    it.reach('r', put(.04, y, z + .09), 1.).reach('l', put(.5, 1.5 + up, -8.03), 1.)
+    he.reach('r', put(.25, y, z - .09), 1.).reach('l', put(-.12, 1.47 + up, -6.84), 1.)
+    k.camera((5.65, 1.5, -7.06), (0, 1.36, -7.06), lens=49., roll=0., held=0.)
+    k.net(-20, hole=(-.9, 1.75, 1.15))
+    k.doll(he, WHITE)
+    k.mask(he)
+    k.doll(it, SEVEN, DARK)
+    k.mask(it)
+    fine(k, he, 0xFFD433, tilt=-4)
+    fine(k, it, 0xFFD433, tilt=-4)
+    return k
+
 
 if __name__ == '__main__':
     what = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] != 'all' else list(TAKES)

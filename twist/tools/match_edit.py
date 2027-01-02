@@ -15,14 +15,14 @@ FPS, R, W, H = 60, 48000, 1080, 1920
 DRAFT = len(sys.argv) > 5
 # take, from, to, how dark the day has become at its start and at its end
 CUTS = [("goal", 0, 2.35, 0, 0), ("gaze", .1, 1.85, 0, 0), ("dark", .08, 1.5, .0, .75), ("again", 0, 2.18, .55, .55), ("keep", .05, 1.62, .55, .55), ("oni", .28, 1.32, .75, 1), ("shot", .12, 1.1, .8, .8),
-        ("back", .0, 1.68, .7, .7), ("just", 0, 1.4, .7, .7), ("run1", 0, .74, .8, .8), ("run2", .08, 1.7, .8, .8), ("run3", 0, 1.1, .8, .8), ("flee", 0, 1.38, .75, .75), ("meet", 0, 2.58, .8, 1), ("shake", 0, 3.45, .8, 1)]
+        ("back", .0, 1.68, .7, .7), ("just", 0, 1.4, .7, .7), ("run1", 0, .74, .8, .8), ("run2", .08, 1.7, .8, .8), ("run3", 0, 1.1, .8, .8), ("flee", 0, 1.38, .75, .75), ("meet", 0, 2.58, .8, 1), ("shake", 0, 2.7, .8, .8), ("both", 0, 3.32, .5, .5)]
 START = {}
 TOTAL = 0
 for c in CUTS:
     START[c[0]] = TOTAL
     TOTAL += round(c[2] * FPS) - round(c[1] * FPS)
 # what is in a take, and when (see match.py)
-KICK, NET, SHOT, PAST, BURST, RISE, CLASP, TURN = 1.62, 1.86, .62, 1.08, 1.02, .68, 1.52, 2.2
+KICK, NET, SHOT, PAST, BURST, RISE, CLASP, TURN = 1.62, 1.86, .62, 1.08, 1.02, .68, 1.52, 2.7
 STAMPS = {"shot": .6, "meet": 1.}  # the blow itself: two pictures in black and white, from the tick of the game on
 # "meet" is only seen in between, again and again, and what then comes at the end is "shake": before which picture of the film; and which pictures of "meet" it is
 FLASHES = [round(t * FPS) for t in (0, 2.35, 3.5, 4.85, 6.45, 8.1, 10.3, 12.3, 17.82)]
@@ -54,8 +54,41 @@ def put(im, words, size, y, strong=1., edge=3, x=None):
     im[y:y + h, x:x + w] = im[y:y + h, x:x + w] * (1 - k) + a[..., :3] * k
 
 
-# the pictures for the end (match_skins.py), where nobody is: when after the turn, which, its middle, how large, how far tilted
-ROUND = ((.05, 0, 195, 212, 360, 11), (.14, 1, 872, 222, 345, -12), (.23, 2, 536, 150, 235, 4), (.34, 1, 519, 640, 165, -6), (.45, 2, 590, 1725, 250, 10))
+# the pictures for the end (match_skins.py), where nobody is: which, its middle, how large, how far tilted
+ROUND = ((0, 200, 300, 390, 11), (1, 868, 330, 380, -12), (2, 540, 225, 265, 4), (1, 215, 1690, 290, 12), (0, 865, 1690, 290, -10))
+DARKER = .87  # so long it gets dark and bends; then light, all at once, and it trembles until 3.83: as measured
+
+
+def trembling(s):
+    """How far the picture is moved, in its 576ths; s: since it began to get dark."""
+    left = np.clip(1 - (s - 1.03) / 2.8, 0, 1)
+    return 10 * left * np.cos(2 * np.pi * 6.2 * (s - 1.03)), np.interp(s, [.87, .9, .935, .967, 1., 1.03], [-60, -62, -40, 4, 27, 43]) if s < 1.03 else 43 * left * np.cos(2 * np.pi * 4 * (s - 1.03))
+
+
+def bent(im, s):
+    """It comes nearer, bulges, leans and goes out."""
+    out = 0
+    for e in np.linspace(0, .5 / 30, 3 if s > .27 else 1):
+        a = s + e
+        p = np.clip((a - .25) / .6, 0, 1) ** 1.4
+        near = 1 + .05 * min(1, a / .23)
+        u, v = (XX - W / 2) / W, (YY - H / 2) / W
+        c, q = np.cos(np.radians(4 * p)), np.sin(np.radians(4 * p))
+        u, v = u * c - v * q, u * q + v * c
+        far = (1 + p * (.1 + .42 * (u * u + .45 * v * v))) / near
+        drift = min(1, a / .23)
+        to = [((w * far - much * drift) * W + half).astype(np.float32) for w, much, half in ((u, .03, W / 2), (v, .035, H / 2))]
+        out = out + cv2.remap(im.astype(np.float32), *to, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101) / (3 if s > .27 else 1)
+    return out * np.interp(s, [.25, .85], [1, .07])
+
+
+def shaken(im, s):
+    out = 0
+    for e in np.linspace(-.5, .5, 7) / 60:
+        x, y = trembling(s + e)
+        k = 1.03
+        out = out + cv2.warpAffine(im.astype(np.float32), np.float32([[k, 0, W / 2 * (1 - k) + x * W / 576], [0, k, H / 2 * (1 - k) + y * W / 576]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101) / 7
+    return out * (1 + .75 * np.exp(-max(0, s - DARKER) / .07))
 
 
 @lru_cache(None)
@@ -112,10 +145,8 @@ def picture(n):
         im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
     if take == "oni":
         d = .75 if t < RISE - .02 else 1
-    if take == "shake":
-        d = .8 if t < TURN else 1
     im = graded(im, d)
-    if take == "oni" and RISE - .02 <= t < RISE + .05 or take == "shake" and TURN <= t < TURN + .05:
+    if take == "oni" and RISE - .02 <= t < RISE + .05:
         im = im * .25
     if take in STAMPS and 0 <= k - round(STAMPS[take] * FPS) < 2:
         first = k == round(STAMPS[take] * FPS)
@@ -126,15 +157,17 @@ def picture(n):
         for when, until, words in ((.3, .68, "bro"), (.68, 1.0, "it's just"), (1.0, 1.1, "foot\u2014")):
             if when <= t < until:
                 put(im, words, 76, 1330, edge=7)
-    if take == "shake":
-        for when, i, x, y, size, tilt in ROUND:
-            if t >= TURN + when:
-                a = face(i, size, tilt)
-                h = len(a) // 2
-                y0, x0 = max(0, h - y), max(0, h - x)
-                part = im[y - h + y0:y + h, x - h + x0:x + h]
-                a = a[y0:, x0:][:part.shape[0], :part.shape[1]]
-                part[:] = part * (1 - a[..., 3:] / 255) + a[..., :3]
+    if take == "shake" and t > TURN - DARKER:
+        im = bent(im, t - TURN + DARKER)
+    if take == "both":
+        for i, x, y, size, tilt in ROUND:
+            a = face(i, size, tilt)
+            h = len(a) // 2
+            y0, x0 = max(0, h - y), max(0, h - x)
+            part = im[y - h + y0:y + h, x - h + x0:x + h]
+            a = a[y0:, x0:][:part.shape[0], :part.shape[1]]
+            part[:] = part * (1 - a[..., 3:] / 255) + a[..., :3]
+        im = shaken(im, t + DARKER)
     put(im, "@Minefoot", 40, round(H * .8), .8)
     return np.clip(im, 0, 255).astype(np.uint8)
 
@@ -334,13 +367,12 @@ def sound(wav):
     m.any("shake", 1.06, "step/grass", 6, .6)
     m.any("shake", CLASP, "dig/cloth", 4, 1.1, .8)
     m.any("shake", CLASP, "entity/player/attack/strong", 6, .35, .8)
-    for j in range(4):  # up and down
+    for j in range(2):  # up and down
         m.any("shake", CLASP + .17 + j / 2.3, "dig/cloth", 4, .5, .75)
-    m.play("shake", TURN, "item/mace/smash_ground_heavy", 1., .8)
-    m.play("shake", TURN + .01, "mob/enderdragon/growl2", .55, .8, lasts=1.2, falls=.5)
-    for j, one in enumerate(ROUND[1:]):
-        m.play("shake", TURN + one[0], "note/bd", .6, 1. + .08 * j)
-    m.play("shake", 2.75, "mob/warden/heartbeat_3", 1.2, .8)
+    m.play("shake", TURN - DARKER + .1, "mob/warden/sonic_charge1", .6, .75, lasts=DARKER - .12, rises=.5, falls=.02)
+    for name, loud, p in (("item/mace/smash_ground_heavy", 1.1, .8), ("random/explode4", .6, .9), ("note/bd", 1.2, .7)):
+        m.play("both", 0, name, loud, p)
+    m.play("both", .01, "mob/enderdragon/growl2", .55, .8, lasts=2., falls=1.)
     parts.append(m.x[START["shake"] * R // FPS:TOTAL * R // FPS].copy())
     for part in parts:
         if len(part):
