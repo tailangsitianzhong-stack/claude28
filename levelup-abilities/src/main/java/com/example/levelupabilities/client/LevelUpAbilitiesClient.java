@@ -21,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
 /** クライアント専用の入口。サーバーから届いた候補を覚えておき、選択画面を開く。 */
 @Mod(value = LevelUpAbilities.MOD_ID, dist = Dist.CLIENT)
 public class LevelUpAbilitiesClient {
-    private static final KeyMapping OPEN_KEY = new KeyMapping(
+    static final KeyMapping OPEN_KEY = new KeyMapping(
             "key.levelupabilities.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, KeyMapping.Category.GAMEPLAY);
 
     private static @Nullable OfferPayload offer;

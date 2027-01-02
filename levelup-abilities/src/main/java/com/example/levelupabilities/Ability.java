@@ -12,12 +12,20 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 
 /** 選べる能力の一覧。idはセーブデータに残るので、後から変えないこと。 */
 public enum Ability implements StringRepresentable {
-    SWIFTNESS("swiftness", 5, Attributes.MOVEMENT_SPEED, 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
-    STRENGTH("strength", 5, Attributes.ATTACK_DAMAGE, 1.0, AttributeModifier.Operation.ADD_VALUE),
-    VITALITY("vitality", 10, Attributes.MAX_HEALTH, 2.0, AttributeModifier.Operation.ADD_VALUE);
+    SWIFTNESS("swiftness", 5, 0xFF7CD4FF, Potions.SWIFTNESS,
+            Attributes.MOVEMENT_SPEED, 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+    STRENGTH("strength", 5, 0xFFFF6B5E, Potions.STRENGTH,
+            Attributes.ATTACK_DAMAGE, 1.0, AttributeModifier.Operation.ADD_VALUE),
+    VITALITY("vitality", 10, 0xFFFF8FC7, Potions.HEALING,
+            Attributes.MAX_HEALTH, 2.0, AttributeModifier.Operation.ADD_VALUE);
 
     public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
     public static final StreamCodec<ByteBuf, Ability> STREAM_CODEC = ByteBufCodecs.idMapper(
@@ -25,13 +33,18 @@ public enum Ability implements StringRepresentable {
 
     private final String id;
     private final int maxLevel;
+    private final int color;
+    private final Holder<Potion> iconPotion;
     private final Holder<Attribute> attribute;
     private final double amountPerLevel;
     private final AttributeModifier.Operation operation;
 
-    Ability(String id, int maxLevel, Holder<Attribute> attribute, double amountPerLevel, AttributeModifier.Operation operation) {
+    Ability(String id, int maxLevel, int color, Holder<Potion> iconPotion,
+            Holder<Attribute> attribute, double amountPerLevel, AttributeModifier.Operation operation) {
         this.id = id;
         this.maxLevel = maxLevel;
+        this.color = color;
+        this.iconPotion = iconPotion;
         this.attribute = attribute;
         this.amountPerLevel = amountPerLevel;
         this.operation = operation;
@@ -39,6 +52,16 @@ public enum Ability implements StringRepresentable {
 
     public int maxLevel() {
         return maxLevel;
+    }
+
+    /** カードの色（ARGB）。 */
+    public int color() {
+        return color;
+    }
+
+    /** カードに描くアイコン。参考元のポーションを使う。 */
+    public ItemStack icon() {
+        return PotionContents.createItemStack(Items.POTION, iconPotion);
     }
 
     public Holder<Attribute> attribute() {

@@ -11,5 +11,9 @@
   "ability.levelupabilities.strength": "Strength",
   "ability.levelupabilities.strength.desc": "+1 attack damage",
   "ability.levelupabilities.vitality": "Vitality",
-  "ability.levelupabilities.vitality.desc": "+1 max heart"
+  "ability.levelupabilities.vitality.desc": "+1 max heart",
+  "screen.levelupabilities.new": "NEW",
+  "screen.levelupabilities.upgrade": "Lv.%1$s → %2$s",
+  "screen.levelupabilities.upgrade_max": "Lv.%1$s → MAX",
+  "screen.levelupabilities.hint": "Click or press 1-%1$s / Esc: later (%2$s to reopen)"
 }

@@ -11,5 +11,9 @@
   "ability.levelupabilities.strength": "剛力",
   "ability.levelupabilities.strength.desc": "攻撃力+1",
   "ability.levelupabilities.vitality": "生命力",
-  "ability.levelupabilities.vitality.desc": "最大HP+ハート1個"
+  "ability.levelupabilities.vitality.desc": "最大HP+ハート1個",
+  "screen.levelupabilities.new": "NEW",
+  "screen.levelupabilities.upgrade": "Lv.%1$s → %2$s",
+  "screen.levelupabilities.upgrade_max": "Lv.%1$s → 最大",
+  "screen.levelupabilities.hint": "クリックか1〜%1$sキーで選択／Escで後回し（%2$sで開き直す）"
 }
