@@ -1,7 +1,7 @@
 """match_edit.py <folder of the takes> <assets> <voice.wav> <out.mp4> [draft]: "one against one": cuts the takes, mixes the sounds of the game.
 
 <assets>: the game's own assets (indexes, objects), only read for its sounds. No music: that is added later. With MORE=4 (as they were filmed) the pictures of the fast takes are averaged, four for each one of the film."""
-import json, subprocess, sys
+import json, os, subprocess, sys
 from functools import lru_cache
 from multiprocessing import Pool
 from pathlib import Path
@@ -52,6 +52,15 @@ def put(im, words, size, y, strong=1., edge=3, x=None):
     x = (W - w) // 2 if x is None else x
     k = a[..., 3:] / 255 * strong
     im[y:y + h, x:x + w] = im[y:y + h, x:x + w] * (1 - k) + a[..., :3] * k
+
+
+@lru_cache(None)
+def face(i, size):
+    """One of the pictures for the end (match_skins.py)."""
+    return cv2.resize(cv2.cvtColor(cv2.imread(os.path.join(os.environ["TWIST_CHART"], f"end{i}.png"), -1), cv2.COLOR_BGRA2RGBA), (size, size), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+
+ROUND = ((175, 270), (540, 205), (905, 270))  # where they are, above the two; so large that nothing is covered
 
 
 BLURRED = ("again", "keep", "oni", "shot", "just", "run1", "run2", "run3", "meet", "shake")
@@ -113,6 +122,11 @@ def picture(n):
         for when, until, words in ((.3, .68, "bro"), (.68, 1.0, "it's just"), (1.0, 1.1, "foot\u2014")):
             if when <= t < until:
                 put(im, words, 76, 1330, edge=7)
+    if take == "shake" and t >= TURN + .05:
+        for i, (x, y) in enumerate(ROUND):
+            a = face(i, 330)
+            part = im[y - 165:y + 165, x - 165:x + 165]
+            part += (a[..., :3] - part) * a[..., 3:] / 255
     put(im, "@Minefoot", 40, round(H * .8), .8)
     return np.clip(im, 0, 255).astype(np.uint8)
 

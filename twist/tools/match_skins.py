@@ -1,4 +1,4 @@
-"""match_skins.py <skins> <demon.png> <face.jpg> <folder>: the two of "one against one": the white one, whose face never changes, and the one in red, whose face gets dark in six steps until a picture is pasted over it (mask0.png, mask1.png, ... in several sizes; the white round it is cut away). The picture is not kept here."""
+"""match_skins.py <skins> <demon.png> <face.jpg> <folder> [pictures for the end]: the two of "one against one": the white one, whose face never changes, and the one in red, whose face gets dark in six steps until a picture is pasted over it (mask0.png, mask1.png, ... in several sizes; the white round it is cut away). The picture is not kept here."""
 import sys
 from pathlib import Path
 import cv2
@@ -37,3 +37,22 @@ face = np.dstack([big, a])[y.min():y.max() + 1, x.min():x.max() + 1]
 print('mask: %.3f as wide as high' % (face.shape[1] / face.shape[0]))
 for i, size in enumerate(SIZES):
     cv2.imwrite(str(out / f'mask{i}.png'), cv2.resize(face, (size, size), interpolation=cv2.INTER_AREA))
+
+for i, file in enumerate(sys.argv[5:]):  # the ones round about at the end: only the face, in the middle of a square
+    im = cv2.resize(cv2.imread(file), None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
+    h, w = im.shape[:2]
+    around = np.zeros((h + 2, w + 2), np.uint8)
+    for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        cv2.floodFill(im, around, (x, y), 0, (45,) * 3, (45,) * 3, 4 | cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE | 255 << 8)
+    a = 255 - around[1:-1, 1:-1]
+    a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)))
+    a = cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61)))
+    big = max(cv2.findContours(a, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)  # not what is scribbled beside it
+    a = cv2.erode(cv2.drawContours(np.zeros_like(a), [big], -1, 255, -1), np.ones((7, 7), np.uint8))
+    x, y, w, h = cv2.boundingRect(a)
+    im[a == 0] = 0
+    a = cv2.GaussianBlur(a, (0, 0), 1.5)
+    side = max(w, h) + 8
+    square = np.zeros((side, side, 4), np.uint8)
+    square[(side - h) // 2:(side - h) // 2 + h, (side - w) // 2:(side - w) // 2 + w] = np.dstack([im, a])[y:y + h, x:x + w]
+    cv2.imwrite(str(out / f'end{i}.png'), cv2.resize(square, (480, 480), interpolation=cv2.INTER_AREA))
