@@ -519,9 +519,9 @@ def rodr(axis, a):
 
 
 @take
-def meet(name='f_meet', long=2.6):
+def meet():
     """And there he is. This time the ball is somebody else."""
-    k = Take(name, long, blur=True)
+    k = Take('f_meet', 2.6, blur=True)
     t, T = k.t, 1.02
     he = Mover(t, [(0, 0, -5.0), (.14, 0, -5.95), (.26, .02, -6.3), (.6, .03, -6.18), (T, .03, -6.02), (2.6, .03, -6.02)], [(0, 180), (2.6, 180)], seed=43)
     he.act(0, (0, dict(headp=6, heady=164)), (.1, dict(headp=4, heady=178)), (.3, dict(headp=-3, heady=180)), (T, dict(headp=-4, heady=180)))
@@ -532,12 +532,9 @@ def meet(name='f_meet', long=2.6):
     it.act(0, (0, dict(headp=6, heady=0, ra=-2, la=-2, rao=10, lao=10, lean=4)), (.55, dict(headp=7, heady=0)), (.72, dict(headp=5, heady=9)), (T - .12, dict(headp=5, heady=9)), (T + .3, dict(headp=10, heady=4)), (1.75, dict(headp=4, heady=6)), (2.1, dict(headp=3, heady=-14)), (2.6, dict(headp=3, heady=-16)))
     it.kick(T, 'r', 1.2, 1.9)
     it.parts()
-    if name == 'f_burst':
-        k.camera((keys(t, (0, 1.05), (T, .95), (T + .1, 1.1), (1.6, 1.3)), 1.5, keys(t, (0, -7.5), (T, -7.45), (T + .1, -7.6), (1.6, -7.9))), (.05, 1.42, -6), lens=keys(t, (0, 62), (T, 58), (T + .08, 76), (1.6, 80)), roll=keys(t, (0, 4), (T, 5), (1.6, -3)), held=.6, shakes=((T, 1.6),))
-    else:
-        k.camera((keys(t, (0, 1.5), (.3, 1.35), (T, 1.2), (T + .2, 1.3), (2.6, .7)), keys(t, (0, 1.6), (T, 1.72), (2.6, 1.5)), keys(t, (0, -3.0), (.3, -4.1), (T, -4.6), (T + .22, -3.9), (1.7, -4.4), (2.6, -5.5))),
-                 (keys(t, (0, -.1), (T, -.28), (T + .3, 0), (2.6, .02)), keys(t, (0, 1.3), (T, 1.5), (T + .25, 1.2), (2.6, 1.52)), -7.5), lens=keys(t, (0, 62), (.3, 56), (T, 47), (T + .1, 66), (2.6, 50)), roll=keys(t, (0, 0), (T, -3), (T + .2, 2), (2.6, 4)), held=1.3, shakes=((.14, .5), (T, 2.6)))
-    scraps(k, [0, 0, -6.0], T, [.1, 1.6, -2.2] if name == 'f_burst' else [.1, 2.4, 5.2], 54)
+    k.camera((keys(t, (0, 1.5), (.3, 1.35), (T, 1.2), (T + .2, 1.3), (2.6, .7)), keys(t, (0, 1.6), (T, 1.72), (2.6, 1.5)), keys(t, (0, -3.0), (.3, -4.1), (T, -4.6), (T + .22, -3.9), (1.7, -4.4), (2.6, -5.5))),
+             (keys(t, (0, -.1), (T, -.28), (T + .3, 0), (2.6, .02)), keys(t, (0, 1.3), (T, 1.5), (T + .25, 1.2), (2.6, 1.52)), -7.5), lens=keys(t, (0, 62), (.3, 56), (T, 47), (T + .1, 66), (2.6, 50)), roll=keys(t, (0, 0), (T, -3), (T + .2, 2), (2.6, 4)), held=1.3, shakes=((.14, .5), (T, 2.6)))
+    scraps(k, [0, 0, -6.0], T, [.1, 2.4, 5.2], 54)
     for i in range(k.n):
         s = t[i] - T
         if 0 <= s < .4:
@@ -553,12 +550,6 @@ def meet(name='f_meet', long=2.6):
         k.dust(T, 0, -5.9, 60, .25, .5, BLOOD, y)
     k.order(T, '!meat 0 1 -5.9 16 0.17 0 0.22 0.16 beef porkchop mutton rotten_flesh bone beef porkchop')
     return k
-
-
-@take
-def burst():
-    """The same blow, seen from his side: looking him in the face. Only for the flashes in between."""
-    return meet('f_burst', 1.6)
 
 
 if __name__ == '__main__':
