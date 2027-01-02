@@ -14,7 +14,7 @@ TAKES, ASSETS, VOICE, OUT = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], s
 FPS, R, W, H = 60, 48000, 1080, 1920
 DRAFT = len(sys.argv) > 5
 # take, from, to, how dark the day has become at its start and at its end
-CUTS = [("goal", 0, 2.35, 0, 0), ("gaze", .1, 1.85, 0, 0), ("dark", .08, 1.5, .0, .75), ("again", 0, 2.18, .55, .55), ("keep", .05, 1.62, .55, .55), ("oni", .28, 1.32, .75, 1), ("shot", .12, 1.1, .8, .8),
+CUTS = [("goal", 0, 2.35, 0, 0), ("dark", .08, 1.5, .0, .75), ("again", 0, 2.18, .55, .55), ("keep", .05, 1.62, .55, .55), ("oni", .28, 1.32, .75, 1), ("shot", .12, 1.1, .8, .8),
         ("back", .0, 1.68, .7, .7), ("just", 0, 1.4, .7, .7), ("run1", 0, .74, .8, .8), ("run2", .08, 1.7, .8, .8), ("run3", 0, 1.1, .8, .8), ("flee", 0, 1.38, .75, .75), ("meet", 0, 2.58, .8, 1), ("shake", 0, 2.7, .8, .8), ("both", 0, 3.32, .5, .5)]
 START = {}
 TOTAL = 0
@@ -25,7 +25,7 @@ for c in CUTS:
 KICK, NET, SHOT, PAST, BURST, RISE, CLASP, TURN = 1.62, 1.86, .62, 1.08, 1.02, .68, 1.52, 2.7
 STAMPS = {"shot": .6, "meet": 1.}  # the blow itself: two pictures in black and white, from the tick of the game on
 # "meet" is only seen in between, again and again, and what then comes at the end is "shake": before which picture of the film; and which pictures of "meet" it is
-FLASHES = [round(t * FPS) for t in (0, 2.35, 3.5, 4.85, 6.45, 8.1, 10.3, 12.3, 17.82)]
+FLASHES = [round(t * FPS) for t in (0, 3.1, 4.7, 6.35, 8.55, 10.55, 16.07)]
 FLASH = range(START["meet"] + 56, START["meet"] + 80)
 END = START["meet"]
 ALL = [m for n in [*range(END), *range(START["shake"], TOTAL)] for m in ([*FLASH] if n in FLASHES else []) + [n]]
@@ -227,7 +227,7 @@ class Mix:
                     last = i / rate
 
 
-LEVEL = {"goal": 2.1, "gaze": 2.3, "dark": .8, "again": .9, "keep": .75, "back": .5}  # the quiet ones are to be heard as well
+LEVEL = {"goal": 2.1, "dark": .8, "again": .9, "keep": .75, "back": .5}  # the quiet ones are to be heard as well
 NOT_HEARD = ("music", "ui.", "toast", "step", "ambient.cave")
 
 
@@ -268,10 +268,6 @@ def sound(wav):
     m.any("goal", NET + .01, "item/bundle/drop_contents", 3, 1., .8)
     m.any("goal", 2.24, "dig/cloth", 4, .35, .8)
 
-    m.any("gaze", .36, "step/grass", 6, .4)
-    m.play("gaze", .5, "block/beacon/power1", .5, 1.8, lasts=.5, falls=.3)
-    m.play("gaze", .5, "mob/guardian/curse", .3, 1.9, lasts=.6, falls=.3)
-    m.play("gaze", .5, "block/beacon/ambient", .6, 2.1, lasts=1.35, rises=.03)
 
     m.play("dark", .45, "block/beacon/deactivate", 1., .55)
     for t in (.3, 1.0):

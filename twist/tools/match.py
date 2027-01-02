@@ -69,29 +69,6 @@ def goal():
 
 
 @take
-def gaze():
-    """He stands beside him and looks at him, and light comes out of his eyes."""
-    k = Take('f_gaze', 1.9, seed=4)
-    t, T = k.t, .5
-    wx, wz, sx, sz = -.52, 11.6, .6, 11.0
-    he = Mover(t, [(0, wx, wz)], [(0, 184), (1.9, 184)], seed=5)
-    he.act(0, (0, dict(heady=188, headp=2, rao=3, lao=3)), (.26, dict(heady=190, headp=3)), (.4, dict(heady=229, headp=13)), (1.1, dict(heady=231, headp=14)), (1.9, dict(heady=230, headp=13)))
-    he.parts()
-    it = Mover(t, [(0, sx, sz)], [(0, 182), (1.9, 182)], crouch=30, seed=6)
-    it.act(0, (0, dict(headp=34, heady=180, lean=30, ra=18, la=16, re=20, le=18, rao=8, lao=8)), (.75, dict(headp=30, heady=180)), (1.0, dict(headp=18, heady=170)), (1.9, dict(headp=20, heady=169)))
-    it.parts()
-    k.camera((keys(t, (0, .12), (1.9, .06)), 1.42, keys(t, (0, 7.2), (1.9, 7.6))), (.09, 1.12, 11.4), lens=52, held=.8)
-    k.net(20)
-    face = np.mean(it.eyes(up=3.6), 0) + put(.05 * np.sin(t * 5), .04 * np.sin(t * 7), 0)
-    eyes = np.mean(he.eyes(), 0)
-    far = smooth(t, T, T + .07)[:, None]  # it takes a moment until it is there
-    k.rays(he, lambda i: (RED, 0 if t[i] < T else min(1, (t[i] - T) / .03) * (1 + .12 * np.sin(t[i] * 90))), eyes + (face - eyes) * np.maximum(far, .03))
-    k.doll(he, WHITE)
-    k.doll(it, SEVEN)
-    return k
-
-
-@take
 def dark():
     """He gets up, and his face gets dark."""
     k = Take('f_dark', 1.5)
