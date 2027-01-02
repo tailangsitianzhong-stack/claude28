@@ -18,7 +18,7 @@
 - Windows: `.\gradlew.bat build`
 - Mac / Linux: `./gradlew build`
 
-`build/libs/levelupabilities-1.1.0.jar` を、NeoForgeを入れたMinecraftの `mods` フォルダに入れる。
+`build/libs/levelupabilities-1.1.1.jar` を、NeoForgeを入れたMinecraftの `mods` フォルダに入れる。
 
 ## 遊び方
 

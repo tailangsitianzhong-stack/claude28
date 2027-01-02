@@ -148,14 +148,14 @@ final class AbilityCard extends AbstractButton {
 
         double position = reel.position(now);
         int first = (int) Math.floor(position) - 1;
-        graphics.enableScissor(x + 2, y + 10, x + width - 2, y + 66);
+        graphics.enableScissor(x + 2, y + 5, x + width - 2, y + 66);
         for (int i = first; i <= first + 3; i++) {
             extractSymbol(graphics, font, reel.symbol(i), center, y + (int) Math.round((position - i) * SYMBOL_HEIGHT));
         }
         graphics.disableScissor();
 
         // 窓の上下の線
-        graphics.fill(x + 2, y + 9, x + width - 2, y + 10, 0xFFFFD700);
+        graphics.fill(x + 2, y + 4, x + width - 2, y + 5, 0xFFFFD700);
         graphics.fill(x + 2, y + 66, x + width - 2, y + 67, 0xFFFFD700);
         graphics.centeredText(font, "？？？", center, y + 90, 0xFF70707A);
     }
