@@ -34,12 +34,16 @@ public class LevelUpAbilities {
         NeoForge.EVENT_BUS.addListener(AbilityManager::onLogin);
         NeoForge.EVENT_BUS.addListener(AbilityManager::onRespawn);
         NeoForge.EVENT_BUS.addListener(AbilityManager::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(CombatAbilities::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(CombatAbilities::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(CombatAbilities::onDamaged);
+        NeoForge.EVENT_BUS.addListener(CombatAbilities::onServerStopped);
         LOGGER.info("Level Up Abilities を読み込みました");
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         // 能力の並びを変えたら番号を上げる。版の違うサーバーとクライアントは接続できなくなる
-        event.registrar("2")
+        event.registrar("3")
                 .playToClient(OfferPayload.TYPE, OfferPayload.STREAM_CODEC)
                 .playToServer(ChoosePayload.TYPE, ChoosePayload.STREAM_CODEC, (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {

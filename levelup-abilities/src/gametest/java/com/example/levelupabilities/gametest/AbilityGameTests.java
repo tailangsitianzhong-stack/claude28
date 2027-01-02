@@ -24,6 +24,15 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -31,17 +40,22 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 
 @EventBusSubscriber(modid = LevelUpAbilities.MOD_ID)
 public final class AbilityGameTests {
-    private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.of(
-            "level_up_grants_picks", AbilityGameTests::levelUpGrantsPicks,
-            "spending_levels_gives_no_extra", AbilityGameTests::spendingLevelsGivesNoExtra,
-            "choosing_applies_abilities", AbilityGameTests::choosingAppliesAbilities,
-            "invalid_choice_is_ignored", AbilityGameTests::invalidChoiceIsIgnored,
-            "maxed_abilities_stop_appearing", AbilityGameTests::maxedAbilitiesStopAppearing,
-            "death_resets", AbilityGameTests::deathResets,
-            "end_return_keeps", AbilityGameTests::endReturnKeeps,
-            "data_survives_save", AbilityGameTests::dataSurvivesSave,
-            "effects_come_back", AbilityGameTests::effectsComeBack,
-            "protection_reduces_damage", AbilityGameTests::protectionReducesDamage);
+    private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.ofEntries(
+            Map.entry("level_up_grants_picks", AbilityGameTests::levelUpGrantsPicks),
+            Map.entry("spending_levels_gives_no_extra", AbilityGameTests::spendingLevelsGivesNoExtra),
+            Map.entry("choosing_applies_abilities", AbilityGameTests::choosingAppliesAbilities),
+            Map.entry("invalid_choice_is_ignored", AbilityGameTests::invalidChoiceIsIgnored),
+            Map.entry("maxed_abilities_stop_appearing", AbilityGameTests::maxedAbilitiesStopAppearing),
+            Map.entry("death_resets", AbilityGameTests::deathResets),
+            Map.entry("end_return_keeps", AbilityGameTests::endReturnKeeps),
+            Map.entry("data_survives_save", AbilityGameTests::dataSurvivesSave),
+            Map.entry("effects_come_back", AbilityGameTests::effectsComeBack),
+            Map.entry("protection_reduces_damage", AbilityGameTests::protectionReducesDamage),
+            Map.entry("arrows_multiply_once", AbilityGameTests::arrowsMultiplyOnce),
+            Map.entry("arrows_unchanged_without_abilities", AbilityGameTests::arrowsUnchangedWithoutAbilities),
+            Map.entry("arrow_hits_apply_effects", AbilityGameTests::arrowHitsApplyEffects),
+            Map.entry("damage_dealt_heals", AbilityGameTests::damageDealtHeals),
+            Map.entry("attackers_take_damage", AbilityGameTests::attackersTakeDamage));
 
     /** 全能力を上限まで取るのに必要な回数。 */
     private static final int ALL_PICKS = Arrays.stream(Ability.values()).mapToInt(Ability::maxLevel).sum();
@@ -240,6 +254,108 @@ public final class AbilityGameTests {
         check(helper, before, AbilityManager.get(returned), "data after End return");
         check(helper, 40.0F, returned.getMaxHealth(), "max health after End return");
         finish(helper, returned);
+    }
+
+    /** 抽選に頼らず、指定した能力だけを持たせる。 */
+    private static void grant(ServerPlayer player, Map<Ability, Integer> levels) {
+        player.setData(LevelUpAbilities.ABILITY_DATA, new AbilityData(player.experienceLevel, 0, levels, List.of()));
+    }
+
+    /** テスト区画の中で、プレイヤーに真上へ矢を撃たせる。 */
+    private static Arrow shootUp(GameTestHelper helper, ServerPlayer player) {
+        var pos = helper.absoluteVec(new Vec3(0.5, 2.0, 0.5));
+        player.setPos(pos.x, pos.y, pos.z);
+        player.setXRot(-90.0F);
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
+        arrow.pickup = AbstractArrow.Pickup.ALLOWED;
+        arrow.shootFromRotation(player, -90.0F, 0.0F, 0.0F, 1.0F, 0.0F);
+        helper.getLevel().addFreshEntity(arrow);
+        return arrow;
+    }
+
+    private static List<? extends Arrow> arrowsOf(GameTestHelper helper, ServerPlayer player) {
+        return helper.getLevel().getEntities(EntityType.ARROW, arrow -> arrow.getOwner() == player);
+    }
+
+    private static void arrowsMultiplyOnce(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        grant(player, Map.of(Ability.MULTISHOT, 2, Ability.FIRE_ARROW, 1));
+        Arrow original = shootUp(helper, player);
+        // 何tick待っても増え続けないことを確かめる
+        helper.runAfterDelay(6, () -> {
+            var arrows = arrowsOf(helper, player);
+            check(helper, 5, arrows.size(), "arrow count");
+            for (Arrow arrow : arrows) {
+                helper.assertTrue(arrow.getRemainingFireTicks() > 0, "arrow is not burning");
+                check(helper, arrow == original ? AbstractArrow.Pickup.ALLOWED : AbstractArrow.Pickup.CREATIVE_ONLY,
+                        arrow.pickup, "pickup");
+            }
+            long directions = arrows.stream().map(arrow -> arrow.getDeltaMovement().multiply(100, 0, 100))
+                    .map(v -> Math.round(v.x) + "," + Math.round(v.z)).distinct().count();
+            check(helper, 5L, directions, "distinct directions");
+            arrows.forEach(Entity::discard);
+            finish(helper, player);
+        });
+    }
+
+    private static void arrowsUnchangedWithoutAbilities(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        shootUp(helper, player);
+        helper.runAfterDelay(6, () -> {
+            var arrows = arrowsOf(helper, player);
+            check(helper, 1, arrows.size(), "arrow count");
+            check(helper, 0, Math.max(0, arrows.getFirst().getRemainingFireTicks()), "fire");
+            arrows.forEach(Entity::discard);
+            finish(helper, player);
+        });
+    }
+
+    private static void arrowHitsApplyEffects(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        grant(player, Map.of(Ability.POISON_ARROW, 2, Ability.SLOWNESS_ARROW, 3));
+        Pig shot = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(0, 1, 0));
+        Pig punched = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 1, 0));
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
+        var sources = helper.getLevel().damageSources();
+
+        shot.hurtServer(helper.getLevel(), sources.arrow(arrow, player), 2.0F);
+        punched.hurtServer(helper.getLevel(), sources.playerAttack(player), 2.0F);
+
+        check(helper, 100, shot.getEffect(MobEffects.POISON).getDuration(), "poison duration");
+        check(helper, 2, shot.getEffect(MobEffects.SLOWNESS).getAmplifier(), "slowness amplifier");
+        helper.assertTrue(punched.getActiveEffects().isEmpty(), "melee hit applied arrow effects");
+        finish(helper, player);
+    }
+
+    private static void damageDealtHeals(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        grant(player, Map.of(Ability.VAMPIRISM, 3));
+        player.setHealth(10.0F);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(0, 1, 0));
+        pig.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 8.0F);
+        helper.assertTrue(Math.abs(player.getHealth() - 11.2F) < 1e-4, "health after hit: " + player.getHealth());
+
+        // とどめの余り分（100ダメージ）は、相手の最大体力10までしか数えない
+        Pig weak = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 1, 0));
+        weak.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 100.0F);
+        helper.assertTrue(Math.abs(player.getHealth() - 12.7F) < 1e-4, "health after overkill: " + player.getHealth());
+        finish(helper, player);
+    }
+
+    private static void attackersTakeDamage(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        grant(player, Map.of(Ability.THORNS, 3, Ability.VAMPIRISM, 3));
+        // テストワールドはクリエイティブなので、クリエイティブと参加直後の無敵を解く
+        player.getAbilities().invulnerable = false;
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(0, 1, 0));
+        // 難易度で威力が変わらないダメージ源を使う
+        player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().noAggroMobAttack(pig), 4.0F);
+
+        helper.assertTrue(player.getHealth() < 20.0F, "player took no damage");
+        check(helper, 4.0F, pig.getHealth(), "attacker health");
+        check(helper, 16.0F, player.getHealth(), "no lifesteal from reflected damage");
+        finish(helper, player);
     }
 
     private static void dataSurvivesSave(GameTestHelper helper) {

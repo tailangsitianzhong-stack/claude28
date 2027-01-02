@@ -46,7 +46,14 @@ public enum Ability implements StringRepresentable {
             Attributes.BLOCK_BREAK_SPEED, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
     NIGHT_VISION("night_vision", 0xFF6C7CFF, potion(Potions.NIGHT_VISION), MobEffects.NIGHT_VISION),
     FIRE_RESISTANCE("fire_resistance", 0xFFFF9A3C, potion(Potions.FIRE_RESISTANCE), MobEffects.FIRE_RESISTANCE),
-    WATER_BREATHING("water_breathing", 0xFF4AD6C8, potion(Potions.WATER_BREATHING), MobEffects.WATER_BREATHING);
+    WATER_BREATHING("water_breathing", 0xFF4AD6C8, potion(Potions.WATER_BREATHING), MobEffects.WATER_BREATHING),
+    // ここから下は{@link CombatAbilities}で処理する
+    FIRE_ARROW("fire_arrow", 1, 0xFFFF7A1A, item(Items.FIRE_CHARGE)),
+    POISON_ARROW("poison_arrow", 3, 0xFF6FBF3F, tippedArrow(Potions.POISON)),
+    SLOWNESS_ARROW("slowness_arrow", 3, 0xFF8AA0C0, tippedArrow(Potions.SLOWNESS)),
+    MULTISHOT("multishot", 2, 0xFFD0A0FF, item(Items.CROSSBOW)),
+    VAMPIRISM("vampirism", 3, 0xFFD03048, item(Items.GHAST_TEAR)),
+    THORNS("thorns", 3, 0xFF3FA050, item(Items.CACTUS));
 
     public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
     public static final StreamCodec<ByteBuf, Ability> STREAM_CODEC = ByteBufCodecs.idMapper(
@@ -91,6 +98,10 @@ public enum Ability implements StringRepresentable {
 
     private static Supplier<ItemStack> potion(Holder<Potion> potion) {
         return () -> PotionContents.createItemStack(Items.POTION, potion);
+    }
+
+    private static Supplier<ItemStack> tippedArrow(Holder<Potion> potion) {
+        return () -> PotionContents.createItemStack(Items.TIPPED_ARROW, potion);
     }
 
     private static Supplier<ItemStack> item(Item item) {

@@ -31,5 +31,17 @@
   "ability.levelupabilities.fire_resistance": "火炎耐性",
   "ability.levelupabilities.fire_resistance.desc": "炎と溶岩が効かない",
   "ability.levelupabilities.water_breathing": "水中呼吸",
-  "ability.levelupabilities.water_breathing.desc": "水中で息が切れない"
+  "ability.levelupabilities.water_breathing.desc": "水中で息が切れない",
+  "ability.levelupabilities.fire_arrow": "火矢",
+  "ability.levelupabilities.fire_arrow.desc": "矢が敵を燃やす",
+  "ability.levelupabilities.poison_arrow": "毒矢",
+  "ability.levelupabilities.poison_arrow.desc": "矢が毒を与える",
+  "ability.levelupabilities.slowness_arrow": "鈍足矢",
+  "ability.levelupabilities.slowness_arrow.desc": "矢が敵を遅くする",
+  "ability.levelupabilities.multishot": "拡散射撃",
+  "ability.levelupabilities.multishot.desc": "放つ矢+2本",
+  "ability.levelupabilities.vampirism": "吸血",
+  "ability.levelupabilities.vampirism.desc": "与ダメの5%%回復",
+  "ability.levelupabilities.thorns": "反射",
+  "ability.levelupabilities.thorns.desc": "攻撃した敵に2ダメージ"
 }

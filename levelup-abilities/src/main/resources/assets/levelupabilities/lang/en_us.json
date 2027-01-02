@@ -31,5 +31,17 @@
   "ability.levelupabilities.fire_resistance": "Fire Resistance",
   "ability.levelupabilities.fire_resistance.desc": "Immune to fire and lava",
   "ability.levelupabilities.water_breathing": "Water Breathing",
-  "ability.levelupabilities.water_breathing.desc": "Never drown"
+  "ability.levelupabilities.water_breathing.desc": "Never drown",
+  "ability.levelupabilities.fire_arrow": "Fire Arrow",
+  "ability.levelupabilities.fire_arrow.desc": "Arrows set targets on fire",
+  "ability.levelupabilities.poison_arrow": "Poison Arrow",
+  "ability.levelupabilities.poison_arrow.desc": "Arrows poison targets",
+  "ability.levelupabilities.slowness_arrow": "Slowness Arrow",
+  "ability.levelupabilities.slowness_arrow.desc": "Arrows slow targets",
+  "ability.levelupabilities.multishot": "Multishot",
+  "ability.levelupabilities.multishot.desc": "+2 arrows per shot",
+  "ability.levelupabilities.vampirism": "Vampirism",
+  "ability.levelupabilities.vampirism.desc": "Heal 5%% of damage dealt",
+  "ability.levelupabilities.thorns": "Thorns",
+  "ability.levelupabilities.thorns.desc": "2 damage to attackers"
 }
