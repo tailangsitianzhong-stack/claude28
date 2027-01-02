@@ -54,13 +54,17 @@ def put(im, words, size, y, strong=1., edge=3, x=None):
     im[y:y + h, x:x + w] = im[y:y + h, x:x + w] * (1 - k) + a[..., :3] * k
 
 
+# the pictures for the end (match_skins.py), where nobody is: when after the turn, which, its middle, how large, how far tilted
+ROUND = ((.05, 0, 195, 212, 360, 11), (.14, 1, 872, 222, 345, -12), (.23, 2, 536, 150, 235, 4), (.34, 1, 519, 640, 165, -6), (.45, 2, 590, 1725, 250, 10))
+
+
 @lru_cache(None)
-def face(i, size):
-    """One of the pictures for the end (match_skins.py)."""
-    return cv2.resize(cv2.cvtColor(cv2.imread(os.path.join(os.environ["TWIST_CHART"], f"end{i}.png"), -1), cv2.COLOR_BGRA2RGBA), (size, size), interpolation=cv2.INTER_AREA).astype(np.float32)
-
-
-ROUND = ((175, 270), (540, 205), (905, 270))  # where they are, above the two; so large that nothing is covered
+def face(i, size, tilt):
+    a = cv2.cvtColor(cv2.imread(os.path.join(os.environ["TWIST_CHART"], f"end{i}.png"), -1), cv2.COLOR_BGRA2RGBA).astype(np.float32)
+    a[..., :3] *= a[..., 3:] / 255
+    n = a.shape[0]
+    a = cv2.warpAffine(a, cv2.getRotationMatrix2D((n / 2, n / 2), tilt, .88), (n, n), flags=cv2.INTER_CUBIC)
+    return np.clip(cv2.resize(a, (round(size / .88) // 2 * 2,) * 2, interpolation=cv2.INTER_AREA), 0, 255)
 
 
 BLURRED = ("again", "keep", "oni", "shot", "just", "run1", "run2", "run3", "meet", "shake")
@@ -122,11 +126,15 @@ def picture(n):
         for when, until, words in ((.3, .68, "bro"), (.68, 1.0, "it's just"), (1.0, 1.1, "foot\u2014")):
             if when <= t < until:
                 put(im, words, 76, 1330, edge=7)
-    if take == "shake" and t >= TURN + .05:
-        for i, (x, y) in enumerate(ROUND):
-            a = face(i, 330)
-            part = im[y - 165:y + 165, x - 165:x + 165]
-            part += (a[..., :3] - part) * a[..., 3:] / 255
+    if take == "shake":
+        for when, i, x, y, size, tilt in ROUND:
+            if t >= TURN + when:
+                a = face(i, size, tilt)
+                h = len(a) // 2
+                y0, x0 = max(0, h - y), max(0, h - x)
+                part = im[y - h + y0:y + h, x - h + x0:x + h]
+                a = a[y0:, x0:][:part.shape[0], :part.shape[1]]
+                part[:] = part * (1 - a[..., 3:] / 255) + a[..., :3]
     put(im, "@Minefoot", 40, round(H * .8), .8)
     return np.clip(im, 0, 255).astype(np.uint8)
 
@@ -330,6 +338,8 @@ def sound(wav):
         m.any("shake", CLASP + .17 + j / 2.3, "dig/cloth", 4, .5, .75)
     m.play("shake", TURN, "item/mace/smash_ground_heavy", 1., .8)
     m.play("shake", TURN + .01, "mob/enderdragon/growl2", .55, .8, lasts=1.2, falls=.5)
+    for j, one in enumerate(ROUND[1:]):
+        m.play("shake", TURN + one[0], "note/bd", .6, 1. + .08 * j)
     m.play("shake", 2.75, "mob/warden/heartbeat_3", 1.2, .8)
     parts.append(m.x[START["shake"] * R // FPS:TOTAL * R // FPS].copy())
     for part in parts:

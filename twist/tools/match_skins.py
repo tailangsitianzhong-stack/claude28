@@ -46,9 +46,11 @@ for i, file in enumerate(sys.argv[5:]):  # the ones round about at the end: only
         cv2.floodFill(im, around, (x, y), 0, (45,) * 3, (45,) * 3, 4 | cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE | 255 << 8)
     a = 255 - around[1:-1, 1:-1]
     a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)))
-    a = cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61)))
-    big = max(cv2.findContours(a, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)  # not what is scribbled beside it
-    a = cv2.erode(cv2.drawContours(np.zeros_like(a), [big], -1, 255, -1), np.ones((7, 7), np.uint8))
+    for _ in range(2):  # only the largest thing, not what is scribbled beside it; then what sticks out of it is taken off
+        big = max(cv2.findContours(a, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)
+        a = cv2.drawContours(np.zeros_like(a), [big], -1, 255, -1)
+        a = cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (45, 45)))
+    a = cv2.erode(a, np.ones((7, 7), np.uint8))
     x, y, w, h = cv2.boundingRect(a)
     im[a == 0] = 0
     a = cv2.GaussianBlur(a, (0, 0), 1.5)
