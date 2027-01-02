@@ -1,6 +1,6 @@
 """match_edit.py <folder of the takes> <assets> <voice.wav> <out.mp4> [draft]: "one against one": cuts the takes, mixes the sounds of the game.
 
-<assets>: the game's own assets (indexes, objects), only read for its sounds. Music only if there is a MUSIC=<wav>: what comes before its drop at the beginning, and the drop with the light at the end. With MORE=4 (as they were filmed) the pictures of the fast takes are averaged, four for each one of the film."""
+<assets>: the game's own assets (indexes, objects), only read for its sounds. Music only if there is a MUSIC=<wav>: its beginning at the beginning, and its last line before the drop and the drop, with the light, at the end. With MORE=4 (as they were filmed) the pictures of the fast takes are averaged, four for each one of the film."""
 import json, os, subprocess, sys
 from functools import lru_cache
 from multiprocessing import Pool
@@ -390,7 +390,7 @@ def song(wav, file):
     x, s = read(wav), read(file)
     light = len(x) / R - (TOTAL - START["both"]) / FPS
     under, music = np.ones(len(x), np.float32), np.zeros_like(x)
-    for when, a, b, quiet in ((0, 0, DROP - .03, .75), (light - DROP + LINE, LINE, DROP + len(x) / R - light, .6)):
+    for when, a, b, quiet in ((0, 0, LINE, .75), (light - DROP + LINE, LINE, DROP + len(x) / R - light, .6)):
         i, part = round(when * R), s[round(a * R):round(b * R)].copy()
         part = part[:len(x) - i]
         n = round(.02 * R)
