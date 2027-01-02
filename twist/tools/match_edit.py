@@ -24,6 +24,9 @@ for c in CUTS:
 # what is in a take, and when (see match.py)
 KICK, NET, SHOT, PAST, BURST, RISE = 1.62, 1.86, .62, 1.08, 1.02, .68
 STAMPS = {"shot": .6, "meet": 1.}  # the blow itself: two pictures in black and white, from the tick of the game on
+# the end flashes up again and again, over what is there (nothing is moved by it): when in the film, which take, its first picture, how many, how near, turned round
+FLASHES = [(0, "burst", 58, 8, 1., 0), (2.27, "burst", 59, 5, 1.25, 1), (3.5, "burst", 60, 5, 1.1, 0), (4.85, "burst", 59, 5, 1.5, 0), (6.45, "burst", 60, 5, 1.2, 1), (8.1, "burst", 59, 5, 1.35, 0), (10.22, "burst", 60, 5, 1., 1), (12.3, "meet", 60, 5, 1.1, 0),
+           (17.77, "burst", 59, 5, 1.6, 0)]
 INTER = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 
 
@@ -49,7 +52,7 @@ def put(im, words, size, y, strong=1., edge=3, x=None):
     im[y:y + h, x:x + w] = im[y:y + h, x:x + w] * (1 - k) + a[..., :3] * k
 
 
-BLURRED = ("again", "keep", "oni", "shot", "just", "run1", "run2", "run3", "meet")
+BLURRED = ("again", "keep", "oni", "shot", "just", "run1", "run2", "run3", "meet", "burst")
 MANY = {d.name[2:]: len(list(d.glob("*.png"))) for d in TAKES.glob("f_*")}
 
 
@@ -80,7 +83,20 @@ def graded(im, dark):
     return im
 
 
+def flashed(take, k, near, turned):
+    im = film(take, k)
+    if near != 1:
+        m = np.float32([[near, 0, W / 2 * (1 - near)], [0, near, H * .36 * (1 - near)]])
+        im = cv2.warpAffine(im, m, (W, H), flags=cv2.INTER_CUBIC)
+    im = graded(im[:, ::-1] if turned else im, .6)
+    put(im, "@Minefoot", 40, round(H * .8), .8)
+    return np.clip(im, 0, 255).astype(np.uint8)
+
+
 def picture(n):
+    for when, take, first, many, near, turned in FLASHES:
+        if 0 <= n - round(when * FPS) < many:
+            return flashed(take, first + n - round(when * FPS), near, turned)
     for take, a, b, d0, d1 in CUTS:
         long = round(b * FPS) - round(a * FPS)
         if n < long:
@@ -289,6 +305,16 @@ def sound(wav):
     m.play("meet", 2.0, "mob/warden/heartbeat_3", 1.2, .8)
 
     x = m.x[:round(TOTAL / FPS * R)]
+    f = Mix()  # what is heard with the flashes: the blow, cut off with the picture
+    f.play("goal", 0, "item/mace/smash_ground_heavy", .5, .9)
+    f.play("goal", 0, "mob/slime/attack1", .5, .6)
+    f.play("goal", 0, "note/bd", .6, .8)
+    for when, _, _, many, _, _ in FLASHES:
+        i, n, e = round(when * R), round((many / FPS + .03) * R), round(.03 * R)
+        x[i:i + n] *= .35
+        part = f.x[:n].copy()
+        part[-e:] *= np.linspace(1, 0, e)[:, None]
+        x[i:i + n] += part
     a = round(.04 * R)
     x[-a:] *= np.linspace(1, 0, a)[:, None]
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(R), "-i", "-", "-af", "acompressor=threshold=-16dB:ratio=2.5:attack=3:release=90:makeup=2.2,alimiter=limit=.78:attack=2:release=80:level=false:latency=1", "-c:a", "pcm_s24le", wav], input=x.tobytes(), check=True)
