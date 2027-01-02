@@ -1,3 +1,15 @@
 {
-  "fml.menu.mods.info.displayname.levelupabilities": "Level Up Abilities"
+  "fml.menu.mods.info.displayname.levelupabilities": "Level Up Abilities",
+  "key.levelupabilities.open": "Open ability selection",
+  "screen.levelupabilities.title": "Choose an ability",
+  "screen.levelupabilities.remaining": "Picks left: %s",
+  "screen.levelupabilities.choice": "%1$s Lv.%2$s/%3$s: %4$s",
+  "message.levelupabilities.ready": "Press [%1$s] to choose an ability (%2$s left)",
+  "message.levelupabilities.none": "No ability to choose right now",
+  "ability.levelupabilities.swiftness": "Swiftness",
+  "ability.levelupabilities.swiftness.desc": "+5%% movement speed",
+  "ability.levelupabilities.strength": "Strength",
+  "ability.levelupabilities.strength.desc": "+1 attack damage",
+  "ability.levelupabilities.vitality": "Vitality",
+  "ability.levelupabilities.vitality.desc": "+1 max heart"
 }

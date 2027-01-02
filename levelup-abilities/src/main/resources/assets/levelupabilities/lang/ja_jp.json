@@ -1,3 +1,15 @@
 {
-  "fml.menu.mods.info.displayname.levelupabilities": "レベルアップ能力"
+  "fml.menu.mods.info.displayname.levelupabilities": "レベルアップ能力",
+  "key.levelupabilities.open": "能力の選択画面を開く",
+  "screen.levelupabilities.title": "能力を1つ選んでください",
+  "screen.levelupabilities.remaining": "残り%s回",
+  "screen.levelupabilities.choice": "%1$s Lv.%2$s/%3$s：%4$s",
+  "message.levelupabilities.ready": "[%1$s]キーで能力を選べます（残り%2$s回）",
+  "message.levelupabilities.none": "いま選べる能力はありません",
+  "ability.levelupabilities.swiftness": "俊足",
+  "ability.levelupabilities.swiftness.desc": "移動速度+5%%",
+  "ability.levelupabilities.strength": "剛力",
+  "ability.levelupabilities.strength.desc": "攻撃力+1",
+  "ability.levelupabilities.vitality": "生命力",
+  "ability.levelupabilities.vitality.desc": "最大HP+ハート1個"
 }
