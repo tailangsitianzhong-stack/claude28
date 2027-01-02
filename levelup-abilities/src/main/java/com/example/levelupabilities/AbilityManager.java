@@ -5,8 +5,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -14,12 +21,48 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** レベル検知・抽選・能力の付与。すべてサーバー側で行う。 */
 public final class AbilityManager {
     public static final int CHOICES = 3;
+    private static final float PROTECTION_PER_LEVEL = 0.04F;
 
     private AbilityManager() {}
 
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            update(player);
+            tick(player);
+        }
+    }
+
+    /** 毎tickの処理。 */
+    public static void tick(ServerPlayer player) {
+        update(player);
+        applyEffects(player);
+    }
+
+    static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            int level = get(player).levelOf(Ability.PROTECTION);
+            event.setAmount(damageAfterProtection(level, event.getSource(), event.getAmount()));
+        }
+    }
+
+    /** 奈落や/kill、飢えは減らさない。 */
+    public static float damageAfterProtection(int level, DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.BYPASSES_RESISTANCE) || source.is(DamageTypeTags.BYPASSES_EFFECTS)) {
+            return amount;
+        }
+        return amount * (1.0F - PROTECTION_PER_LEVEL * level);
+    }
+
+    /** 牛乳などで消えても付け直す。アイコンは出すが、泡の粒子は出さない。 */
+    private static void applyEffects(ServerPlayer player) {
+        if (!player.isAlive()) {
+            return;
+        }
+        AbilityData data = get(player);
+        for (Ability ability : Ability.values()) {
+            Holder<MobEffect> effect = ability.effect();
+            if (effect != null && data.levelOf(ability) > 0 && !player.hasEffect(effect)) {
+                player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
+            }
         }
     }
 
@@ -100,6 +143,7 @@ public final class AbilityManager {
         data = data.withPicked(ability);
         set(player, data.withOffer(rollOfferIfPending(player, data)));
         applyModifiers(player);
+        applyEffects(player);
 
         float gainedHealth = player.getMaxHealth() - oldMaxHealth;
         if (gainedHealth > 0) {
@@ -116,7 +160,11 @@ public final class AbilityManager {
     private static void applyModifiers(ServerPlayer player) {
         AbilityData data = get(player);
         for (Ability ability : Ability.values()) {
-            AttributeInstance instance = player.getAttribute(ability.attribute());
+            Holder<Attribute> attribute = ability.attribute();
+            if (attribute == null) {
+                continue;
+            }
+            AttributeInstance instance = player.getAttribute(attribute);
             if (instance == null) {
                 continue;
             }

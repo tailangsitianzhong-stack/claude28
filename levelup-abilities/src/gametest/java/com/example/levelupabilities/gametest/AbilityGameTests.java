@@ -5,6 +5,7 @@ import com.example.levelupabilities.AbilityData;
 import com.example.levelupabilities.AbilityManager;
 import com.example.levelupabilities.LevelUpAbilities;
 import com.mojang.serialization.JsonOps;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,10 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -30,12 +34,20 @@ public final class AbilityGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.of(
             "level_up_grants_picks", AbilityGameTests::levelUpGrantsPicks,
             "spending_levels_gives_no_extra", AbilityGameTests::spendingLevelsGivesNoExtra,
-            "choosing_applies_stats", AbilityGameTests::choosingAppliesStats,
+            "choosing_applies_abilities", AbilityGameTests::choosingAppliesAbilities,
             "invalid_choice_is_ignored", AbilityGameTests::invalidChoiceIsIgnored,
             "maxed_abilities_stop_appearing", AbilityGameTests::maxedAbilitiesStopAppearing,
             "death_resets", AbilityGameTests::deathResets,
             "end_return_keeps", AbilityGameTests::endReturnKeeps,
-            "data_survives_save", AbilityGameTests::dataSurvivesSave);
+            "data_survives_save", AbilityGameTests::dataSurvivesSave,
+            "effects_come_back", AbilityGameTests::effectsComeBack,
+            "protection_reduces_damage", AbilityGameTests::protectionReducesDamage);
+
+    /** 全能力を上限まで取るのに必要な回数。 */
+    private static final int ALL_PICKS = Arrays.stream(Ability.values()).mapToInt(Ability::maxLevel).sum();
+
+    private static final List<Holder<MobEffect>> EFFECTS =
+            List.of(MobEffects.NIGHT_VISION, MobEffects.FIRE_RESISTANCE, MobEffects.WATER_BREATHING);
 
     private static Identifier id(String name) {
         return Identifier.fromNamespaceAndPath(LevelUpAbilities.MOD_ID, name);
@@ -102,22 +114,68 @@ public final class AbilityGameTests {
         finish(helper, player);
     }
 
-    private static void choosingAppliesStats(GameTestHelper helper) {
+    /** 全能力を上限まで取る。 */
+    private static void takeEverything(ServerPlayer player) {
+        levelTo(player, ALL_PICKS);
+        for (int i = 0; i < ALL_PICKS; i++) {
+            AbilityManager.choose(player, 0);
+        }
+    }
+
+    private static void checkValue(GameTestHelper helper, double expected, ServerPlayer player, Holder<Attribute> attribute) {
+        double actual = player.getAttributeValue(attribute);
+        helper.assertTrue(Math.abs(actual - expected) < 1e-6,
+                attribute.getRegisteredName() + ": expected " + expected + " but was " + actual);
+    }
+
+    private static void choosingAppliesAbilities(GameTestHelper helper) {
         ServerPlayer player = player(helper, 0);
         double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
         double damage = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        levelTo(player, 20);
-        for (int i = 0; i < 20; i++) {
-            AbilityManager.choose(player, 0);
-        }
+        double attackSpeed = player.getAttributeValue(Attributes.ATTACK_SPEED);
+        double jump = player.getAttributeValue(Attributes.JUMP_STRENGTH);
+        double safeFall = player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+        double mining = player.getAttributeValue(Attributes.BLOCK_BREAK_SPEED);
+        takeEverything(player);
         AbilityData data = AbilityManager.get(player);
         check(helper, 0, data.pendingPicks(), "picks left");
-        check(helper, Map.of(Ability.SWIFTNESS, 5, Ability.STRENGTH, 5, Ability.VITALITY, 10), data.levels(), "levels");
+        for (Ability ability : Ability.values()) {
+            check(helper, ability.maxLevel(), data.levelOf(ability), ability.getSerializedName() + " level");
+        }
         check(helper, 40.0F, player.getMaxHealth(), "max health");
         check(helper, 40.0F, player.getHealth(), "health");
-        helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed * 1.25) < 1e-6, "speed +25%");
-        helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.ATTACK_DAMAGE) - (damage + 5)) < 1e-6, "damage +5");
+        checkValue(helper, speed * 1.25, player, Attributes.MOVEMENT_SPEED);
+        checkValue(helper, damage + 5, player, Attributes.ATTACK_DAMAGE);
+        checkValue(helper, attackSpeed * 1.4, player, Attributes.ATTACK_SPEED);
+        checkValue(helper, jump * 1.3, player, Attributes.JUMP_STRENGTH);
+        checkValue(helper, safeFall + 10, player, Attributes.SAFE_FALL_DISTANCE);
+        checkValue(helper, mining * 1.75, player, Attributes.BLOCK_BREAK_SPEED);
+        for (Holder<MobEffect> effect : EFFECTS) {
+            helper.assertTrue(player.hasEffect(effect) && player.getEffect(effect).isInfiniteDuration(),
+                    effect.getRegisteredName() + " is not permanent");
+        }
         finish(helper, player);
+    }
+
+    private static void effectsComeBack(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        takeEverything(player);
+        player.removeAllEffects();
+        // 疑似プレイヤーは自分ではtickしないので、直接呼ぶ
+        AbilityManager.tick(player);
+        for (Holder<MobEffect> effect : EFFECTS) {
+            helper.assertTrue(player.hasEffect(effect), effect.getRegisteredName() + " did not come back");
+        }
+        finish(helper, player);
+    }
+
+    private static void protectionReducesDamage(GameTestHelper helper) {
+        var sources = helper.getLevel().damageSources();
+        check(helper, 20.0F, AbilityManager.damageAfterProtection(0, sources.generic(), 20.0F), "level 0");
+        check(helper, 16.0F, AbilityManager.damageAfterProtection(5, sources.generic(), 20.0F), "level 5");
+        check(helper, 20.0F, AbilityManager.damageAfterProtection(5, sources.genericKill(), 20.0F), "kill command");
+        check(helper, 20.0F, AbilityManager.damageAfterProtection(5, sources.starve(), 20.0F), "starving");
+        helper.succeed();
     }
 
     private static void invalidChoiceIsIgnored(GameTestHelper helper) {
@@ -137,8 +195,8 @@ public final class AbilityGameTests {
 
     private static void maxedAbilitiesStopAppearing(GameTestHelper helper) {
         ServerPlayer player = player(helper, 0);
-        levelTo(player, 25);
-        for (int i = 0; i < 25; i++) {
+        levelTo(player, ALL_PICKS + 5);
+        for (int i = 0; i < ALL_PICKS + 5; i++) {
             AbilityData data = AbilityManager.get(player);
             for (Ability ability : data.offer()) {
                 helper.assertTrue(data.levelOf(ability) < ability.maxLevel(), "maxed ability offered");
@@ -153,16 +211,18 @@ public final class AbilityGameTests {
 
     private static void deathResets(GameTestHelper helper) {
         ServerPlayer player = player(helper, 0);
-        levelTo(player, 20);
-        for (int i = 0; i < 20; i++) {
-            AbilityManager.choose(player, 0);
-        }
+        double jump = player.getAttributeValue(Attributes.JUMP_STRENGTH);
+        takeEverything(player);
         ServerPlayer respawned = helper.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
         AbilityManager.update(respawned);
         AbilityData data = AbilityManager.get(respawned);
         check(helper, Map.of(), data.levels(), "levels after death");
         check(helper, 0, data.pendingPicks(), "picks after death");
         check(helper, 20.0F, respawned.getMaxHealth(), "max health after death");
+        checkValue(helper, jump, respawned, Attributes.JUMP_STRENGTH);
+        for (Holder<MobEffect> effect : EFFECTS) {
+            helper.assertTrue(!respawned.hasEffect(effect), effect.getRegisteredName() + " stayed after death");
+        }
         int level = respawned.experienceLevel;
         check(helper, level, data.highestLevel(), "new baseline");
         levelTo(respawned, level + 1);
@@ -172,10 +232,8 @@ public final class AbilityGameTests {
 
     private static void endReturnKeeps(GameTestHelper helper) {
         ServerPlayer player = player(helper, 0);
-        levelTo(player, 21);
-        for (int i = 0; i < 20; i++) {
-            AbilityManager.choose(player, 0);
-        }
+        takeEverything(player);
+        levelTo(player, ALL_PICKS + 1);
         AbilityData before = AbilityManager.get(player);
         ServerPlayer returned = helper.getLevel().getServer().getPlayerList().respawn(player, true, Entity.RemovalReason.CHANGED_DIMENSION);
         AbilityManager.update(returned);

@@ -15,5 +15,21 @@
   "screen.levelupabilities.new": "NEW",
   "screen.levelupabilities.upgrade": "Lv.%1$s → %2$s",
   "screen.levelupabilities.upgrade_max": "Lv.%1$s → 最大",
-  "screen.levelupabilities.hint": "クリックか1〜%1$sキーで選択／Escで後回し（%2$sで開き直す）"
+  "screen.levelupabilities.hint": "クリックか1〜%1$sキーで選択／Escで後回し（%2$sで開き直す）",
+  "ability.levelupabilities.haste": "迅速",
+  "ability.levelupabilities.haste.desc": "攻撃速度+8%%",
+  "ability.levelupabilities.leaping": "跳躍",
+  "ability.levelupabilities.leaping.desc": "ジャンプ力+10%%",
+  "ability.levelupabilities.feather_falling": "落下耐性",
+  "ability.levelupabilities.feather_falling.desc": "安全な高さ+2",
+  "ability.levelupabilities.protection": "守り",
+  "ability.levelupabilities.protection.desc": "受けるダメージ-4%%",
+  "ability.levelupabilities.mining": "採掘",
+  "ability.levelupabilities.mining.desc": "採掘速度+15%%",
+  "ability.levelupabilities.night_vision": "暗視",
+  "ability.levelupabilities.night_vision.desc": "暗い所が常に見える",
+  "ability.levelupabilities.fire_resistance": "火炎耐性",
+  "ability.levelupabilities.fire_resistance.desc": "炎と溶岩が効かない",
+  "ability.levelupabilities.water_breathing": "水中呼吸",
+  "ability.levelupabilities.water_breathing.desc": "水中で息が切れない"
 }
