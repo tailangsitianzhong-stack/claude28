@@ -18,12 +18,13 @@
 - Windows: `.\gradlew.bat build`
 - Mac / Linux: `./gradlew build`
 
-`build/libs/levelupabilities-1.0.0.jar` を、NeoForgeを入れたMinecraftの `mods` フォルダに入れる。
+`build/libs/levelupabilities-1.1.0.jar` を、NeoForgeを入れたMinecraftの `mods` フォルダに入れる。
 
 ## 遊び方
 
 - 経験値レベルが過去最高を超えるたびに、1回選べる（試すなら `/experience add @s 1 levels`）
-- カードはクリックか `1`〜`3` キーで選ぶ（開いた直後の0.4秒は反応しない）
+- 開くとスロットのように回り、左から順に止まる。回転中にクリックかキーを押すとすぐ止まる
+- 止まったら、クリックか `1`〜`3` キーで選ぶ（連打中は、手を止めて0.3秒たつまで選べない）
 - 一人用では自動で選択画面が開き、時間が止まる。Escで閉じても `K` キーで開き直せる
 - マルチでは自動で開かず、案内が出るので `K` キーで開く
 - 死亡すると能力はリセットされる

@@ -38,6 +38,7 @@ public class LevelUpAbilitiesClient {
     private static void clear() {
         offer = null;
         openWhenFree = false;
+        AbilityScreen.forgetRevealed();
     }
 
     private static void onOffer(OfferPayload payload, IPayloadContext context) {
