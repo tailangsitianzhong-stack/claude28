@@ -1,4 +1,4 @@
-"""match_edit.py <folder of the takes> <assets> <voice.wav> <out.mp4> [draft]: "one against one": cuts the takes, draws the gaze tracker, mixes the sounds of the game.
+"""match_edit.py <folder of the takes> <assets> <voice.wav> <out.mp4> [draft]: "one against one": cuts the takes, mixes the sounds of the game.
 
 <assets>: the game's own assets (indexes, objects), only read for its sounds. No music: that is added later. With MORE=4 (as they were filmed) the pictures of the fast takes are averaged, four for each one of the film."""
 import json, subprocess, sys
@@ -14,8 +14,8 @@ TAKES, ASSETS, VOICE, OUT = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], s
 FPS, R, W, H = 60, 48000, 1080, 1920
 DRAFT = len(sys.argv) > 5
 # take, from, to, how dark the day has become at its start and at its end
-CUTS = [("goal", 0, 2.35, 0, 0), ("gaze", 0, 3.3, 0, 0), ("dark", .08, 1.5, .0, .75), ("again", 0, 2.18, .55, .55), ("keep", .05, 1.62, .55, .55), ("oni", .28, 1.32, .75, 1), ("shot", .12, 1.1, .8, .8),
-        ("back", .0, 1.68, .7, .7), ("just", 0, 1.4, .7, .7), ("run1", .2, .85, .8, .8), ("run2", .03, .9, .8, .8), ("run3", 0, 1.2, .8, .8), ("flee", 0, 1.38, .75, .75), ("meet", 0, 2.58, .8, 1)]
+CUTS = [("goal", 0, 2.35, 0, 0), ("gaze", .1, 1.85, 0, 0), ("dark", .08, 1.5, .0, .75), ("again", 0, 2.18, .55, .55), ("keep", .05, 1.62, .55, .55), ("oni", .28, 1.32, .75, 1), ("shot", .12, 1.1, .8, .8),
+        ("back", .0, 1.68, .7, .7), ("just", 0, 1.4, .7, .7), ("run1", 0, .74, .8, .8), ("run2", .08, 1.7, .8, .8), ("run3", 0, 1.1, .8, .8), ("flee", 0, 1.38, .75, .75), ("meet", 0, 2.58, .8, 1)]
 START = {}
 TOTAL = 0
 for c in CUTS:
@@ -24,8 +24,6 @@ for c in CUTS:
 # what is in a take, and when (see match.py)
 KICK, NET, SHOT, PAST, BURST, RISE = 1.62, 1.86, .62, 1.08, 1.02, .68
 STAMPS = {"shot": .6, "meet": 1.}  # the blow itself: two pictures in black and white, from the tick of the game on
-RED, CYAN, GOLD, GREY = (255, 54, 68), (78, 230, 224), (255, 214, 51), (124, 135, 138)
-MONO, BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 INTER = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 
 
@@ -82,73 +80,6 @@ def graded(im, dark):
     return im
 
 
-def sight(d, x, y, r, c, wide=4):
-    """The sign of a gun sight."""
-    d.ellipse((x - r, y - r, x + r, y + r), outline=c, width=wide)
-    for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        d.line((x + a * r, y + b * r, x + a * r * .5, y + b * r * .5), fill=c, width=wide)
-
-
-def corners(d, x0, y0, x1, y1, n, c, wide):
-    for x, y, a, b in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
-        d.line((x, y, x + a * n, y), fill=c, width=wide)
-        d.line((x, y, x, y + b * n), fill=c, width=wide)
-
-
-@lru_cache(None)
-def aims():
-    k = match.gaze()
-    step = k.rate // 60
-    def on(p):
-        return np.array([k.seen(i, p[i:i + 1], 1080, 980)[0, :2] for i in range(0, k.n, step)])
-    return on(k.target)
-
-
-def tracker(k):
-    """The screen of the gaze tracker."""
-    t = k / 60
-    im = Image.new("RGB", (W, H), (7, 13, 15))
-    main = graded(film("gaze", k), 0)
-    fall = np.clip(np.minimum(np.arange(980), 979 - np.arange(980)) / 60, 0, 1)[:, None, None]
-    im.paste(Image.fromarray(np.clip(main * (.25 + .75 * fall), 0, 255).astype(np.uint8)), (0, 230))
-    d = ImageDraw.Draw(im)
-    small, big, name, stat = font(MONO, 30), font(BOLD, 54), font(BOLD, 44), font(BOLD, 36)
-    state = "track" if t < .56 else "lock" if t < 1.28 else "away" if t < 1.94 else "lock"
-    locks = 0 if t < .56 else 1 if t < 1.94 else 2
-    c = dict(track=GOLD, lock=RED, away=CYAN)[state]
-    top = dict(track=("SCANNING", CYAN), lock=("TARGET LOCKED" if locks == 1 else "DOUBLE LOCK", RED), away=("SCANNING", CYAN))[state]
-    d.text((45, 46), "GAZE TRACKER", font=small, fill=GREY)
-    d.text((W - 45, 46), "PARODY EDIT", font=small, fill=GREY, anchor="ra")
-    sight(d, 82, 150, 34, top[1], 5)
-    d.text((144, 150), top[0], font=big, fill=top[1], anchor="lm")
-    d.text((W - 45, 150), "00:%05.2f" % t, font=font(MONO, 48), fill=(232, 238, 238), anchor="rm")
-    corners(d, 43, 256, W - 43, 1184, 32, (135, 146, 148), 4)
-    x, y = aims()[min(k, len(aims()) - 1)] + [0, 230]
-    since = t - (0 if t < .56 else .56 if t < 1.28 else 1.28 if t < 1.94 else 1.94)
-    if y < 1180:
-        sight(d, x, y, 24, c, 4)
-        if state == "lock":
-            r = 42 + 60 * max(0, 1 - since / .1)
-            corners(d, x - r, y - r, x + r, y + r, 20, c, 5)
-    for x0, file, words, col, text in ((45, "gaze_it", "SEVEN", CYAN, "LOOKING AWAY"), (549, "gaze_he", "ME", c, dict(track="TRACKING", lock="TARGET LOCKED", away="LOOKING AWAY")[state])):
-        x1 = x0 + 486
-        d.text((x0 + 4, 1268), words, font=name, fill=(238, 242, 242), anchor="lm")
-        d.text((x1 - 8, 1271), "LOCKS %02d" % (locks if file == "gaze_he" else 0), font=small, fill=col, anchor="rm")
-        face = Image.fromarray(np.clip(graded(film(file, k), 0), 0, 255).astype(np.uint8)).resize((486, 364), Image.LANCZOS)
-        im.paste(face, (x0, 1333))
-        corners(d, x0, 1333, x1, 1697, 40, col, 8)
-        full = text == "TARGET LOCKED"
-        if full:
-            d.rectangle((x0, 1703, x1, 1777), fill=RED)
-        d.text((x0 + 20, 1740), text, font=stat, fill=(255, 255, 255) if full else col, anchor="lm")
-        sight(d, x1 - 40, 1740, 20, (255, 255, 255) if full else col, 4)
-    d.rectangle((43, 1815, W - 43, 1821), fill=(44, 52, 54))
-    d.rectangle((43, 1815, 43 + (W - 86) * (k + 1) / 198, 1821), fill=RED)
-    d.text((45, 1846), "SIMULATED GAZE", font=small, fill=GREY)
-    d.text((W - 45, 1846), "FRAME %03d / 198" % (k + 1), font=small, fill=GREY, anchor="ra")
-    return np.array(im).astype(np.float32)
-
-
 def picture(n):
     for take, a, b, d0, d1 in CUTS:
         long = round(b * FPS) - round(a * FPS)
@@ -157,28 +88,25 @@ def picture(n):
         n -= long
     k = round(a * FPS) + n
     t = k / FPS
-    if take == "gaze":
-        im = tracker(k)
-    else:
-        d = d0 + (d1 - d0) * np.clip(n / long * 1.25, 0, 1)
-        im = film(take, k)
-        if im.shape[0] != H:
-            im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
-        if take == "oni":
-            d = .75 if t < RISE - .02 else 1
-        im = graded(im, d)
-        if take == "oni" and RISE - .02 <= t < RISE + .05:
-            im = im * .25
-        if take in STAMPS and 0 <= k - round(STAMPS[take] * FPS) < 2:
-            first = k == round(STAMPS[take] * FPS)
-            g = cv2.GaussianBlur(im.mean(2), (0, 0), 2)
-            g = np.clip((g - np.median(g)) * 6 + 128, 0, 255)
-            im = np.repeat((g if first else 255 - g)[..., None], 3, 2)
+    d = d0 + (d1 - d0) * np.clip(n / long * 1.25, 0, 1)
+    im = film(take, k)
+    if im.shape[0] != H:
+        im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
+    if take == "oni":
+        d = .75 if t < RISE - .02 else 1
+    im = graded(im, d)
+    if take == "oni" and RISE - .02 <= t < RISE + .05:
+        im = im * .25
+    if take in STAMPS and 0 <= k - round(STAMPS[take] * FPS) < 2:
+        first = k == round(STAMPS[take] * FPS)
+        g = cv2.GaussianBlur(im.mean(2), (0, 0), 2)
+        g = np.clip((g - np.median(g)) * 6 + 128, 0, 255)
+        im = np.repeat((g if first else 255 - g)[..., None], 3, 2)
     if take == "just":
         for when, until, words in ((.3, .68, "bro"), (.68, 1.0, "it's just"), (1.0, 1.1, "foot\u2014")):
             if when <= t < until:
                 put(im, words, 76, 1330, edge=7)
-    put(im, "@Minefoot", 40, 1120 if take == "gaze" else round(H * .8), .8)
+    put(im, "@Minefoot", 40, round(H * .8), .8)
     return np.clip(im, 0, 255).astype(np.uint8)
 
 
@@ -278,19 +206,10 @@ def sound(wav):
     m.any("goal", NET + .01, "item/bundle/drop_contents", 3, 1., .8)
     m.any("goal", 2.24, "dig/cloth", 4, .35, .8)
 
-    for t, c in ((0, 1.), (.56, 1.5), (1.94, 1.5)):
-        m.play("gaze", t, "note/bit", .45, c)
-        if c > 1:
-            m.play("gaze", t + .08, "note/bit", .45, c * 1.34)
-    for t in (.14, .28, .42):
-        m.play("gaze", t, "note/hat", .35, 1.6)
-    for a, b, p in ((0, .56, 1.5), (.56, 1.28, 2.1), (1.94, 3.3, 2.1)):
-        m.play("gaze", a, "block/beacon/ambient", .5, p, lasts=b - a, rises=.03)
-    m.play("gaze", .56, "mob/guardian/curse", .18, 1.9, lasts=.7)
-    m.play("gaze", 1.28, "block/beacon/deactivate", .5, 1.7, lasts=.6)
-    m.play("gaze", 1.28, "block/beacon/ambient", .4, 1.2, lasts=.66, rises=.05)
-    for t in np.arange(2.45, 3.2, .22):
-        m.any("gaze", t, "dig/cloth", 4, .13, 1.5)
+    m.any("gaze", .36, "step/grass", 6, .4)
+    m.play("gaze", .5, "block/beacon/power1", .5, 1.8, lasts=.5, falls=.3)
+    m.play("gaze", .5, "mob/guardian/curse", .3, 1.9, lasts=.6, falls=.3)
+    m.play("gaze", .5, "block/beacon/ambient", .6, 2.1, lasts=1.35, rises=.03)
 
     m.play("dark", .45, "block/beacon/deactivate", 1., .55)
     for t in (.3, 1.0):
@@ -341,16 +260,14 @@ def sound(wav):
         m.play("just", PAST, name, loud, p)
     m.play("just", PAST - .05, "item/elytra/elytra_loop", .7, 1.5, lasts=.45, falls=.35)
 
-    for take, hits in (("run1", (.26, .36, .43, .5, .57, .62)), ("run2", (.15, .26, .36, .47, .57, .68, .79)), ("run3", (.05, .1, .2, .25, .35, .4, .48, .53, .64, .7, .78, .84, .94, .99, 1.08, 1.14))):
-        cut = next(c for c in CUTS if c[0] == take)
-        m.play(take, cut[1], "item/elytra/elytra_loop", .6, 1.5, lasts=cut[2] - cut[1], rises=.02)
+    for take in ("run1", "run2", "run3"):  # nobody is seen: the animals and the air tell it
+        hits = sorted({t / 20 for t, what in match.TAKES["f_" + take]().orders if what.startswith("!hit") and t >= 0})
         for j, t in enumerate(hits):
-            m.any(take, t, "entity/player/attack/strong", 6, .6, .9, (-1) ** j * .3)
-            m.any(take, t, "mob/slime/attack", 2, .6, .75, (-1) ** j * .3)
-    m.play("run1", .62, "mob/warden/sonic_boom2", .9, 1.3)
-    m.play("run2", .05, "entity/wind_charge/wind_burst3", .9, 1.)
-    for t in (0, .32, .6, .9):
-        m.play("run3", t, "mob/warden/sonic_boom4", .45, 1.5)
+            m.any(take, t, "entity/player/attack/strong", 6, .8, .9, (-1) ** j * .3)
+            m.any(take, t, "mob/slime/attack", 2, .8, .75, (-1) ** j * .3)
+    for take, t, loud, p in (("run1", .3, 1., 1.3), ("run2", .28, .9, 1.2), ("run2", .82, .9, 1.3), ("run3", .05, .6, 1.4), ("run3", .35, .6, 1.5), ("run3", .62, .7, 1.2)):
+        m.any(take, t, "mob/warden/sonic_boom", 4, loud, p)
+        m.any(take, t, "entity/wind_charge/wind_burst", 3, loud, .9)
     for n in ("shot", "back", "run1", "run2", "run3", "meet"):
         heard(m, n)
 

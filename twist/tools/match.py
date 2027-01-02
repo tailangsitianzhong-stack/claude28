@@ -1,14 +1,21 @@
-"""match.py <folder> [takes, or all] [folder for quick sheets]: "one against one": what happens in every take. See pitch.py for the measures and doll.py for the channels."""
-import sys
+"""match.py <folder> [takes, or all] [folder for quick sheets]: "one against one": what happens in every take. see pitch.py for the measures and doll.py for the channels."""
+import os, sys
 from pathlib import Path
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from doll import PX, Mover, at, keys, rot, smooth
 from pitch import BALL, MORE, CYAN, GOLD, RED, SEVEN, WHITE, Take, flight, unit
 
 ONI = len(SEVEN) - 1
 DARK = ONI - 1
 TAKES = {}
+LAND = gaussian_filter(np.fromfile(os.environ['LAND'], np.int8).reshape(241, 241).astype(float), 1.1)  # f_build writes it: the ground round the pitch
+
+
+def land(x, z):
+    """How high the ground is there."""
+    x, z = np.broadcast_arrays(np.asarray(x, float), z)
+    return map_coordinates(LAND, [z.ravel() + 120, x.ravel() + 120], order=1).reshape(x.shape)
 
 
 def take(f):
@@ -62,76 +69,27 @@ def goal():
     return k
 
 
-def sits(t, x, z, yaw, seed):
-    """On the ball, the arms on the knees."""
-    m = Mover(t, [(0, x, z)], yaw, seed=seed)
-    for a, v in dict(rl=80, ll=77, rk=82, lk=78, rlo=22, llo=24, lean=14, ra=36, la=40, re=44, le=40, rao=-4, lao=-4).items():
-        m.c[a] += v - m.c[a][0] * 0
-    return m
-
-
-def staring(name, view):
-    """The one with the white skin does what the man in the clip does: looks over, is caught, looks away, looks over again, the hand at his chin."""
-    k = Take(name, 3.3, seed=4)
-    t = k.t
-    wx, wz, sx, sz = -.62, 8.4, .68, 7.35
-    he = sits(t, wx, wz, [(0, 188), (3.3, 188)], 5)
-    it = Mover(t, [(0, sx, sz)], [(0, 186), (3.3, 186)], seed=6)
-    for a, v in dict(rl=104, ll=112, rk=112, lk=124, rlo=10, llo=12, lean=20, ra=58, la=62, re=32, le=28, rao=2, lao=2).items():
-        it.c[a] += v
-    it.act(0, (0, dict(headp=34, heady=190)), (.7, dict(headp=32, heady=184)), (1.0, dict(headp=12, heady=160)), (1.7, dict(headp=10, heady=158)), (2.0, dict(headp=22, heady=188)), (3.3, dict(headp=27, heady=190)))
-    it.parts()
-    goals = [(0, 200, 4), (.42, 204, 3), (.56, 221, 8), (1.18, 223, 10), (1.32, 192, 27), (1.52, 168, 31), (1.86, 171, 28), (1.98, 219, 9), (2.5, 223, 5), (2.9, 220, 10), (3.3, 222, 7)]
-    he.act(0, *[(s, dict(heady=a, headp=b)) for s, a, b in goals])
-    he.act(0, (0, dict(chest=0, lean=15)), (.56, dict(chest=-10, lean=12)), (1.18, dict(chest=-11, lean=13)), (1.45, dict(chest=4, lean=20)), (1.9, dict(chest=2, lean=19)), (2.02, dict(chest=-9, lean=16)), (3.3, dict(chest=-10, lean=17)))
-    rub = lambda s: 5 * np.sin(2 * np.pi * 2.3 * s)
-    he.act(2.12, (0, dict(ra=40, re=46, rao=-4, rat=0)), (.2, dict(ra=76, re=126, rao=-8, rat=26)), *[(s, dict(ra=78 + rub(s) * .5, re=134 + rub(s), rao=-9, rat=28)) for s in np.arange(.3, 1.2, .11)])
-    he.parts()
-    k.ball(put(wx + 0 * t, BALL, wz))
-    if view == 'both':
-        k.camera((keys(t, (0, .05), (3.3, -.02)), 1.12, keys(t, (0, 3.55), (3.3, 3.8))), (keys(t, (0, .03), (3.3, .0)), .86, 8.0), lens=39, held=.8)
-    elif view == 'he':
-        k.camera((-.3, 1.3, 6.45), (wx - .02, 1.22, wz - .15), lens=28, held=.9)
-    else:
-        k.camera((.45, 1.05, 5.4), (sx - .02, .95, sz - .2), lens=28, held=.9)
-    if view == 'both':
-        face = np.mean(it.eyes(up=3.6), 0)
-        ground = put(-.95 + .12 * np.sin(t * 2), .02, 7.3)
-        on = [(0, GOLD), (.56, RED), (1.28, CYAN), (1.94, RED)]
-        target = np.where((t < 1.28)[:, None] | (t >= 1.94)[:, None], face, ground)
-        for a in (1.28, 1.94):  # the eyes jump
-            w = smooth(t, a - .03, a + .07)[:, None]
-            other = ground if a == 1.28 else face
-            before = face if a == 1.28 else ground
-            m = (t > a - .03) & (t < a + .07)
-            target[m] = (before + (other - before) * w)[m]
-        target = target + put(.05 * np.sin(t * 5), .04 * np.sin(t * 7), 0) * (t < .56)[:, None]
-        def colour(i):
-            c = [c for a, c in on if t[i] >= a][-1]
-            a = [a for a, c in on if t[i] >= a][-1]
-            return c, min(1, (t[i] - a) / .04 + .3) * (1 + .12 * np.sin(t[i] * 90))
-        k.net(20)
-        k.rays(he, colour, target)
-        k.target = target
-    k.doll(he, WHITE)
-    k.doll(it, SEVEN)
-    k.both = he, it
-    return k
-
-
 @take
 def gaze():
-    return staring('f_gaze', 'both')
-
-
-@take
-def gaze_he():
-    return staring('f_gaze_he', 'he')
-
-
-@take
-def gaze_it():
-    return staring('f_gaze_it', 'it')
+    """He stands beside him and looks at him, and light comes out of his eyes."""
+    k = Take('f_gaze', 1.9, seed=4)
+    t, T = k.t, .5
+    wx, wz, sx, sz = -.52, 11.6, .6, 11.0
+    he = Mover(t, [(0, wx, wz)], [(0, 184), (1.9, 184)], seed=5)
+    he.act(0, (0, dict(heady=188, headp=2, rao=3, lao=3)), (.26, dict(heady=190, headp=3)), (.4, dict(heady=229, headp=13)), (1.1, dict(heady=231, headp=14)), (1.9, dict(heady=230, headp=13)))
+    he.parts()
+    it = Mover(t, [(0, sx, sz)], [(0, 182), (1.9, 182)], crouch=30, seed=6)
+    it.act(0, (0, dict(headp=34, heady=180, lean=30, ra=18, la=16, re=20, le=18, rao=8, lao=8)), (.75, dict(headp=30, heady=180)), (1.0, dict(headp=18, heady=170)), (1.9, dict(headp=20, heady=169)))
+    it.parts()
+    k.camera((keys(t, (0, .12), (1.9, .06)), 1.42, keys(t, (0, 7.2), (1.9, 7.6))), (.09, 1.12, 11.4), lens=52, held=.8)
+    k.net(20)
+    face = np.mean(it.eyes(up=3.6), 0) + put(.05 * np.sin(t * 5), .04 * np.sin(t * 7), 0)
+    eyes = np.mean(he.eyes(), 0)
+    far = smooth(t, T, T + .07)[:, None]  # it takes a moment until it is there
+    k.rays(he, lambda i: (RED, 0 if t[i] < T else min(1, (t[i] - T) / .03) * (1 + .12 * np.sin(t[i] * 90))), eyes + (face - eyes) * np.maximum(far, .03))
+    k.doll(he, WHITE)
+    k.doll(it, SEVEN)
+    return k
 
 
 @take
@@ -349,28 +307,56 @@ def sprint(t, way, yaw=None, seed=30, lean=22):
     return m
 
 
-HERD = 'cow pig sheep chicken cow sheep pig horse cow chicken sheep pig goat cow'.split()
-MEAT = dict(cow='beef leather beef', pig='porkchop porkchop', sheep='mutton white_wool mutton', chicken='chicken feather feather', horse='leather beef', goat='mutton beef')
+MEAT = dict(cow='beef leather beef', pig='porkchop porkchop', sheep='mutton white_wool mutton', chicken='chicken feather feather', horse='leather beef')
 BLOOD = 'minecraft:block{block_state:"minecraft:redstone_block"}'
 
 
-def herd(k, where, t_of, way, kinds=HERD, first=0):
-    """Animals of the game stand there; each of them is hit at its moment."""
-    for j, (x, z) in enumerate(where):
-        kind = kinds[(j + first) % len(kinds)]
+def herd(k, where, t_of, way):
+    """Animals of the game live out there: (x, z, kind); each of them is hit at its moment."""
+    for j, (x, z, kind) in enumerate(where):
         k.order(-1, f'!mob {x:.2f} 0 {z:.2f} {k.rng.uniform(-180, 180):.0f} {kind}')
-        T = t_of(j, x, z)
-        if 0 <= T < k.n / k.rate - .05:
-            vx, vy, vz = way(j)
-            y = 0
-            k.order(T, f'!hit {x:.2f} {y + 1} {z:.2f} 1.3 {vx:.2f} {vy:.2f} {vz:.2f}')
+        T = t_of(x, z)
+        if T is not None and T < k.n / k.rate - .05:
+            vx, vy, vz = way(j, T)
+            y = float(land(x, z))
+            k.order(T, f'!hit {x:.2f} {y + 1:.2f} {z:.2f} 1.3 {vx:.2f} {vy:.2f} {vz:.2f}')
             k.order(T, f'!meat {x:.2f} {y + .8:.2f} {z:.2f} 5 0.22 {vx * .55:.2f} {vy * .8:.2f} {vz * .55:.2f} {MEAT[kind]}')
-            k.dust(T, x, z, 34, .4, .3, BLOOD, .9)
-            k.dust(T, x, z, 6, .4, .08, 'minecraft:poof', .8)
+            k.dust(T, x, z, 34, .4, .3, BLOOD, y + .9)
+            k.dust(T, x, z, 6, .4, .08, 'minecraft:poof', y + .8)
 
 
-def storm(k, it, strong=1., cone=True):
-    """What the air does around him."""
+def flock(rng, kind, many, x, z, wide=2.2):
+    """They keep together, as they do."""
+    return [(x + rng.normal(0, wide), z + rng.normal(0, wide), kind) for _ in range(many)]
+
+
+def passes(k, it, near=1.5):
+    """When does he come by?"""
+    def when(x, z):
+        d = np.hypot(it.c['x'] - x, it.c['z'] - z)
+        return float(k.t[np.argmin(d)]) if d.min() < near else None
+    return when
+
+
+def thrown(k, it, far=1.):
+    """Where to does he knock them? With him, and to the side."""
+    vx, vz = (np.gradient(it.c[a], k.t[1]) for a in 'xz')
+    def way(j, T):
+        i = min(int(T * k.rate), k.n - 1)
+        d = np.array([vx[i], vz[i]]) / max(1, np.hypot(vx[i], vz[i]))
+        s = (.6, -.5, .35, -.7, .15)[j % 5]
+        return d[0] * far - d[1] * s, .55 + .1 * (j % 4), d[1] * far + d[0] * s
+    return way
+
+
+def over(it):
+    """He runs over the hills."""
+    it.c['y'][:] = gaussian_filter1d(land(it.c['x'], it.c['z']), .03 / it.t[1], mode='nearest')
+    it.parts()
+
+
+def storm(k, it, strong=1.):
+    """What the air does around him; he himself is too fast to be seen."""
     t, c = k.t, it.c
     v = put(*(np.gradient(c[a], t[1]) for a in 'xyz'))
     for i in range(k.n):
@@ -378,105 +364,100 @@ def storm(k, it, strong=1., cone=True):
         if s < 12:
             continue
         d, p = v[i] / s, np.array([c['x'][i], c['y'][i] + 1.1, c['z'][i]])
-        if cone:
-            for j in range(5):
-                u = ((t[i] * 7 + j / 5) % 1)
-                k.ring(i, p + d * (.8 - 3.4 * u), d, .2 + 1.7 * u, .5 + 2.3 * u, (255, 255, 255), .42 * strong * (1 - u) * min(1, u * 6))
-        for j, (dx, dy, col) in enumerate(((.25, .5, (255, 200, 40)), (-.25, .5, (255, 200, 40)), (0, .05, RED), (.3, -.5, RED), (-.3, -.5, (20, 150, 90)))):
-            side = np.array([d[2], 0, -d[0]])
-            q = p + side * dx + [0, dy, 0]
-            k.band(i, q - d * min(7, s * .16), q, .14, col, .75 * strong, fades=(0, 1))
+        for j in range(5):
+            u = ((t[i] * 9 + j / 5) % 1)
+            k.ring(i, p + d * (.8 - 3.4 * u), d, .2 + 1.7 * u, .5 + 2.3 * u, (255, 255, 255), .4 * strong * (1 - u) * min(1, u * 6))
+
+
+def trail(k, it, until, wide=.4):
+    """Only the earth he has torn out tells where he was."""
+    for a in np.arange(0, until, .0125):
+        i = min(int(a * k.rate), k.n - 1)
+        k.dust(a, it.c['x'][i], it.c['z'][i], 9, wide, .25, y=it.c['y'][i] + .1)
 
 
 @take
 def run1():
-    """Towards us, right through them."""
-    k = Take('f_run1', .85, blur=True, seed=1)
+    """Up the hill behind the goal the animals live; something comes through them."""
+    k = Take('f_run1', .8, blur=True, seed=1)
     t = k.t
-    way = [(0, 1.9, 19.3), (.7, .75, -12.5), (.85, .6, -19)]
-    it = sprint(t, way, seed=31)
-    it.look((.5, 1.5, it.c['z'] - 6))
-    it.parts()
-    z = it.c['z']
-    when = lambda q: float(t[np.argmax(z <= q + .5)])
-    spots = [(2.1, 14.5), (1.2, 11), (2.2, 7), (.9, 3.5), (1.9, 0), (.8, -3.5), (1.6, -6.5), (-2.6, -2), (5, -3.5), (-2.2, 6), (4.4, 6), (-4.5, 2)]
-    herd(k, spots, lambda j, x, q: when(q) if j < 7 else 99, lambda j: ((-.55, .8, .5, -.7, .75, -.6, .6)[j % 7], .55 + .1 * (j % 3), -1.0), first=0)
-    k.camera((-.45, keys(t, (0, .7), (.95, .8)), -12.4), (keys(t, (0, 1.2), (.6, .9), (.95, .8)), keys(t, (0, 1.3), (.95, 1.15)), 0), lens=66, held=1.3, shakes=((.2, .4), (.35, .6), (.5, .9), (.68, 1.6)))
+    it = sprint(t, [(0, 5.5, 20), (.1, 5, 30), (.38, 1.2, 57), (.5, .8, 70), (.8, .8, 100)], seed=31)
+    over(it)
+    r = k.rng
+    kinds = 'sheep sheep cow pig sheep cow pig sheep'.split()
+    where = [(float(np.interp(z, it.c['z'], it.c['x'])) + r.uniform(-.7, .7), z, kind) for z, kind in zip((35, 38, 41, 44, 46.5, 49, 51.5, 54), kinds)]
+    where += flock(r, 'cow', 3, -5, 45, 1.6) + flock(r, 'pig', 2, -3.2, 51, .8) + flock(r, 'chicken', 3, 4.5, 53, .8)
+    herd(k, where, passes(k, it, 1.3), thrown(k, it))
+    y = float(land(-.3, 60.5))
+    k.camera((-.5, y + keys(t, (0, 2.3), (.8, 2.4)), 60.5), (keys(t, (0, 1.3), (.8, 1.2)), y + keys(t, (0, -.6), (.3, -.4), (.8, .5)), 48), lens=64, held=1.3, shakes=((.2, .5), (.28, .9), (.4, 1.8)))
     storm(k, it)
+    trail(k, it, .42)
     k.net(20)
-    k.doll(it, SEVEN, ONI)
-    for q in range(18, -13, -2):
-        k.dust(when(q), it.c['x'][np.argmax(z <= q)], q, 20, .4, .25)
     return k
 
 
 @take
 def run2():
-    """Beside him: the animals come and go."""
-    k = Take('f_run2', .95, blur=True, seed=2)
+    """Behind him, out there, they fly: left, and when he has turned his head, right. There is nobody."""
+    k = Take('f_run2', 1.75, blur=True, seed=2)
     t = k.t
-    it = sprint(t, [(0, -3.6, -21), (.95, -3.0, 21.5)], seed=33)
-    it.look((-3.2, 1.5, it.c['z'] + 8))
-    it.parts()
-    z = it.c['z']
-    when = lambda q: float(t[np.argmax(z >= q - .5)])
-    spots = [(-3.7, -14), (-3.1, -9), (-3.6, -4.5), (-3.0, .5), (-3.5, 5), (-3.1, 10), (-3.4, 15), (-8, -10), (-8.5, -1), (-8, 8)]
-    herd(k, spots, lambda j, x, q: when(q) if j < 7 else 99, lambda j: ((.7, -.35, .55, .25, -.4, .6, .3)[j % 7], .5 + .12 * (j % 3), 1.5), first=3)
-    k.camera((keys(t, (0, 1.5), (.95, .9)), 1.35, z + keys(t, (0, 2.2), (.95, 1.0))), (-3.4, 1.05, z + keys(t, (0, .9), (.95, .5))), lens=58, held=1.3, shakes=[(when(q), .8) for _, q in spots[:7]])
-    storm(k, it)
-    k.doll(it, SEVEN, ONI)
-    for q in range(-20, 21, 2):
-        k.dust(when(q), it.c['x'][np.argmax(z >= q)], q, 18, .35, .22)
+    bursts = ((.28, -1), (.82, 1))
+    he = Mover(t, [(0, -.1, 12.3), (1.75, .05, 12.0)], [(0, 184), (.45, 186), (.72, 236), (1.02, 232), (1.3, 128), (1.75, 122)], seed=33)
+    he.act(0, (0, dict(headp=4, heady=184, ra=6, la=8, re=18, le=16, rao=10, lao=10)), (.4, dict(heady=186)), (.55, dict(heady=284, headp=-2)), (.96, dict(heady=288, headp=-4)), (1.14, dict(heady=70, headp=-2)), (1.75, dict(heady=66, headp=-3)))
+    he.act(.42, (0, dict(ra=6, la=8, rao=10, lao=10, re=18, le=16)), (.16, dict(ra=20, la=24, rao=22, lao=24, re=50, le=46)), (.9, dict(ra=24, la=22, rao=20, lao=22, re=60, le=56)))
+    he.parts()
+    k.camera((keys(t, (0, .1), (1.75, .05)), 1.5, keys(t, (0, 7.6), (1.75, 8.2))), (0, keys(t, (0, 1.75), (1.75, 1.8)), 12), lens=50, held=1., shakes=[(a + .03, 1.) for a, _ in bursts])
+    r = k.rng
+    for T, side in bursts:
+        m = sprint(t, [(0, 3 * side, 24), (T - .03, 3 * side, 24), (T + .13, 11.5 * side, 43), (1.8, 11.5 * side, 43.2)], seed=34)
+        over(m)
+        where = []
+        for u, kind in zip(np.linspace(.15, .95, 6), ('sheep', 'cow', 'sheep', 'pig', 'cow', 'sheep')):
+            i = int((T - .03 + .16 * u) * k.rate)
+            where.append((m.c['x'][i] + r.uniform(-.6, .6), m.c['z'][i] + r.uniform(-.6, .6), kind))
+        herd(k, where, passes(k, m, 1.3), lambda j, T, side=side: ((side * .35, -.3, side * -.2, .25)[j % 4], .95 + .12 * (j % 3), -.25))
+        storm(k, m)
+        for u in np.linspace(0, 1, 14):
+            i = int((T - .03 + .16 * u) * k.rate)
+            k.dust(T - .03 + .16 * u, m.c['x'][i], m.c['z'][i], 24, .5, .35, y=m.c['y'][i] + .1)
+    k.net(20)
+    k.doll(he, WHITE)
     return k
 
 
 @take
 def run3():
-    """From above: one line after the other, and he in the middle."""
-    k = Take('f_run3', 1.25, blur=True, seed=3)
+    """From above: the goal, and behind it the whole hill; one line after the other through it."""
+    k = Take('f_run3', 1.15, blur=True, seed=3)
     t = k.t
-    turns = [(0, -8, -6.5), (.17, 7.5, -4.5), (.32, -7.5, -1.5), (.44, -6.5, 5.5), (.6, 7.5, 3.8), (.74, 6.5, 10), (.9, -8, 8.5), (1.03, -6.5, 14.5), (1.25, 9, 13)]
+    turns = [(0, 5, 24), (.05, 11, 30), (.15, -11, 34), (.25, 12, 39), (.35, -12, 44), (.45, 12, 49), (.55, -13, 54), (.68, 14, 60), (1.15, 60, 90)]
     path = []
     for (a, x0, z0), (b, x1, z1) in zip(turns, turns[1:]):
         path += [(a, x0, z0), (a + (b - a) * .5, (x0 + x1) / 2, (z0 + z1) / 2)]
     path.append(turns[-1])
     it = sprint(t, path, seed=35, lean=26)
-    it.parts()
-    he = Mover(t, [(0, .2, 1.8), (1.25, .1, 2.0)], [(0, 0), (.2, 20), (.4, -60), (.62, -20), (.8, 90), (1.0, 20), (1.25, -50)], seed=36)
-    he.act(0, (0, dict(ra=60, la=64, re=96, le=92)), (1.25, dict(ra=62, la=60, re=100, le=96)))
+    over(it)
+    he = Mover(t, [(0, .2, 12.5), (1.15, .15, 12.2)], [(0, 10), (1.15, -6)], seed=36)
+    he.act(0, (0, dict(heady=-50, headp=-8, ra=10, la=12, re=30, le=26, rao=14, lao=14)), (.3, dict(heady=-52)), (.42, dict(heady=48)), (.72, dict(heady=50)), (.84, dict(heady=-40)), (1.15, dict(heady=-44)))
     he.parts()
-    xz = put(it.c['x'], it.c['z'])
-    spots, rng = [], np.random.default_rng(5)
-    for (a, x0, z0), (b, x1, z1) in zip(turns, turns[1:]):
-        for u in (.25, .55, .82):
-            spots.append((x0 + (x1 - x0) * u, z0 + (z1 - z0) * u))
-    def when(j, x, q):
-        d = np.hypot(xz[:, 0] - x, xz[:, 1] - q)
-        return float(t[np.argmin(d)])
-    def way(j):
-        (a, x0, z0), (b, x1, z1) = turns[j // 3], turns[j // 3 + 1]
-        d = np.array([x1 - x0, z1 - z0]) / np.hypot(x1 - x0, z1 - z0)
-        return d[0] * .9 + rng.normal(0, .2), .75, d[1] * .9 + rng.normal(0, .2)
-    herd(k, spots, when, way, first=1)
-    k.camera((keys(t, (0, 2.5), (1.25, 1.2)), keys(t, (0, 14.5), (1.25, 12.5)), keys(t, (0, -16), (1.25, -13.5))), (keys(t, (0, .3), (1.25, .2)), 0, keys(t, (0, 5.0), (1.25, 5.8))), lens=70, held=1.2, shakes=[(a, .7) for a, _, _ in turns[1:]])
-    for i in range(k.n):  # where he has been still glows
-        past = (t <= t[i]) & (t > t[i] - .42)
-        q = np.nonzero(past)[0][::max(1, k.rate // 60)]
-        for a, b in zip(q[:-1], q[1:]):
-            w = 1 - (t[i] - t[b]) / .42
-            for y, c in ((.9, RED), (.35, (255, 190, 60))):
-                k.band(i, np.array([xz[a, 0], y, xz[a, 1]]), np.array([xz[b, 0], y, xz[b, 1]]), .17, c, .7 * w * w)
-    storm(k, it, .8)
+    x, y, z = it.c['x'], it.c['y'], it.c['z']
+    r, where = k.rng, []
+    kinds = ('sheep', 'cow', 'pig', 'sheep', 'cow', 'sheep', 'pig')
+    for j, ((a, x0, z0), (b, x1, z1)) in enumerate(zip(turns[:-1], turns[1:-1])):
+        for u in ((.5,) if j == 0 else (.2, .4, .6, .8)):
+            i = min(k.n - 1, int((a + (b - a) * u) * k.rate))
+            where.append((x[i] + r.uniform(-.6, .6), z[i] + r.uniform(-.6, .6), kinds[(j + (u > .5)) % 7]))
+    where += flock(r, 'chicken', 4, -3, 27, 1.2) + flock(r, 'cow', 3, -4, 68, 2)
+    herd(k, where, passes(k, it, 1.3), thrown(k, it))
+    k.camera((keys(t, (0, 1.5), (1.15, .6)), keys(t, (0, 15.5), (1.15, 16.5)), keys(t, (0, -1), (1.15, 1.5))), (keys(t, (0, .3), (1.15, .2)), keys(t, (0, .3), (1.15, 1.)), 36), lens=56, held=1.2, shakes=[(a, .6) for a, *_ in turns[1:-1]])
+    storm(k, it)
+    trail(k, it, .7, .5)
     k.net(20)
-    k.net(-20, hole=(-.9, 1.75, 1.15))
     k.doll(he, WHITE)
-    k.doll(it, SEVEN, ONI)
-    for s in np.arange(0, 1.25, .025):
-        x, q = xz[min(int(s * k.rate), k.n - 1)]
-        k.dust(s, x, q, 16, .4, .2)
-    for a, x, q in turns[1:]:
-        k.dust(a, x, q, 50, .7, .4)
-        k.dust(a, x, q, 8, .5, .08, 'minecraft:poof', .3)
+    for a, *_ in turns[1:-1]:
+        i = int(a * k.rate)
+        k.dust(a, x[i], z[i], 50, .7, .4, y=y[i] + .1)
+        k.dust(a, x[i], z[i], 8, .5, .08, 'minecraft:poof', y[i] + .3)
     return k
 
 
@@ -494,8 +475,6 @@ def flee():
     k.camera((keys(t, (0, -.5), (1.45, -.35)), keys(t, (0, 1.35), (1.45, 1.45)), z - keys(t, (0, 2.9), (1.45, 2.3))), (keys(t, (0, .1), (1.45, -.05)), 1.25, z + .5), lens=62, held=2.6)
     k.net(20)
     k.doll(he, WHITE)
-    for j, (x, q, item) in enumerate(((3, 9, 'beef'), (-4, 8, 'porkchop'), (2, 12, 'mutton'), (-2, 6, 'chicken'), (5, 5, 'beef'), (-6, 12, 'leather'), (1.5, 7, 'beef'), (-3, 3, 'mutton'), (4, 2, 'porkchop'), (-5, 0, 'beef'))):
-        k.order(-1, f'!meat {x} 0.5 {q} 3 0.05 0 0 0 {item}')
     for s in np.arange(0, 1.4, .25):
         k.dust(s, he.c['x'][int(s * k.rate)], he.c['z'][int(s * k.rate)], 6, .15, .06)
     return k
