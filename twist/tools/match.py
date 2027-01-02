@@ -113,7 +113,7 @@ def staring(name, view):
         k.net(20)
         k.rays(he, colour, target)
         k.target = target
-    k.doll(he, WHITE, 3 * (t >= 2.3))
+    k.doll(he, WHITE)
     k.doll(it, SEVEN)
     k.both = he, it
     return k
@@ -302,7 +302,7 @@ def back():
     he.parts()
     k.camera((keys(t, (0, .05), (.8, -.1), (1.75, -.15)), keys(t, (0, 1.72), (1.75, 1.85)), keys(t, (0, 6.5), (1.75, 7.1))), (keys(t, (0, .35), (.8, .12), (.95, .1), (1.22, -.06), (1.75, -.08)), keys(t, (0, 1.5), (.95, 1.5), (1.22, 1.72), (1.75, 1.74)), 3.9), lens=keys(t, (0, 52), (.95, 49), (1.22, 27), (1.75, 25)), held=1.1, shakes=((0, .7),))
     k.net(-20, [(0, -.9, 1.8, 1.0)], hole=(-.9, 1.75, 1.15))
-    k.doll(he, WHITE, 2 * (t > .3))
+    k.doll(he, WHITE)
     k.order(0, '!break -0.9 1.5 -24.5 2.6 0.45 0 0.35 0.2')
     k.order(0, '!break -1 3.4 -20 1.2 0.35 0 0.3 0.3')
     k.order(0, '!bang -0.9 1.2 -23.5 2')
@@ -334,9 +334,7 @@ def just():
             w = np.exp(-max(s, 0) * 7)
             for y, c in ((1.62, (255, 190, 20)), (1.05, RED), (.5, (20, 140, 80))):
                 k.band(i, np.array([max(x - 16, -14.), y, 0]), np.array([x, y, 0]), .3, c, .5 * w)
-    v = t - (T - .78)  # match_voice.py: "Bro, it's just foot" lasts .78 s
-    talk = sum(((v > a) & (v < b)).astype(int) for a, b in ((.07, .36), (.45, .55), (.71, .9)))
-    k.doll(he, WHITE, np.where(t > T + .03, 2, np.where(talk, 1, 0)))
+    k.doll(he, WHITE)
     k.doll(it, SEVEN, ONI, there=(t > T - .07) & (t < T + .15))
     for j, x in enumerate(np.linspace(-9, 9, 9)):
         k.dust(T + .013 * j, x, -.1, 20, .4, .25)
@@ -471,7 +469,7 @@ def run3():
     storm(k, it, .8)
     k.net(20)
     k.net(-20, hole=(-.9, 1.75, 1.15))
-    k.doll(he, WHITE, 2)
+    k.doll(he, WHITE)
     k.doll(it, SEVEN, ONI)
     for s in np.arange(0, 1.25, .025):
         x, q = xz[min(int(s * k.rate), k.n - 1)]
@@ -495,7 +493,7 @@ def flee():
     z = gaussian_filter1d(he.c['z'], 10, mode='nearest')
     k.camera((keys(t, (0, -.5), (1.45, -.35)), keys(t, (0, 1.35), (1.45, 1.45)), z - keys(t, (0, 2.9), (1.45, 2.3))), (keys(t, (0, .1), (1.45, -.05)), 1.25, z + .5), lens=62, held=2.6)
     k.net(20)
-    k.doll(he, WHITE, 2)
+    k.doll(he, WHITE)
     for j, (x, q, item) in enumerate(((3, 9, 'beef'), (-4, 8, 'porkchop'), (2, 12, 'mutton'), (-2, 6, 'chicken'), (5, 5, 'beef'), (-6, 12, 'leather'), (1.5, 7, 'beef'), (-3, 3, 'mutton'), (4, 2, 'porkchop'), (-5, 0, 'beef'))):
         k.order(-1, f'!meat {x} 0.5 {q} 3 0.05 0 0 0 {item}')
     for s in np.arange(0, 1.4, .25):
@@ -562,7 +560,7 @@ def meet():
             if s < .06:
                 k.spot(i, np.array([0, .95, -6.1]), 1.7, (255, 245, 235), .9 * (1 - s / .06))
     k.net(-20, hole=(-.9, 1.75, 1.15))
-    k.doll(he, WHITE, 2, there=t < T)
+    k.doll(he, WHITE, there=t < T)
     k.doll(it, SEVEN, ONI)
     k.dust(.12, 0, -6.2, 24, .25, .1)
     for y in (.4, 1, 1.5):

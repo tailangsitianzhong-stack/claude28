@@ -12,7 +12,7 @@ MORE = int(os.environ.get('MORE', 1))
 BALL = .235
 RED, GOLD, CYAN = (255, 45, 70), (255, 214, 50), (60, 230, 240)
 SEVEN = ['seven'] + [f'dark{i}' for i in range(1, 7)] + ['oni']  # the face gets darker step by step
-WHITE = ['friend', 'friend_talk', 'friend_fear', 'friend_smug']
+WHITE = ['friend']
 LAND = None
 
 

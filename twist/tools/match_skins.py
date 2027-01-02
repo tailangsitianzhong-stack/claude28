@@ -1,4 +1,4 @@
-"""match_skins.py <skins> <demon.png> <folder>: the two of "one against one": the one in red, whose face gets dark in six steps and then is the demon's; the white one talks, is afraid, is pleased."""
+"""match_skins.py <skins> <demon.png> <folder>: the two of "one against one": the white one, whose face never changes, and the one in red, whose face gets dark in six steps and then is the demon's."""
 import shutil, sys
 from pathlib import Path
 import cv2
@@ -24,17 +24,3 @@ for i in range(1, 7):  # from the hair down
         k = np.clip(part * 2.1 - down / 7 * 1.1, 0, 1)
         im[y, :, :3] = im[y, :, :3] * (1 - k) + last[y, :, :3] * k
     cv2.imwrite(str(out / f'dark{i}.png'), im.round().astype(np.uint8))
-
-
-def face(name, rows):
-    im = friend.copy()
-    for y, r in enumerate(rows):
-        for x, c in enumerate(r):
-            im[8 + y, 8 + x, :3] = {'.': 255, '#': 8, 'r': (40, 30, 150), 'b': (235, 200, 150)}[c]
-    cv2.imwrite(str(out / f'{name}.png'), im)
-
-
-# as it is: .....###  ###.....  ..#..#..  ..#..#..  ..#..#..  ........  ..####..  ..####..
-face('friend_talk', ['.....###', '###.....', '..#..#..', '..#..#..', '..#..#..', '..####..', '..#rr#..', '..####..'])
-face('friend_fear', ['..#..#..', '.#....#.', '........', '..#..#..', '..#..#..', '........', '..####..', '.######.'])
-face('friend_smug', ['.....###', '###.....', '........', '..#..#..', '..#..#..', '......#.', '..####..', '........'])
