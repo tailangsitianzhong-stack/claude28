@@ -29,6 +29,8 @@ final class Takes {
 						new Town(stage, this).run(name);
 					} else if (name.startsWith("c_")) {
 						new Chess(stage, this).run(name);
+					} else if (name.startsWith("f_")) {
+						new Match(stage, this).run(name);
 					} else if (name.startsWith("h_")) {
 						new House(stage, this).run(name);
 					} else {
