@@ -25,7 +25,7 @@ for c in CUTS:
 KICK, NET, SHOT, PAST, BURST, RISE, CLASP, TURN = 1.62, 1.86, .62, 1.08, 1.02, .68, 1.52, 2.7
 STAMPS = {"shot": .6, "meet": 1.}  # the blow itself: two pictures in black and white, from the tick of the game on
 # "meet" is only seen in between, again and again, and what then comes at the end is "shake": before which picture of the film; and which pictures of "meet" it is
-FLASHES = [round(t * FPS) for t in (0, 3.47, 4.4, 6.05, 8.25, 10.25, 15.77)]
+FLASHES = [round(t * FPS) for t in (0, 6.05, 10.25, 15.77)]
 FLASH = range(START["meet"] + 56, START["meet"] + 80)
 END = START["meet"]
 ALL = [m for n in [*range(END), *range(START["shake"], TOTAL)] for m in ([*FLASH] if n in FLASHES else []) + [n]]
