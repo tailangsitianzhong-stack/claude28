@@ -15,19 +15,20 @@ FPS, R, W, H = 60, 48000, 1080, 1920
 DRAFT = len(sys.argv) > 5
 # take, from, to, how dark the day has become at its start and at its end
 CUTS = [("goal", 0, 2.35, 0, 0), ("gaze", .1, 1.85, 0, 0), ("dark", .08, 1.5, .0, .75), ("again", 0, 2.18, .55, .55), ("keep", .05, 1.62, .55, .55), ("oni", .28, 1.32, .75, 1), ("shot", .12, 1.1, .8, .8),
-        ("back", .0, 1.68, .7, .7), ("just", 0, 1.4, .7, .7), ("run1", 0, .74, .8, .8), ("run2", .08, 1.7, .8, .8), ("run3", 0, 1.1, .8, .8), ("flee", 0, 1.38, .75, .75), ("meet", 0, 2.58, .8, 1)]
+        ("back", .0, 1.68, .7, .7), ("just", 0, 1.4, .7, .7), ("run1", 0, .74, .8, .8), ("run2", .08, 1.7, .8, .8), ("run3", 0, 1.1, .8, .8), ("flee", 0, 1.38, .75, .75), ("meet", 0, 2.58, .8, 1), ("shake", 0, 3.45, .8, 1)]
 START = {}
 TOTAL = 0
 for c in CUTS:
     START[c[0]] = TOTAL
     TOTAL += round(c[2] * FPS) - round(c[1] * FPS)
 # what is in a take, and when (see match.py)
-KICK, NET, SHOT, PAST, BURST, RISE = 1.62, 1.86, .62, 1.08, 1.02, .68
+KICK, NET, SHOT, PAST, BURST, RISE, CLASP, TURN = 1.62, 1.86, .62, 1.08, 1.02, .68, 1.52, 2.2
 STAMPS = {"shot": .6, "meet": 1.}  # the blow itself: two pictures in black and white, from the tick of the game on
-# the end comes in between, again and again, just as it is at the end: before which picture of the film; and which pictures of "meet" it is
+# "meet" is only seen in between, again and again, and what then comes at the end is "shake": before which picture of the film; and which pictures of "meet" it is
 FLASHES = [round(t * FPS) for t in (0, 2.35, 3.5, 4.85, 6.45, 8.1, 10.3, 12.3, 17.82)]
 FLASH = range(START["meet"] + 56, START["meet"] + 80)
-ALL = [m for n in range(TOTAL) for m in ([*FLASH] if n in FLASHES else []) + [n]]
+END = START["meet"]
+ALL = [m for n in [*range(END), *range(START["shake"], TOTAL)] for m in ([*FLASH] if n in FLASHES else []) + [n]]
 INTER = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 
 
@@ -53,7 +54,7 @@ def put(im, words, size, y, strong=1., edge=3, x=None):
     im[y:y + h, x:x + w] = im[y:y + h, x:x + w] * (1 - k) + a[..., :3] * k
 
 
-BLURRED = ("again", "keep", "oni", "shot", "just", "run1", "run2", "run3", "meet")
+BLURRED = ("again", "keep", "oni", "shot", "just", "run1", "run2", "run3", "meet", "shake")
 MANY = {d.name[2:]: len(list(d.glob("*.png"))) for d in TAKES.glob("f_*")}
 
 
@@ -98,8 +99,10 @@ def picture(n):
         im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
     if take == "oni":
         d = .75 if t < RISE - .02 else 1
+    if take == "shake":
+        d = .8 if t < TURN else 1
     im = graded(im, d)
-    if take == "oni" and RISE - .02 <= t < RISE + .05:
+    if take == "oni" and RISE - .02 <= t < RISE + .05 or take == "shake" and TURN <= t < TURN + .05:
         im = im * .25
     if take in STAMPS and 0 <= k - round(STAMPS[take] * FPS) < 2:
         first = k == round(STAMPS[take] * FPS)
@@ -294,11 +297,27 @@ def sound(wav):
 
     x = m.x[:round(TOTAL / FPS * R)]
     parts, last, soft = [], 0, round(.004 * R)
-    for n in FLASHES + [TOTAL]:
+    for n in FLASHES + [END]:
         parts.append(x[last:n * R // FPS].copy())
-        if n < TOTAL:
+        if n < END:
             parts.append(x[FLASH.start * R // FPS:FLASH.stop * R // FPS].copy())
         last = n * R // FPS
+    m = Mix()  # the end
+    m.any("shake", .04, "entity/player/attack/sweep", 7, .5, .7)
+    for j in range(3):
+        m.any("shake", .05 + .07 * j, "dig/grass", 4, .9 - .2 * j, .8)
+    for t in (.38, .72, 1.1):
+        m.play("shake", t, "mob/warden/heartbeat_4", 1.2, 1.)
+    m.any("shake", 1.0, "entity/player/attack/sweep", 7, .6, 1.1)
+    m.any("shake", 1.06, "step/grass", 6, .6)
+    m.any("shake", CLASP, "dig/cloth", 4, 1.1, .8)
+    m.any("shake", CLASP, "entity/player/attack/strong", 6, .35, .8)
+    for j in range(4):  # up and down
+        m.any("shake", CLASP + .17 + j / 2.3, "dig/cloth", 4, .5, .75)
+    m.play("shake", TURN, "item/mace/smash_ground_heavy", 1., .8)
+    m.play("shake", TURN + .01, "mob/enderdragon/growl2", .55, .8, lasts=1.2, falls=.5)
+    m.play("shake", 2.75, "mob/warden/heartbeat_3", 1.2, .8)
+    parts.append(m.x[START["shake"] * R // FPS:TOTAL * R // FPS].copy())
     for part in parts:
         if len(part):
             part[:soft] *= np.linspace(0, 1, soft)[:, None]

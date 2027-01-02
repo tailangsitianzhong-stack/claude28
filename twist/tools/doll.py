@@ -10,6 +10,7 @@ His lowest corner is always on the ground (plus lift), so nobody floats or sinks
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.ndimage import gaussian_filter1d
+from scipy.optimize import least_squares
 
 PX = .9375 / 16
 REST = dict(yaw=0, tilt=0, roll=0, lean=2, side=0, chest=0, heady=0, headp=4, ra=2, la=2, rao=5, lao=5, rat=0, lat=0, re=14, le=14,
@@ -218,6 +219,25 @@ class Mover:
         p, m = self.out[s + 'leg']
         j, k, o = self.LOW[s + 'leg']
         return self.world(p + at(m, o) + at(m @ rot('x', k * self.c[j]), [0, -6 + up, -ahead]))
+
+    def reach(self, s, to, part, every=.04):
+        """That hand goes to a point of the world (n by 3), as far as part (0 to 1) says; the elbow hangs. Everything else has to be there already."""
+        self.parts()
+        k = 1 if s == 'r' else -1
+        p, trunk = self.out['body']
+        d = np.einsum('nji,nj->ni', trunk, (to - np.stack([self.c[a] for a in 'xyz'], 1)) / PX - p) - [5 * k, -2, 0]
+        step = max(1, round(every / (self.t[1] - self.t[0])))
+        at_, found, last = np.arange(0, len(self.t) + step, step).clip(0, len(self.t) - 1), [], np.array([45., 5, 0, 30])
+
+        def hand(v):
+            m = rot('z', k * v[1]) @ rot('x', v[0]) @ rot('y', k * v[2])
+            return m @ (np.array([k, -4, 0]) + rot('x', v[3]) @ np.array([0, -5, 0]))
+        for i in at_:
+            last = least_squares(lambda v: np.concatenate([(hand(v) - d[i]) * 20, (v - [45, 5, 0, 30]) * [.01, .05, .05, .02]]), last, bounds=([-60, -40, -50, 0], [150, 70, 50, 140])).x
+            found.append(last)
+        for j, a in enumerate((s + 'a', s + 'ao', s + 'at', s + 'e')):
+            self.c[a] = self.c[a] * (1 - part) + np.interp(np.arange(len(self.t)), at_, np.array(found)[:, j]) * part
+        return self.parts()
 
     def eyes(self, right=1.5, up=4.5, ahead=4.1):
         p, m = self.out['head']
