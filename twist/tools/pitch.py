@@ -11,7 +11,8 @@ from doll import PX, Mover, at, keys, rot, smooth
 MORE = int(os.environ.get('MORE', 1))
 BALL = .235
 RED, GOLD, CYAN = (255, 45, 70), (255, 214, 50), (60, 230, 240)
-SEVEN = ['seven'] + [f'dark{i}' for i in range(1, 7)] + ['oni']  # the face gets darker step by step
+SIZES = (1792, 896, 448, 224, 112)  # of the mask (match_skins.py)
+SEVEN = ['seven', 'dark1', 'dark2', 'dark3', 'dark4', 'dark5', 'dark6']
 WHITE = ['friend']
 LAND = None
 
@@ -64,7 +65,7 @@ class Take:
         self.t = np.arange(self.n) / self.rate
         self.dolls, self.things, self.quads, self.orders = [], [], [[] for _ in range(self.n)], []
         self.rng = np.random.default_rng(seed)
-        self.shown = []
+        self.shown, self.masks = [], []
 
     def doll(self, mover, skins, skin=0, red=None, there=None):
         s = np.broadcast_to(np.asarray(skin, float), self.n).copy()
@@ -72,6 +73,20 @@ class Take:
             s[~there] = -1
         self.dolls.append((','.join(skins), mover.floats(s, red)))
         self.shown.append((mover, skins[0], s))
+
+    def mask(self, mover, there=None, high=10.6, wide=10.2, up=4.3):
+        """A flat picture on his face, a little larger than it. Needs the camera: the size of the picture goes with how large it is seen."""
+        p, m = mover.out['head']
+        c = [mover.world(p + at(m, [x * wide / 2, up + y * high / 2, -4.75])) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+        out = np.zeros((self.n, 13), '<f4')
+        out[:, 1:] = np.concatenate(c, 1)
+        for i in range(self.n):
+            s = self.seen(i, np.stack([q[i] for q in c]))
+            tall = np.linalg.norm(s[0, :2] - s[3, :2])
+            out[i, 0] = max([0] + [k for k, size in enumerate(SIZES) if size >= tall])
+        if there is not None:
+            out[~there, 0] = -1
+        self.masks.append(out)
 
     def order(self, t, what):
         self.orders.append((round(t * 20) if t >= 0 else -1, what))
@@ -228,6 +243,7 @@ class Take:
         out += [c.tobytes() for q in self.quads for _, c in q]
         out.append(struct.pack('<i', len(self.orders)))
         out += [struct.pack('<i', k) + word(w) for k, w in self.orders]
+        out += [m.tobytes() for m in self.masks]
         Path(folder).mkdir(parents=True, exist_ok=True)
         (Path(folder) / (self.name + '.bin')).write_bytes(b''.join(out))
         print('%s: %.2f s, %d pictures, %d quads, %.1f MB' % (self.name, self.n / self.rate, self.n, first[-1], sum(map(len, out)) / 1e6))

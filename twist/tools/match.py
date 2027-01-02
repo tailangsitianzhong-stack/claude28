@@ -6,8 +6,7 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from doll import PX, Mover, at, keys, rot, smooth
 from pitch import BALL, MORE, CYAN, GOLD, RED, SEVEN, WHITE, Take, flight, unit
 
-ONI = len(SEVEN) - 1
-DARK = ONI - 1
+DARK = len(SEVEN) - 1
 TAKES = {}
 LAND = gaussian_filter(np.fromfile(os.environ['LAND'], np.int8).reshape(241, 241).astype(float), 1.1)  # f_build writes it: the ground round the pitch
 
@@ -196,9 +195,10 @@ def oni():
     e = np.mean(it.eyes(up=3.5), 0)
     i = int(.95 * k.rate)
     k.camera((keys(t, (0, -2.1), (.62, -2.2), (.74, -2.42), (1.35, -2.46)), keys(t, (0, .5), (.62, .45), (.74, e[i, 1] - .12), (1.35, e[i, 1] - .1)), e[i, 2] - keys(t, (0, 2.3), (.62, 2.1), (.74, 1.35), (1.35, 1.12))),
-             (e[i, 0], keys(t, (0, .55), (.62, .55), (.72, e[i, 1]), (1.35, e[i, 1])), e[i, 2]), lens=keys(t, (0, 58), (.62, 54), (.74, 44), (1.35, 41)), roll=keys(t, (0, 0), (.62, 0), (.74, -5), (1.35, -7)), held=.8, shakes=((.68, 1.3),))
+             (e[i, 0], keys(t, (0, .55), (.62, .55), (.72, e[i, 1]), (1.35, e[i, 1])), e[i, 2]), lens=keys(t, (0, 58), (.62, 54), (.74, 57), (1.35, 52)), roll=keys(t, (0, 0), (.62, 0), (.74, -5), (1.35, -7)), held=.8, shakes=((.68, 1.3),))
     k.net(20)
-    k.doll(it, SEVEN, np.where(t < .66, DARK, ONI))
+    k.doll(it, SEVEN, DARK)
+    k.mask(it, t >= .66)
     k.dust(.65, -2.5, 18.0, 40, .6, .25)
     return k
 
@@ -241,7 +241,8 @@ def shot():
             if s < .07:
                 k.spot(i, a + [0, .3, -.1], 2.4, (255, 250, 235), .9 * (1 - s / .07))
     k.doll(he, WHITE)
-    k.doll(it, SEVEN, ONI)
+    k.doll(it, SEVEN, DARK)
+    k.mask(it)
     for j, z in enumerate((15, 13, 11, 9, 7, 5.5)):
         k.dust(T + .01 * j, .05, z, 22, .35, .22)
         k.dust(T + .01 * j, .05, z, 5, .2, .05, 'minecraft:poof', .3)
@@ -293,7 +294,9 @@ def just():
             for y, c in ((1.62, (255, 190, 20)), (1.05, RED), (.5, (20, 140, 80))):
                 k.band(i, np.array([max(x - 16, -14.), y, 0]), np.array([x, y, 0]), .3, c, .5 * w)
     k.doll(he, WHITE)
-    k.doll(it, SEVEN, ONI, there=(t > T - .07) & (t < T + .15))
+    there = (t > T - .07) & (t < T + .15)
+    k.doll(it, SEVEN, DARK, there=there)
+    k.mask(it, there)
     for j, x in enumerate(np.linspace(-9, 9, 9)):
         k.dust(T + .013 * j, x, -.1, 20, .4, .25)
         k.dust(T + .013 * j, x, -.1, 4, .3, .06, 'minecraft:poof', .4)
@@ -540,7 +543,8 @@ def meet():
                 k.spot(i, np.array([0, .95, -6.1]), 1.7, (255, 245, 235), .9 * (1 - s / .06))
     k.net(-20, hole=(-.9, 1.75, 1.15))
     k.doll(he, WHITE, there=t < T)
-    k.doll(it, SEVEN, ONI)
+    k.doll(it, SEVEN, DARK)
+    k.mask(it)
     k.dust(.12, 0, -6.2, 24, .25, .1)
     for y in (.4, 1, 1.5):
         k.dust(T, 0, -5.9, 60, .25, .5, BLOOD, y)

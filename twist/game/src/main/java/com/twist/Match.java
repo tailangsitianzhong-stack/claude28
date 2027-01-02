@@ -60,6 +60,7 @@ final class Match extends Scene {
 		int rate, many;
 		double[] middle = new double[3];
 		final List<Doll> dolls = new ArrayList<>();
+		final List<float[]> masks = new ArrayList<>();
 		final List<Thing> things = new ArrayList<>();
 		float[] camera;
 		int[] first;
@@ -114,6 +115,9 @@ final class Match extends Scene {
 		for (int i = in.getInt(); i > 0; i--) {
 			int tick = in.getInt();
 			p.orders.computeIfAbsent(tick, k -> new ArrayList<>()).add(word(in));
+		}
+		while (in.hasRemaining()) {
+			p.masks.add(floats(in, p.many * 13));
 		}
 		return p;
 	}
@@ -271,10 +275,20 @@ final class Match extends Scene {
 			return;
 		}
 		int now = p.at(Cast.now), from = p.first[now], to = p.first[now + 1];
+		Vec3 o = Cast.ground.at(0, 0, 0).subtract(event.getLevelRenderState().cameraRenderState.pos);
+		for (float[] m : p.masks) { // a flat picture: which size of it (below 0: none), then its corners
+			int c = now * 13;
+			if (m[c] >= 0) {
+				event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), Cast.sheet("mask" + (int) m[c]), (at, out) -> {
+					for (int i : new int[] {0, 1, 2, 3, 3, 2, 1, 0}) {
+						out.addVertex(at, (float) (o.x + m[c + 1 + i * 3]), (float) (o.y + m[c + 2 + i * 3]), (float) (o.z + m[c + 3 + i * 3])).setColor(-1).setUv(i == 1 || i == 2 ? 1 : 0, i > 1 ? 1 : 0).setLight(15728880);
+					}
+				});
+			}
+		}
 		if (from == to) {
 			return;
 		}
-		Vec3 o = Cast.ground.at(0, 0, 0).subtract(event.getLevelRenderState().cameraRenderState.pos);
 		event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), LIGHT, (at, out) -> {
 			for (int q = from; q < to; q++) {
 				for (int k = 0; k < 4; k++) {

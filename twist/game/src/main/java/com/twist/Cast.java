@@ -246,7 +246,7 @@ public final class Cast {
 		return new double[] {0.5 + f * u / z / wide, 0.5 - f * v / z, z};
 	}
 
-	private static RenderType sheet(String name) {
+	static RenderType sheet(String name) {
 		return SHEETS.computeIfAbsent(name, k -> {
 			Identifier id = Identifier.fromNamespaceAndPath("twist", "sheets/" + name);
 			try (var in = Files.newInputStream(Path.of(Twist.word("TWIST_CHART", "."), name + ".png"))) {
