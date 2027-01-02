@@ -76,13 +76,12 @@ public final class CombatAbilities {
     }
 
     private static void enhance(ServerLevel level, ServerPlayer player, AbstractArrow arrow) {
-        AbilityData data = AbilityManager.get(player);
         // 複製する前に火を付けて、増えた矢も燃えるようにする
-        if (data.levelOf(Ability.FIRE_ARROW) > 0) {
+        if (AbilityManager.effectiveLevel(player, Ability.FIRE_ARROW) > 0) {
             arrow.igniteForSeconds(FIRE_SECONDS);
         }
         Vec3 up = player.getUpVector(1.0F);
-        for (int i = 1; i <= data.levelOf(Ability.MULTISHOT); i++) {
+        for (int i = 1; i <= AbilityManager.effectiveLevel(player, Ability.MULTISHOT); i++) {
             spawnCopy(level, arrow, up, SPREAD_DEGREES * i);
             spawnCopy(level, arrow, up, -SPREAD_DEGREES * i);
         }
@@ -129,20 +128,19 @@ public final class CombatAbilities {
         if (projectile == null || !isArrow(projectile)) {
             return;
         }
-        AbilityData data = AbilityManager.get(player);
-        int poison = data.levelOf(Ability.POISON_ARROW);
+        int poison = AbilityManager.effectiveLevel(player, Ability.POISON_ARROW);
         if (poison > 0) {
             // 3秒、5秒、7秒
             target.addEffect(new MobEffectInstance(MobEffects.POISON, 20 * (1 + 2 * poison)), player);
         }
-        int slowness = data.levelOf(Ability.SLOWNESS_ARROW);
+        int slowness = AbilityManager.effectiveLevel(player, Ability.SLOWNESS_ARROW);
         if (slowness > 0) {
             target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLOWNESS_TICKS, slowness - 1), player);
         }
     }
 
     private static void drainLife(ServerPlayer player, LivingEntity target, float healthDamage) {
-        int level = AbilityManager.get(player).levelOf(Ability.VAMPIRISM);
+        int level = AbilityManager.effectiveLevel(player, Ability.VAMPIRISM);
         if (level > 0 && player.isAlive()) {
             // とどめの一撃の余り分で回復しすぎないように、相手の最大体力までにする
             player.heal(Math.min(healthDamage, target.getMaxHealth()) * LIFESTEAL_PER_LEVEL * level);
@@ -150,7 +148,7 @@ public final class CombatAbilities {
     }
 
     private static void reflect(ServerLevel level, ServerPlayer player, LivingEntity attacker) {
-        int thorns = AbilityManager.get(player).levelOf(Ability.THORNS);
+        int thorns = AbilityManager.effectiveLevel(player, Ability.THORNS);
         if (thorns > 0 && attacker.isAlive()) {
             attacker.hurtServer(level, level.damageSources().thorns(player), THORNS_PER_LEVEL * thorns);
         }

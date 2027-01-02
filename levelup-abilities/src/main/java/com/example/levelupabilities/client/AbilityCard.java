@@ -1,8 +1,10 @@
 package com.example.levelupabilities.client;
 
 import com.example.levelupabilities.Ability;
+import com.example.levelupabilities.Rarity;
 import com.example.levelupabilities.network.OfferPayload;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -24,15 +26,19 @@ final class AbilityCard extends AbstractButton {
 
     private final Ability ability;
     private final int currentLevel;
+    private final int maxLevel;
+    private final Rarity rarity;
     private final int number;
     private final Runnable onChosen;
     private final ItemStack icon;
 
     AbilityCard(int x, int y, int number, OfferPayload.Choice choice, Runnable onChosen) {
         super(x, y, WIDTH, HEIGHT, Component.translatable("screen.levelupabilities.choice",
-                choice.ability().displayName(), choice.currentLevel() + 1, choice.ability().maxLevel(), choice.ability().description()));
+                choice.ability().displayName(), choice.currentLevel() + 1, choice.maxLevel(), choice.ability().description()));
         this.ability = choice.ability();
         this.currentLevel = choice.currentLevel();
+        this.maxLevel = choice.maxLevel();
+        this.rarity = choice.rarity();
         this.number = number;
         this.onChosen = onChosen;
         this.icon = ability.icon();
@@ -52,14 +58,19 @@ final class AbilityCard extends AbstractButton {
         int y = getY() - (highlighted ? 3 : 0);
         int center = x + width / 2;
 
-        graphics.fill(x, y, x + width, y + height, highlighted ? 0xF0303040 : 0xE0181820);
+        int background = rarity == Rarity.EPIC ? 0xE02A2010 : rarity == Rarity.RARE ? 0xE0141C30 : 0xE0181820;
+        graphics.fill(x, y, x + width, y + height, highlighted ? 0xF0303040 : background);
         graphics.fill(x, y, x + width, y + 3, ability.color());
-        graphics.outline(x, y, width, height, highlighted ? ability.color() : 0xFF55555F);
+        graphics.outline(x, y, width, height, highlighted ? ability.color() : rarityColor());
         if (highlighted) {
             // 1本だと見落としやすいので、内側にもう1本引く
             graphics.outline(x + 1, y + 1, width - 2, height - 2, ability.color());
         }
         graphics.text(font, String.valueOf(number), x + PADDING, y + 8, 0xFFA0A0A8);
+        if (rarity != Rarity.COMMON) {
+            Component label = Component.translatable("rarity.levelupabilities." + rarity.name().toLowerCase(Locale.ROOT));
+            graphics.text(font, label, x + width - PADDING - font.width(label), y + 8, rarityColor());
+        }
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(center - 16, y + 14);
@@ -86,17 +97,33 @@ final class AbilityCard extends AbstractButton {
         if (currentLevel == 0) {
             return Component.translatable("screen.levelupabilities.new");
         }
-        if (currentLevel + 1 >= ability.maxLevel()) {
+        if (currentLevel + 1 >= maxLevel) {
             return Component.translatable("screen.levelupabilities.upgrade_max", currentLevel);
         }
         return Component.translatable("screen.levelupabilities.upgrade", currentLevel, currentLevel + 1);
     }
 
-    /** 取得済みは能力の色、今回増える分は白、残りは暗い色。 */
+    private int rarityColor() {
+        return switch (rarity) {
+            case COMMON -> 0xFF55555F;
+            case RARE -> 0xFF6FA8FF;
+            case EPIC -> 0xFFFFC23C;
+        };
+    }
+
+    /** 取得済みは能力の色、今回増える分は白、残りは暗い色。上限が大きくて目盛りが入らない時は1本のバーにする。 */
     private void extractPips(GuiGraphicsExtractor graphics, int center, int y) {
-        int total = ability.maxLevel() * (PIP_WIDTH + PIP_GAP) - PIP_GAP;
+        int total = maxLevel * (PIP_WIDTH + PIP_GAP) - PIP_GAP;
+        if (total > width - PADDING * 2) {
+            int barWidth = width - PADDING * 2;
+            int left = center - barWidth / 2;
+            graphics.fill(left, y, left + barWidth, y + PIP_WIDTH, 0xFF45454F);
+            graphics.fill(left, y, left + barWidth * (currentLevel + 1) / maxLevel, y + PIP_WIDTH, 0xFFFFFFFF);
+            graphics.fill(left, y, left + barWidth * currentLevel / maxLevel, y + PIP_WIDTH, ability.color());
+            return;
+        }
         int left = center - total / 2;
-        for (int i = 0; i < ability.maxLevel(); i++) {
+        for (int i = 0; i < maxLevel; i++) {
             int color = i < currentLevel ? ability.color() : i == currentLevel ? 0xFFFFFFFF : 0xFF45454F;
             int px = left + i * (PIP_WIDTH + PIP_GAP);
             graphics.fill(px, y, px + PIP_WIDTH, y + PIP_WIDTH, color);

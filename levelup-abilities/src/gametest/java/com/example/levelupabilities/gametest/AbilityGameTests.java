@@ -4,6 +4,10 @@ import com.example.levelupabilities.Ability;
 import com.example.levelupabilities.AbilityData;
 import com.example.levelupabilities.AbilityManager;
 import com.example.levelupabilities.LevelUpAbilities;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraft.util.RandomSource;
+import com.example.levelupabilities.Rarity;
+import com.example.levelupabilities.Config;
 import com.mojang.serialization.JsonOps;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -55,7 +59,11 @@ public final class AbilityGameTests {
             Map.entry("arrows_unchanged_without_abilities", AbilityGameTests::arrowsUnchangedWithoutAbilities),
             Map.entry("arrow_hits_apply_effects", AbilityGameTests::arrowHitsApplyEffects),
             Map.entry("damage_dealt_heals", AbilityGameTests::damageDealtHeals),
-            Map.entry("attackers_take_damage", AbilityGameTests::attackersTakeDamage));
+            Map.entry("attackers_take_damage", AbilityGameTests::attackersTakeDamage),
+            Map.entry("rarity_changes_odds", AbilityGameTests::rarityChangesOdds),
+            Map.entry("disabled_ability_stops", AbilityGameTests::disabledAbilityStops),
+            Map.entry("config_limits_apply", AbilityGameTests::configLimitsApply),
+            Map.entry("death_keeps_when_configured", AbilityGameTests::deathKeepsWhenConfigured));
 
     /** 全能力を上限まで取るのに必要な回数。 */
     private static final int ALL_PICKS = Arrays.stream(Ability.values()).mapToInt(Ability::maxLevel).sum();
@@ -86,6 +94,8 @@ public final class AbilityGameTests {
     private static ServerPlayer player(GameTestHelper helper, int level) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setExperienceLevels(level);
+        // ログイン時の記録を消して、このレベルを出発点にする
+        player.setData(LevelUpAbilities.ABILITY_DATA, AbilityData.EMPTY);
         AbilityManager.update(player);
         return player;
     }
@@ -356,6 +366,92 @@ public final class AbilityGameTests {
         check(helper, 4.0F, pig.getHealth(), "attacker health");
         check(helper, 16.0F, player.getHealth(), "no lifesteal from reflected damage");
         finish(helper, player);
+    }
+
+    private static void rarityChangesOdds(GameTestHelper helper) {
+        RandomSource random = RandomSource.create(1234L);
+        int common = 0;
+        int epic = 0;
+        for (int i = 0; i < 3000; i++) {
+            List<Ability> offer = AbilityManager.weightedSample(List.of(Ability.values()),
+                    ability -> ability.defaultRarity().defaultWeight(), random, 3);
+            check(helper, 3, new HashSet<>(offer).size(), "distinct offers");
+            common += offer.contains(Ability.SWIFTNESS) ? 1 : 0;
+            epic += offer.contains(Ability.MULTISHOT) ? 1 : 0;
+        }
+        helper.assertTrue(epic > 0 && common > epic * 3, "common " + common + " vs epic " + epic);
+        helper.succeed();
+    }
+
+    /** 設定を一時的に変えて処理し、必ず元に戻す。他のテストに影響しないよう、同じtick内で終わらせる。 */
+    private static <T> void withConfig(ModConfigSpec.ConfigValue<T> value, T temporary, Runnable action) {
+        T original = value.get();
+        value.set(temporary);
+        try {
+            action.run();
+        } finally {
+            value.set(original);
+        }
+    }
+
+    private static void disabledAbilityStops(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        double damage = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        grant(player, Map.of(Ability.STRENGTH, 3, Ability.NIGHT_VISION, 1));
+        AbilityManager.refresh(player);
+        AbilityManager.tick(player);
+        checkValue(helper, damage + 3, player, Attributes.ATTACK_DAMAGE);
+        player.setData(LevelUpAbilities.ABILITY_DATA, new AbilityData(0, 100, AbilityManager.get(player).levels(),
+                List.of(Ability.STRENGTH, Ability.SWIFTNESS, Ability.VITALITY)));
+
+        withConfig(Config.entry(Ability.STRENGTH).enabled(), false, () ->
+                withConfig(Config.entry(Ability.NIGHT_VISION).enabled(), false, () -> {
+                    AbilityManager.refresh(player);
+                    AbilityManager.tick(player);
+                    checkValue(helper, damage, player, Attributes.ATTACK_DAMAGE);
+                    helper.assertTrue(!player.hasEffect(MobEffects.NIGHT_VISION), "disabled effect stayed");
+                    check(helper, false, AbilityManager.get(player).offer().contains(Ability.STRENGTH), "stale offer kept");
+                    for (int i = 0; i < 60; i++) {
+                        AbilityManager.choose(player, 0);
+                        check(helper, false, AbilityManager.get(player).offer().contains(Ability.STRENGTH), "disabled offered");
+                    }
+                }));
+
+        // 有効に戻せば、取得済みの分がまた効く
+        AbilityManager.refresh(player);
+        checkValue(helper, damage + 3, player, Attributes.ATTACK_DAMAGE);
+        finish(helper, player);
+    }
+
+    private static void configLimitsApply(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        grant(player, Map.of(Ability.VITALITY, 10));
+        withConfig(Config.entry(Ability.VITALITY).maxLevel(), 2, () -> {
+            AbilityManager.refresh(player);
+            check(helper, 24.0F, player.getMaxHealth(), "max health with lowered limit");
+        });
+        withConfig(Config.weightValue(Rarity.COMMON), 0, () -> {
+            levelTo(player, 1);
+            for (Ability ability : AbilityManager.get(player).offer()) {
+                helper.assertTrue(Config.rarity(ability) != Rarity.COMMON, "weight 0 offered: " + ability);
+            }
+        });
+        finish(helper, player);
+    }
+
+    private static void deathKeepsWhenConfigured(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 0);
+        takeEverything(player);
+        AbilityData before = AbilityManager.get(player);
+        withConfig(Config.KEEP_ON_DEATH, true, () -> {
+            ServerPlayer respawned = helper.getLevel().getServer().getPlayerList()
+                    .respawn(player, false, Entity.RemovalReason.KILLED);
+            AbilityManager.tick(respawned);
+            check(helper, before, AbilityManager.get(respawned), "data after death");
+            check(helper, 40.0F, respawned.getMaxHealth(), "max health after death");
+            check(helper, 40.0F, respawned.getHealth(), "health after death");
+            finish(helper, respawned);
+        });
     }
 
     private static void dataSurvivesSave(GameTestHelper helper) {

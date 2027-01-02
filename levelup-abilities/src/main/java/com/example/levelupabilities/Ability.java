@@ -108,8 +108,29 @@ public enum Ability implements StringRepresentable {
         return () -> new ItemStack(item);
     }
 
+    /** 設定ファイルの初期値。実際の上限は{@link Config#maxLevel}を使う。 */
     public int maxLevel() {
         return maxLevel;
+    }
+
+    /** 設定ファイルで指定できる上限の最大値。壊れた強さにならない範囲にする。 */
+    public int levelLimit() {
+        return switch (this) {
+            case FIRE_ARROW, NIGHT_VISION, FIRE_RESISTANCE, WATER_BREATHING -> 1;
+            case MULTISHOT -> 5;
+            case SLOWNESS_ARROW -> 6;
+            case LEAPING, POISON_ARROW, VAMPIRISM, THORNS -> 10;
+            case VITALITY -> 40;
+            default -> 20;
+        };
+    }
+
+    public Rarity defaultRarity() {
+        return switch (this) {
+            case MULTISHOT, VAMPIRISM, FIRE_RESISTANCE -> Rarity.EPIC;
+            case PROTECTION, NIGHT_VISION, FIRE_ARROW, POISON_ARROW, SLOWNESS_ARROW, THORNS -> Rarity.RARE;
+            default -> Rarity.COMMON;
+        };
     }
 
     /** カードの色（ARGB）。 */

@@ -43,5 +43,7 @@
   "ability.levelupabilities.vampirism": "吸血",
   "ability.levelupabilities.vampirism.desc": "与ダメの5%%回復",
   "ability.levelupabilities.thorns": "反射",
-  "ability.levelupabilities.thorns.desc": "攻撃した敵に2ダメージ"
+  "ability.levelupabilities.thorns.desc": "攻撃した敵に2ダメージ",
+  "rarity.levelupabilities.rare": "レア",
+  "rarity.levelupabilities.epic": "エピック"
 }

@@ -18,7 +18,7 @@
 - Windows: `.\gradlew.bat build`
 - Mac / Linux: `./gradlew build`
 
-`build/libs/levelupabilities-0.5.0.jar` を、NeoForgeを入れたMinecraftの `mods` フォルダに入れる。
+`build/libs/levelupabilities-1.0.0.jar` を、NeoForgeを入れたMinecraftの `mods` フォルダに入れる。
 
 ## 遊び方
 
@@ -55,6 +55,27 @@
 - ゾンビやスケルトンには、元のゲームと同じく毒が効かない
 - クロスボウの「拡散」エンチャントとは重なり、最大15本になる
 
+## レア度
+
+| レア度 | 出やすさ | 能力 |
+|---|---|---|
+| コモン | 60 | 俊足・剛力・生命力・迅速・跳躍・落下耐性・採掘・水中呼吸 |
+| レア（青） | 30 | 守り・暗視・火矢・毒矢・鈍足矢・反射 |
+| エピック（金） | 10 | 拡散射撃・吸血・火炎耐性 |
+
+## 設定
+
+`config/levelupabilities-common.toml`（一度起動すると作られる）を書き換えて保存すると、ゲーム中でも反映される。
+マルチではサーバー側のファイルが使われる。
+
+| 項目 | 内容 |
+|---|---|
+| `keepAbilitiesOnDeath` | `true` で死んでも引き継ぐ（次にもらえるのは過去の最高レベルを超えた時） |
+| `[rarityWeights]` | レア度ごとの出やすさ。0でそのレア度は出ない |
+| `enabled` | `false` でその能力は出ず、取得済みでも効果が止まる |
+| `maxLevel` | 能力ごとの上限 |
+| `rarity` | `COMMON` / `RARE` / `EPIC` |
+
 ## 自動テスト
 
 `./gradlew runGameTestServer`（Windowsは `.\gradlew.bat runGameTestServer`）
@@ -66,4 +87,4 @@
 - [x] 3. 選択画面と日本語化
 - [x] 4-A. 能力の追加（ステータス・状態効果）
 - [x] 4-B. 能力の追加（矢・吸血・反射）
-- [ ] 5. 設定ファイルと調整
+- [x] 5. 設定ファイルと調整

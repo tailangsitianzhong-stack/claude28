@@ -3,11 +3,12 @@ package com.example.levelupabilities;
 import com.example.levelupabilities.network.OfferPayload;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -39,7 +40,7 @@ public final class AbilityManager {
 
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            int level = get(player).levelOf(Ability.PROTECTION);
+            int level = effectiveLevel(player, Ability.PROTECTION);
             event.setAmount(damageAfterProtection(level, event.getSource(), event.getAmount()));
         }
     }
@@ -60,26 +61,60 @@ public final class AbilityManager {
         AbilityData data = get(player);
         for (Ability ability : Ability.values()) {
             Holder<MobEffect> effect = ability.effect();
-            if (effect != null && data.levelOf(ability) > 0 && !player.hasEffect(effect)) {
-                player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
+            if (effect == null || data.levelOf(ability) == 0) {
+                continue;
+            }
+            MobEffectInstance current = player.getEffect(effect);
+            if (Config.isEnabled(ability)) {
+                if (current == null) {
+                    player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
+                }
+            } else if (current != null && current.isInfiniteDuration() && !current.isVisible()) {
+                // 設定で無効にされたら、このMODが付けた効果だけを外す
+                player.removeEffect(effect);
             }
         }
     }
 
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        refresh(event);
-    }
-
-    /** 死亡後の復活とエンドからの帰還の両方で呼ばれる。死亡時は能力が消えているので、画面側の候補も消える。 */
-    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        refresh(event);
-    }
-
-    private static void refresh(PlayerEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            applyModifiers(player);
+            refresh(player);
+        }
+    }
+
+    /** 死亡で引き継ぐ設定の時だけ、新しいプレイヤーにデータを写す。 */
+    static void onClone(PlayerEvent.Clone event) {
+        if (event.isWasDeath() && Config.KEEP_ON_DEATH.get()) {
+            event.getEntity().setData(LevelUpAbilities.ABILITY_DATA, event.getOriginal().getData(LevelUpAbilities.ABILITY_DATA));
+        }
+    }
+
+    /** 死亡後の復活とエンドからの帰還の両方で呼ばれる。 */
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            refresh(player);
+            // 復活直後の体力は能力を付ける前の最大値なので、満タンにし直す
+            if (!event.isEndConquered() && Config.KEEP_ON_DEATH.get()) {
+                player.setHealth(player.getMaxHealth());
+            }
+        }
+    }
+
+    /** ステータスと候補を、いまの保存データと設定に合わせ直す。 */
+    public static void refresh(ServerPlayer player) {
+        applyModifiers(player);
+        if (!update(player)) {
             sendOffer(player);
         }
+    }
+
+    /** 能力の実際の段階。設定で無効なら0、上限を下げたら上限まで。 */
+    public static int effectiveLevel(ServerPlayer player, Ability ability) {
+        return Config.isEnabled(ability) ? Math.min(get(player).levelOf(ability), Config.maxLevel(ability)) : 0;
+    }
+
+    private static boolean isAvailable(AbilityData data, Ability ability) {
+        return Config.isEnabled(ability) && Config.weight(ability) > 0 && data.levelOf(ability) < Config.maxLevel(ability);
     }
 
     public static AbilityData get(ServerPlayer player) {
@@ -90,8 +125,12 @@ public final class AbilityManager {
         player.setData(LevelUpAbilities.ABILITY_DATA, data);
     }
 
-    /** 最高レベルを超えた分だけ選択回数を増やし、候補がなければ抽選する。 */
-    public static void update(ServerPlayer player) {
+    /**
+     * 最高レベルを超えた分だけ選択回数を増やし、候補がなければ抽選する。
+     *
+     * @return 内容が変わってクライアントに送ったらtrue
+     */
+    public static boolean update(ServerPlayer player) {
         AbilityData data = get(player);
         int level = player.experienceLevel;
         boolean changed = false;
@@ -102,6 +141,13 @@ public final class AbilityManager {
             set(player, data);
         } else if (level > data.highestLevel()) {
             data = data.withHighestLevel(level, level - data.highestLevel());
+            changed = true;
+        }
+
+        // 設定の変更などで取れなくなった候補があれば、抽選し直す
+        AbilityData current = data;
+        if (!data.offer().stream().allMatch(ability -> isAvailable(current, ability))) {
+            data = data.withOffer(List.of());
             changed = true;
         }
 
@@ -117,23 +163,37 @@ public final class AbilityManager {
             set(player, data);
             sendOffer(player);
         }
+        return changed;
     }
 
-    /** 上限に達していない能力から、重複なしで最大3つ選ぶ。 */
+    /** 取れる能力から、レア度の重みに従って重複なしで最大3つ選ぶ。 */
     private static List<Ability> rollOffer(ServerPlayer player, AbilityData data) {
-        List<Ability> pool = new ArrayList<>(Arrays.stream(Ability.values())
-                .filter(ability -> data.levelOf(ability) < ability.maxLevel())
-                .toList());
-        for (int i = pool.size() - 1; i > 0; i--) {
-            Collections.swap(pool, i, player.getRandom().nextInt(i + 1));
+        List<Ability> pool = Arrays.stream(Ability.values()).filter(ability -> isAvailable(data, ability)).toList();
+        return weightedSample(pool, Config::weight, player.getRandom(), CHOICES);
+    }
+
+    public static List<Ability> weightedSample(List<Ability> candidates, ToIntFunction<Ability> weight,
+                                               RandomSource random, int count) {
+        List<Ability> pool = new ArrayList<>(candidates);
+        List<Ability> result = new ArrayList<>();
+        while (result.size() < count && !pool.isEmpty()) {
+            int pick = random.nextInt(pool.stream().mapToInt(weight).sum());
+            int index = 0;
+            while (pick >= weight.applyAsInt(pool.get(index))) {
+                pick -= weight.applyAsInt(pool.get(index));
+                index++;
+            }
+            result.add(pool.remove(index));
         }
-        return pool.subList(0, Math.min(CHOICES, pool.size()));
+        return result;
     }
 
     /** クライアントから届いた番号を検証して能力を付与する。不正な番号なら、いまの候補を送り直すだけ。 */
     public static void choose(ServerPlayer player, int index) {
         AbilityData data = get(player);
-        if (!player.isAlive() || data.pendingPicks() <= 0 || index < 0 || index >= data.offer().size()) {
+        if (!player.isAlive() || data.pendingPicks() <= 0 || index < 0 || index >= data.offer().size()
+                || !isAvailable(data, data.offer().get(index))) {
+            update(player);
             sendOffer(player);
             return;
         }
@@ -158,7 +218,6 @@ public final class AbilityManager {
 
     /** 保存データに合わせてステータスを付け直す。保存される種類の修正値なので、再ログイン時に体力が削れない。 */
     private static void applyModifiers(ServerPlayer player) {
-        AbilityData data = get(player);
         for (Ability ability : Ability.values()) {
             Holder<Attribute> attribute = ability.attribute();
             if (attribute == null) {
@@ -168,7 +227,7 @@ public final class AbilityManager {
             if (instance == null) {
                 continue;
             }
-            int level = data.levelOf(ability);
+            int level = effectiveLevel(player, ability);
             if (level > 0) {
                 instance.addOrReplacePermanentModifier(ability.modifier(level));
             } else {
@@ -183,7 +242,7 @@ public final class AbilityManager {
         }
         AbilityData data = get(player);
         List<OfferPayload.Choice> choices = data.offer().stream()
-                .map(ability -> new OfferPayload.Choice(ability, data.levelOf(ability)))
+                .map(ability -> new OfferPayload.Choice(ability, data.levelOf(ability), Config.maxLevel(ability), Config.rarity(ability)))
                 .toList();
         PacketDistributor.sendToPlayer(player, new OfferPayload(choices, data.pendingPicks()));
     }

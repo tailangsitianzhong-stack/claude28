@@ -43,5 +43,7 @@
   "ability.levelupabilities.vampirism": "Vampirism",
   "ability.levelupabilities.vampirism.desc": "Heal 5%% of damage dealt",
   "ability.levelupabilities.thorns": "Thorns",
-  "ability.levelupabilities.thorns.desc": "2 damage to attackers"
+  "ability.levelupabilities.thorns.desc": "2 damage to attackers",
+  "rarity.levelupabilities.rare": "Rare",
+  "rarity.levelupabilities.epic": "Epic"
 }

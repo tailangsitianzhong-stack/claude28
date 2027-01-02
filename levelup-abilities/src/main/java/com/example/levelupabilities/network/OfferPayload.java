@@ -2,6 +2,7 @@ package com.example.levelupabilities.network;
 
 import com.example.levelupabilities.Ability;
 import com.example.levelupabilities.LevelUpAbilities;
+import com.example.levelupabilities.Rarity;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -22,11 +23,17 @@ public record OfferPayload(List<Choice> choices, int pendingPicks) implements Cu
         return TYPE;
     }
 
-    /** @param currentLevel 選ぶ前の段階。0なら未取得 */
-    public record Choice(Ability ability, int currentLevel) {
+    /**
+     * 上限とレア度は設定で変わるので、サーバーの値を送る。
+     *
+     * @param currentLevel 選ぶ前の段階。0なら未取得
+     */
+    public record Choice(Ability ability, int currentLevel, int maxLevel, Rarity rarity) {
         public static final StreamCodec<ByteBuf, Choice> STREAM_CODEC = StreamCodec.composite(
                 Ability.STREAM_CODEC, Choice::ability,
                 ByteBufCodecs.VAR_INT, Choice::currentLevel,
+                ByteBufCodecs.VAR_INT, Choice::maxLevel,
+                Rarity.STREAM_CODEC, Choice::rarity,
                 Choice::new);
     }
 }
